@@ -1,0 +1,28 @@
+---
+title: QA
+summary: How Dive Hub is tested by hand and on the device - browser test setup, review capture, the Android app on the test phone.
+status: living
+date: 2026-12-09
+---
+
+# QA
+
+Project rules for verifying Dive Hub in the browser and on the Android test device.
+
+## Browser
+
+- The repository's Playwright setup: tests in `apps/web/e2e`, run with `pnpm check --tests <filter>` (records what
+  passes) or `pnpm --filter @dive-hub/web test:e2e`; every test carries an area tag ([development.md](../development.md)).
+  The `playwright-cli` skill drives a browser by hand.
+- Review material: `pnpm --filter @dive-hub/web review:capture` with `REVIEW_AREAS` for the affected areas.
+- Test data and test accounts only: the seeded e2e User and Dive, or accounts created for the test. Never real
+  accounts, credentials or cookies from a real browser.
+
+## Android app on the device
+
+- Package `app.divehub.android`. Install a build with `adb install -r`, clear its data with
+  `adb shell pm clear app.divehub.android`.
+- Logs: `adb logcat` filtered to the app's process (`--pid=$(adb shell pidof app.divehub.android)`) and the tags the
+  issue names (for example `FirebaseApp`, `PushWorker` for push).
+- Name the build in every report: the release tag, or the commit for a debug build.
+- Goldens never come from the device: they are recorded by Roborazzi on the JVM.

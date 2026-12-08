@@ -95,6 +95,7 @@ Project skills live in `.claude/skills/` (pinned in `skills-lock.json`). Don't e
 - Issue tracker: Paperclip (specs as issue documents, tickets as child issues). See [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
 - Domain docs: single context, glossary `docs/glossary.md`, ADRs `docs/decisions/`. See [docs/agents/domain.md](docs/agents/domain.md).
 - Review: standards and checklists a review checks against. See [docs/agents/review.md](docs/agents/review.md).
+- Roles: design review ([design.md](docs/agents/design.md)), QA and the test device ([qa.md](docs/agents/qa.md)), releases and CI ([release.md](docs/agents/release.md)).
 
 ## Working economically
 
