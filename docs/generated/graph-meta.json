@@ -1,8 +1,8 @@
 {
   "tool": "graphify 0.9.103",
-  "commit": "c993bc601d46b89d08aa44ad947eab5ebfb9ab2a",
+  "commit": "d334555d5fbf634ea0dac55fc0d3db7900271753",
   "branch": "main",
-  "committedAt": "2026-12-08T20:04:44+01:00",
+  "committedAt": "2026-12-08T20:26:58+01:00",
   "graph": "graph.json",
   "report": "GRAPH_REPORT.md",
   "boundaries": "dependency-graph.json"
