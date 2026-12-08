@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { FULL_ONLY, VARIANTS, browserGrepInvert, variantsRun } from './check-lib.mjs';
-import { testsFilter, shellArgs, passedToRecord, browserTestList, baseCandidates, baselineGrowth, baselineSize, changedSince, chooseBase, clearFailed, clearPassed, carryPassed, passedRun, passedSince, recordPassed, reportedTests, stillPassed, countingBase, e2eServerLoads, failedRerunRenews, failedRun, failedTestsFromReport, flakyTestsFromReport, forBrowserTests, greenRun, keptFailures, lintTargets, listedTests, planFor, planSteps, recordFailed, recordGreen, snapshot, REPO_LOCATING_GIT_VARS, withoutRepoEnv, unsetProductionNodeEnv, REPO_MAP_STALE, repoMapBlocks } from './check-lib.mjs';
+import { testsFilter, shellArgs, passedToRecord, browserTestList, baseCandidates, baselineGrowth, baselineSize, changedSince, chooseBase, clearFailed, clearPassed, carryPassed, passedRun, passedSince, recordPassed, reportedTests, stillPassed, countingBase, doctorArea, e2eServerLoads, failedRerunRenews, failedRun, failedTestsFromReport, flakyTestsFromReport, forBrowserTests, greenRun, keptFailures, lintTargets, listedTests, planFor, planSteps, recordFailed, recordGreen, snapshot, REPO_LOCATING_GIT_VARS, withoutRepoEnv, unsetProductionNodeEnv, REPO_MAP_STALE, repoMapBlocks } from './check-lib.mjs';
 
 // The pre-commit hook exports GIT_DIR/GIT_WORK_TREE; inherited by this test process they would make the fixture
 // `git` commands, and the check helpers these tests call, write to the real repository instead of a temp directory.
@@ -466,13 +466,20 @@ test('PR #5 replayed: a change to e2e/support.ts alone plans no browser tests in
 });
 
 test('the check scripts run their own tests only; the lint script also lints everything; one-off scripts and licences are quiet', () => {
-  for (const path of ['scripts/check.mjs', 'scripts/check-lib.mjs', 'scripts/check-lib.test.mjs', 'scripts/check-run.mjs', 'scripts/check-log.mjs', 'scripts/check-tags.mjs', 'scripts/repomap.mjs', 'scripts/repomap.test.mjs', 'scripts/code-graph.mjs', 'scripts/code-graph.test.mjs', 'scripts/release-tag.mjs', 'scripts/release-tag.test.mjs', 'scripts/android-version-code.mjs', 'scripts/android-version-code.test.mjs', 'scripts/generate-android-api.test.mjs', 'scripts/license-scan.mjs', 'scripts/license-scan.test.mjs']) {
+  for (const path of ['scripts/check.mjs', 'scripts/check-lib.mjs', 'scripts/check-lib.test.mjs', 'scripts/check-run.mjs', 'scripts/check-log.mjs', 'scripts/check-tags.mjs', 'scripts/repomap.mjs', 'scripts/repomap.test.mjs', 'scripts/code-graph.mjs', 'scripts/code-graph.test.mjs', 'scripts/release-tag.mjs', 'scripts/release-tag.test.mjs', 'scripts/android-version-code.mjs', 'scripts/android-version-code.test.mjs', 'scripts/generate-android-api.test.mjs', 'scripts/license-scan.mjs', 'scripts/license-scan.test.mjs', 'scripts/doctor.mjs', 'scripts/doctor-lib.mjs', 'scripts/doctor-lib.test.mjs']) {
     const plan = planFor([path]);
     assert.deepEqual([plan.scripts, plan.typecheck, plan.lint, plan.server, plan.web, plan.e2e], [true, false, 'none', 'none', 'none', 'none'], path);
   }
   const lintScript = planFor(['scripts/check-lint.mjs']);
   assert.deepEqual([lintScript.scripts, lintScript.lint, lintScript.server, lintScript.e2e], [true, 'all', 'none', 'none']);
   assert.deepEqual(planFor(['scripts/fit-compressibility.mjs', 'LICENSE', 'NOTICE', '.gitattributes']), planFor([]));
+});
+
+test('a failed browser step that looks like the environment names pnpm check:env web', () => {
+  assert.equal(doctorArea("browserType.launch: Executable doesn't exist at /ms-playwright/chromium-1243/chrome"), 'web');
+  assert.equal(doctorArea('Host system is missing dependencies to run browsers.'), 'web');
+  assert.equal(doctorArea('error while loading shared libraries: libglib-2.0.so.0'), 'web');
+  assert.equal(doctorArea('page.goto: Timeout 30000ms exceeded'), null);
 });
 
 test('a stale repo map stops the check except on a CI push to main, whose repo-map workflow rebuilds it', () => {
