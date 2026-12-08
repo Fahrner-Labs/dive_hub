@@ -67,18 +67,18 @@ function lane() {
 
   const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
   if (!sdk || !existsSync(sdk)) {
-    console.error('android: set ANDROID_HOME (or ANDROID_SDK_ROOT) to an Android SDK with platform 37 and build-tools 37.0.0');
+    console.error('android: set ANDROID_HOME (or ANDROID_SDK_ROOT) to an Android SDK with platform 37 and build-tools 37.0.0 (run pnpm check:env android)');
     process.exit(1);
   }
   const javaBinary = process.platform === 'win32' ? 'java.exe' : 'java';
   const java = process.env.JAVA_HOME ? join(process.env.JAVA_HOME, 'bin', javaBinary) : javaBinary;
   if (!existsSync(java) && process.env.JAVA_HOME) {
-    console.error(`android: JAVA_HOME points at no JDK (${process.env.JAVA_HOME})`);
+    console.error(`android: JAVA_HOME points at no JDK (${process.env.JAVA_HOME}); run pnpm check:env android`);
     process.exit(1);
   }
   const javaVersion = spawnSync(java, ['-version'], { stdio: 'ignore' });
   if (javaVersion.error) {
-    console.error('android: no java on PATH and no JAVA_HOME; install a JDK 17 or newer');
+    console.error('android: no java on PATH and no JAVA_HOME; install a JDK 17 or newer and run pnpm check:env android');
     process.exit(1);
   }
 

@@ -203,9 +203,9 @@ export function planFor(changed, { e2eServerLoads: loads } = {}) {
       plan.lint = 'all';
       continue;
     }
-    // The drift report, the repo map, the code graph, the release tag parsers and the Android API model generator
-    // have tests of their own, and nothing else reads them.
-    if (/^scripts\/(drift|repomap|code-graph|release-tag|android-version-code|generate-android-api|license-scan)/.test(path)) {
+    // The drift report, the repo map, the code graph, the release tag parsers, the Android API model generator and
+    // the doctor have tests of their own, and nothing else reads them.
+    if (/^scripts\/(drift|repomap|code-graph|release-tag|android-version-code|generate-android-api|license-scan|doctor)/.test(path)) {
       plan.scripts = true;
       if (path === 'scripts/generate-android-api.mjs') plan.android = true;
       continue;
@@ -325,6 +325,14 @@ export const REPO_MAP_STALE = 2;
  */
 export const repoMapBlocks = (status, env = process.env) => status !== 0
   && (status !== REPO_MAP_STALE || !(env.CI && env.GITHUB_REF === 'refs/heads/main'));
+
+/**
+ * The doctor area a failed step's log points at when it looks like the environment rather than the code (FAH-560):
+ * a browser that cannot start names `web`; anything else is null, so no misleading hint.
+ */
+export function doctorArea(log) {
+  return /Executable doesn't exist|Host system is missing dependencies|error while loading shared libraries|missing dependencies to run browsers/i.test(log ?? '') ? 'web' : null;
+}
 const ESLINT_FILES = /^(apps\/[\w-]+\/(src|test)\/|apps\/web\/e2e\/|packages\/[\w-]+\/src\/).*\.tsx?$/;
 const DEPS_FILES = /^apps\/(server|web)\/src\/.*\.tsx?$/;
 

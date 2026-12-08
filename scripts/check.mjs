@@ -20,7 +20,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { QUIET, STEPS, browserGrepInvert, browserTestList, listedTests, changedSince, variantsRun, clearFailed, countingBase, e2eServerLoads, failedRerunRenews, failedRun, forBrowserTests, keptFailures, failedTestsFromReport, REPORT, carryPassed, clearPassed, passedSince, passedToRecord, recordPassed, shellArgs, testsFilter, fullPlan, lintTargets, planSteps, recordFailed, recordGreen, snapshot, withoutRepoEnv, repoMapBlocks, unsetProductionNodeEnv } from './check-lib.mjs';
+import { QUIET, STEPS, browserGrepInvert, browserTestList, listedTests, changedSince, variantsRun, clearFailed, countingBase, doctorArea, e2eServerLoads, failedRerunRenews, failedRun, forBrowserTests, keptFailures, failedTestsFromReport, REPORT, carryPassed, clearPassed, passedSince, passedToRecord, recordPassed, shellArgs, testsFilter, fullPlan, lintTargets, planSteps, recordFailed, recordGreen, snapshot, withoutRepoEnv, repoMapBlocks, unsetProductionNodeEnv } from './check-lib.mjs';
 import { appendRun, browserStats, logPath } from './check-log.mjs';
 import { runLanes, waitForLock } from './check-run.mjs';
 
@@ -274,7 +274,7 @@ function otherSteps() {
   }
   // The repo map's, code graph's and Android lane's tests run after the check scripts': a fourth concurrent test
   // process made the timing-sensitive texts test flake on a 2-vCPU runner.
-  if (plan.scripts) lane.push({ name: 'check script tests and the license scan', command: 'node --test scripts/check-lib.test.mjs scripts/check-run.test.mjs scripts/check-log.test.mjs scripts/generate-android-api.test.mjs && node --test scripts/repomap.test.mjs scripts/code-graph.test.mjs scripts/release-tag.test.mjs scripts/android-version-code.test.mjs scripts/check-android.test.mjs scripts/license-scan.test.mjs && node scripts/license-scan.mjs', step: 'scripts', env: testEnv });
+  if (plan.scripts) lane.push({ name: 'check script tests and the license scan', command: 'node --test scripts/check-lib.test.mjs scripts/check-run.test.mjs scripts/check-log.test.mjs scripts/doctor-lib.test.mjs scripts/generate-android-api.test.mjs && node --test scripts/repomap.test.mjs scripts/code-graph.test.mjs scripts/release-tag.test.mjs scripts/android-version-code.test.mjs scripts/check-android.test.mjs scripts/license-scan.test.mjs && node scripts/license-scan.mjs', step: 'scripts', env: testEnv });
   if (plan.server !== 'none') lane.push({ name: `server tests (${plan.server})`, command: unitTests('server', plan.server), step: 'server', env: testEnv });
   if (plan.web !== 'none') lane.push({ name: `web unit tests (${plan.web})`, command: unitTests('web', plan.web), step: 'web', env: testEnv });
   if (plan.android) lane.push({ name: 'Android build and shared tests', command: 'node scripts/check-android.mjs', step: 'android' });
@@ -406,7 +406,11 @@ function stepEnded(result) {
     }
     return;
   }
-  console.log(`\n✗ ${result.name} failed\n${readFileSync(result.log, 'utf8').trimEnd()}\n`);
+  const log = readFileSync(result.log, 'utf8');
+  console.log(`\n✗ ${result.name} failed\n${log.trimEnd()}\n`);
+  // A browser that cannot start is an environment problem, not a test result: name the check that finds it (FAH-560).
+  const area = result.step === 'e2e' ? doctorArea(log) : null;
+  if (area) console.log(`check: this looks like an environment problem; run pnpm check:env ${area}`);
   if (result.step === 'e2e') browserFailed(result);
 }
 

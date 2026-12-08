@@ -23,6 +23,24 @@ date: 2026-10-05
   with `ANDROID_HOME` (or `ANDROID_SDK_ROOT`) set. `apps/android/README.md` has the commands; the Android lane of
   `pnpm check` needs both.
 
+## Environment check
+
+`pnpm check:env [area…] [--json] [--deep]` checks the development environment read-only: it installs nothing,
+writes no configuration and creates no database. It is not called `doctor` because pnpm 12 has its own `pnpm doctor`
+command. No area means all but `device`; `core` always runs.
+
+| Area | What it checks |
+|---|---|
+| `core` | Node satisfies `engines`, pnpm matches `packageManager`, dependencies are installed and match the lockfile, git hooks are installed, `NODE_ENV` is not `production`, no stale `pnpm check` lock |
+| `server` | the test database is reachable, PostgreSQL is major 18, the role may create databases, and the test server is not `DATABASE_URL`'s server |
+| `web` | Playwright is installed, its configured browser (`PLAYWRIGHT_CHANNEL`, default from `playwright.config.ts`) is present, and Chromium starts headless once |
+| `android` | JDK 17 or newer, `ANDROID_HOME`/`ANDROID_SDK_ROOT`, `platforms;android-37.0` and `build-tools;37.0.0`, at least 6 GB of cgroup memory; `--deep` also runs `./gradlew --version` |
+| `device` | `adb` on `PATH` and a phone in state `device` (opt-in; only the QA Engineer uses it) |
+
+Each check prints ✓, ✗ or ! (warning) with its name and, for a ✗ or !, one line on how to fix it. It exits 1 when a
+check failed; warnings do not fail. `--json` prints the same result for a machine. A `pnpm check` step that fails
+because the browser cannot start says `pnpm check:env web`; the Android lane names `pnpm check:env android`.
+
 ## First run
 
 ```sh
