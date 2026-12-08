@@ -22,7 +22,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { relative, resolve } from 'node:path';
 import { QUIET, STEPS, browserGrepInvert, browserTestList, listedTests, changedSince, variantsRun, clearFailed, countingBase, e2eServerLoads, failedRerunRenews, failedRun, forBrowserTests, keptFailures, failedTestsFromReport, REPORT, carryPassed, clearPassed, passedSince, passedToRecord, recordPassed, shellArgs, testsFilter, fullPlan, lintTargets, planSteps, recordFailed, recordGreen, snapshot, withoutRepoEnv, repoMapBlocks, unsetProductionNodeEnv } from './check-lib.mjs';
 import { appendRun, browserStats, logPath } from './check-log.mjs';
-import { runLanes, takeLock } from './check-run.mjs';
+import { runLanes, waitForLock } from './check-run.mjs';
 
 const args = process.argv.slice(2);
 // Every step inherits this environment: NODE_ENV=production from the host would break the tests (unsetProductionNodeEnv).
@@ -31,15 +31,23 @@ if (unsetProductionNodeEnv()) console.log('check: NODE_ENV=production unset for 
 
 /**
  * One check at a time per clone (a second would fight the first over the ports, the browsers and the cache): the lock
- * is `check.lock` in the git directory. Released on every way out: the normal end, a failure, Ctrl-C, an uncaught error.
+ * is `check.lock` in the git directory, shared by the clone's worktrees. A second check waits for it, 20 minutes at
+ * most (CHECK_LOCK_WAIT_MIN). Released on every way out: the normal end, a failure, Ctrl-C, an uncaught error.
  */
 let lanesRunning = false;
+let waitedSeconds = 0; // waiting for the lock is not check time: the run log leaves it out of `wall`
 if (!args.includes('--dry')) {
   const lockPath = resolve(spawnSync('git rev-parse --git-common-dir', { encoding: 'utf8', shell: true }).stdout.trim(), 'check.lock');
-  const lock = takeLock(lockPath);
+  const asked = Number(process.env.CHECK_LOCK_WAIT_MIN ?? 20);
+  const waitMinutes = Number.isFinite(asked) && asked >= 0 ? asked : 20;
+  const lock = await waitForLock(lockPath, {
+    timeoutMs: waitMinutes * 60_000,
+    onWait: (pid) => console.log(`check: another pnpm check is running (pid ${pid}); waiting up to ${waitMinutes} min (CHECK_LOCK_WAIT_MIN)`),
+  });
+  waitedSeconds = process.uptime();
   if (lock.heldBy !== undefined) {
     // A closed console window skips the exit handlers and leaves the lock: the path lets a person remove it.
-    console.error(`check: another pnpm check is running (pid ${lock.heldBy}); if none is, delete ${lockPath}`);
+    console.error(`check: another pnpm check is still running (pid ${lock.heldBy}); if none is, delete ${lockPath}`);
     process.exit(1);
   }
   process.on('exit', lock.release);
@@ -59,7 +67,7 @@ function logRun({ steps, results, browserSince }) {
   const result = statuses.includes(null) ? 'interrupted' : statuses.some((status) => status !== 0) ? 'failed' : 'passed';
   const entry = {
     at: new Date().toISOString(), branch: git('symbolic-ref --short -q HEAD') || null, head: git('rev-parse --short HEAD'),
-    by: process.env.CHECK_FROM_HOOK ? 'hook' : 'person', args, wall: Math.round(process.uptime()), result, steps,
+    by: process.env.CHECK_FROM_HOOK ? 'hook' : 'person', args, wall: Math.round(process.uptime() - waitedSeconds), result, steps,
   };
   if (browserSince !== undefined) {
     try {
