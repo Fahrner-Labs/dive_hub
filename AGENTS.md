@@ -90,6 +90,12 @@ Project skills live in `.claude/skills/` (pinned in `skills-lock.json`). Don't e
 - Role-specific skills live in the Paperclip company library.
 - **Before new work** (area, design, technology), search for skills; install only vetted and user-approved ones.
 
+## Agent skills
+
+- Issue tracker: Paperclip (specs as issue documents, tickets as child issues). See [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
+- Domain docs: single context, glossary `docs/glossary.md`, ADRs `docs/decisions/`. See [docs/agents/domain.md](docs/agents/domain.md).
+- Review: standards and checklists a review checks against. See [docs/agents/review.md](docs/agents/review.md).
+
 ## Working economically
 
 - Search before reading; read parts, not whole files. `docs/index.md` and the glossary are searched, not read through.
