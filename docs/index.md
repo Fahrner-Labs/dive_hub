@@ -29,6 +29,8 @@ Durable product knowledge lives here; work state (tasks, plans, discussion) live
 - [generated/](generated/): CI-built navigation artefacts (repo map, Graphify code graph, dependency-cruiser
   boundaries), excluded from review diffs ([ADR 0067](decisions/0067-code-navigation-for-agents.md)).
 - [skills.md](skills.md): the installed agent skills and the project rules that win over them.
+- [agents/](agents/): what agent skills read here - [issue-tracker.md](agents/issue-tracker.md) (Paperclip),
+  [domain.md](agents/domain.md) (glossary and ADRs), [review.md](agents/review.md) (what a review checks against).
 - [agents/check-escapes.md](agents/check-escapes.md): failures CI's full check found after a green local check, and
   local check incidents that wrote outside their fixtures.
 - [../samples/README.md](../samples/README.md): where real dive files go and how fixtures are derived.

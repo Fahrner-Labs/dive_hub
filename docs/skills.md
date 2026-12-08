@@ -2,7 +2,7 @@
 title: Agent skills
 summary: The agent skills installed in the repository and the project rules that win over them.
 status: living
-date: 2026-12-08
+date: 2026-12-09
 ---
 
 # Agent skills
@@ -46,11 +46,9 @@ Install with telemetry off: `DISABLE_TELEMETRY=1 npx skills add <owner/repo> -s 
 
 Where a skill and this project disagree, these rules win.
 
-- **domain-modeling**: the glossary is `docs/glossary.md` (not root `GLOSSARY.md`);
-  ADRs go in `docs/decisions/` using our [template](decisions/template.md)
-  (not `docs/adr/`). Its "offer ADRs sparingly" criteria apply.
-- **codebase-design**: same paths — glossary is `docs/glossary.md`, ADRs are in
-  `docs/decisions/`. Test and interface names use the glossary's terms.
+- **domain-modeling**, **codebase-design** and the skills that use them: glossary and ADR locations, format and who
+  decides them are in [agents/domain.md](agents/domain.md) (not root `GLOSSARY.md`, not `docs/adr/`). Test and
+  interface names use the glossary's terms.
 - **vercel-react-best-practices**: our web client is a Vite SPA, not Next.js. Ignore the
   `server-*` rules (React Server Components, server actions).
 - **tanstack-query-best-practices**: community skill, not from TanStack; official docs win on conflict.
