@@ -153,11 +153,11 @@ test('core finds dependencies that are not installed', async () => {
   assert.match(check.fix, /pnpm install/);
 });
 
-test('core finds a lockfile newer than the installed dependencies', async () => {
+test('core warns when the lockfile is newer than the installed dependencies', async () => {
   const check = await resultFor('core', 'dependencies installed and match the lockfile', {
     mtimes: { [at('pnpm-lock.yaml')]: 3_000, [at('node_modules/.modules.yaml')]: 2_000 },
   });
-  assert.equal(check.status, 'fail');
+  assert.equal(check.status, 'warn');
 });
 
 test('core warns when the git hooks are not installed', async () => {
@@ -174,13 +174,13 @@ test('core fails on NODE_ENV=production', async () => {
   assert.equal(check.status, 'fail');
 });
 
-test('core reports a stale check lock and accepts a running one', async () => {
+test('core warns about a stale check lock and accepts a running one', async () => {
   const stale = await resultFor('core', 'no stale pnpm check lock', {
     files: filesWith({ [at('.git/check.lock')]: '9999' }),
     processRuns: () => false,
   });
-  assert.equal(stale.status, 'fail');
-  assert.match(stale.fix, /check\.lock/);
+  assert.equal(stale.status, 'warn');
+  assert.doesNotMatch(stale.fix ?? '', /delete/);
 
   const running = await resultFor('core', 'no stale pnpm check lock', {
     files: filesWith({ [at('.git/check.lock')]: '9999' }),
@@ -229,6 +229,16 @@ test('server fails when tests and the application share a server, and accepts an
     },
   });
   assert.equal(other.status, 'ok');
+
+  const loopback = await resultFor('server', 'test server differs from DATABASE_URL', {
+    inspect: async () => ({ ok: true, version: '18.2', canCreateDatabase: true }),
+    env: {
+      ANDROID_HOME: at('android-sdk'),
+      DIVEHUB_TEST_DATABASE_URL: 'postgres://tester@127.0.0.1:5432/divehub',
+      DATABASE_URL: 'postgres://app@localhost:5432/app',
+    },
+  });
+  assert.equal(loopback.status, 'fail');
 });
 
 test('server warns when DATABASE_URL cannot be parsed', async () => {

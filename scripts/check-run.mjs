@@ -122,7 +122,7 @@ export async function waitForLock(path, { timeoutMs, pollMs = 2000, isRunning = 
 }
 
 /** Whether a process with this pid runs. A pid can be reused by an unrelated process: then a dead check's lock holds until that one ends (acceptable). */
-function processRuns(pid) {
+export function processRuns(pid) {
   try {
     process.kill(pid, 0);
     return true;

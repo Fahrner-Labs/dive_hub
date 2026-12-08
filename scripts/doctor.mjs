@@ -12,9 +12,14 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { processRuns } from './check-run.mjs';
 import { areasToRun, firstLine, formatText, parseArgs, runAreas, summarize, toJsonObject } from './doctor-lib.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+/** Commands a check runs may hang (adb may start its daemon); the Gradle wrapper may legitimately take longer. */
+const EXEC_TIMEOUT_MS = 15_000;
+const GRADLE_TIMEOUT_MS = 120_000;
 
 /** Resolves a package from an app's dependencies (pnpm keeps them there, not at the root). */
 function loadFrom(app, name) {
@@ -22,7 +27,9 @@ function loadFrom(app, name) {
 }
 
 function run(command, args = [], options = {}) {
-  const result = spawnSync(command, args, { encoding: 'utf8', shell: process.platform === 'win32', ...options });
+  const isGradle = /gradlew(\.bat)?$/.test(String(command));
+  const timeout = options.timeout ?? (isGradle ? GRADLE_TIMEOUT_MS : EXEC_TIMEOUT_MS);
+  const result = spawnSync(command, args, { encoding: 'utf8', shell: process.platform === 'win32', timeout, ...options });
   return { status: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '', error: result.error };
 }
 
@@ -34,7 +41,7 @@ async function inspectDatabase(url) {
   } catch (error) {
     return { ok: false, error: `cannot load pg: ${firstLine(error)}` };
   }
-  const client = new Client({ connectionString: url, connectionTimeoutMillis: 5_000 });
+  const client = new Client({ connectionString: url, connectionTimeoutMillis: 5_000, query_timeout: 5_000 });
   try {
     await client.connect();
     const version = await client.query('show server_version');
@@ -103,14 +110,7 @@ function realProbes() {
         return null;
       }
     },
-    processRuns(pid) {
-      try {
-        process.kill(pid, 0);
-        return true;
-      } catch (error) {
-        return error.code === 'EPERM';
-      }
-    },
+    processRuns,
     exec: run,
     db: { inspect: inspectDatabase },
     web: { present: browserPresent, launch: launchBrowser },

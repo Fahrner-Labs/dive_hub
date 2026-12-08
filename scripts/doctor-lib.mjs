@@ -118,11 +118,15 @@ export function redactUrl(url) {
   }
 }
 
+/** Hosts that name the same loopback machine, so `localhost` and `127.0.0.1` never pass as separate servers. */
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+
 /** The server a database URL names (host and port), or null when it cannot be parsed. */
 function serverKey(url) {
   try {
     const parsed = new URL(url);
-    return `${parsed.hostname}:${parsed.port || '5432'}`;
+    const host = parsed.hostname.toLowerCase();
+    return `${LOOPBACK_HOSTS.has(host) ? 'localhost' : host}:${parsed.port || '5432'}`;
   } catch {
     return null;
   }
@@ -166,8 +170,10 @@ function coreDependencies(probes) {
   }
   const lockAt = probes.statMtime(join(probes.root, 'pnpm-lock.yaml'));
   const modulesAt = probes.statMtime(modules);
+  // mtime is only a hint: a git checkout or pull touches the lockfile without changing its content, and a no-op
+  // install may not rewrite .modules.yaml, so a newer lockfile is a warning, not a failure.
   if (lockAt !== null && modulesAt !== null && lockAt > modulesAt) {
-    return fail('core', 'dependencies installed and match the lockfile', 'pnpm-lock.yaml is newer than node_modules', `run pnpm install (${DOCS}#first-run)`);
+    return warn('core', 'dependencies installed and match the lockfile', 'pnpm-lock.yaml is newer than node_modules', `run pnpm install if dependencies changed (${DOCS}#first-run)`);
   }
   return ok('core', 'dependencies installed and match the lockfile', 'installed and up to date with pnpm-lock.yaml');
 }
@@ -199,7 +205,9 @@ function coreCheckLock(probes) {
     // An unreadable lock is stale too.
   }
   if (Number.isInteger(pid) && probes.processRuns(pid)) return ok('core', 'no stale pnpm check lock', `a pnpm check is running (pid ${pid})`);
-  return fail('core', 'no stale pnpm check lock', `stale lock at ${lockPath}`, `delete ${lockPath} when no pnpm check is running (${DOCS}#common-tasks)`);
+  // A dead check's lock is harmless: pnpm check takes such a lock over itself (scripts/check-run.mjs), so this is a
+  // warning and there is nothing to fix.
+  return warn('core', 'no stale pnpm check lock', 'stale lock; pnpm check takes it over');
 }
 
 function runCore(probes) {
