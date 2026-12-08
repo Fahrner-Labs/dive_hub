@@ -2,14 +2,15 @@
 title: Agent skills
 summary: The agent skills installed in the repository and the project rules that win over them.
 status: living
-date: 2026-11-04
+date: 2026-12-08
 ---
 
 # Agent skills
 
 Rule (see [AGENTS.md](../AGENTS.md#skills)): load the skills your task names. Before using one, read its entry under
-[Overrides](#overrides). Role-specific skills (design, auth, icons and the like) live in the Paperclip company library,
-not here.
+[Overrides](#overrides). Skills for DiveHub's stack (its frameworks and libraries) live here, so every agent and
+person working in this repository has them. Generic skills for a role (design taste, icons, review method) live in the
+Paperclip company library and are given per agent; their DiveHub rules still go under [Overrides](#overrides) here.
 
 ## How to search and install
 
@@ -36,7 +37,8 @@ not here.
 | accessibility | addyosmani/web-quality-skills | WCAG 2.2 rules, keyboard and screen-reader patterns, audits | 2026-10-03 |
 | playwright-cli | microsoft/playwright-cli | driving a browser, writing and debugging Playwright tests | 2026-10-03 |
 | karpathy-guidelines | forrestchang/andrej-karpathy-skills (2c60614) | writing, reviewing and refactoring code: assumptions said, the simplest change, surgical edits, verifiable goals | 2026-10-28 |
-| frontend-design | anthropics/skills | critiquing new or reshaped screens against generic/templated defaults | 2026-11-19 |
+| better-auth-best-practices | better-auth/skills (20c9e88) | Better Auth server and client config, adapters, sessions, plugins | 2026-12-08 |
+| better-auth-security-best-practices | better-auth/skills (20c9e88) | rate limits, secrets, CSRF, trusted origins, cookies, sessions | 2026-12-08 |
 
 Install with telemetry off: `DISABLE_TELEMETRY=1 npx skills add <owner/repo> -s <skill> -a claude-code --copy -y`.
 
@@ -62,8 +64,12 @@ Where a skill and this project disagree, these rules win.
   reviewer; the existing stops still ask: an irreversible or security-sensitive step, a plan where every way forward is a
   guess. Its "surgical changes" don't excuse leaving what the edit hook or `pnpm check` reports in a touched file. Its
   test-first examples follow the test rules in [AGENTS.md](../AGENTS.md#tests).
-- **frontend-design**: the brief is already written — the [design system](spec/design-system.md) with
-  [ADR 0019](decisions/0019-tonal-surfaces.md) and [ADR 0064](decisions/0064-ui-overhaul.md). Skip its
+- **better-auth-\***: follow [ADR 0011](decisions/0011-better-auth.md). Run the auth CLI at the project's pinned
+  version (not `@latest`), generate into its own schema file, never `drizzle-kit push` (migrations are generated,
+  reviewed and committed, and the owner decides them), and don't run `npx auth mcp`.
+- **frontend-design** (Paperclip library, not installed here): the brief is already written — the
+  [design system](spec/design-system.md) with [ADR 0019](decisions/0019-tonal-surfaces.md) and
+  [ADR 0064](decisions/0064-ui-overhaul.md). Skip its
   "identify the subject matter" step, and don't re-open palette, typeface (Poppins) or tokens
   (`design/tokens.css`): use the skill to critique a new or reshaped screen against the generic defaults it
   names. Its copy guidance applies to the English source strings (i18next; German ships alongside), where
