@@ -21,6 +21,17 @@ export function withoutRepoEnv(env = process.env) {
   return clean;
 }
 
+/**
+ * Unsets `NODE_ENV=production` in `env`, so the steps run as in CI, where it is unset. A host that sets it for its own
+ * server (the Paperclip image the agents run in) would otherwise turn on better-auth's rate limit in the server tests
+ * (429 on sign-in) and React's production build in the web unit tests (no `act`). Any other value is a choice and stays.
+ */
+export function unsetProductionNodeEnv(env = process.env) {
+  if (env.NODE_ENV !== 'production') return false;
+  delete env.NODE_ENV;
+  return true;
+}
+
 /** Browser test areas (tags in apps/web/e2e) by source path; first match wins. */
 const AREAS = [
   // The API layer split by domain (FAH-48): a domain module reaches that domain's pages. The shared client,

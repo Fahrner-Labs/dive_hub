@@ -171,6 +171,9 @@ harness the test builds from them. jsdom, not happy-dom: React Aria, which our c
   up from the OpenAPI document.
 - **Better Auth** skips its Origin check when `NODE_ENV=test`. Our config turns it on explicitly so
   tests see production behaviour. Tests sign in through `/api/auth/sign-in/email` with an `Origin` header.
+- **`NODE_ENV=production` on the host** (the Paperclip image sets it) turns on Better Auth's rate limit in the server
+  tests (429 on sign-in) and React's production build in the web unit tests. `pnpm check` unsets it, as CI never sets
+  it; a test run outside the check (`pnpm --filter … exec vitest`) needs `unset NODE_ENV` first.
 - **Version ranges:** a dependency takes a caret range (`^1.2.3`) unless an upgrade must be a deliberate step; then it
   is pinned exactly. Pinned: the root's lint tooling and every `typescript` (each package's compiler is chosen, see
   above); the Better Auth family (`better-auth`, `@better-auth/api-key` and the `auth` CLI that generates our schema
