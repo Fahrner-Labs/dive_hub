@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { runLanes, takeLock } from './check-run.mjs';
+import { runLanes, takeLock, waitForLock } from './check-run.mjs';
 
 const wait = (ms, code = 0) => `node -e "setTimeout(() => process.exit(${code}), ${ms})"`;
 const step = (name, command) => ({ name, command, step: null });
@@ -179,4 +179,31 @@ test('release frees it', (t) => {
   const again = takeLock(lock);
   assert.equal(typeof again.release, 'function');
   again.release();
+});
+
+test('a second check waits for the lock and takes it once the first releases it', async (t) => {
+  const lock = join(outDir(t), 'check.lock');
+  const first = takeLock(lock);
+  const waitedFor = [];
+  setTimeout(first.release, 50);
+  const second = await waitForLock(lock, { timeoutMs: 20000, pollMs: 10, onWait: (pid) => waitedFor.push(pid) });
+  assert.equal(typeof second.release, 'function');
+  assert.deepEqual(waitedFor, [process.pid]);
+  second.release();
+});
+
+test('a waiting check gives up when the lock stays held past its time', async (t) => {
+  const lock = join(outDir(t), 'check.lock');
+  const first = takeLock(lock);
+  assert.deepEqual(await waitForLock(lock, { timeoutMs: 30, pollMs: 10 }), { heldBy: process.pid });
+  first.release();
+});
+
+test('a free lock is taken at once, without waiting', async (t) => {
+  const lock = join(outDir(t), 'check.lock');
+  const waitedFor = [];
+  const taken = await waitForLock(lock, { timeoutMs: 0, onWait: (pid) => waitedFor.push(pid) });
+  assert.equal(typeof taken.release, 'function');
+  assert.deepEqual(waitedFor, []);
+  taken.release();
 });

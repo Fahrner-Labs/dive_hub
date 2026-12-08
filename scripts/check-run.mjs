@@ -103,6 +103,24 @@ export async function runLanes(lanes, { sequential = false, outDir, onEnd = () =
   return results;
 }
 
+/**
+ * Takes the lock at `path` like `takeLock`, but waits while another check holds it, trying every `pollMs`, for at most
+ * `timeoutMs`: parallel agent runs in their own worktrees share the git directory and so the lock, and the browser
+ * tests' fixed ports and databases let only one check run at a time. `onWait(pid)` is told once per holder. Returns
+ * `{ release }`, or `{ heldBy }` when the time ran out.
+ */
+export async function waitForLock(path, { timeoutMs, pollMs = 2000, isRunning = processRuns, onWait = () => {} }) {
+  const deadline = Date.now() + timeoutMs;
+  let announced;
+  for (;;) {
+    const lock = takeLock(path, { isRunning });
+    if (lock.heldBy === undefined || Date.now() >= deadline) return lock;
+    if (lock.heldBy !== announced) onWait(lock.heldBy);
+    announced = lock.heldBy;
+    await new Promise((done) => setTimeout(done, pollMs));
+  }
+}
+
 /** Whether a process with this pid runs. A pid can be reused by an unrelated process: then a dead check's lock holds until that one ends (acceptable). */
 function processRuns(pid) {
   try {
