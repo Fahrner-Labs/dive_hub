@@ -196,6 +196,9 @@
 .logbook-toolbar { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3) var(--space-4); margin-bottom: var(--space-4); }
 .logbook-search { flex: 1 1 16rem; max-width: 24rem; }
 .logbook-choice { flex: 0 1 14rem; min-width: min(100%, 11rem); }
+/* The Select button (FAH-562) stands level with the inputs: its hidden label takes the fields' label height. */
+.logbook-select { flex: 0 0 auto; min-width: 0; display: grid; gap: var(--space-1); align-content: start; }
+.logbook-select-spacer { visibility: hidden; }
 /* Filters stands in the row as its last control and opens its chips under the row: the disclosure's head and panel
    become the toolbar's own items. */
 .logbook-filters { display: contents; }
@@ -210,6 +213,7 @@
 @media (max-width: 40rem) {
   .logbook-toolbar { margin-bottom: var(--space-3); }
   .logbook-search { flex-basis: 100%; max-width: none; }
+  .logbook-select-spacer { display: none; }
   .logbook-more { margin-bottom: var(--space-3); }
   .logbook-more .logbook-toolbar { padding-top: var(--space-3); }
   .logbook-more .logbook-choice { flex: 1 1 100%; }
@@ -265,6 +269,12 @@
 .dive-figures { display: contents; }
 .dive-figures > .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (hover: hover) { .dive-row:hover { background: color-mix(in srgb, var(--color-accent-soft) 55%, transparent); } }
+/* Selection mode (FAH-562): the checkbox takes the number's cell, so the rows keep their columns. A marked row is
+   tinted; the checkbox is the control, the rest of the row is its larger click target. */
+.dive-row.is-selected { background: var(--color-accent-soft); }
+.dive-row.is-selecting .dive-no { display: flex; align-items: center; justify-content: flex-start; gap: var(--space-2); text-align: start; }
+.dive-select .checkbox { min-height: 0; padding-block: 0; align-items: center; }
+.dive-select .checkbox-box { margin-top: 0; }
 @container dives (max-width: 38rem) {
   /* On a phone the title keeps the row's width: the two numbers go under the facts, and the circles end that line
      (tried at the end of the title's line: at 320 px they squeezed the title into three lines; tried as a third
@@ -826,6 +836,32 @@ th[aria-sort='ascending'], th[aria-sort='descending'] { color: var(--color-text)
 }
 @media (prefers-reduced-motion: reduce) {
   .dive-row.is-arrival::before { animation: none; opacity: 1; }
+}
+
+/* The selection bar (FAH-562): the count and the actions that take the selection; it stays at the bottom of the screen
+   while the list scrolls, above the phone's navigation bar. */
+.selection-bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  box-shadow: var(--shadow-overlay);
+}
+.selection-count { margin: 0; font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
+.selection-bar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
+/* Leave room under the panel while the bar is up, so its last rows and pager can be scrolled clear of it. */
+.logbook-panel.is-selecting { padding-bottom: calc(var(--space-5) + 4rem); }
+@media (max-width: 63.99rem) {
+  .selection-bar { bottom: calc(var(--bar-height, 4.5rem) + env(safe-area-inset-bottom, 0px)); padding-bottom: var(--space-3); }
+  /* The phone's navigation bar steps aside while a field has focus, so the selection bar takes the bottom edge. */
+  html[data-typing] .selection-bar { bottom: env(safe-area-inset-bottom, 0px); }
 }
 
 /* The pill that goes to new rows out of sight; it never moves the list by itself. */

@@ -588,7 +588,12 @@
     "newDives_one": "{{count}} neuer Tauchgang",
     "newDives_other": "{{count}} neue Tauchgänge",
     "showNewDives_one": "{{count}} neuen Tauchgang zeigen",
-    "showNewDives_other": "{{count}} neue Tauchgänge zeigen"
+    "showNewDives_other": "{{count}} neue Tauchgänge zeigen",
+    "select": "Auswählen",
+    "selectAllOnPage": "Alle auf dieser Seite",
+    "selectDive": "{{dive}} auswählen",
+    "selectedCount": "{{count}} ausgewählt",
+    "selection": "Auswahl"
   },
   "dive": {
     "numberOnComputer": "Nummer auf dem Computer",
