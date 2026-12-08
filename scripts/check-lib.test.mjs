@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { FULL_ONLY, VARIANTS, browserGrepInvert, variantsRun } from './check-lib.mjs';
-import { testsFilter, shellArgs, passedToRecord, browserTestList, baseCandidates, baselineGrowth, baselineSize, changedSince, chooseBase, clearFailed, clearPassed, carryPassed, passedRun, passedSince, recordPassed, reportedTests, stillPassed, countingBase, e2eServerLoads, failedRerunRenews, failedRun, failedTestsFromReport, flakyTestsFromReport, forBrowserTests, greenRun, keptFailures, lintTargets, listedTests, planFor, planSteps, recordFailed, recordGreen, snapshot, REPO_LOCATING_GIT_VARS, withoutRepoEnv, REPO_MAP_STALE, repoMapBlocks } from './check-lib.mjs';
+import { testsFilter, shellArgs, passedToRecord, browserTestList, baseCandidates, baselineGrowth, baselineSize, changedSince, chooseBase, clearFailed, clearPassed, carryPassed, passedRun, passedSince, recordPassed, reportedTests, stillPassed, countingBase, e2eServerLoads, failedRerunRenews, failedRun, failedTestsFromReport, flakyTestsFromReport, forBrowserTests, greenRun, keptFailures, lintTargets, listedTests, planFor, planSteps, recordFailed, recordGreen, snapshot, REPO_LOCATING_GIT_VARS, withoutRepoEnv, unsetProductionNodeEnv, REPO_MAP_STALE, repoMapBlocks } from './check-lib.mjs';
 
 // The pre-commit hook exports GIT_DIR/GIT_WORK_TREE; inherited by this test process they would make the fixture
 // `git` commands, and the check helpers these tests call, write to the real repository instead of a temp directory.
@@ -812,4 +812,14 @@ test('--tests records only from a report written during its run', () => {
   assert.equal(passedToRecord({ report, writtenAt: 2000, startedAt: 1000 }).reported.length, 1);
   assert.equal(passedToRecord({ report, writtenAt: 500, startedAt: 1000 }).reported, null);
   assert.match(passedToRecord({ report: null, writtenAt: null, startedAt: 1000 }).why, /earlier run/);
+});
+
+test('NODE_ENV=production is unset for the tests, as in CI; any other value stays', () => {
+  const production = { NODE_ENV: 'production', PATH: '/bin' };
+  assert.equal(unsetProductionNodeEnv(production), true);
+  assert.deepEqual(production, { PATH: '/bin' });
+  const chosen = { NODE_ENV: 'test' };
+  assert.equal(unsetProductionNodeEnv(chosen), false);
+  assert.deepEqual(chosen, { NODE_ENV: 'test' });
+  assert.equal(unsetProductionNodeEnv({}), false);
 });
