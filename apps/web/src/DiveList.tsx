@@ -49,7 +49,8 @@ export function LogbookHeader({ params, importAction, more }: { params: LogbookP
 /**
  * The logbook: Dives of the User's Divers as rows, a page at a time, newest first under their months unless sorted
  * otherwise, searchable by number and notes (ADR 0017), narrowed by "Show only" (ADR 0040). Above it the logbook's
- * totals and one toolbar. Everything the User picks is in the address, so back, reload and links keep it.
+ * totals and one toolbar. What narrows or orders the list is in the address, so back, reload and links keep it;
+ * selection mode (FAH-562) is transient and clears when that address changes.
  */
 export function DiveList({ params, searchable = true }: { params: LogbookParams; searchable?: boolean }) {
   const { t } = useTranslation();
@@ -88,6 +89,8 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
   };
   const count = selectedCount(selection);
   const pageIds = dives.data?.dives.map((d) => d.id) ?? [];
+  const allOnPage = allSelectedOnPage(selection, pageIds);
+  const someOnPage = pageIds.some((id) => selection.ids.has(id));
   // The count is read out on every change, as the page's other lists announce what changed.
   useEffect(() => {
     if (selecting) announce(t('logbook.selectedCount', { count }));
@@ -149,7 +152,8 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
           <span className="field-label logbook-select-spacer" aria-hidden="true">&nbsp;</span>
           {selecting ? (
             <Checkbox
-              isSelected={allSelectedOnPage(selection, pageIds)}
+              isSelected={allOnPage}
+              isIndeterminate={someOnPage && !allOnPage}
               onChange={() => changeSelection({ type: 'allOnPage', ids: pageIds })}
             >
               {t('logbook.selectAllOnPage')}
