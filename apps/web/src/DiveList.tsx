@@ -295,10 +295,12 @@ function SelectionBar({ count, onCancel, actions }: { count: number; onCancel: (
   const { t } = useTranslation();
   return (
     <div className="selection-bar" role="region" aria-label={t('logbook.selection')}>
-      <p className="selection-count">{t('logbook.selectedCount', { count })}</p>
-      <div className="selection-bar-actions">
-        {actions}
-        <Button size="small" onPress={onCancel}>{t('common.cancel')}</Button>
+      <div className="selection-bar-row">
+        <p className="selection-count">{t('logbook.selectedCount', { count })}</p>
+        <div className="selection-bar-actions">
+          {actions}
+          <Button size="small" onPress={onCancel}>{t('common.cancel')}</Button>
+        </div>
       </div>
     </div>
   );
