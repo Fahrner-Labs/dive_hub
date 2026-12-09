@@ -1,7 +1,8 @@
 # The DCO gate for outside contributors (ADR 0086): every commit on the pull request needs a Signed-off-by line
 # certifying the Developer Certificate of Origin (https://developercertificate.org/). The owner's and members'
 # pull requests skip the job, so it is effectively required only for outside collaborators; skipped required checks
-# count as passing.
+# count as passing. The event's author_association can say CONTRIBUTOR for org members whose membership is private
+# (e.g. the agents' bot account), so the job also runs for them; agents sign off every commit, so it passes.
 name: dco
 
 on:
@@ -22,3 +23,6 @@ jobs:
           # The action walks the pull request's commits back to the base branch.
           fetch-depth: 0
       - uses: christophebedard/dco-check@0.6.0
+        env:
+          # The action reads the pull request's commits through the API and exits 1 without a token.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
