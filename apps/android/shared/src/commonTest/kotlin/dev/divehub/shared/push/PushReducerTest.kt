@@ -29,6 +29,7 @@ class PushReducerTest {
         lastSeenAt: String? = null,
         lastToken: String? = null,
         permissionAsked: Boolean = false,
+        permissionGranted: Boolean = true,
         pendingUnregister: String? = null,
         status: PushStatus = PushStatus(),
         sessionActive: Boolean = true,
@@ -39,6 +40,7 @@ class PushReducerTest {
         lastSeenAt = lastSeenAt,
         lastToken = lastToken,
         permissionAsked = permissionAsked,
+        permissionGranted = permissionGranted,
         pendingUnregister = pendingUnregister,
         status = status,
         sessionActive = sessionActive,
@@ -129,6 +131,18 @@ class PushReducerTest {
     }
 
     @Test
+    fun `an unregister that counts as done records no failure`() {
+        listOf(204, 404, 401).forEach { status ->
+            val next = reduce(
+                model(pendingUnregister = "device-1", permissionGranted = false),
+                PushEvent.UnregisterFailed(status),
+            )
+
+            assertFalse(next.codes().contains(PushDiagnostics.UNREGISTER_FAILED), "status $status")
+        }
+    }
+
+    @Test
     fun `another unregister failure keeps the pending row`() {
         listOf<Int?>(500, null).forEach { status ->
             val next = reduce(model(pendingUnregister = "device-1"), PushEvent.UnregisterFailed(status))
@@ -166,6 +180,43 @@ class PushReducerTest {
 
             assertTrue(next.effects.contains(PushEffect.UnregisterDevice("device-1")), "event $event")
         }
+    }
+
+    @Test
+    fun `a granted result while a row is pending retries the unregister and defers the register`() {
+        val denied = reduce(
+            model(deviceId = "device-1", lastToken = token),
+            PushEvent.PermissionResult(granted = false),
+        )
+        assertEquals("device-1", denied.state.pendingUnregister)
+        assertFalse(denied.state.permissionGranted)
+
+        val granted = reduce(denied.state, PushEvent.PermissionResult(granted = true))
+
+        assertTrue(granted.effects.contains(PushEffect.UnregisterDevice("device-1")))
+        assertFalse(granted.effects.any { it is PushEffect.RegisterToken || it == PushEffect.GetToken })
+        assertTrue(granted.state.permissionGranted)
+        assertEquals("device-1", granted.state.pendingUnregister)
+    }
+
+    @Test
+    fun `registration resumes once the pending unregister completes`() {
+        val pending = model(pendingUnregister = "device-1", lastToken = token)
+
+        val done = reduce(pending, PushEvent.Unregistered)
+
+        assertNull(done.state.pendingUnregister)
+        assertTrue(done.effects.contains(PushEffect.RegisterToken(token)))
+    }
+
+    @Test
+    fun `an unregistered row while the permission is missing does not register`() {
+        val pending = model(pendingUnregister = "device-1", lastToken = token, permissionGranted = false)
+
+        val done = reduce(pending, PushEvent.Unregistered)
+
+        assertNull(done.state.pendingUnregister)
+        assertFalse(done.effects.any { it is PushEffect.RegisterToken || it == PushEffect.GetToken })
     }
 
     @Test
@@ -216,6 +267,33 @@ class PushReducerTest {
         assertEquals(PushState.NotSignedIn, late.state.status.state)
         assertNull(late.state.deviceId)
         assertTrue(late.effects.isEmpty())
+    }
+
+    @Test
+    fun `a late register result for the pending row does not revive it`() {
+        val revoked = reduce(
+            model(deviceId = "device-1", lastSeenAt = "seen", lastToken = token),
+            PushEvent.PermissionResult(granted = false),
+        )
+        assertEquals("device-1", revoked.state.pendingUnregister)
+
+        val late = reduce(revoked.state, PushEvent.Registered("device-1", "seen"))
+
+        assertEquals(PushState.PermissionMissing, late.state.status.state)
+        assertNull(late.state.deviceId)
+        assertEquals("device-1", late.state.pendingUnregister)
+        assertFalse(late.codes().contains(PushDiagnostics.REGISTER_OK))
+    }
+
+    @Test
+    fun `a register result for another row keeps the pending unregister`() {
+        val pending = model(pendingUnregister = "device-1", lastToken = token)
+
+        val late = reduce(pending, PushEvent.Registered("device-2", "seen"))
+
+        assertEquals(PushState.Registered, late.state.status.state)
+        assertEquals("device-2", late.state.deviceId)
+        assertEquals("device-1", late.state.pendingUnregister)
     }
 
     @Test

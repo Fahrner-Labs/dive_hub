@@ -5,7 +5,8 @@ import dev.divehub.api.models.ApiPushConfigGet200ResponseAndroid
 /**
  * The whole push lifecycle as data (ADR 0085): the instance's config, the row this install holds, the last token and
  * the persisted pending unregister, plus the read model Settings → Debug shows. [sessionActive] is the K2 guard: a
- * register result that arrives after sign-out must not turn back into `Registered`.
+ * register result that arrives after sign-out must not turn back into `Registered`. [permissionGranted] lets the
+ * pending-unregister retry resume a register once it completes, without waiting for another event.
  *
  * This is the reducer's state, not the platform's. Time never enters it here; an event carries any instant it needs.
  * The platform shell keeps a persisted copy through the [PushEffect.SaveState] and [PushEffect.ClearState] effects.
@@ -18,6 +19,7 @@ data class PushModel(
     val lastSeenAt: String? = null,
     val lastToken: String? = null,
     val permissionAsked: Boolean = false,
+    val permissionGranted: Boolean = false,
     val pendingUnregister: String? = null,
     val status: PushStatus = PushStatus(),
     val sessionActive: Boolean = true,
@@ -182,10 +184,7 @@ object PushReducer {
         is PushEvent.TokenFailed -> tokenFailed(state, event.reason)
         is PushEvent.Registered -> registered(state, event)
         is PushEvent.RegisterFailed -> registerFailed(state, event.reason)
-        PushEvent.Unregistered -> PushTransition(
-            state.copy(pendingUnregister = null),
-            listOf(PushEffect.SaveState),
-        )
+        PushEvent.Unregistered -> unregistered(state)
         is PushEvent.UnregisterFailed -> unregisterFailed(state, event.httpStatus)
     }
 
@@ -200,8 +199,12 @@ object PushReducer {
         val effects = mutableListOf<PushEffect>()
         // A push wake at process start initialises the service from the stored config.
         if (loaded.config != null) effects += PushEffect.InitService
+        // K1: retry a pending row, then let the sync register once it is gone.
         loaded.pendingUnregister?.let { effects += PushEffect.UnregisterDevice(it) }
-        return PushTransition(loaded.copy(status = status), effects)
+        return PushTransition(
+            loaded.copy(status = status, permissionGranted = event.permissionGranted),
+            effects,
+        )
     }
 
     private fun configure(state: PushModel, instanceUrl: String): PushTransition {
@@ -221,13 +224,10 @@ object PushReducer {
     }
 
     private fun afterInitialSync(state: PushModel, event: PushEvent.InitialSyncFinished): PushTransition {
-        var next = state.copy(sessionActive = true)
+        var next = state.copy(sessionActive = true, permissionGranted = event.permissionGranted)
         val effects = mutableListOf<PushEffect>()
-        // K1: every handled event retries the pending row before anything else.
-        next.pendingUnregister?.let {
-            effects += PushEffect.UnregisterDevice(it)
-            return PushTransition(next, effects)
-        }
+        // K1: every handled event retries the pending row alongside the normal flow.
+        next.pendingUnregister?.let { effects += PushEffect.UnregisterDevice(it) }
         if (next.config == null) return PushTransition(next, effects)
 
         if (!event.permissionGranted) {
@@ -247,12 +247,10 @@ object PushReducer {
     }
 
     private fun afterPermissionResult(state: PushModel, granted: Boolean): PushTransition {
-        var next = state.copy(permissionAsked = true, sessionActive = true)
+        var next = state.copy(permissionAsked = true, permissionGranted = granted, sessionActive = true)
         val effects = mutableListOf<PushEffect>(PushEffect.SaveState)
-        next.pendingUnregister?.let {
-            effects += PushEffect.UnregisterDevice(it)
-            return PushTransition(next, effects)
-        }
+        // K1: retry the pending row alongside the normal flow; the register resumes when it is gone.
+        next.pendingUnregister?.let { effects += PushEffect.UnregisterDevice(it) }
         if (granted) return registerFlow(next, effects)
 
         next = next.copy(status = PushStatus(PushState.PermissionMissing))
@@ -262,15 +260,17 @@ object PushReducer {
     }
 
     private fun afterTokenRefreshed(state: PushModel, event: PushEvent.TokenRefreshed): PushTransition {
-        var next = state.copy(sessionActive = true, lastToken = event.token)
+        var next = state.copy(
+            sessionActive = true,
+            lastToken = event.token,
+            permissionGranted = event.permissionGranted,
+        )
         val effects = mutableListOf<PushEffect>(
             record(PushDiagnostics.TOKEN_REFRESH),
             PushEffect.SaveState,
         )
-        next.pendingUnregister?.let {
-            effects += PushEffect.UnregisterDevice(it)
-            return PushTransition(next, effects)
-        }
+        // K1: retry the pending row alongside the normal flow; the register resumes when it is gone.
+        next.pendingUnregister?.let { effects += PushEffect.UnregisterDevice(it) }
         if (!event.permissionGranted) {
             next = next.copy(status = PushStatus(PushState.PermissionMissing))
             // A token refresh is a register attempt: without the permission it retires the row (K1).
@@ -281,16 +281,14 @@ object PushReducer {
     }
 
     private fun afterRegisterRequested(state: PushModel, event: PushEvent.RegisterRequested): PushTransition {
-        var next = state.copy(sessionActive = true)
+        var next = state.copy(sessionActive = true, permissionGranted = event.permissionGranted)
         val effects = mutableListOf<PushEffect>()
         event.token?.let {
             next = next.copy(lastToken = it)
             effects += PushEffect.SaveState
         }
-        next.pendingUnregister?.let {
-            effects += PushEffect.UnregisterDevice(it)
-            return PushTransition(next, effects)
-        }
+        // K1: retry the pending row alongside the normal flow; the register resumes when it is gone.
+        next.pendingUnregister?.let { effects += PushEffect.UnregisterDevice(it) }
         if (next.config == null) return PushTransition(next, effects)
 
         if (!event.permissionGranted) {
@@ -399,13 +397,23 @@ object PushReducer {
         )
     }
 
+    /** The row is gone: clear the pending unregister and resume a register if the permission allows it. */
+    private fun unregistered(state: PushModel): PushTransition {
+        val next = state.copy(pendingUnregister = null)
+        val effects = mutableListOf<PushEffect>(PushEffect.SaveState)
+        // Nothing else arrives to restart the register once the delete completes, so do it here (K1).
+        val canRegister = next.config != null && next.permissionGranted && next.sessionActive && next.deviceId == null
+        return if (canRegister) registerFlow(next, effects) else PushTransition(next, effects)
+    }
+
     private fun registered(state: PushModel, event: PushEvent.Registered): PushTransition {
         // K2: only a live session may show Registered; a result that lands after sign-out is ignored.
         if (!state.sessionActive) return PushTransition(state, emptyList())
+        // A late result for the row being deleted must not revive it; a newer row keeps the pending removal.
+        if (event.deviceId == state.pendingUnregister) return PushTransition(state, emptyList())
         val next = state.copy(
             deviceId = event.deviceId,
             lastSeenAt = event.lastSeenAt,
-            pendingUnregister = null,
             status = PushStatus(
                 PushState.Registered,
                 deviceId = event.deviceId,
@@ -437,15 +445,19 @@ object PushReducer {
         listOf(record(PushDiagnostics.REGISTER_FAILED, "error" to reason)),
     )
 
-    private fun unregisterFailed(state: PushModel, httpStatus: Int?): PushTransition {
-        // Done once the server says the row is gone (404), the session is gone (401) or it confirms 204.
-        val done = httpStatus == 204 || httpStatus == 404 || httpStatus == 401
-        val next = if (done) state.copy(pendingUnregister = null) else state
-        val fields = buildMap { httpStatus?.let { put("status", it.toString()) } }
-        return PushTransition(
-            next,
-            listOf(PushEffect.Record(PushDiagnostics.UNREGISTER_FAILED, fields), PushEffect.SaveState),
-        )
+    private fun unregisterFailed(state: PushModel, httpStatus: Int?): PushTransition = when (httpStatus) {
+        // The row is already gone (204/404): clear it and resume a register if the permission allows it.
+        204, 404 -> unregistered(state)
+        // The session is gone (401), so the row is done but registering again would only answer 401.
+        401 -> PushTransition(state.copy(pendingUnregister = null), listOf(PushEffect.SaveState))
+        // Any other failure keeps the pending row and records the failure (K1).
+        else -> {
+            val fields = buildMap { httpStatus?.let { put("status", it.toString()) } }
+            PushTransition(
+                state,
+                listOf(PushEffect.Record(PushDiagnostics.UNREGISTER_FAILED, fields), PushEffect.SaveState),
+            )
+        }
     }
 
     /** If a row is stored, move it to the pending unregister and emit the removal (K1). */
@@ -456,12 +468,12 @@ object PushReducer {
         return copy(pendingUnregister = id, deviceId = null, lastSeenAt = null)
     }
 
-    /** Register with the stored token, or ask for one; a pending unregister blocks a fresh register. */
+    /**
+     * Register with the stored token, or ask for one. A pending unregister defers the register: the caller has already
+     * queued its retry and [unregistered] resumes the register once the row is gone.
+     */
     private fun registerFlow(state: PushModel, effects: MutableList<PushEffect>): PushTransition {
-        state.pendingUnregister?.let {
-            effects += PushEffect.UnregisterDevice(it)
-            return PushTransition(state, effects)
-        }
+        if (state.pendingUnregister != null) return PushTransition(state, effects)
         if (state.config == null) return PushTransition(state, effects)
         val token = state.lastToken
         effects += if (token != null) PushEffect.RegisterToken(token) else PushEffect.GetToken
