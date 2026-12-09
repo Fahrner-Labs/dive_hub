@@ -38211,6 +38211,7 @@
         "apps/web/src/AiAccess.tsx",
         "apps/web/src/DeletedDives.tsx",
         "apps/web/src/WaitingPush.tsx",
+        "apps/web/src/DiveList.tsx",
         "apps/web/src/lib/live-arrivals.ts",
         "apps/web/src/DivePage.tsx",
         "apps/web/src/Assessment.tsx",
@@ -42890,6 +42891,23 @@
         },
         {
           "dynamic": false,
+          "module": "./lib/focus.ts",
+          "moduleSystem": "es6",
+          "exoticallyRequired": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "resolved": "apps/web/src/lib/focus.ts",
+          "coreModule": false,
+          "followable": true,
+          "couldNotResolve": false,
+          "matchesDoNotFollow": false,
+          "circular": false,
+          "valid": true
+        },
+        {
+          "dynamic": false,
           "module": "./lib/live-arrivals.ts",
           "moduleSystem": "es6",
           "exoticallyRequired": false,
@@ -42966,6 +42984,23 @@
             "import"
           ],
           "resolved": "apps/web/src/lib/providers.ts",
+          "coreModule": false,
+          "followable": true,
+          "couldNotResolve": false,
+          "matchesDoNotFollow": false,
+          "circular": false,
+          "valid": true
+        },
+        {
+          "dynamic": false,
+          "module": "./lib/selection.ts",
+          "moduleSystem": "es6",
+          "exoticallyRequired": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "resolved": "apps/web/src/lib/selection.ts",
           "coreModule": false,
           "followable": true,
           "couldNotResolve": false,
@@ -43216,6 +43251,15 @@
           "valid": true
         }
       ],
+      "dependents": [
+        "apps/web/src/DiveList.tsx"
+      ],
+      "orphan": false,
+      "valid": true
+    },
+    {
+      "source": "apps/web/src/lib/selection.ts",
+      "dependencies": [],
       "dependents": [
         "apps/web/src/DiveList.tsx"
       ],
@@ -54757,8 +54801,8 @@
     "baselineSize": 0,
     "baselineStale": 0,
     "advisedExitCode": 0,
-    "totalCruised": 515,
-    "totalDependenciesCruised": 2735,
+    "totalCruised": 516,
+    "totalDependenciesCruised": 2737,
     "optionsUsed": {
       "baseDir": "/home/runner/work/dive_hub/dive_hub",
       "combinedDependencies": false,
