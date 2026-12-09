@@ -409,8 +409,9 @@ object PushReducer {
     private fun registered(state: PushModel, event: PushEvent.Registered): PushTransition {
         // K2: only a live session may show Registered; a result that lands after sign-out is ignored.
         if (!state.sessionActive) return PushTransition(state, emptyList())
-        // A late result for the row being deleted must not revive it; a newer row keeps the pending removal.
-        if (event.deviceId == state.pendingUnregister) return PushTransition(state, emptyList())
+        // While a row is pending deletion, ignore any register result from a superseded attempt: adopting it would let
+        // deviceId and pendingUnregister coexist, and the token-keyed row is re-registered once the delete completes.
+        if (state.pendingUnregister != null) return PushTransition(state, emptyList())
         val next = state.copy(
             deviceId = event.deviceId,
             lastSeenAt = event.lastSeenAt,

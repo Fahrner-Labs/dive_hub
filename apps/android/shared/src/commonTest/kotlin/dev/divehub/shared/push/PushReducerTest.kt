@@ -200,6 +200,18 @@ class PushReducerTest {
     }
 
     @Test
+    fun `a pending row does not block the permission prompt`() {
+        val next = reduce(
+            model(pendingUnregister = "device-1", permissionGranted = false),
+            PushEvent.InitialSyncFinished(permissionGranted = false, runtimePrompt = true),
+        )
+
+        assertTrue(next.effects.contains(PushEffect.UnregisterDevice("device-1")))
+        assertTrue(next.effects.contains(PushEffect.AskPermission))
+        assertTrue(next.state.permissionAsked)
+    }
+
+    @Test
     fun `registration resumes once the pending unregister completes`() {
         val pending = model(pendingUnregister = "device-1", lastToken = token)
 
@@ -286,14 +298,14 @@ class PushReducerTest {
     }
 
     @Test
-    fun `a register result for another row keeps the pending unregister`() {
+    fun `a register result while a row is pending is ignored`() {
         val pending = model(pendingUnregister = "device-1", lastToken = token)
 
         val late = reduce(pending, PushEvent.Registered("device-2", "seen"))
 
-        assertEquals(PushState.Registered, late.state.status.state)
-        assertEquals("device-2", late.state.deviceId)
+        assertNull(late.state.deviceId)
         assertEquals("device-1", late.state.pendingUnregister)
+        assertTrue(late.effects.isEmpty())
     }
 
     @Test
