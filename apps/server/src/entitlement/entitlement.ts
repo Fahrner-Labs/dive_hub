@@ -9,9 +9,6 @@ import { userEntitlement } from '../db/schema.js';
 /** The provider-neutral state a subscription event settles on (plan §4.6). `none` is a row that was deleted. */
 export type EntitlementStatus = 'active' | 'past_due' | 'canceled';
 
-/** The paid plan on offer: what a client shows when a not-entitled User meets a gate (plan §4.5, ADR 0089). */
-export const PRO_OFFER = { plan: 'pro', features: ['automation', 'push_runs'] } as const;
-
 /** The plan and status a client shows in Settings; a User without a row is on the free plan (hosted-DiveHub plan §4.4). */
 export interface PlanSummary {
   plan: 'free' | 'pro';

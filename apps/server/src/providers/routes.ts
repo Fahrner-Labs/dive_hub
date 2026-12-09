@@ -4,7 +4,6 @@
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
 import type { Auth } from '../auth/auth.js';
 import type { AssessmentRefresh } from '../dives/assessment-refresh.js';
-import type { EntitlementService } from '../entitlement/entitlement.js';
 import { requireUser } from '../auth/fastify.js';
 import { answerErrors } from '../http/problems.js';
 import type { CertificationService } from '../certifications/certification-service.js';
@@ -23,6 +22,7 @@ import type { GoneDiveService } from './dive-import/gone-dives.js';
 import { pushRunRoutes } from './push/push-run-routes.js';
 import type { PushRunService } from './push/push-run-service.js';
 import type { PushService } from './push/push-service.js';
+import type { Paywall } from './paywall.js';
 import type { ProviderRegistry } from './registry.js';
 import { answerProviderError } from './route-parts.js';
 import type { ScheduledFetch } from './dive-import/scheduled-fetch.js';
@@ -44,16 +44,16 @@ export interface ProviderRouteDeps {
   conflicts: ConflictService;
   certifications: CertificationService;
   assessments: AssessmentRefresh;
-  entitlements: EntitlementService;
+  paywall: Paywall;
 }
 
-export const providerRoutes: FastifyPluginAsyncTypebox<ProviderRouteDeps> = async (app, { auth, providers, connections, pushes, pushRuns, buddies, sitePicks, diveImports, goneDives, waitingPushes, scheduledFetch, conflicts, certifications, assessments, entitlements }) => {
+export const providerRoutes: FastifyPluginAsyncTypebox<ProviderRouteDeps> = async (app, { auth, providers, connections, pushes, pushRuns, buddies, sitePicks, diveImports, goneDives, waitingPushes, scheduledFetch, conflicts, certifications, assessments, paywall }) => {
   app.addHook('onRequest', requireUser(auth));
   // Linking and adding a buddy refuse as the Diver routes do.
   app.setErrorHandler(answerErrors(answerProviderError, replyCertificationError, replyDiverError));
 
-  await app.register(pushRunRoutes, { pushRuns, entitlements });
-  await app.register(connectionRoutes, { providers, connections, diveImports, waitingPushes, conflicts, scheduledFetch, entitlements });
+  await app.register(pushRunRoutes, { pushRuns, paywall });
+  await app.register(connectionRoutes, { providers, connections, diveImports, waitingPushes, conflicts, scheduledFetch, paywall });
   await app.register(accountRoutes, { buddies, certifications });
   await app.register(diveImportRoutes, { diveImports });
   await app.register(decisionRoutes, { providers, goneDives, conflicts, waitingPushes });

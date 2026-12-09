@@ -5,8 +5,7 @@ import { Type, type Static } from 'typebox';
 import { userOf } from '../../auth/fastify.js';
 import { Problem, problem, storedProblemCode } from '../../http/problems.js';
 import { DIVE_ONLY_PATTERN } from '../../dives/list-filter.js';
-import type { EntitlementService } from '../../entitlement/entitlement.js';
-import { requireEntitlement } from '../entitlement-gate.js';
+import type { Paywall } from '../paywall.js';
 import { MAX_IDS, type PushRunService } from './push-run-service.js';
 import { DateTime, IdParams, Nullable, oneOf } from '../../http/schemas.js';
 import { UnmetView } from '../unmet-view.js';
@@ -104,7 +103,7 @@ const runView = <T extends { stopCode: string | null; createdAt: Date; startedAt
 
 const errors = { 400: Problem, 402: Problem, 404: Problem, 409: Problem };
 
-export const pushRunRoutes: FastifyPluginAsyncTypebox<{ pushRuns: PushRunService; entitlements: EntitlementService }> = async (app, { pushRuns, entitlements }) => {
+export const pushRunRoutes: FastifyPluginAsyncTypebox<{ pushRuns: PushRunService; paywall: Paywall }> = async (app, { pushRuns, paywall }) => {
   const requestOf = (body: Static<typeof StartBody>) => {
     const { list, ids } = body.dives;
     return {
@@ -124,7 +123,7 @@ export const pushRunRoutes: FastifyPluginAsyncTypebox<{ pushRuns: PushRunService
     },
   }, async (request, reply) => {
     if (!oneOfListAndIds(request.body)) return reply.code(400).send(invalid);
-    await requireEntitlement(entitlements, userOf(request).id);
+    await paywall.require(userOf(request).id, 'push_runs', 'on');
     return previewViewOf(await pushRuns.preview(userOf(request).id, request.params.id, requestOf(request.body)));
   });
 
@@ -136,7 +135,7 @@ export const pushRunRoutes: FastifyPluginAsyncTypebox<{ pushRuns: PushRunService
     },
   }, async (request, reply) => {
     if (!oneOfListAndIds(request.body)) return reply.code(400).send(invalid);
-    await requireEntitlement(entitlements, userOf(request).id);
+    await paywall.require(userOf(request).id, 'push_runs', 'on');
     return reply.code(202).send(runView(await pushRuns.start(userOf(request).id, request.params.id, requestOf(request.body))));
   });
 

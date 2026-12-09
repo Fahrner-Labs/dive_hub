@@ -19,6 +19,7 @@ import { ProviderError, type ProviderAdapter } from './provider.js';
 import { createPushRunService } from './push/push-run-service.js';
 import { createPushService } from './push/push-service.js';
 import { createProviderRegistry, named, ProviderServiceError } from './registry.js';
+import { createPaywall } from './paywall.js';
 import { createScheduledFetch } from './dive-import/scheduled-fetch.js';
 import { createSitePickService } from './site-pick.js';
 import { createWaitingPushService, type ProviderLog } from './waiting-push/waiting-push-service.js';
@@ -41,7 +42,9 @@ export function createProviderLayer(deps: {
   const log = deps.log ?? consoleLog;
   const leases = createLeaseService({ db: deps.db, ...clock, log });
   const { entitlements } = deps;
-  const connections = createConnectionService({ db: deps.db, registry: providers, secrets: deps.secrets, leases, entitlements, ...clock });
+  // The one place that decides "does this need Pro?" (hosted-DiveHub plan §4): every gate in this layer asks it.
+  const paywall = createPaywall({ entitlements });
+  const connections = createConnectionService({ db: deps.db, registry: providers, secrets: deps.secrets, leases, paywall, ...clock });
   const conflicts = createConflictService({ db: deps.db, connections, registry: providers, blobs: deps.blobs });
   const pushes = createPushService({ db: deps.db, blobs: deps.blobs, registry: providers, connections, leases, conflicts, ...clock, log });
   // A Dive's Revision queues what goes to Providers by itself (ADR 0056) and refreshes the stored fingerprint the
@@ -64,11 +67,11 @@ export function createProviderLayer(deps: {
   };
   listenToChanges(noteChanges);
   const pushRuns = createPushRunService({ db: deps.db, registry: providers, pushes, conflicts, log });
-  const waitingPushes = createWaitingPushService({ db: deps.db, registry: providers, pushes, entitlements, ...clock, log });
+  const waitingPushes = createWaitingPushService({ db: deps.db, registry: providers, pushes, paywall, ...clock, log });
   const buddies = createBuddyService({ db: deps.db, registry: providers, connections, divers: createDiverService(deps.db, { visibility: deps.diverVisibility }), log });
   const sitePicks = createSitePickService({ db: deps.db, registry: providers, connections });
   const diveImports = createDiveImportService({ db: deps.db, blobs: deps.blobs, registry: providers, connections, ...clock });
-  const scheduledFetch = createScheduledFetch({ db: deps.db, registry: providers, diveImports, entitlements, ...clock, log });
+  const scheduledFetch = createScheduledFetch({ db: deps.db, registry: providers, diveImports, paywall, ...clock, log });
   const goneDives = createGoneDiveService({ db: deps.db, registry: providers, connections, leases });
   // certifications owns the port it needs (ADR 0053's seam for certifications and providers); this layer wires the
   // real registry and Connections to it.
@@ -93,7 +96,7 @@ export function createProviderLayer(deps: {
   };
   const certifications = createCertificationService({ db: deps.db, blobs: deps.blobs, providers: certificationProviders });
   return {
-    providers, connections, pushes, pushRuns, waitingPushes, buddies, sitePicks, diveImports, scheduledFetch, goneDives, conflicts, certifications,
+    providers, connections, pushes, pushRuns, waitingPushes, buddies, sitePicks, diveImports, scheduledFetch, goneDives, conflicts, certifications, paywall,
     // What the layer does when a Revision or a site changes; compose.ts wraps it with the live hints (ADR 0066).
     noteChanges,
   };
