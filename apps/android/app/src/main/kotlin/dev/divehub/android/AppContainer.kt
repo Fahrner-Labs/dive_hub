@@ -11,7 +11,6 @@ import dev.divehub.android.notifications.DiveNotifications
 import dev.divehub.android.notifications.FirebaseRuntime
 import dev.divehub.android.notifications.PushController
 import dev.divehub.android.notifications.PushPreferences
-import dev.divehub.android.notifications.PushStatus
 import dev.divehub.android.notifications.pushFoundNewDive
 import dev.divehub.android.sync.WorkManagerPeriodicSync
 import dev.divehub.shared.CachedMeStore
@@ -30,6 +29,7 @@ import dev.divehub.shared.divers.DiverSearch
 import dev.divehub.shared.logbook.LogbookRepository
 import dev.divehub.shared.logbook.StoreLogbook
 import dev.divehub.shared.push.PushRegistration
+import dev.divehub.shared.push.PushStatus
 import dev.divehub.shared.UserScopedStore
 import dev.divehub.shared.diagnostics.DiagnosticLevel
 import dev.divehub.shared.settings.SettingsRepository

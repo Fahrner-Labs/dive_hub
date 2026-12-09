@@ -8,8 +8,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import dev.divehub.android.notifications.PushState
-import dev.divehub.android.notifications.PushStatus
+import dev.divehub.shared.push.PushState
+import dev.divehub.shared.push.PushStatus
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.shared.ErrorCodes
 import dev.divehub.shared.diagnostics.ReportProblemResult
@@ -136,6 +136,24 @@ class SettingsDebugScreenTest {
         render(push = PushStatus(PushState.PermissionMissing))
 
         compose.onNodeWithText("Not registered — notifications are not allowed for this app")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `the renamed Unsupported state keeps the Play services wording`() {
+        render(push = PushStatus(PushState.Unsupported))
+
+        compose.onNodeWithText("Not registered — Google Play services is not available on this device")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `the renamed ServiceFailed state keeps the Firebase setup wording`() {
+        render(push = PushStatus(PushState.ServiceFailed, reason = "IllegalArgumentException"))
+
+        compose.onNodeWithText("Not registered — Firebase setup failed: IllegalArgumentException")
             .performScrollTo()
             .assertIsDisplayed()
     }

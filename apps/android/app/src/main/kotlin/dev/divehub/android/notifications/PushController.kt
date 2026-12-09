@@ -9,6 +9,8 @@ import dev.divehub.shared.SessionRepository
 import dev.divehub.shared.diagnostics.DiagnosticCapture
 import dev.divehub.shared.diagnostics.DiagnosticLevel
 import dev.divehub.shared.push.PushRegistration
+import dev.divehub.shared.push.PushState
+import dev.divehub.shared.push.PushStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -174,7 +176,7 @@ internal class PushController(
                     // configure() already named no Play services or a failed init; only fill in a bare status.
                     _status.update { current ->
                         if (current.state == PushState.Unknown) {
-                            PushStatus(PushState.InitFailed, reason = FIREBASE_NOT_READY)
+                            PushStatus(PushState.ServiceFailed, reason = FIREBASE_NOT_READY)
                         } else {
                             current
                         }
@@ -248,7 +250,7 @@ internal class PushController(
             }
             FirebaseStart.NoPlayServices -> {
                 diagnostics.record(DiagnosticLevel.WARN, NO_PLAY_SERVICES, "Google Play services is missing")
-                _status.value = PushStatus(PushState.NoPlayServices)
+                _status.value = PushStatus(PushState.Unsupported)
             }
             FirebaseStart.NoConfig -> Unit
             is FirebaseStart.Failed -> {
@@ -258,7 +260,7 @@ internal class PushController(
                     "Firebase initialization failed: ${scrub(describe(start.errorClass, start.message))}",
                     mapOf("error" to start.errorClass),
                 )
-                _status.value = PushStatus(PushState.InitFailed, reason = start.errorClass)
+                _status.value = PushStatus(PushState.ServiceFailed, reason = start.errorClass)
             }
         }
     }

@@ -1,8 +1,8 @@
 package dev.divehub.android.ui.settings
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
-import dev.divehub.android.notifications.PushState
-import dev.divehub.android.notifications.PushStatus
+import dev.divehub.shared.push.PushState
+import dev.divehub.shared.push.PushStatus
 import dev.divehub.shared.ErrorCodes
 import dev.divehub.shared.diagnostics.DiagnosticEntry
 import dev.divehub.shared.diagnostics.DiagnosticLevel

@@ -12,8 +12,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import com.github.takahirom.roborazzi.captureRoboImage
-import dev.divehub.android.notifications.PushState
-import dev.divehub.android.notifications.PushStatus
+import dev.divehub.shared.push.PushState
+import dev.divehub.shared.push.PushStatus
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.android.ui.Spacing
 import dev.divehub.shared.diagnostics.DiagnosticEntry

@@ -13,6 +13,7 @@ import dev.divehub.shared.diagnostics.DiagnosticCapture
 import dev.divehub.shared.diagnostics.DiagnosticEntry
 import dev.divehub.shared.diagnostics.DiagnosticLevel
 import dev.divehub.shared.push.PushRegistration
+import dev.divehub.shared.push.PushState
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -201,7 +202,7 @@ class PushControllerTest {
 
         controller.configure(INSTANCE)
 
-        assertEquals(PushState.InitFailed, controller.status.value.state)
+        assertEquals(PushState.ServiceFailed, controller.status.value.state)
         assertEquals("IllegalArgumentException", controller.status.value.reason)
         val entry = diagnostics.entries.single { it.code == "push_firebase_failed" }
         assertEquals("IllegalArgumentException", entry.context["error"])
@@ -282,7 +283,7 @@ class PushControllerTest {
         controller.configure(INSTANCE)
         controller.registerNow()
 
-        assertEquals(PushState.NoPlayServices, controller.status.value.state)
+        assertEquals(PushState.Unsupported, controller.status.value.state)
         assertTrue(diagnostics.entries.any { it.code == "push_no_play_services" })
     }
 
