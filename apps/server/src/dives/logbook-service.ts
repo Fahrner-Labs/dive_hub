@@ -267,12 +267,22 @@ export function createLogbookService(db: Db) {
     };
   }
 
-  /** The ids of every deleted Dive of the Divers the User manages: what the reminder counts, across all pages. */
+  /**
+   * Every deleted Dive of the Divers the User manages with where an append sent it, if it did: what the reminder counts
+   * across all pages, and which of them an append took (their copies at Providers are not offered for deletion, FAH-566).
+   */
   async function deletedDiveIds(userId: string) {
     const rows = await db.select({ id: dive.id }).from(dive)
       .innerJoin(diverManagement, managesDiveDiver(userId))
       .where(isNotNull(dive.deletedAt));
-    return rows.map((r) => r.id);
+    if (rows.length === 0) return [] as { id: string; continuedInto: string | null }[];
+    const last = await db.selectDistinctOn([revision.entityId], { id: revision.entityId, changes: revision.changes })
+      .from(revision).where(and(eq(revision.entityType, 'dive'), inArray(revision.entityId, rows.map((r) => r.id))))
+      .orderBy(revision.entityId, desc(revision.at), desc(revision.id));
+    return rows.map(({ id }) => {
+      const to = last.find((r) => r.id === id)?.changes.continuedInto?.to;
+      return { id, continuedInto: typeof to === 'string' ? to : null };
+    });
   }
 
   /** The Revisions of a Dive and of its Recordings, newest first (at most 200), with the name of who made each. */

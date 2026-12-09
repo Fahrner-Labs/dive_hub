@@ -3884,10 +3884,8 @@ export interface paths {
                             };
                             /** @description How long the Diver was at the surface between the two */
                             breakSeconds: number;
-                            /** @description Providers both Dives are at: this one's dive there stays unless `alsoAt` names the Provider (docs/spec/clients.md) */
+                            /** @description Providers both Dives are at: this one's dive there stays unless `alsoAt` names the Provider now (docs/spec/clients.md). An append never deletes it there later (FAH-566) */
                             bothAt: string[];
-                            /** @description Of `bothAt`, the Providers where this Dive's Connection deletes at the Provider by itself: its dive there is deleted 5 minutes after the append, so don't ask about them and leave them out of `alsoAt` */
-                            deletesItself: string[];
                         };
                     };
                 };
@@ -3921,7 +3919,7 @@ export interface paths {
         put?: never;
         /**
          * Append later Dives of the same Diver to this one, as its continuation after a time at the surface
-         * @description Send this Dive's version and each later Dive's (409 dive_changed). This Dive is kept: the answer is it. Its Primary recording becomes a joined Recording of its own and the later Dives' Recordings, with a Surface break between each two (`surfaceBreaks`); those Recordings stay as its parts (`partOf`). Each later Dive fills what this one lacks (site, Participants, values; its notes are appended), gives its link at each Provider where this one has none, and is deleted like any Dive (GET /dives/deleted, `continuedInto`). Where both are at a Provider, the later one's dive there stays unless `alsoAt` names the Provider: it is deleted there first, and a refusal (provider_* codes) appends nothing. 400 continuation_not_possible unless the Dives are one Diver's, this one has one Recording or a joined one, each later one has one Recording of the same Device and starts after the one before ends, and no other Dive starts between them. ADR 0063.
+         * @description Send this Dive's version and each later Dive's (409 dive_changed). This Dive is kept: the answer is it. Its Primary recording becomes a joined Recording of its own and the later Dives' Recordings, with a Surface break between each two (`surfaceBreaks`); those Recordings stay as its parts (`partOf`). Each later Dive fills what this one lacks (site, Participants, values; its notes are appended), gives its link at each Provider where this one has none, and is deleted like any Dive (GET /dives/deleted, `continuedInto`). Where both are at a Provider, the later one's dive there stays unless `alsoAt` names the Provider: it is deleted there first, and a refusal (provider_* codes) appends nothing. One not deleted there now stays and is never offered for deletion later (FAH-566). 400 continuation_not_possible unless the Dives are one Diver's, this one has one Recording or a joined one, each later one has one Recording of the same Device and starts after the one before ends, and no other Dive starts between them. ADR 0063.
          */
         post: {
             parameters: {
@@ -4087,7 +4085,7 @@ export interface paths {
         };
         /**
          * A page of the User's deleted Dives, newest first (limit 1–200, default 25), to restore them; where each is still at a Provider
-         * @description Pass `nextCursor` back as `cursor` for the next page. `stillAt` covers every deleted Dive, not only this page, for the reminder (docs/spec/clients.md). ADR 0026, 0027.
+         * @description Pass `nextCursor` back as `cursor` for the next page. `stillAt` covers every deleted Dive, not only this page, for the reminder (docs/spec/clients.md); Dives an append took are left out (FAH-566). ADR 0026, 0027.
          */
         get: {
             parameters: {
@@ -4134,19 +4132,19 @@ export interface paths {
                                 continuedInto: null | string;
                                 /** @description The other Dives appended in the same append, in start order: clients list them as one entry, which one restore brings back */
                                 appendedWith: string[];
-                                /** @description Providers the dive is still at: clients remind the User and offer to delete it there (docs/spec/clients.md) */
+                                /** @description Providers the dive is still at: clients remind the User and offer to delete it there (docs/spec/clients.md). Empty for a Dive an append took (`continuedInto`): it was not deleted by the User, so its copy is still valid and is never offered (FAH-566) */
                                 stillAt: {
                                     provider: string;
                                     remoteNumber: null | number;
                                 }[];
-                                /** @description The Dive's entries in the queue of Waiting pushes: a delete at a Provider that goes out 5 minutes after deleting here (Undo cancels it), or one that is held or stopped, with its reason */
+                                /** @description The Dive's entries in the queue of Waiting pushes: a delete at a Provider that goes out 5 minutes after deleting here (Undo cancels it), or one that is held or stopped, with its reason. Empty for a Dive an append took (FAH-566) */
                                 waiting: components["schemas"]["WaitingPushView"][];
                             }[];
                             /** @description Every deleted Dive of the Divers the User manages */
                             total: number;
                             /** @description Pass as `cursor` to get the next page; absent on the last page */
                             nextCursor?: string;
-                            /** @description Every deleted Dive still at a Provider, across all pages (not only this one): clients remind the User and let it keep the copy there without loading every page */
+                            /** @description Every deleted Dive still at a Provider, across all pages (not only this one): clients remind the User and let it keep the copy there without loading every page. Leaves out Dives an append took (FAH-566) */
                             stillAt: {
                                 diveId: string;
                                 provider: string;

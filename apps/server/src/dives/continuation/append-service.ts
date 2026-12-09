@@ -1,6 +1,6 @@
-// Appending later Dives with their copies at Providers deleted first where asked (ADR 0063, as merge-service.ts does
-// for a merge, ADR 0038).
-import type { DiveProviderRefusal, DivePushes, DiveRemoval, DiveWaitingPushes } from '../provider-port.js';
+// Appending later Dives with their copies at Providers deleted first where asked now (ADR 0063, as merge-service.ts
+// does for a merge, ADR 0038). An append never deletes a copy later: the User did not delete that Dive (FAH-566).
+import type { DiveProviderRefusal, DivePushes, DiveRemoval } from '../provider-port.js';
 import { DiveError } from '../dive-service.js';
 import type { LogbookService } from '../logbook-service.js';
 import type { ContinuationService } from './continuation-service.js';
@@ -9,7 +9,6 @@ export interface AppendDeps {
   continuation: Pick<ContinuationService, 'append'>;
   logbook: Pick<LogbookService, 'findManagedDive'>;
   pushes: Pick<DivePushes, 'currentOf' | 'removeAt'>;
-  waitingPushes: Pick<DiveWaitingPushes, 'deletingItself'>;
 }
 
 /** What an append did: the kept Dive, or the refusal at a Provider that appended nothing, with which copies are gone already. */
@@ -19,11 +18,11 @@ export type AppendOutcome =
 
 interface Side { id: string; version: number }
 
-export function createAppendService({ continuation, logbook, pushes, waitingPushes }: AppendDeps) {
+export function createAppendService({ continuation, logbook, pushes }: AppendDeps) {
   /**
    * The Providers in `alsoAt` to delete each later Dive's copy at, in start order: where the kept Dive or an earlier
    * later Dive is too, since only the first link at a Provider moves to the kept Dive and every later one would stay
-   * behind. Not where the Dive's Connection deletes by itself: the queue does it after 5 minutes, not asked.
+   * behind.
    */
   async function askedAt(userId: string, kept: Side, later: Side[], alsoAt: string[]): Promise<{ id: string; asked: string[] }[]> {
     const rows = [];
@@ -37,12 +36,11 @@ export function createAppendService({ continuation, logbook, pushes, waitingPush
     const [keptRow, ...laters] = rows;
     laters.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
     const remote = await pushes.currentOf(rows.map((r) => r.id));
-    const itself = await waitingPushes.deletingItself(laters.map((r) => r.id));
     const providersOf = (id: string) => [...(remote.get(id)?.keys() ?? [])];
     const seen = new Set(providersOf(keptRow!.id));
     return laters.map(({ id }) => {
       const at = providersOf(id);
-      const asked = at.filter((provider) => seen.has(provider) && alsoAt.includes(provider) && !itself.get(id)?.has(provider));
+      const asked = at.filter((provider) => seen.has(provider) && alsoAt.includes(provider));
       for (const provider of at) seen.add(provider);
       return { id, asked };
     });

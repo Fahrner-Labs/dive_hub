@@ -48,7 +48,7 @@ export function useAppend(diveId: string) {
     dialog: (d: DiveView) => open && previous.data && (
       <AppendDialog
         kept={previous.data} later={[{ ...sideOf(d), breakSeconds: previous.data.breakSeconds }]}
-        bothAt={previous.data.bothAt} deletesItself={previous.data.deletesItself} onClose={() => setOpen(false)}
+        bothAt={previous.data.bothAt} onClose={() => setOpen(false)}
       />
     ),
   };
@@ -57,15 +57,15 @@ export function useAppend(diveId: string) {
 /**
  * Appending later Dives to the one before them as its continuation (ADR 0063), asked first: which stays (the earliest),
  * which go to "Deleted dives", how long each surface break was. Where both are at a Provider, it asks whether to delete
- * the later ones there too, as the merge dialog does (ADR 0038); where their Connection deletes there by itself, it says
- * so. It warns that the kept Dive is outdated at the Providers it is at, until the update is sent. If a delete fails,
- * nothing is appended. From the dive page (one later Dive, this one) it opens the kept Dive; from a logbook check
- * (`stay`, a chain of them) it stays there.
+ * the later ones there now, as the merge dialog does (ADR 0038). A copy not deleted now stays and is never offered for
+ * deletion later (FAH-566). It warns that the kept Dive is outdated at the Providers it is at, until the update is sent.
+ * If a delete fails, nothing is appended. From the dive page (one later Dive, this one) it opens the kept Dive; from a
+ * logbook check (`stay`, a chain of them) it stays there.
  */
-export function AppendDialog({ kept, later, bothAt, deletesItself, onClose, stay, onAppended }: {
+export function AppendDialog({ kept, later, bothAt, onClose, stay, onAppended }: {
   kept: AppendSide; later: (AppendSide & { breakSeconds: number })[];
-  /** Providers the kept Dive and a later one are both at; of those, where a later one's Connection deletes by itself. */
-  bothAt: string[]; deletesItself: string[];
+  /** Providers the kept Dive and a later one are both at. */
+  bothAt: string[];
   onClose: () => void;
   /** On the Review page: stay there instead of opening the kept Dive. */
   stay?: boolean; onAppended?: () => void;
@@ -80,12 +80,13 @@ export function AppendDialog({ kept, later, bothAt, deletesItself, onClose, stay
   const targets = diveTargets(useProviders().data).map((p) => p.id);
   const statuses = useQueries({ queries: later.map((l) => diveProvidersQuery(l.id)) });
   const keptStatuses = useQuery(diveProvidersQuery(kept.id));
-  const none = { ask: [], cannot: [], itself: [] };
+  const none = { ask: [], cannot: [] };
   const inBoth = (list: CopyAt[]) => list.filter((c) => bothAt.includes(c.provider));
-  // Per later Dive what the dialog says about its copies; nothing until every one is known.
+  // Per later Dive what the dialog says about its copies; nothing until every one is known. No copy deletes itself later
+  // (FAH-566): every one both are at is asked about now.
   const choices = statuses.map((s, i) => {
-    const all = deleteChoice(s.data, deletesItself) ?? (s.error ? none : undefined);
-    return all && { dive: later[i]!.id, ask: inBoth(all.ask), cannot: inBoth(all.cannot), itself: inBoth(all.itself) };
+    const all = deleteChoice(s.data, []) ?? (s.error ? none : undefined);
+    return all && { dive: later[i]!.id, ask: inBoth(all.ask), cannot: inBoth(all.cannot) };
   });
   const choice = choices.every((c) => c !== undefined) ? choices.filter((c) => c !== undefined) : undefined;
   const ask = [...new Set(choice?.flatMap((c) => c.ask.map((a) => a.provider)) ?? [])];
@@ -110,7 +111,7 @@ export function AppendDialog({ kept, later, bothAt, deletesItself, onClose, stay
   });
   const asking = ask.length > 0;
   const count = later.length;
-  const sentences = (how: 'ask' | 'cannot' | 'itself') => choice?.flatMap((c) => c[how].map((a) => (
+  const sentences = (how: 'ask' | 'cannot') => choice?.flatMap((c) => c[how].map((a) => (
     <CopySentence key={`${c.dive}:${a.provider}`} provider={providerOf(a.provider)} number={a.remoteNumber} how={how} />
   )));
 
@@ -126,7 +127,6 @@ export function AppendDialog({ kept, later, bothAt, deletesItself, onClose, stay
       <p>{t('append.other', { count })}</p>
       {sentences('ask')}
       {sentences('cannot')}
-      {sentences('itself')}
       {outdated.map((provider) => <OutdatedSentence key={provider} provider={providerOf(provider)} />)}
       {!choice && <RowsSkeleton rows={2} />}
       {append.error && (

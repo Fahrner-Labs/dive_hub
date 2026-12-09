@@ -15,8 +15,9 @@ import {
   DiveError, applyToDive, followPrimary, lockManagedDive, nextVersion, participantsOf, undelete,
 } from '../dive-service.js';
 import {
-  addedParticipants, deleteLeftBehind, fillValues, mergeNotes, moveLinks, type ProviderLinks,
+  addedParticipants, deleteLeftBehind, fillValues, mergeNotes, moveLinks,
 } from '../merging-service.js';
+import type { CurrentRemote } from '../provider-port.js';
 import { changeListener, userActor, writeRevision, type Actor, type Changes } from '../../revisions/revisions.js';
 import { takeWeighting } from '../weighting.js';
 import { isJoined } from '../recording-units.js';
@@ -67,7 +68,7 @@ async function preconditions(tx: Tx, kept: DiveRow, laters: DiveRow[]): Promise<
 }
 
 /** The Providers a Dive is at now, by its Pushes. */
-async function providersAt(q: Queryable, currentRemote: ProviderLinks['currentRemote'], diveId: string): Promise<string[]> {
+async function providersAt(q: Queryable, currentRemote: CurrentRemote, diveId: string): Promise<string[]> {
   const rows = await q.select().from(push).where(eq(push.diveId, diveId)).orderBy(desc(push.createdAt), desc(push.id));
   return [...new Set(rows.map((r) => r.provider))].filter((provider) => currentRemote(rows.filter((r) => r.provider === provider)));
 }
@@ -120,7 +121,7 @@ async function cylindersBack(tx: Tx, holderId: string, joinedId: string, part: R
   return moved.length;
 }
 
-export function createContinuationService(db: Db, { currentRemote, deletingItself }: ProviderLinks) {
+export function createContinuationService(db: Db, { currentRemote }: { currentRemote: CurrentRemote }) {
   /**
    * Takes one later Dive into the kept one, as a merge does (ADR 0038): its Cylinders where the kept Dive has none, its
    * Recording (an entry of its own in the history), Participants, links, weighting, site, values and notes; then
@@ -149,9 +150,8 @@ export function createContinuationService(db: Db, { currentRemote, deletingItsel
       ...fillValues(current!, other), notes: mergeNotes(current!.notes, other.notes), siteId,
     }, actor, 'continuation', extra);
 
-    const at = await deleteLeftBehind(tx, other.id, actor, 'continuation', { continuedInto: { from: null, to: keptId } });
-    // As after a merge: the queue reads `continuation` as no delete, so it is told (ADR 0056).
-    await changeListener().diveChanged(tx, other.id, 'delete', at, actor);
+    // Not a delete by the User (FAH-566): the queue is not told to delete the copy at a Provider. It stays, still valid.
+    await deleteLeftBehind(tx, other.id, actor, 'continuation', { continuedInto: { from: null, to: keptId } });
   }
 
   return {
@@ -230,8 +230,7 @@ export function createContinuationService(db: Db, { currentRemote, deletingItsel
     /**
      * The Dive just before this one that it could be appended to, by hand (no time limit): null when there is none, or
      * when the two aren't one Device's one Recording each (or a joined one before). With the Surface break's length and
-     * the Providers both are at: the client asks whether to delete this one there, but not where its Connection deletes
-     * there by itself (`deletesItself`), as for a merge.
+     * the Providers both are at: the client asks whether to delete this one there now; nothing deletes it there later.
      */
     async previousCandidate(userId: string, diveId: string) {
       const [row] = await db.select({ d: dive }).from(dive).innerJoin(diverManagement, managesDiveDiver(userId))
@@ -246,10 +245,9 @@ export function createContinuationService(db: Db, { currentRemote, deletingItsel
       if (!previous || !unit || !follows(unit, rec)) return null;
       const mine = await providersAt(db, currentRemote, previous.d.id);
       const bothAt = (await providersAt(db, currentRemote, later.id)).filter((provider) => mine.includes(provider));
-      const itself = (await deletingItself([later.id])).get(later.id);
       return {
         dive: previous.d, siteName: previous.siteName, breakSeconds: Math.round((rec.startsAt.getTime() - endOf(unit)) / 1000),
-        bothAt, deletesItself: bothAt.filter((provider) => itself?.has(provider)),
+        bothAt,
       };
     },
 

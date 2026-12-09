@@ -45,10 +45,12 @@ export function createDeletionService({ dives, logbook, pushes, waitingPushes }:
      * without loading every page.
      */
     async deleted(userId: string, limit: number, cursor?: DeletedDiveCursor) {
-      const [{ rows, total, hasMore }, allIds] = await Promise.all([
+      const [{ rows, total, hasMore }, all] = await Promise.all([
         logbook.deletedDives(userId, limit, cursor),
         logbook.deletedDiveIds(userId),
       ]);
+      const allIds = all.map((d) => d.id);
+      // An append is not a delete by the User (FAH-566): its copy at a Provider is still valid, so it is never offered.
       const [remote, waiting, stillRemote] = await Promise.all([
         pushes.currentOf(rows.map((r) => r.d.id)),
         waitingPushes.waitingOf(rows.map((r) => r.d.id)),
@@ -59,12 +61,12 @@ export function createDeletionService({ dives, logbook, pushes, waitingPushes }:
         dives: rows.map(({ d, siteName, mergedInto, movedTo, continuedInto, appendedWith }) => ({
           id: d.id, diverId: d.diverId, version: d.version, ...diveSummaryOf(d, siteName),
           deletedAt: d.deletedAt!.toISOString(), mergedInto, movedTo, continuedInto, appendedWith,
-          stillAt: providersOf(remote, d.id),
-          waiting: waiting.get(d.id) ?? [],
+          stillAt: continuedInto === null ? providersOf(remote, d.id) : [],
+          waiting: continuedInto === null ? waiting.get(d.id) ?? [] : [],
         })),
         total,
         ...(hasMore && last ? { nextCursor: encodeDeletedCursor({ deletedAt: last.d.deletedAt!, id: last.d.id }) } : {}),
-        stillAt: allIds.flatMap((id) => providersOf(stillRemote, id).map((copy) => ({ diveId: id, ...copy }))),
+        stillAt: all.flatMap(({ id, continuedInto }) => continuedInto === null ? providersOf(stillRemote, id).map((copy) => ({ diveId: id, ...copy })) : []),
       };
     },
   };

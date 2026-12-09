@@ -185,7 +185,7 @@ export function createServices({
   const logbook = createLogbookService(db);
   const checks = createLogbookCheckService(db);
   const merging = createMergingService(db, checks, { currentRemote, deletingItself: waitingPushes.deletingItself });
-  const continuation = createContinuationService(db, { currentRemote, deletingItself: waitingPushes.deletingItself });
+  const continuation = createContinuationService(db, { currentRemote });
   // Restoring a Dive an append took undoes the append (ADR 0063).
   const dives = createDiveService(db, continuation);
   return {
@@ -213,7 +213,7 @@ export function createServices({
     purge: createPurgeService(db, { pushes }),
     merge: createMergeService({ merging, logbook, pushes }),
     continuation,
-    append: createAppendService({ continuation, logbook, pushes, waitingPushes }),
+    append: createAppendService({ continuation, logbook, pushes }),
     candidates: createCandidateService(db),
     planning: createPlanningService(db),
     lead: createLeadService(db),

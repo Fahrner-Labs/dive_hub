@@ -1015,12 +1015,14 @@ plan).
 design).
 - `apps/server/src/dives/continuation/`: `joined-recording.ts` (builds and rebuilds the derived Recording, `parser` `continuation`),
   `join-parts.ts` (the parts' series on one axis, the break as 0 m), `append-service.ts` (`POST /api/dives/{id}/continuation`: deletes the later Dives' copies at the Providers asked
-  (`alsoAt`), then calls the continuation service's `append`),
+  (`alsoAt`) now, then calls the continuation service's `append`; a copy not asked about is never deleted later),
   `continuation-service.ts` (`append`: the Dives locked in id order, `takeIn` with merge's rules for values, notes and links and
-  the later Dives deleted, `renumber`; `previousCandidate`, `restorePreview`, and the `undo` that restoring runs). No Provider is named; links
+  the later Dives deleted, `renumber`; a later Dive's delete is not told to the queue as a `delete`, so no Provider copy
+  goes after 5 minutes (FAH-566); `previousCandidate`, `restorePreview`, and the `undo` that restoring runs). No Provider is named; links
   are read as merging does.
 - Routes: `GET /api/dives/{id}/continuation-candidate`, `POST /api/dives/{id}/continuation`, `GET /api/dives/{id}/restore-preview`;
-  `GET /api/dives/deleted` gains `continuedInto` and `appendedWith`; Recordings gain `partOf`; problems `continuation_not_possible`
+  `GET /api/dives/deleted` gains `continuedInto` and `appendedWith`, and leaves an appended Dive out of `stillAt` and `waiting`
+  (FAH-566); Recordings gain `partOf`; problems `continuation_not_possible`
   and `recording_is_part`. `imports/placement.ts` calls `joined-recording.ts` to rebuild after a part's update.
 - Logbook check `surface_break` (`LOGBOOK_CHECKS_VERSION` 5, `chain`); the assessment `ENGINE_VERSION` 4 (the edges of a Surface
   break give no rate). Migration for `recording.original_id` nullable, `joined_recording_id`, `append_id`, `from_dive_id` and

@@ -223,6 +223,9 @@ function DeletedRow({ dive: d, appended, list, index, count }: {
   const providerTexts = useProviderTexts();
   const nameOf = useDiveName();
   const group = [d, ...appended];
+  // A Dive an append took was not deleted by the User: its copy at a Provider is still valid, so this never offers to
+  // delete it there (FAH-566). The server leaves it out too; the client guards the same promise.
+  const offered = group.filter((g) => g.continuedInto === null);
   const name = joinNames(group.map(nameOf));
   const [asking, setAsking] = useState(false);
   const restoreButton = useRef<HTMLButtonElement>(null);
@@ -253,7 +256,7 @@ function DeletedRow({ dive: d, appended, list, index, count }: {
   // One "Delete in …" per Provider copy of the entry's Dives; none while the Provider's automatic delete waits.
   const deleteWaits = (g: DeletedDiveView, provider: string) =>
     g.waiting.some((w) => w.provider === provider && w.action === 'delete' && w.state === 'waiting');
-  const copies = group.flatMap((g) => g.stillAt.filter((c) => !deleteWaits(g, c.provider)).map((c) => ({
+  const copies = offered.flatMap((g) => g.stillAt.filter((c) => !deleteWaits(g, c.provider)).map((c) => ({
     slot: `${g.id}:${c.provider}`, provider: providerOf(c.provider), diveId: g.id, name: nameOf(g), remoteNumber: c.remoteNumber,
   })));
   const [deleting, setDeleting] = useState<string>();
@@ -280,10 +283,10 @@ function DeletedRow({ dive: d, appended, list, index, count }: {
             <a href={`#/dives/${d.continuedInto}`}>{t('deleted.openKept')}</a>
           </p>
         )}
-        {group.flatMap((g) => g.waiting.map((w) => (
+        {offered.flatMap((g) => g.waiting.map((w) => (
           <WaitingPushState key={`${g.id}:${w.provider}`} push={w} providerName={providerOf(w.provider).name} variant="panel" diveId={g.id} itemName={nameOf(g)} />
         )))}
-        {group.flatMap((g) => g.stillAt.map((c) => (
+        {offered.flatMap((g) => g.stillAt.map((c) => (
           <p key={`${g.id}:${c.provider}`}>{t('deleted.stillAt', { name: providerOf(c.provider).name, number: c.remoteNumber ?? '' })}</p>
         )))}
       </div>

@@ -3,7 +3,7 @@
 // synthetic dives of one Device; links at a Provider are followed at the test-only ledger.
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { dive as diveTable, recording, user } from '../src/db/schema.js';
+import { connection, dive as diveTable, recording, user, waitingPush } from '../src/db/schema.js';
 import { loadOutgoingDive } from '../src/providers/push/outgoing-dive.js';
 import { createFakeLedger } from './fake-ledger-provider.js';
 import { ownersDiveParts } from './fixtures/surface-break-dive.js';
@@ -24,7 +24,7 @@ type DiveView = {
 };
 type Revision = { cause: string; changes: Record<string, { from: unknown; to: unknown }> };
 type Deleted = { id: string; version: number; continuedInto: string | null; mergedInto: string | null; stillAt: { provider: string }[] };
-type Candidate = { id: string; version: number; breakSeconds: number; bothAt: string[]; deletesItself: string[] } | null;
+type Candidate = { id: string; version: number; breakSeconds: number; bothAt: string[] } | null;
 
 describe.skipIf(!(await databaseReachable()))('appending a later Dive to the earlier one', () => {
   let t: TestDatabase;
@@ -32,6 +32,7 @@ describe.skipIf(!(await databaseReachable()))('appending a later Dive to the ear
   let tim: string;
   let own: string;
   let lena: string;
+  let ledgerConnection: string;
   const ledger = createFakeLedger();
   let serial = 7_100_000;
 
@@ -80,7 +81,7 @@ describe.skipIf(!(await databaseReachable()))('appending a later Dive to the ear
     tim = await signIn(ctx.app, 'tim@example.com');
     own = (await json<{ id: string; isOwn: boolean }[]>('GET', '/api/divers')).find((d) => d.isOwn)!.id;
     lena = (await json<{ id: string }>('POST', '/api/divers', { name: 'Lena' })).id;
-    await call('POST', '/api/connections/ledger', { diverId: own, token: 'ledger-token-1', keepSignedIn: false });
+    ledgerConnection = (await json<{ id: string }>('POST', '/api/connections/ledger', { diverId: own, token: 'ledger-token-1', keepSignedIn: false })).id;
   });
   afterAll(async () => {
     await ctx?.app.close();
@@ -104,7 +105,7 @@ describe.skipIf(!(await databaseReachable()))('appending a later Dive to the ear
 
     it("the dive page's candidate", async () => {
       expect(await json<Candidate>('GET', `/api/dives/${second}/continuation-candidate`)).toMatchObject({
-        id: first, breakSeconds: 241, bothAt: [], deletesItself: [],
+        id: first, breakSeconds: 241, bothAt: [],
       });
       expect(await json<Candidate>('GET', `/api/dives/${first}/continuation-candidate`)).toBeNull();
     });
@@ -156,10 +157,32 @@ describe.skipIf(!(await databaseReachable()))('appending a later Dive to the ear
     const both = await pair('2026-11-15');
     const mine = await send(both.a);
     await send(both.b);
-    expect(await json<Candidate>('GET', `/api/dives/${both.b}/continuation-candidate`)).toMatchObject({ id: both.a, bothAt: ['ledger'], deletesItself: [] });
+    expect(await json<Candidate>('GET', `/api/dives/${both.b}/continuation-candidate`)).toMatchObject({ id: both.a, bothAt: ['ledger'] });
     expect((await append(both.a, [both.b])).statusCode).toBe(200);
     expect(await at(both.a)).toBe(mine);
-    expect(await deleted(both.b)).toMatchObject({ continuedInto: both.a, stillAt: [{ provider: 'ledger' }] });
+    // The copy stays, and it is not offered for deletion: an append is not a delete by the User (FAH-566).
+    expect(await deleted(both.b)).toMatchObject({ continuedInto: both.a, stillAt: [] });
+  });
+
+  it('never offers the appended copy for deletion, not even with delete at the Provider on', async () => {
+    const { a, b } = await pair('2026-11-19');
+    const mine = await send(a);
+    const theirs = await send(b);
+    await t.db.update(connection).set({ deleteAtProvider: true }).where(eq(connection.id, ledgerConnection));
+    try {
+      expect((await append(a, [b])).statusCode).toBe(200);
+      // No pending delete at the Provider...
+      expect(await t.db.select().from(waitingPush).where(eq(waitingPush.diveId, b))).toEqual([]);
+      // ...and both copies stay there.
+      expect(ledger.dives.has(theirs)).toBe(true);
+      expect(ledger.dives.has(mine)).toBe(true);
+      const all = await json<{ dives: Deleted[]; stillAt: { diveId: string; provider: string }[] }>('GET', '/api/dives/deleted');
+      expect(all.dives.find((d) => d.id === b)).toMatchObject({ continuedInto: a, stillAt: [] });
+      expect(all.stillAt.filter((copy) => copy.diveId === b)).toEqual([]);
+    } finally {
+      await t.db.update(connection).set({ deleteAtProvider: false }).where(eq(connection.id, ledgerConnection));
+      await t.db.delete(waitingPush);
+    }
   });
 
   it('alsoAt deletes the later Dive at the Provider first; a refusal appends nothing', async () => {

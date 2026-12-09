@@ -282,7 +282,7 @@ function SurfaceBreak({ check: c, list, index, count, onAnswered }: {
       {answer.error && <Notice tone="danger">{errorText(answer.error)}</Notice>}
       {appending && (
         <AppendDialog
-          kept={kept} later={later.map((d) => ({ ...d, breakSeconds: d.surfaceBreakSeconds ?? 0 }))} bothAt={bothAt} deletesItself={c.other.deletesItself} stay
+          kept={kept} later={later.map((d) => ({ ...d, breakSeconds: d.surfaceBreakSeconds ?? 0 }))} bothAt={bothAt} stay
           onClose={() => setAppending(false)} onAppended={() => refocusAfterRemoval(list.current, index, count)}
         />
       )}
