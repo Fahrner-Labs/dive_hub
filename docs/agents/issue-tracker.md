@@ -16,6 +16,10 @@ GitHub Issues.
   document `grill`, the ticket breakdown its document `tickets`.
 - Tickets are child issues of that issue, with Paperclip's native blocking links (`blockedByIssueIds`). One ticket =
   one branch = one pull request.
+- Each ticket is a vertical slice: once merged, a person can use what it adds, or it stays hidden until the ticket
+  that completes it. Its tests, browser test included, are part of the same ticket (tests first).
+- Language: English for everything written in the work, from the grilling questions and notes, spec and tickets to
+  comments, question cards, commits and pull requests. German lives only in the product's German texts.
 - Labels describe the kind of work, nothing else: `ui` (changes what a person sees: web screens, components,
   Android UI), `no-code` (no code change). Review stages are set by the review gate, never by hand or by a skill.
 - No triage labels.
