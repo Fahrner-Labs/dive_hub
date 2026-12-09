@@ -45,6 +45,8 @@ Start with `REPOMAP.md` for cheap per-module orientation, then drop to the code 
 
 ## Conventions
 
+- English for everything written in the work: docs, code, commits, pull requests, issues, comments, grilling and
+  question cards. German lives only in the product's German texts.
 - Markdown with YAML frontmatter (`title`, `summary`, `status`, `date`); relative links, not `[[wikilinks]]`.
 - ADRs only for decisions that are hard to reverse, surprising and a real trade-off; the discussion stays in the
   Paperclip issue and the ADR links to it. Don't re-litigate accepted ones without a new ADR.
