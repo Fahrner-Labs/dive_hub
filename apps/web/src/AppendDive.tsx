@@ -47,7 +47,7 @@ export function useAppend(diveId: string) {
     actions: previous.data ? [{ id: 'append', label: t('append.menu'), icon: 'append' as const, onAction: () => setOpen(true) }] : [],
     dialog: (d: DiveView) => open && previous.data && (
       <AppendDialog
-        kept={previous.data} later={[{ ...sideOf(d), breakSeconds: previous.data.breakSeconds }]}
+        kept={previous.data} later={[{ ...sideOf(d), breakSeconds: previous.data.breakSeconds, deletesItself: previous.data.deletesItself }]}
         bothAt={previous.data.bothAt} onClose={() => setOpen(false)}
       />
     ),
@@ -57,13 +57,16 @@ export function useAppend(diveId: string) {
 /**
  * Appending later Dives to the one before them as its continuation (ADR 0063), asked first: which stays (the earliest),
  * which go to "Deleted dives", how long each surface break was. Where both are at a Provider, it asks whether to delete
- * the later ones there now, as the merge dialog does (ADR 0038). A copy not deleted now stays and is never offered for
- * deletion later (FAH-566). It warns that the kept Dive is outdated at the Providers it is at, until the update is sent.
- * If a delete fails, nothing is appended. From the dive page (one later Dive, this one) it opens the kept Dive; from a
- * logbook check (`stay`, a chain of them) it stays there.
+ * the later ones there now, as the merge dialog does (ADR 0038); of those, a copy Dive Hub made whose Connection deletes
+ * at the Provider by itself is said so and not asked. After the append, Dive Hub deletes only the copies it made itself:
+ * a linked copy stays and is never offered later (FAH-566). It warns that the kept Dive is outdated at the Providers it
+ * is at, until the update is sent. If a delete fails, nothing is appended. From the dive page (one later Dive, this one)
+ * it opens the kept Dive; from a logbook check (`stay`, a chain of them) it stays there.
  */
 export function AppendDialog({ kept, later, bothAt, onClose, stay, onAppended }: {
-  kept: AppendSide; later: (AppendSide & { breakSeconds: number })[];
+  kept: AppendSide;
+  /** Each later Dive with the Providers where Dive Hub made its copy and it deletes by itself (FAH-566). */
+  later: (AppendSide & { breakSeconds: number; deletesItself: string[] })[];
   /** Providers the kept Dive and a later one are both at. */
   bothAt: string[];
   onClose: () => void;
@@ -80,13 +83,15 @@ export function AppendDialog({ kept, later, bothAt, onClose, stay, onAppended }:
   const targets = diveTargets(useProviders().data).map((p) => p.id);
   const statuses = useQueries({ queries: later.map((l) => diveProvidersQuery(l.id)) });
   const keptStatuses = useQuery(diveProvidersQuery(kept.id));
-  const none = { ask: [], cannot: [] };
+  const none = { ask: [], cannot: [], itself: [] };
   const inBoth = (list: CopyAt[]) => list.filter((c) => bothAt.includes(c.provider));
-  // Per later Dive what the dialog says about its copies; nothing until every one is known. No copy deletes itself later
-  // (FAH-566): every one both are at is asked about now.
+  // Per later Dive what the dialog says about its copies; nothing until every one is known. The status's own
+  // `deletesItself` says the Connection deletes a deleted Dive's copy there, but an append only deletes a copy Dive Hub
+  // made (`later[i].deletesItself`), so a linked copy is asked about instead (FAH-566).
   const choices = statuses.map((s, i) => {
-    const all = deleteChoice(s.data, []) ?? (s.error ? none : undefined);
-    return all && { dive: later[i]!.id, ask: inBoth(all.ask), cannot: inBoth(all.cannot) };
+    const withoutOwn = s.data?.map((status) => ({ ...status, deletesItself: false }));
+    const all = deleteChoice(withoutOwn, later[i]!.deletesItself) ?? (s.error ? none : undefined);
+    return all && { dive: later[i]!.id, ask: inBoth(all.ask), cannot: inBoth(all.cannot), itself: inBoth(all.itself) };
   });
   const choice = choices.every((c) => c !== undefined) ? choices.filter((c) => c !== undefined) : undefined;
   const ask = [...new Set(choice?.flatMap((c) => c.ask.map((a) => a.provider)) ?? [])];
@@ -111,7 +116,7 @@ export function AppendDialog({ kept, later, bothAt, onClose, stay, onAppended }:
   });
   const asking = ask.length > 0;
   const count = later.length;
-  const sentences = (how: 'ask' | 'cannot') => choice?.flatMap((c) => c[how].map((a) => (
+  const sentences = (how: 'ask' | 'cannot' | 'itself') => choice?.flatMap((c) => c[how].map((a) => (
     <CopySentence key={`${c.dive}:${a.provider}`} provider={providerOf(a.provider)} number={a.remoteNumber} how={how} />
   )));
 
@@ -127,6 +132,7 @@ export function AppendDialog({ kept, later, bothAt, onClose, stay, onAppended }:
       <p>{t('append.other', { count })}</p>
       {sentences('ask')}
       {sentences('cannot')}
+      {sentences('itself')}
       {outdated.map((provider) => <OutdatedSentence key={provider} provider={providerOf(provider)} />)}
       {!choice && <RowsSkeleton rows={2} />}
       {append.error && (

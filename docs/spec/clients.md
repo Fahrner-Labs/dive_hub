@@ -697,8 +697,12 @@ online.
     goes to "Deleted dives" and can be restored; that the kept Dive takes over what it lacks (site, buddies, values; notes
     appended), and a link to a Provider goes to it where it has none. **Ask about each Provider both are at** (`bothAt`) as
     in a merge: the later Dive's dive there stays unless the User chooses to delete it there too now (`alsoAt`); a
-    provider_* error appends nothing. **A copy not deleted now stays and is never offered for deletion later** (FAH-566):
-    the appended Dive was not deleted by the User, its data lives on in the kept Dive, so its copy is still valid. Several
+    provider_* error appends nothing. **Not for a Provider in `deletesItself`:** that copy was made by Dive Hub and its
+    Connection deletes at the Provider by itself 5 minutes after the append; don't ask, leave it out of `alsoAt`, and say
+    it will be deleted there. **Only a copy Dive Hub made is deleted or offered later** (FAH-566): after the append a
+    `create` copy that does not delete by itself is offered like any deleted Dive's copy (`stillAt`, the reminder); a
+    `link` copy (already at the Provider before: imported from it, or matched to an entry the User made there) is never
+    deleted automatically and never offered. Only ticking it in the dialog (`alsoAt`) deletes a linked copy. Several
     later Dives go in one request (`dives`, each with its `version`).
   - `POST /api/dives/{id}/continuation` with `version`, `dives` (`id`, `version` of each), `alsoAt` (`dive_changed` 409,
     `continuation_not_possible` 400). **The answer is the kept Dive: it is the Dive asked.**
@@ -713,9 +717,12 @@ online.
   in start order). **Before restoring, say which Dives come back** (`GET /api/dives/{id}/restore-preview`: `comesBack`,
   ids): restoring undoes the whole append and every later append to the same joined Recording, so also those Dives. Each
   comes back with its Recording as its Primary one; the joined Recording is rebuilt from what remains. The server records
-  "two dives" for the pairs it separated, so the logbook check doesn't ask about them again. **Never offer to delete such
-  a Dive's copy at a Provider** (`stillAt` and `waiting` are empty for it): the User didn't delete it, so the copy stays
-  (FAH-566). *Web:* `DeletedDives.tsx`.
+  "two dives" for the pairs it separated, so the logbook check doesn't ask about them again. **Offer only the copies Dive
+  Hub made** (its first Push there was `create`): a `create` copy that does not delete by itself is offered in `stillAt`
+  like any deleted Dive's; a `link` copy (already at the Provider before) is left out of `stillAt` and the page-level
+  `stillAt` and never offered. A `create` copy whose Connection deletes at the Provider by itself has a `waiting` delete
+  and is not offered as a button. `waiting` stays visible for a Dive an append took, so a held or stopped delete queued
+  before this rule is not a hidden orphan (FAH-566). *Web:* `DeletedDives.tsx`.
 - **History:** a merge is the cause `merge` on the kept Dive (changes `mergedFrom`, the values, site, notes and
   `participants` it took, `providers` for each link taken over), after an `attach` per Recording that came across; the
   other Dive's last entry is `merge` with `mergedInto`. A Dive moved as a copy starts with `move` and `movedFrom`; the old
@@ -739,8 +746,8 @@ online.
 - **Deleted dives** (`GET /api/dives/deleted`): offer to restore them (`POST /api/dives/{id}/restore` with `version`).
   The list is a page, newest deletion first: `limit` (1–200, default 25) and `cursor` from the previous answer's
   `nextCursor`; `total` is every deleted Dive. Never assume `dives` is all of them. `stillAt` at the page's top level
-  covers every deleted Dive still at a Provider, not only this page, so the reminder needs no further pages. Dives an
-  append took are left out of `stillAt` and `waiting` (FAH-566).
+  covers every deleted Dive still at a Provider, not only this page, so the reminder needs no further pages. A Dive an
+  append took contributes only the copies Dive Hub made (`create`); a linked copy never does (FAH-566).
   - **Must remind while a deleted Dive is still at a Provider** (the page's `stillAt` not empty): say so on the Dive
     with "Delete in SSI" per Provider (`DELETE /api/dives/{id}/providers/{provider}`, confirmed), and where the User
     lands (the logbook). Offer "Keep it in SSI": the User keeps those copies there, so the reminder goes and stays away

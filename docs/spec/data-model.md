@@ -194,7 +194,9 @@ coverage, validity; B5), **Medical exam** (date, result, valid until, examiner),
   computer cut apart at the surface become one Dive. The earlier Dive is kept; its Primary recording becomes a **joined
   Recording** (see Recording) and the later Dives' Recordings stay on it as its **parts**. The later Dives are deleted like
   merged ones (values filled, notes appended, links moved where the kept Dive has none, else left so the Provider's import
-  skips them as `deleted_earlier`; such a copy is never offered for deletion later, FAH-566); their last Revision
+  skips them as `deleted_earlier`). A later Dive's copy is deleted at the Provider after the append only when Dive Hub made
+  it there (its first Push there was `create`); a linked copy stays and is never offered, and a `create` copy whose
+  Connection does not delete by itself is offered like any deleted Dive's (FAH-566). Their last Revision
   (`continuation`) names the kept one (`continuedInto`). A later Dive
   that starts exactly when the earlier ends can't be appended (the gap must be more than 0). **`continuation_append`**
   records one Appending (the joined Recording, the kept Dive, the User); its parts carry its id. Restoring any Dive it took

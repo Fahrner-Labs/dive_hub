@@ -3666,6 +3666,8 @@ export interface paths {
                                 }[];
                                 profile: null | components["schemas"]["DiveProfileView"];
                                 surfaceBreakSeconds: null | number;
+                                /** @description Providers where Dive Hub made this Dive's copy and its Connection deletes at the Provider by itself (see GET /dives/{id}/continuation-candidate): appending doesn't ask about them; leave them out of `alsoAt` */
+                                deletesItself: string[];
                             }[];
                         }[];
                     };
@@ -3884,8 +3886,10 @@ export interface paths {
                             };
                             /** @description How long the Diver was at the surface between the two */
                             breakSeconds: number;
-                            /** @description Providers both Dives are at: this one's dive there stays unless `alsoAt` names the Provider now (docs/spec/clients.md). An append never deletes it there later (FAH-566) */
+                            /** @description Providers both Dives are at: this one's dive there stays unless `alsoAt` names the Provider (docs/spec/clients.md) */
                             bothAt: string[];
+                            /** @description Of `bothAt`, the Providers where Dive Hub made this one's copy and its Connection deletes at the Provider by itself: its dive there is deleted 5 minutes after the append, so don't ask about them and leave them out of `alsoAt`. A copy Dive Hub linked to (first Push there `link`) never deletes by itself (FAH-566) */
+                            deletesItself: string[];
                         };
                     };
                 };
@@ -3919,7 +3923,7 @@ export interface paths {
         put?: never;
         /**
          * Append later Dives of the same Diver to this one, as its continuation after a time at the surface
-         * @description Send this Dive's version and each later Dive's (409 dive_changed). This Dive is kept: the answer is it. Its Primary recording becomes a joined Recording of its own and the later Dives' Recordings, with a Surface break between each two (`surfaceBreaks`); those Recordings stay as its parts (`partOf`). Each later Dive fills what this one lacks (site, Participants, values; its notes are appended), gives its link at each Provider where this one has none, and is deleted like any Dive (GET /dives/deleted, `continuedInto`). Where both are at a Provider, the later one's dive there stays unless `alsoAt` names the Provider: it is deleted there first, and a refusal (provider_* codes) appends nothing. One not deleted there now stays and is never offered for deletion later (FAH-566). 400 continuation_not_possible unless the Dives are one Diver's, this one has one Recording or a joined one, each later one has one Recording of the same Device and starts after the one before ends, and no other Dive starts between them. ADR 0063.
+         * @description Send this Dive's version and each later Dive's (409 dive_changed). This Dive is kept: the answer is it. Its Primary recording becomes a joined Recording of its own and the later Dives' Recordings, with a Surface break between each two (`surfaceBreaks`); those Recordings stay as its parts (`partOf`). Each later Dive fills what this one lacks (site, Participants, values; its notes are appended), gives its link at each Provider where this one has none, and is deleted like any Dive (GET /dives/deleted, `continuedInto`). Where both are at a Provider, the later one's dive there stays unless `alsoAt` names the Provider: it is deleted there first, and a refusal (provider_* codes) appends nothing. A copy Dive Hub made there whose Connection deletes at the Provider by itself goes 5 minutes after the append; only a copy Dive Hub made is offered for deletion later, a linked one never (FAH-566). 400 continuation_not_possible unless the Dives are one Diver's, this one has one Recording or a joined one, each later one has one Recording of the same Device and starts after the one before ends, and no other Dive starts between them. ADR 0063.
          */
         post: {
             parameters: {

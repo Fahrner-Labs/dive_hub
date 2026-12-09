@@ -12,6 +12,9 @@ export type DivePushRow = typeof push.$inferSelect;
 /** The remote dive a Dive has at a Provider now (providers/current-remote.ts), passed in by compose.ts. */
 export type CurrentRemote = (pushes: DivePushRow[]) => DivePushRow | null;
 
+/** What a Push did: `create` or `link` says whether Dive Hub made the copy at the Provider or found it there. */
+export type DivePushAction = DivePushRow['action'];
+
 /**
  * A Provider refusal as dives passes it on: enough for the route to answer it (providers/route-parts.ts). The real
  * error is a ProviderServiceError; dives only needs the problem's code, the Provider and the extras.
@@ -32,6 +35,11 @@ export interface DiveRemoval {
 /** The Push lookups dives uses: where a Dive is, deleting its copies there, and which changed since they were sent. */
 export interface DivePushes {
   currentOf(diveIds: string[]): Promise<Map<string, Map<string, DivePushRow>>>;
+  /**
+   * Per Dive, the Providers where Dive Hub itself made the copy: its first Push there was `create`. A copy whose first
+   * Push was `link` existed at the Provider before (imported from it, or matched to an entry the User made there).
+   */
+  createdByHub(diveIds: string[]): Promise<Map<string, Set<string>>>;
   removeAt(userId: string, diveId: string, providers: string[]): Promise<DiveRemoval>;
   changedSinceSent(userId: string, diverIds: string[]): Promise<string[]>;
   /**

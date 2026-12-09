@@ -17,7 +17,7 @@ import {
 import {
   addedParticipants, deleteLeftBehind, fillValues, mergeNotes, moveLinks,
 } from '../merging-service.js';
-import type { CurrentRemote } from '../provider-port.js';
+import type { CurrentRemote, DivePushes, DiveWaitingPushes } from '../provider-port.js';
 import { changeListener, userActor, writeRevision, type Actor, type Changes } from '../../revisions/revisions.js';
 import { takeWeighting } from '../weighting.js';
 import { isJoined } from '../recording-units.js';
@@ -121,7 +121,11 @@ async function cylindersBack(tx: Tx, holderId: string, joinedId: string, part: R
   return moved.length;
 }
 
-export function createContinuationService(db: Db, { currentRemote }: { currentRemote: CurrentRemote }) {
+export function createContinuationService(db: Db, { currentRemote, deletingItself, createdByHub }: {
+  currentRemote: CurrentRemote;
+  deletingItself: DiveWaitingPushes['deletingItself'];
+  createdByHub: DivePushes['createdByHub'];
+}) {
   /**
    * Takes one later Dive into the kept one, as a merge does (ADR 0038): its Cylinders where the kept Dive has none, its
    * Recording (an entry of its own in the history), Participants, links, weighting, site, values and notes; then
@@ -230,7 +234,9 @@ export function createContinuationService(db: Db, { currentRemote }: { currentRe
     /**
      * The Dive just before this one that it could be appended to, by hand (no time limit): null when there is none, or
      * when the two aren't one Device's one Recording each (or a joined one before). With the Surface break's length and
-     * the Providers both are at: the client asks whether to delete this one there now; nothing deletes it there later.
+     * the Providers both are at: the client asks whether to delete this one there now. Of those, `deletesItself` names
+     * the copies Dive Hub created there whose Connection deletes at the Provider by itself, so the queue does it after
+     * 5 minutes and the client doesn't ask (FAH-566); a copy Dive Hub linked to stays unless asked.
      */
     async previousCandidate(userId: string, diveId: string) {
       const [row] = await db.select({ d: dive }).from(dive).innerJoin(diverManagement, managesDiveDiver(userId))
@@ -245,9 +251,11 @@ export function createContinuationService(db: Db, { currentRemote }: { currentRe
       if (!previous || !unit || !follows(unit, rec)) return null;
       const mine = await providersAt(db, currentRemote, previous.d.id);
       const bothAt = (await providersAt(db, currentRemote, later.id)).filter((provider) => mine.includes(provider));
+      const itself = (await deletingItself([later.id])).get(later.id);
+      const created = (await createdByHub([later.id])).get(later.id);
       return {
         dive: previous.d, siteName: previous.siteName, breakSeconds: Math.round((rec.startsAt.getTime() - endOf(unit)) / 1000),
-        bothAt,
+        bothAt, deletesItself: bothAt.filter((provider) => created?.has(provider) && itself?.has(provider)),
       };
     },
 

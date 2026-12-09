@@ -54,3 +54,20 @@ that reads a profile (summary, assessment, export, SSI) reads the Primary one.
 - Readers of the Primary recording see one series with a gap in every channel but depth; rules must not read the break's
   edges as rates.
 - One more item kind in "Needs your decision"; new client duties ([client contract](../spec/clients.md), with the build).
+
+## Amendment 2026-12-09: only what Dive Hub created at the Provider is deleted (FAH-566)
+Why: an append deletes the later Dive here as a tombstone, but its data lives on in the kept Dive. Deleting its copy at a
+Provider is only right when Dive Hub put that copy there; an entry that was already at the Provider (imported from it, or
+matched to one the User made there) is still valid and must stay. Reported in [FAH-566](/FAH/issues/FAH-566).
+- **Decide per Provider by the later Dive's first Push there.** `create` means Dive Hub sent the dive there, so the copy
+  is a stray fragment: it is deleted after the append when its Connection has "Delete at the Provider" on (a Waiting
+  push), and otherwise offered for deletion like any deleted Dive's copy (`stillAt`, the reminder, the append dialog's
+  question). `link` means the entry existed before: it is never deleted automatically and never offered; only ticking it
+  in the append dialog (`alsoAt`) deletes it.
+- **Write side:** the append writes cause `continuation`, which reads as a delete in the queue only for a `create` copy
+  whose Connection says so. **Read side:** `GET /dives/deleted` leaves a `link` copy out of `stillAt`, `waiting` and the
+  page-level `stillAt` for a Dive an append took, and reports a `create` copy as before. **Append dialog:**
+  `deletesItself` names only the `create` copies whose Connection deletes by itself; every other copy both Dives are at is
+  asked about.
+- **Older entries:** a Waiting push queued before this amendment that is still `waiting` may run once. `held` and
+  `stopped` entries stay in `waiting`, so they are not hidden; no migration.

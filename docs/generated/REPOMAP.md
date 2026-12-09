@@ -4,7 +4,7 @@
 > `pnpm check` fails when this map is stale. Symbols are ranked by how widely the code references them;
 > each module shows its most-referenced ones (exported symbols rank higher). Search here before walking the tree.
 
-Files: 451 · symbols: 4125 · shown: 246
+Files: 451 · symbols: 4127 · shown: 246
 
 ### server/(root)
 apps/server/src/vocabulary.ts:13 type SiteWaterType
@@ -91,17 +91,17 @@ apps/server/src/dives/dive-view.ts:215 const DiveView
 apps/server/src/dives/dive-service.ts:20 class DiveError
 apps/server/src/dives/time-zone.ts:11 iface Position
 apps/server/src/dives/cylinders.ts:52 fn cylindersOf
+apps/server/src/dives/provider-port.ts:36 iface DivePushes
 apps/server/src/dives/dive-service.ts:187 fn participantsOf
 apps/server/src/dives/cylinders.ts:9 iface ProviderCylinder
 apps/server/src/dives/matching.ts:83 const MAX_OFFSET_MS
 apps/server/src/dives/weighting.ts:17 fn leadOf
-apps/server/src/dives/provider-port.ts:33 iface DivePushes
+apps/server/src/dives/provider-port.ts:55 iface DiveWaitingPushes
 apps/server/src/dives/logbook-service.ts:308 type LogbookService
 apps/server/src/dives/waiting-push-view.ts:20 const WaitingPushView
 apps/server/src/dives/weighting.ts:106 const suitOf
 apps/server/src/dives/dive-values.ts:6 iface DiveValues
-apps/server/src/dives/checks/logbook-check-rules.ts:201 fn probablyNoDive
-… 318 more symbols in this module
+… 319 more symbols in this module
 
 ### server/entitlement
 apps/server/src/entitlement/entitlement.ts:140 type EntitlementService
@@ -210,7 +210,7 @@ apps/server/src/providers/provider.ts:361 iface ImportedDive
 apps/server/src/providers/connection-service.ts:348 type ConnectionService
 apps/server/src/providers/connection-routes.ts:52 const ProviderView
 apps/server/src/providers/registry.ts:93 const named
-… 503 more symbols in this module
+… 504 more symbols in this module
 
 ### server/revisions
 apps/server/src/revisions/revisions.ts:94 fn writeRevision

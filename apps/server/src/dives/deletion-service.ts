@@ -8,7 +8,7 @@ import { encodeDeletedCursor, type DeletedDiveCursor } from './deletion-view.js'
 export interface DeletionDeps {
   dives: Pick<DiveService, 'remove'>;
   logbook: Pick<LogbookService, 'findManagedDive' | 'deletedDives' | 'deletedDiveIds'>;
-  pushes: Pick<DivePushes, 'currentOf' | 'removeAt'>;
+  pushes: Pick<DivePushes, 'currentOf' | 'createdByHub' | 'removeAt'>;
   waitingPushes: Pick<DiveWaitingPushes, 'deletingItself' | 'waitingOf'>;
 }
 
@@ -50,23 +50,28 @@ export function createDeletionService({ dives, logbook, pushes, waitingPushes }:
         logbook.deletedDiveIds(userId),
       ]);
       const allIds = all.map((d) => d.id);
-      // An append is not a delete by the User (FAH-566): its copy at a Provider is still valid, so it is never offered.
-      const [remote, waiting, stillRemote] = await Promise.all([
+      // An appended later Dive keeps only the copies Dive Hub made at the Provider; a linked copy is still valid and is
+      // never offered (FAH-566). Its Waiting pushes stay visible, so a held or stopped one from before the fix is not a
+      // hidden orphan.
+      const [remote, waiting, stillRemote, created] = await Promise.all([
         pushes.currentOf(rows.map((r) => r.d.id)),
         waitingPushes.waitingOf(rows.map((r) => r.d.id)),
         pushes.currentOf(allIds),
+        pushes.createdByHub(allIds),
       ]);
+      const copiesOf = (remoteNow: typeof remote, id: string, continuedInto: string | null) =>
+        providersOf(remoteNow, id).filter((copy) => continuedInto === null || created.get(id)?.has(copy.provider));
       const last = rows.at(-1);
       return {
         dives: rows.map(({ d, siteName, mergedInto, movedTo, continuedInto, appendedWith }) => ({
           id: d.id, diverId: d.diverId, version: d.version, ...diveSummaryOf(d, siteName),
           deletedAt: d.deletedAt!.toISOString(), mergedInto, movedTo, continuedInto, appendedWith,
-          stillAt: continuedInto === null ? providersOf(remote, d.id) : [],
-          waiting: continuedInto === null ? waiting.get(d.id) ?? [] : [],
+          stillAt: copiesOf(remote, d.id, continuedInto),
+          waiting: waiting.get(d.id) ?? [],
         })),
         total,
         ...(hasMore && last ? { nextCursor: encodeDeletedCursor({ deletedAt: last.d.deletedAt!, id: last.d.id }) } : {}),
-        stillAt: all.flatMap(({ id, continuedInto }) => continuedInto === null ? providersOf(stillRemote, id).map((copy) => ({ diveId: id, ...copy })) : []),
+        stillAt: all.flatMap(({ id, continuedInto }) => copiesOf(stillRemote, id, continuedInto).map((copy) => ({ diveId: id, ...copy }))),
       };
     },
   };

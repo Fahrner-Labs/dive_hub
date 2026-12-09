@@ -4,7 +4,7 @@
 // into problem codes. An update is three-way (ADR 0056): against the base, what changed only at the Provider is taken
 // first, a removal goes out, and a field changed on both sides is a Conflict. What a Provider does with the Dive is the
 // adapter's.
-import { and, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import type { Db, Queryable } from '../../db/client.js';
 import { connection, dive, push, type ConnectionRow } from '../../db/schema.js';
 import type { SiteSource } from '../../sites/sources.js';
@@ -694,6 +694,24 @@ export function createPushService(deps: { db: Db; blobs: BlobStore; registry: Pr
         }
       }
       return current;
+    },
+
+    /**
+     * Per Dive, the Providers where Dive Hub made the copy itself: its first Push there was `create` (a `link` copy
+     * was already there before). Answers only the Dives with such a copy.
+     */
+    async createdByHub(diveIds: string[]): Promise<Map<string, Set<string>>> {
+      const found = new Map<string, Set<string>>();
+      if (diveIds.length === 0) return found;
+      const rows = await db.select().from(push).where(inArray(push.diveId, diveIds)).orderBy(asc(push.createdAt), asc(push.id));
+      const seen = new Set<string>();
+      for (const row of rows) {
+        const key = `${row.diveId} ${row.provider}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        if (row.action === 'create') found.set(row.diveId, (found.get(row.diveId) ?? new Set()).add(row.provider));
+      }
+      return found;
     },
 
     /**
