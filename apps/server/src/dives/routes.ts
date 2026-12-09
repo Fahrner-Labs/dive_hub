@@ -52,7 +52,7 @@ export interface DiveRouteDeps {
   merging: MergingService;
   /** What in a logbook can't be right as it stands (ADR 0038). */
   checks: LogbookCheckService;
-  pushes: Pick<DivePushes, 'currentOf'>;
+  pushes: Pick<DivePushes, 'currentOf' | 'createdByHub'>;
   waitingPushes: Pick<DiveWaitingPushes, 'deletingItself'>;
   /** Deleting a Dive asks every Provider it is at (ADR 0026, 0027). */
   deletion: DeletionService;
@@ -155,10 +155,13 @@ const DeletedDiveView = Type.Object({
   stillAt: Type.Array(Type.Object({
     provider: Type.String(),
     remoteNumber: Nullable(Type.Integer({ description: 'The Provider\'s own dive number' })),
-  }), { description: 'Providers the dive is still at: clients remind the User and offer to delete it there (docs/spec/clients.md)' }),
+  }), {
+    description: 'Providers the dive is still at: clients remind the User and offer to delete it there (docs/spec/clients.md). Empty for a '
+      + 'Dive an append took (`continuedInto`): it was not deleted by the User, so its copy is still valid and is never offered (FAH-566)',
+  }),
   waiting: Type.Array(WaitingPushView, {
     description: 'The Dive\'s entries in the queue of Waiting pushes: a delete at a Provider that goes out 5 minutes after deleting here '
-      + '(Undo cancels it), or one that is held or stopped, with its reason',
+      + '(Undo cancels it), or one that is held or stopped, with its reason. Empty for a Dive an append took (FAH-566)',
   }),
 });
 
@@ -173,7 +176,7 @@ const DeletedDivesPage = Type.Object({
     remoteNumber: Nullable(Type.Integer({ description: 'The Provider\'s own dive number' })),
   }), {
     description: 'Every deleted Dive still at a Provider, across all pages (not only this one): clients remind the User and let it '
-      + 'keep the copy there without loading every page',
+      + 'keep the copy there without loading every page. Leaves out Dives an append took (FAH-566)',
   }),
 });
 
@@ -241,6 +244,10 @@ const CheckView = Type.Object({
     ...PairedDive,
     profile: DiveProfileView,
     surfaceBreakSeconds: Nullable(Type.Integer({ description: 'The Surface break before this Dive, in seconds; null for the first' })),
+    deletesItself: Type.Array(Type.String(), {
+      description: 'Providers where Dive Hub made this Dive\'s copy and its Connection deletes at the Provider by itself (see '
+        + 'GET /dives/{id}/continuation-candidate): appending doesn\'t ask about them; leave them out of `alsoAt`',
+    }),
   }), { description: 'surface_break only, else null: every Dive to append, in order (`dive` and `other` are its first two; Appending keeps the first)' })),
 });
 
@@ -456,9 +463,12 @@ export const diveRoutes: FastifyPluginAsyncTypebox<DiveRouteDeps> = async (app, 
     const remote = await pushes.currentOf(ids);
     const at = (id: string) => providersOf(remote, id);
     const itself = await waitingPushes.deletingItself(ids);
+    const created = await pushes.createdByHub(ids);
     const paired = (d: (typeof list)[number]['dives'][number]) => ({
       id: d.id, version: d.version, ...diveSummaryOf(d, d.siteName), fromProvider: d.fromProvider, recordings: d.recordings, at: at(d.id), profile: d.profile,
     });
+    // A copy Dive Hub made whose Connection deletes at the Provider by itself: not asked when appending (FAH-566).
+    const deletesItself = (id: string) => at(id).map((copy) => copy.provider).filter((provider) => created.get(id)?.has(provider) && itself.get(id)?.has(provider));
     return [...list.map(({ rule, obvious, dives, surfaceBreaks }) => {
       const [a, b] = dives;
       const bothAt = at(b.id).filter((t) => at(a.id).some((m) => m.provider === t.provider)).map((t) => t.provider);
@@ -467,7 +477,7 @@ export const diveRoutes: FastifyPluginAsyncTypebox<DiveRouteDeps> = async (app, 
         rule, obvious: obvious && bothAt.length === 0, diverId: a.diverId, dive: paired(a),
         // The Dive not kept stays behind at a Provider, unless its Connection deletes there by itself (the queue, 5 minutes after the merge).
         other: { ...paired(b), keeps, bothAt, deletesItself: bothAt.filter((provider) => itself.get(keeps === a.id ? b.id : a.id)?.has(provider)) },
-        chain: surfaceBreaks && dives.map((d, i) => ({ ...paired(d), surfaceBreakSeconds: surfaceBreaks[i]! })),
+        chain: surfaceBreaks && dives.map((d, i) => ({ ...paired(d), surfaceBreakSeconds: surfaceBreaks[i]!, deletesItself: deletesItself(d.id) })),
       };
     }), ...short.map((d) => ({ rule: 'short_shallow_dive' as const, obvious: false, diverId: d.diverId, dive: paired(d), other: null, chain: null }))];
   });
@@ -541,8 +551,9 @@ export const diveRoutes: FastifyPluginAsyncTypebox<DiveRouteDeps> = async (app, 
             description: 'Providers both Dives are at: this one\'s dive there stays unless `alsoAt` names the Provider (docs/spec/clients.md)',
           }),
           deletesItself: Type.Array(Type.String(), {
-            description: 'Of `bothAt`, the Providers where this Dive\'s Connection deletes at the Provider by itself: its dive there is deleted '
-              + '5 minutes after the append, so don\'t ask about them and leave them out of `alsoAt`',
+            description: 'Of `bothAt`, the Providers where Dive Hub made this one\'s copy and its Connection deletes at the Provider by itself: '
+              + 'its dive there is deleted 5 minutes after the append, so don\'t ask about them and leave them out of `alsoAt`. A copy Dive Hub '
+              + 'linked to (first Push there `link`) never deletes by itself (FAH-566)',
           }),
         })),
         404: Problem,
@@ -563,7 +574,9 @@ export const diveRoutes: FastifyPluginAsyncTypebox<DiveRouteDeps> = async (app, 
         + '(`surfaceBreaks`); those Recordings stay as its parts (`partOf`). Each later Dive fills what this one lacks (site, '
         + 'Participants, values; its notes are appended), gives its link at each Provider where this one has none, and is deleted '
         + 'like any Dive (GET /dives/deleted, `continuedInto`). Where both are at a Provider, the later one\'s dive there stays unless '
-        + '`alsoAt` names the Provider: it is deleted there first, and a refusal (provider_* codes) appends nothing. 400 '
+        + '`alsoAt` names the Provider: it is deleted there first, and a refusal (provider_* codes) appends nothing. A copy Dive Hub '
+        + 'made there whose Connection deletes at the Provider by itself goes 5 minutes after the append; only a copy Dive Hub made is '
+        + 'offered for deletion later, a linked one never (FAH-566). 400 '
         + 'continuation_not_possible unless the Dives are one Diver\'s, this one has one Recording or a joined one, each later one '
         + 'has one Recording of the same Device and starts after the one before ends, and no other Dive starts between them. ADR 0063.',
       params: IdParams,
@@ -623,7 +636,7 @@ export const diveRoutes: FastifyPluginAsyncTypebox<DiveRouteDeps> = async (app, 
     schema: {
       summary: 'A page of the User\'s deleted Dives, newest first (limit 1–200, default 25), to restore them; where each is still at a Provider',
       description: 'Pass `nextCursor` back as `cursor` for the next page. `stillAt` covers every deleted Dive, not only this page, for the '
-        + 'reminder (docs/spec/clients.md). ADR 0026, 0027.',
+        + 'reminder (docs/spec/clients.md); Dives an append took are left out (FAH-566). ADR 0026, 0027.',
       querystring: DeletedDivesQuery,
       response: { 200: DeletedDivesPage, 400: Problem },
     },

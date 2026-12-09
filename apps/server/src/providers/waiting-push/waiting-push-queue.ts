@@ -5,7 +5,7 @@
 // It imports only the database layer. Merging asks it `deletingItself` through the ProviderLinks app.ts passes in. Revisions and site changes reach it through the ChangeListener of `revisions/revisions.ts` (set in layer.ts).
 import { and, asc, desc, eq, inArray, min, ne, or, sql } from 'drizzle-orm';
 import type { Queryable, Tx } from '../../db/client.js';
-import { currentRemote, type PushRow } from '../current-remote.js';
+import { currentRemote, firstAction, type PushRow } from '../current-remote.js';
 import { connection, dive, importJob, push, waitingPush, type WaitingPushOptions, type ConnectionRow } from '../../db/schema.js';
 
 /** Where Dive Hub's own faults go for the operator (the app's logger in production; Users see only the code). */
@@ -124,8 +124,9 @@ async function decide(tx: Tx, dives: NotedDive[], conns: ConnectionRow[], cause:
     const own = conns.filter((c) => c.diverId === row.diverId);
     const note: Note = { tx, diveId: row.id, cause, at, row, conns: own, from };
     for (const provider of new Set(own.map((c) => c.provider))) {
-      const current = currentRemote(pushes.filter((p) => p.diveId === row.id && p.provider === provider));
-      await (current ? noteSent(note, provider, current) : noteNew(note, provider));
+      const at = pushes.filter((p) => p.diveId === row.id && p.provider === provider);
+      const current = currentRemote(at);
+      await (current ? noteSent(note, provider, current, firstAction(at)) : noteNew(note, provider));
     }
   }
 }
@@ -136,7 +137,7 @@ interface Note {
 }
 
 /** A Dive with a remote dive at the Provider: only the Connection it was sent through decides (none: nothing goes by itself). */
-async function noteSent(n: Note, provider: string, current: PushRow): Promise<void> {
+async function noteSent(n: Note, provider: string, current: PushRow, first: PushRow['action'] | null): Promise<void> {
   const conn = n.conns.find((c) => c.id === current.connectionId && c.provider === provider);
   if (!conn) return;
   // A restore cancelled the delete (above); a change waiting before it, which the delete replaced, waits again.
@@ -144,6 +145,11 @@ async function noteSent(n: Note, provider: string, current: PushRow): Promise<vo
     if (conn.sendChanges) await upsertSend(n.tx, conn, n.diveId, n.at);
   } else if (n.cause === 'delete') {
     if (!conn.deleteAtProvider) return;
+    await upsertDelete(n.tx, conn, n.diveId, n.at, { remoteId: current.remoteId!, remoteNumber: current.remoteNumber, startsAt: n.row.startsAt.toISOString() });
+  } else if (n.cause === 'continuation' && n.row.deletedAt) {
+    // An append leaves the later Dive behind, but only a copy Dive Hub made there is a stray fragment (FAH-566): a copy
+    // it linked to an entry that was already at the Provider is still valid.
+    if (first !== 'create' || !conn.deleteAtProvider) return;
     await upsertDelete(n.tx, conn, n.diveId, n.at, { remoteId: current.remoteId!, remoteNumber: current.remoteNumber, startsAt: n.row.startsAt.toISOString() });
   } else if (conn.sendChanges && !n.row.deletedAt && provider !== n.from) {
     await upsertSend(n.tx, conn, n.diveId, n.at);

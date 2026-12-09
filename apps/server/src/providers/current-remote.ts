@@ -17,3 +17,15 @@ export function currentRemote(pushes: PushRow[]): PushRow | null {
   }
   return null;
 }
+
+/**
+ * The action of the Dive's first Push at a Provider, whichever order `pushes` came in: `create` when Dive Hub made
+ * the copy there, `link` when it was already there (imported from it, or matched to an entry the User made there).
+ */
+export function firstAction(pushes: PushRow[]): PushRow['action'] | null {
+  let first: PushRow | null = null;
+  for (const p of pushes) {
+    if (!first || p.createdAt < first.createdAt || (p.createdAt.getTime() === first.createdAt.getTime() && p.id < first.id)) first = p;
+  }
+  return first?.action ?? null;
+}

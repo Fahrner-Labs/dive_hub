@@ -12211,7 +12211,8 @@
                                 "recordings",
                                 "at",
                                 "profile",
-                                "surfaceBreakSeconds"
+                                "surfaceBreakSeconds",
+                                "deletesItself"
                               ],
                               "properties": {
                                 "id": {
@@ -12348,6 +12349,13 @@
                                       "description": "The Surface break before this Dive, in seconds; null for the first"
                                     }
                                   ]
+                                },
+                                "deletesItself": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "Providers where Dive Hub made this Dive's copy and its Connection deletes at the Provider by itself (see GET /dives/{id}/continuation-candidate): appending doesn't ask about them; leave them out of `alsoAt`"
                                 }
                               }
                             },
@@ -12712,7 +12720,7 @@
                           "items": {
                             "type": "string"
                           },
-                          "description": "Of `bothAt`, the Providers where this Dive's Connection deletes at the Provider by itself: its dive there is deleted 5 minutes after the append, so don't ask about them and leave them out of `alsoAt`"
+                          "description": "Of `bothAt`, the Providers where Dive Hub made this one's copy and its Connection deletes at the Provider by itself: its dive there is deleted 5 minutes after the append, so don't ask about them and leave them out of `alsoAt`. A copy Dive Hub linked to (first Push there `link`) never deletes by itself (FAH-566)"
                         }
                       }
                     }
@@ -12737,7 +12745,7 @@
     "/api/dives/{id}/continuation": {
       "post": {
         "summary": "Append later Dives of the same Diver to this one, as its continuation after a time at the surface",
-        "description": "Send this Dive's version and each later Dive's (409 dive_changed). This Dive is kept: the answer is it. Its Primary recording becomes a joined Recording of its own and the later Dives' Recordings, with a Surface break between each two (`surfaceBreaks`); those Recordings stay as its parts (`partOf`). Each later Dive fills what this one lacks (site, Participants, values; its notes are appended), gives its link at each Provider where this one has none, and is deleted like any Dive (GET /dives/deleted, `continuedInto`). Where both are at a Provider, the later one's dive there stays unless `alsoAt` names the Provider: it is deleted there first, and a refusal (provider_* codes) appends nothing. 400 continuation_not_possible unless the Dives are one Diver's, this one has one Recording or a joined one, each later one has one Recording of the same Device and starts after the one before ends, and no other Dive starts between them. ADR 0063.",
+        "description": "Send this Dive's version and each later Dive's (409 dive_changed). This Dive is kept: the answer is it. Its Primary recording becomes a joined Recording of its own and the later Dives' Recordings, with a Surface break between each two (`surfaceBreaks`); those Recordings stay as its parts (`partOf`). Each later Dive fills what this one lacks (site, Participants, values; its notes are appended), gives its link at each Provider where this one has none, and is deleted like any Dive (GET /dives/deleted, `continuedInto`). Where both are at a Provider, the later one's dive there stays unless `alsoAt` names the Provider: it is deleted there first, and a refusal (provider_* codes) appends nothing. A copy Dive Hub made there whose Connection deletes at the Provider by itself goes 5 minutes after the append; only a copy Dive Hub made is offered for deletion later, a linked one never (FAH-566). 400 continuation_not_possible unless the Dives are one Diver's, this one has one Recording or a joined one, each later one has one Recording of the same Device and starts after the one before ends, and no other Dive starts between them. ADR 0063.",
         "requestBody": {
           "required": true,
           "content": {
@@ -12942,7 +12950,7 @@
     "/api/dives/deleted": {
       "get": {
         "summary": "A page of the User's deleted Dives, newest first (limit 1–200, default 25), to restore them; where each is still at a Provider",
-        "description": "Pass `nextCursor` back as `cursor` for the next page. `stillAt` covers every deleted Dive, not only this page, for the reminder (docs/spec/clients.md). ADR 0026, 0027.",
+        "description": "Pass `nextCursor` back as `cursor` for the next page. `stillAt` covers every deleted Dive, not only this page, for the reminder (docs/spec/clients.md); Dives an append took are left out (FAH-566). ADR 0026, 0027.",
         "parameters": [
           {
             "schema": {
@@ -13150,14 +13158,14 @@
                                 }
                               }
                             },
-                            "description": "Providers the dive is still at: clients remind the User and offer to delete it there (docs/spec/clients.md)"
+                            "description": "Providers the dive is still at: clients remind the User and offer to delete it there (docs/spec/clients.md). Empty for a Dive an append took (`continuedInto`): it was not deleted by the User, so its copy is still valid and is never offered (FAH-566)"
                           },
                           "waiting": {
                             "type": "array",
                             "items": {
                               "$ref": "#/components/schemas/WaitingPushView"
                             },
-                            "description": "The Dive's entries in the queue of Waiting pushes: a delete at a Provider that goes out 5 minutes after deleting here (Undo cancels it), or one that is held or stopped, with its reason"
+                            "description": "The Dive's entries in the queue of Waiting pushes: a delete at a Provider that goes out 5 minutes after deleting here (Undo cancels it), or one that is held or stopped, with its reason. Empty for a Dive an append took (FAH-566)"
                           }
                         }
                       }
@@ -13199,7 +13207,7 @@
                           }
                         }
                       },
-                      "description": "Every deleted Dive still at a Provider, across all pages (not only this one): clients remind the User and let it keep the copy there without loading every page"
+                      "description": "Every deleted Dive still at a Provider, across all pages (not only this one): clients remind the User and let it keep the copy there without loading every page. Leaves out Dives an append took (FAH-566)"
                     }
                   }
                 }

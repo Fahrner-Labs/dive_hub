@@ -81,7 +81,7 @@ describe.skipIf(!(await databaseReachable()))('reads of one Dive', () => {
     const second = await logbook.deletedDives(annId, 2, { deletedAt: last.d.deletedAt!, id: last.d.id });
     expect(second.rows.map((r) => r.d.id)).toEqual([id.gone]);
     expect(second.hasMore).toBe(false);
-    expect(await logbook.deletedDiveIds(annId)).toEqual(expect.arrayContaining([id.gone, id.gone2, id.gone3]));
+    expect((await logbook.deletedDiveIds(annId)).map((d) => d.id)).toEqual(expect.arrayContaining([id.gone, id.gone2, id.gone3]));
   });
 
   it('gives the history of a Dive with who made each change', async () => {

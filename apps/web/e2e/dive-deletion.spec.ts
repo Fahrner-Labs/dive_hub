@@ -105,38 +105,56 @@ test('deletes a dive here and in SSI at once; Undo brings it back here only', { 
   await expect(ssi.getByText('Not in SSI yet.')).toBeVisible();
 });
 
-test('a deleted dive with two copies at a Provider keeps Restore and puts the "Delete in" actions in one menu', { tag: ['@dives'] }, async ({ page }) => {
-  // Stubbed: two Dives of one append, each still at SSI; the shared server holds no such data.
-  const dive = (id: string, number: number, startsAt: string) => ({
-    id, diverId: 'stub-diver', version: 1, number, startsAt, utcOffsetSeconds: 0, utcOffsetSource: 'device', durationSeconds: 1800, maxDepthM: 20, site: null,
-    deletedAt: '2026-10-01T10:00:00.000Z', mergedInto: null, movedTo: null, continuedInto: null,
-    stillAt: [{ provider: 'ssi', remoteNumber: number }], waiting: [],
-  });
-  const first = { ...dive('stub-a', 101, '2026-09-01T08:00:00.000Z'), appendedWith: ['stub-b'] };
-  const second = { ...dive('stub-b', 102, '2026-09-01T09:00:00.000Z'), appendedWith: ['stub-a'] };
+test('a deleted dive at two Providers keeps Restore and puts the "Delete in" actions in one menu', { tag: ['@dives'] }, async ({ page }) => {
+  // Stubbed: one Dive deleted by hand, still at two Providers; the shared server holds no such data.
+  const dive = {
+    id: 'stub-a', diverId: 'stub-diver', version: 1, number: 101, startsAt: '2026-09-01T08:00:00.000Z', utcOffsetSeconds: 0, utcOffsetSource: 'device',
+    durationSeconds: 1800, maxDepthM: 20, site: null, deletedAt: '2026-10-01T10:00:00.000Z', mergedInto: null, movedTo: null, continuedInto: null, appendedWith: [],
+    stillAt: [{ provider: 'ssi', remoteNumber: 101 }, { provider: 'padi', remoteNumber: 42 }], waiting: [],
+  };
   await page.route('**/api/dives/deleted', (route) => route.fulfill({
     json: {
-      dives: [first, second], total: 2,
-      stillAt: [{ diveId: 'stub-a', provider: 'ssi', remoteNumber: 101 }, { diveId: 'stub-b', provider: 'ssi', remoteNumber: 102 }],
+      dives: [dive], total: 1,
+      stillAt: [{ diveId: 'stub-a', provider: 'ssi', remoteNumber: 101 }, { diveId: 'stub-a', provider: 'padi', remoteNumber: 42 }],
     },
   }));
   let deleted = 0;
-  await page.route('**/api/dives/stub-*/providers/ssi', (route) => {
+  await page.route('**/api/dives/stub-a/providers/*', (route) => {
     if (route.request().method() === 'DELETE') { deleted += 1; return route.fulfill({ status: 204 }); }
     return route.fallback();
   });
   await page.goto('/#/review?tab=deleted');
   const panel = page.locator('section', { has: page.getByRole('heading', { name: 'Deleted dives' }) });
   await expect(panel.getByRole('button', { name: /^Restore: / })).toBeVisible();
-  // More than two actions: no loose "Delete in SSI" buttons.
-  await expect(panel.getByRole('button', { name: /^Delete in SSI: / })).toHaveCount(0);
+  // More than two actions: no loose "Delete in" buttons.
+  await expect(panel.getByRole('button', { name: /^Delete in .*: / })).toHaveCount(0);
   await panel.getByRole('button', { name: /^Actions: / }).click();
-  await expect(page.getByRole('menuitem', { name: 'Delete in SSI' })).toHaveCount(2);
-  await page.getByRole('menuitem', { name: 'Delete in SSI' }).first().click();
+  await expect(page.getByRole('menuitem', { name: /^Delete in / })).toHaveCount(2);
+  await page.getByRole('menuitem', { name: /^Delete in / }).first().click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('button', { name: 'Delete in SSI' })).toBeVisible();
-  await dialog.getByRole('button', { name: 'Delete in SSI' }).click();
+  await dialog.getByRole('button', { name: /^Delete in / }).click();
   await expect.poll(() => deleted).toBe(1);
+});
+
+test('an appended dive whose copy Dive Hub linked is never offered, but a legacy waiting delete stays visible', { tag: ['@dives'] }, async ({ page }) => {
+  // Stubbed as the server answers it now: an appended Dive with no stillAt, and a stopped delete queued before the fix (FAH-566).
+  const dive = (id: string, number: number, startsAt: string) => ({
+    id, diverId: 'stub-diver', version: 1, number, startsAt, utcOffsetSeconds: 0, utcOffsetSource: 'device', durationSeconds: 1800, maxDepthM: 20, site: null,
+    deletedAt: '2026-10-01T10:00:00.000Z', mergedInto: null, movedTo: null, continuedInto: 'stub-kept', stillAt: [], waiting: [],
+  });
+  const first = { ...dive('stub-a', 101, '2026-09-01T08:00:00.000Z'), appendedWith: ['stub-b'] };
+  const second = {
+    ...dive('stub-b', 102, '2026-09-01T09:00:00.000Z'), appendedWith: ['stub-a'],
+    waiting: [{ provider: 'ssi', action: 'delete', state: 'stopped', reason: 'provider_unavailable', dueAt: '2026-10-01T10:05:00.000Z' }],
+  };
+  await page.route('**/api/dives/deleted', (route) => route.fulfill({ json: { dives: [first, second], total: 2, stillAt: [] } }));
+  await page.goto('/#/review?tab=deleted');
+  const panel = page.locator('section', { has: page.getByRole('heading', { name: 'Deleted dives' }) });
+  await expect(panel.getByRole('button', { name: /^Restore: / })).toBeVisible();
+  await expect(panel.getByRole('button', { name: /^Delete in SSI: / })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: /^Actions: / })).toHaveCount(0);
+  await expect(panel.getByText(/Still in SSI/)).toHaveCount(0);
+  await expect(panel.getByText(/Couldn’t delete it in SSI/)).toBeVisible();
 });
 
 test('pages the deleted dives with "Load more"', { tag: ['@dives'] }, async ({ page }) => {

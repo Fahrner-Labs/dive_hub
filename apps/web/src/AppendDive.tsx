@@ -47,8 +47,8 @@ export function useAppend(diveId: string) {
     actions: previous.data ? [{ id: 'append', label: t('append.menu'), icon: 'append' as const, onAction: () => setOpen(true) }] : [],
     dialog: (d: DiveView) => open && previous.data && (
       <AppendDialog
-        kept={previous.data} later={[{ ...sideOf(d), breakSeconds: previous.data.breakSeconds }]}
-        bothAt={previous.data.bothAt} deletesItself={previous.data.deletesItself} onClose={() => setOpen(false)}
+        kept={previous.data} later={[{ ...sideOf(d), breakSeconds: previous.data.breakSeconds, deletesItself: previous.data.deletesItself }]}
+        bothAt={previous.data.bothAt} onClose={() => setOpen(false)}
       />
     ),
   };
@@ -57,15 +57,18 @@ export function useAppend(diveId: string) {
 /**
  * Appending later Dives to the one before them as its continuation (ADR 0063), asked first: which stays (the earliest),
  * which go to "Deleted dives", how long each surface break was. Where both are at a Provider, it asks whether to delete
- * the later ones there too, as the merge dialog does (ADR 0038); where their Connection deletes there by itself, it says
- * so. It warns that the kept Dive is outdated at the Providers it is at, until the update is sent. If a delete fails,
- * nothing is appended. From the dive page (one later Dive, this one) it opens the kept Dive; from a logbook check
- * (`stay`, a chain of them) it stays there.
+ * the later ones there now, as the merge dialog does (ADR 0038); of those, a copy Dive Hub made whose Connection deletes
+ * at the Provider by itself is said so and not asked. After the append, Dive Hub deletes only the copies it made itself:
+ * a linked copy stays and is never offered later (FAH-566). It warns that the kept Dive is outdated at the Providers it
+ * is at, until the update is sent. If a delete fails, nothing is appended. From the dive page (one later Dive, this one)
+ * it opens the kept Dive; from a logbook check (`stay`, a chain of them) it stays there.
  */
-export function AppendDialog({ kept, later, bothAt, deletesItself, onClose, stay, onAppended }: {
-  kept: AppendSide; later: (AppendSide & { breakSeconds: number })[];
-  /** Providers the kept Dive and a later one are both at; of those, where a later one's Connection deletes by itself. */
-  bothAt: string[]; deletesItself: string[];
+export function AppendDialog({ kept, later, bothAt, onClose, stay, onAppended }: {
+  kept: AppendSide;
+  /** Each later Dive with the Providers where Dive Hub made its copy and it deletes by itself (FAH-566). */
+  later: (AppendSide & { breakSeconds: number; deletesItself: string[] })[];
+  /** Providers the kept Dive and a later one are both at. */
+  bothAt: string[];
   onClose: () => void;
   /** On the Review page: stay there instead of opening the kept Dive. */
   stay?: boolean; onAppended?: () => void;
@@ -82,9 +85,12 @@ export function AppendDialog({ kept, later, bothAt, deletesItself, onClose, stay
   const keptStatuses = useQuery(diveProvidersQuery(kept.id));
   const none = { ask: [], cannot: [], itself: [] };
   const inBoth = (list: CopyAt[]) => list.filter((c) => bothAt.includes(c.provider));
-  // Per later Dive what the dialog says about its copies; nothing until every one is known.
+  // Per later Dive what the dialog says about its copies; nothing until every one is known. The status's own
+  // `deletesItself` says the Connection deletes a deleted Dive's copy there, but an append only deletes a copy Dive Hub
+  // made (`later[i].deletesItself`), so a linked copy is asked about instead (FAH-566).
   const choices = statuses.map((s, i) => {
-    const all = deleteChoice(s.data, deletesItself) ?? (s.error ? none : undefined);
+    const withoutOwn = s.data?.map((status) => ({ ...status, deletesItself: false }));
+    const all = deleteChoice(withoutOwn, later[i]!.deletesItself) ?? (s.error ? none : undefined);
     return all && { dive: later[i]!.id, ask: inBoth(all.ask), cannot: inBoth(all.cannot), itself: inBoth(all.itself) };
   });
   const choice = choices.every((c) => c !== undefined) ? choices.filter((c) => c !== undefined) : undefined;

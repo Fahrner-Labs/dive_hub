@@ -1,5 +1,6 @@
-// Appending later Dives with their copies at Providers deleted first where asked (ADR 0063, as merge-service.ts does
-// for a merge, ADR 0038).
+// Appending later Dives with their copies at Providers deleted first where asked now (ADR 0063, as merge-service.ts
+// does for a merge, ADR 0038). Only a copy Dive Hub made at the Provider is deleted after the append; a linked copy
+// stays (FAH-566).
 import type { DiveProviderRefusal, DivePushes, DiveRemoval, DiveWaitingPushes } from '../provider-port.js';
 import { DiveError } from '../dive-service.js';
 import type { LogbookService } from '../logbook-service.js';
@@ -8,7 +9,7 @@ import type { ContinuationService } from './continuation-service.js';
 export interface AppendDeps {
   continuation: Pick<ContinuationService, 'append'>;
   logbook: Pick<LogbookService, 'findManagedDive'>;
-  pushes: Pick<DivePushes, 'currentOf' | 'removeAt'>;
+  pushes: Pick<DivePushes, 'currentOf' | 'createdByHub' | 'removeAt'>;
   waitingPushes: Pick<DiveWaitingPushes, 'deletingItself'>;
 }
 
@@ -23,7 +24,7 @@ export function createAppendService({ continuation, logbook, pushes, waitingPush
   /**
    * The Providers in `alsoAt` to delete each later Dive's copy at, in start order: where the kept Dive or an earlier
    * later Dive is too, since only the first link at a Provider moves to the kept Dive and every later one would stay
-   * behind. Not where the Dive's Connection deletes by itself: the queue does it after 5 minutes, not asked.
+   * behind. A copy Dive Hub made whose Connection deletes at the Provider by itself is left to the queue, not asked.
    */
   async function askedAt(userId: string, kept: Side, later: Side[], alsoAt: string[]): Promise<{ id: string; asked: string[] }[]> {
     const rows = [];
@@ -38,11 +39,15 @@ export function createAppendService({ continuation, logbook, pushes, waitingPush
     laters.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
     const remote = await pushes.currentOf(rows.map((r) => r.id));
     const itself = await waitingPushes.deletingItself(laters.map((r) => r.id));
+    const created = await pushes.createdByHub(laters.map((r) => r.id));
     const providersOf = (id: string) => [...(remote.get(id)?.keys() ?? [])];
     const seen = new Set(providersOf(keptRow!.id));
     return laters.map(({ id }) => {
       const at = providersOf(id);
-      const asked = at.filter((provider) => seen.has(provider) && alsoAt.includes(provider) && !itself.get(id)?.has(provider));
+      // The queue deletes a copy Dive Hub made where the Connection says so after 5 minutes: not asked again. A linked
+      // copy never goes by itself, so `alsoAt` deletes it when the User ticked it (FAH-566).
+      const asked = at.filter((provider) => seen.has(provider) && alsoAt.includes(provider)
+        && !(created.get(id)?.has(provider) && itself.get(id)?.has(provider)));
       for (const provider of at) seen.add(provider);
       return { id, asked };
     });

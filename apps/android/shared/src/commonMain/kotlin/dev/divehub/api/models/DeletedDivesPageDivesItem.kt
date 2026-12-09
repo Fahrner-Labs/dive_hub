@@ -25,8 +25,8 @@ data class DeletedDivesPageDivesItem(
     @SerialName("continuedInto") val continuedInto: String?,
     /** The other Dives appended in the same append, in start order: clients list them as one entry, which one restore brings back */
     @SerialName("appendedWith") val appendedWith: List<String>,
-    /** Providers the dive is still at: clients remind the User and offer to delete it there (docs/spec/clients.md) */
+    /** Providers the dive is still at: clients remind the User and offer to delete it there (docs/spec/clients.md). Empty for a Dive an append took (`continuedInto`): it was not deleted by the User, so its copy is still valid and is never offered (FAH-566) */
     @SerialName("stillAt") val stillAt: List<DeletedDivesPageDivesItemStillAtItem>,
-    /** The Dive's entries in the queue of Waiting pushes: a delete at a Provider that goes out 5 minutes after deleting here (Undo cancels it), or one that is held or stopped, with its reason */
+    /** The Dive's entries in the queue of Waiting pushes: a delete at a Provider that goes out 5 minutes after deleting here (Undo cancels it), or one that is held or stopped, with its reason. Empty for a Dive an append took (FAH-566) */
     @SerialName("waiting") val waiting: List<WaitingPushView>
 )

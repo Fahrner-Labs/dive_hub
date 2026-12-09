@@ -13,6 +13,6 @@ data class DeletedDivesPage(
     @SerialName("total") val total: Int,
     /** Pass as `cursor` to get the next page; absent on the last page */
     @SerialName("nextCursor") val nextCursor: String? = null,
-    /** Every deleted Dive still at a Provider, across all pages (not only this one): clients remind the User and let it keep the copy there without loading every page */
+    /** Every deleted Dive still at a Provider, across all pages (not only this one): clients remind the User and let it keep the copy there without loading every page. Leaves out Dives an append took (FAH-566) */
     @SerialName("stillAt") val stillAt: List<DeletedDivesPageStillAtItem>
 )

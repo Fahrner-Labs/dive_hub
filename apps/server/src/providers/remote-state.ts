@@ -4,7 +4,7 @@ import type { loadOutgoingDive } from './push/outgoing-dive.js';
 import { isExporting, type ProviderAdapter } from './provider.js';
 import { forProvider, offersListEntries, unmetRequirements } from './requirements.js';
 
-export { currentRemote, type PushRow } from './current-remote.js';
+export { currentRemote, firstAction, type PushRow } from './current-remote.js';
 
 /**
  * What the Provider's fingerprint of the Dive is now, as it would get it (without the Participants an advisory
