@@ -24,6 +24,17 @@ GitHub Issues.
   Android UI), `no-code` (no code change). Review stages are set by the review gate, never by hand or by a skill.
 - No triage labels.
 
+## Bugs
+
+- **Clear bug** (what is wrong and what should happen instead fit in two sentences, no product decision): one issue,
+  assigned to the Software Engineer, fixed with `pc-diagnose`. The issue says what happens, what is expected, where
+  (web or Android, which screen) and how to trigger it if known, and carries `ui` when the fix changes what a person
+  sees.
+- **Open questions** (maybe intended behaviour, several possible fixes, or more than one ticket of work): the issue
+  goes to the Product Manager, who either cuts it straight into one ticket or grills first.
+- An engineer who finds that a bug needs a product decision asks the owner with a question card; if the answer
+  turns it into a feature, the owner hands the issue to the Product Manager.
+
 ## When a skill says "publish to the issue tracker"
 
 Write the issue document or create the child issues through the Paperclip API (the `paperclip` skill). In a local
