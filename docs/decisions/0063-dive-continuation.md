@@ -65,8 +65,8 @@ matched to one the User made there) is still valid and must stay. Reported in [F
   question). `link` means the entry existed before: it is never deleted automatically and never offered; only ticking it
   in the append dialog (`alsoAt`) deletes it.
 - **Write side:** the append writes cause `continuation`, which reads as a delete in the queue only for a `create` copy
-  whose Connection says so. **Read side:** `GET /dives/deleted` leaves a `link` copy out of `stillAt`, `waiting` and the
-  page-level `stillAt` for a Dive an append took, and reports a `create` copy as before. **Append dialog:**
+  whose Connection says so. **Read side:** `GET /dives/deleted` leaves a `link` copy out of `stillAt` and the page-level
+  `stillAt` for a Dive an append took, and reports a `create` copy as before; `waiting` always shows every Waiting push. **Append dialog:**
   `deletesItself` names only the `create` copies whose Connection deletes by itself; every other copy both Dives are at is
   asked about.
 - **Older entries:** a Waiting push queued before this amendment that is still `waiting` may run once. `held` and
