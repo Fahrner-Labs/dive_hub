@@ -1,12 +1,12 @@
-package dev.divehub.android.notifications
+package dev.divehub.shared.push
 
 /** Where the push lifecycle stands; Settings → Debug turns it into one sentence. */
 enum class PushState {
     Unknown,
     Off,
     ConfigFailed,
-    NoPlayServices,
-    InitFailed,
+    Unsupported,
+    ServiceFailed,
     PermissionMissing,
     NotSignedIn,
     TokenFailed,

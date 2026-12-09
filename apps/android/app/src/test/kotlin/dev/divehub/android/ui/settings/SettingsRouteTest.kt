@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
-import dev.divehub.android.notifications.PushStatus
+import dev.divehub.shared.push.PushStatus
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.shared.diagnostics.DiagnosticEntry
 import dev.divehub.shared.diagnostics.DiagnosticLevel

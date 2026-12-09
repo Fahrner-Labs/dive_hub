@@ -6,12 +6,12 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.divehub.android.AppContainer
-import dev.divehub.android.notifications.PushStatus
 import dev.divehub.android.ui.followStoreWrites
 import dev.divehub.shared.ErrorCodes
 import dev.divehub.shared.diagnostics.DiagnosticEntry
 import dev.divehub.shared.diagnostics.DiagnosticsAccess
 import dev.divehub.shared.diagnostics.ReportProblemResult
+import dev.divehub.shared.push.PushStatus
 import dev.divehub.shared.settings.SettingsRepository
 import dev.divehub.shared.write.WriteQueueSnapshot
 import kotlinx.coroutines.CancellationException

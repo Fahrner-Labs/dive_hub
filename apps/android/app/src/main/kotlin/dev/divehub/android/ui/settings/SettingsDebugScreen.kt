@@ -39,8 +39,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.divehub.android.R
-import dev.divehub.android.notifications.PushState
-import dev.divehub.android.notifications.PushStatus
 import dev.divehub.android.ui.DiveHubTopBar
 import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.formatSyncTime
@@ -48,6 +46,8 @@ import dev.divehub.android.ui.successColor
 import dev.divehub.shared.ErrorCodes
 import dev.divehub.shared.diagnostics.DiagnosticEntry
 import dev.divehub.shared.diagnostics.ReportProblemResult
+import dev.divehub.shared.push.PushState
+import dev.divehub.shared.push.PushStatus
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -306,8 +306,8 @@ private fun pushText(push: PushStatus): String {
         PushState.ConfigFailed -> notRegistered(
             stringResource(R.string.settings_debug_push_config_failed, reasonText(push.reason)),
         )
-        PushState.NoPlayServices -> notRegistered(stringResource(R.string.settings_debug_push_no_play_services))
-        PushState.InitFailed -> notRegistered(
+        PushState.Unsupported -> notRegistered(stringResource(R.string.settings_debug_push_no_play_services))
+        PushState.ServiceFailed -> notRegistered(
             stringResource(R.string.settings_debug_push_init_failed, reasonText(push.reason)),
         )
         PushState.PermissionMissing -> notRegistered(stringResource(R.string.settings_debug_push_permission))
