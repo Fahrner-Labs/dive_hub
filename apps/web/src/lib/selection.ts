@@ -6,7 +6,8 @@
 export interface DiveSelection {
   /** Whether selection mode is on. */
   active: boolean;
-  /** The ids of the marked Dives, all on the page the User is looking at. */
+  /** The ids of the marked Dives. The page intersects them with what it shows; a marked Dive that has left the page is
+   * kept here but not counted or acted on. */
   ids: ReadonlySet<string>;
 }
 
@@ -43,12 +44,17 @@ export function selectionAfter(selection: DiveSelection, change: SelectionChange
   }
 }
 
+/** The marked Dives that are on the page the User is looking at. */
+export function selectedOnPage(selection: DiveSelection, pageIds: readonly string[]): ReadonlySet<string> {
+  return new Set(pageIds.filter((id) => selection.ids.has(id)));
+}
+
 /** Every Dive of the page is selected, and there is at least one. */
 export function allSelectedOnPage(selection: DiveSelection, pageIds: readonly string[]): boolean {
   return pageIds.length > 0 && pageIds.every((id) => selection.ids.has(id));
 }
 
-/** How many Dives are selected. */
-export function selectedCount(selection: DiveSelection): number {
-  return selection.ids.size;
+/** How many Dives of the page are selected. Ids that have left the page since they were marked are not counted. */
+export function selectedCount(selection: DiveSelection, pageIds: readonly string[]): number {
+  return selectedOnPage(selection, pageIds).size;
 }

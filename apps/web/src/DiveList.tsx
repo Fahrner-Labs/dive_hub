@@ -13,7 +13,7 @@ import { useNarrow } from './lib/narrow.ts';
 import { usePageTitle } from './lib/page.ts';
 import { useLiveArrivals } from './lib/live-arrivals.ts';
 import { diveTargets, useJoinNames, useProviders } from './lib/providers.ts';
-import { allSelectedOnPage, NO_SELECTION, selectedCount, selectionAfter, type DiveSelection, type SelectionChange } from './lib/selection.ts';
+import { allSelectedOnPage, NO_SELECTION, selectedOnPage, selectionAfter, type DiveSelection, type SelectionChange } from './lib/selection.ts';
 import { SendToProvider } from './PushRun.tsx';
 import { ProfileSketch } from './ProfileSketch.tsx';
 import { WaitingPushState } from './WaitingPush.tsx';
@@ -87,10 +87,13 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
     // The Select button goes away with the mode; the first row's checkbox takes the focus it was pressed from.
     requestAnimationFrame(() => { document.querySelector<HTMLElement>('.dive-list .dive-row input[type="checkbox"]')?.focus(); });
   };
-  const count = selectedCount(selection);
   const pageIds = dives.data?.dives.map((d) => d.id) ?? [];
+  // Only the marked Dives still on the page count: a background refresh can move or remove one without the address
+  // changing, and the bar and any action must not speak of a Dive the User cannot see.
+  const selected = selectedOnPage(selection, pageIds);
+  const count = selected.size;
   const allOnPage = allSelectedOnPage(selection, pageIds);
-  const someOnPage = pageIds.some((id) => selection.ids.has(id));
+  const someOnPage = count > 0;
   // The count is read out on every change, as the page's other lists announce what changed.
   useEffect(() => {
     if (selecting) announce(t('logbook.selectedCount', { count }));
