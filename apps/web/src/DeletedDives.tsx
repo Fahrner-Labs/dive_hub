@@ -5,11 +5,12 @@ import {
   api, deletedDivesOn, deletedDivesQuery, diveQuery, diversQuery, keys, restorePreviewQuery, unwrap, type DeletedDiveView,
 } from './api.ts';
 import { announce } from './lib/announce.ts';
-import { deletedNotice, keepCopies, stillToShow, updateDeletion, useDeletion, type JustDeleted } from './lib/deletion.ts';
+import { copiesSummary, deletedNotice, deletionState, keepCopies, stillToShow, updateDeletion, useDeletion, type JustDeleted } from './lib/deletion.ts';
 import { useDisplay, useErrorText } from './lib/display.ts';
 import { focusHeading, refocusAfterRemoval } from './lib/focus.ts';
 import { reviewHref } from './lib/review.ts';
 import { diveTargets, useJoinNames, useProviderOf, useProviders, useProviderText, useProviderTexts, type ProviderRef } from './lib/providers.ts';
+import { ProviderCopyLines } from './DeleteDive.tsx';
 import { WaitingPushState } from './WaitingPush.tsx';
 import { ActionMenu, Button, ConfirmButton, ConfirmDialog, Dialog, LinkButton, Muted, Notice, Panel, RowsSkeleton, type MenuAction } from './ui/index.ts';
 
@@ -31,7 +32,8 @@ function useRestore(d: DeletedDiveView, onRestored: () => void, name?: string) {
     onSuccess: async (restored) => {
       queryClient.setQueryData(keys.dive(d.id), restored);
       await queryClient.invalidateQueries();
-      updateDeletion({ justDeleted: undefined });
+      // Restoring one Dive leaves the other just-deleted Dives' one Undo in place (FAH-563).
+      updateDeletion({ justDeleted: deletionState().justDeleted.filter((j) => j.id !== d.id) });
       announce(t('deleted.restored', { name: name ?? own }));
       onRestored();
     },
@@ -50,9 +52,11 @@ export function DeletedNotices() {
   const joinNames = useJoinNames();
   const providerOf = useProviderOf();
   const entries = deletedDivesOn(deleted.data);
-  // Offered only while that Dive is still deleted (it may have been restored from the list).
-  const entry = justDeleted && entries.find((d) => d.id === justDeleted.id);
-  if (justDeleted && entry) return <JustDeletedNotice key={entry.id} just={justDeleted} dive={entry} />;
+  // Offered only while those Dives are still deleted (they may have been restored from the list).
+  const shown = justDeleted
+    .map((j) => entries.find((d) => d.id === j.id))
+    .filter((d): d is DeletedDiveView => d !== undefined);
+  if (justDeleted.length > 0 && shown.length === justDeleted.length) return <JustDeletedNotice just={justDeleted} dives={shown} />;
   const still = stillToShow(deleted.data?.pages[0]?.stillAt ?? [], kept);
   const dives = new Set(still.map((c) => c.diveId)).size;
   if (dives === 0 || reminderDismissed) return null;
@@ -72,20 +76,72 @@ export function DeletedNotices() {
   );
 }
 
-function JustDeletedNotice({ just, dive: d }: { just: JustDeleted; dive: DeletedDiveView }) {
+/**
+ * The Dives just deleted, with one "Undo" for all (FAH-563). One Dive keeps today's notice; several say how many and
+ * what happened to the copies per Provider. Undo restores them one after another; a Dive that fails stays in the
+ * notice with its reason, the others come back.
+ */
+function JustDeletedNotice({ just, dives }: { just: readonly JustDeleted[]; dives: readonly DeletedDiveView[] }) {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const joinNames = useJoinNames();
-  const restore = useRestore(d, () => focusHeading());
-  const notice = deletedNotice(just.copies);
+  const queryClient = useQueryClient();
+  const [pending, setPending] = useState(false);
+  const [done, setDone] = useState(0);
+  const [failed, setFailed] = useState<ReadonlyMap<string, unknown>>(new Map());
+  const single = just.length === 1 ? just[0] : undefined;
+  const summary = copiesSummary(just);
+  // A later delete replaces the notice: failures of Dives no longer in it are forgotten.
+  useEffect(() => {
+    setFailed((current) => new Map([...current].filter(([id]) => just.some((j) => j.id === id))));
+  }, [just]);
+  const undo = async () => {
+    setPending(true);
+    setDone(0);
+    const errors = new Map<string, unknown>();
+    let restored = 0;
+    // One after another, as the delete: the Providers are not flooded and the progress is true.
+    for (const [index, d] of dives.entries()) {
+      setDone(index + 1);
+      try {
+        const answer = unwrap(await api.POST('/api/dives/{id}/restore', { params: { path: { id: d.id } }, body: { version: d.version } }));
+        queryClient.setQueryData(keys.dive(d.id), answer);
+        restored += 1;
+      } catch (error) {
+        errors.set(d.id, error);
+      }
+    }
+    setPending(false);
+    setDone(0);
+    setFailed(errors);
+    // The Dives that came back leave the notice; the failed ones stay, with their reason, for another Undo.
+    updateDeletion({ justDeleted: just.filter((j) => errors.has(j.id)) });
+    await queryClient.invalidateQueries();
+    if (errors.size === 0) {
+      announce(single ? t('deleted.restored', { name: single.name }) : t('deleted.restoredMany', { count: just.length }));
+      focusHeading();
+    } else if (restored > 0) {
+      announce(t('deleted.restoredSome', { count: restored }));
+    }
+  };
+  const notice = single && deletedNotice(single.copies);
   return (
-    <Notice tone="success">
-      <p>{t(notice.key, { name: just.name, provider: joinNames(notice.copies.map((c) => c.name)), number: notice.copies[0]?.remoteNumber ?? '' })}</p>
-      {just.byThemselves.length > 0 && <p>{t('deleted.noticeItself', { provider: joinNames(just.byThemselves) })}</p>}
-      {restore.error && <p>{errorText(restore.error)}</p>}
+    <Notice tone={failed.size > 0 ? 'danger' : 'success'}>
+      {notice ? (
+        <p>{t(notice.key, { name: single!.name, provider: joinNames(notice.copies.map((c) => c.name)), number: notice.copies[0]?.remoteNumber ?? '' })}</p>
+      ) : (
+        <p>{t('deleted.noticeMany', { count: just.length })}</p>
+      )}
+      {single && single.byThemselves.length > 0 && <p>{t('deleted.noticeItself', { provider: joinNames(single.byThemselves) })}</p>}
+      {!single && <ProviderCopyLines summary={summary} />}
+      {pending && <p role="status">{t('deleted.progress', { done, total: dives.length })}</p>}
+      {[...failed].map(([id, error]) => {
+        const entry = just.find((j) => j.id === id);
+        return <p key={id}>{single ? errorText(error) : t('deleted.restoreFailed', { name: entry?.name ?? '', reason: errorText(error) })}</p>;
+      })}
       <div className="form-actions">
-        <Button icon="undo" isPending={restore.isPending} onPress={() => restore.mutate()}>{t('common.undo')}</Button>
-        <Button variant="quiet" isDisabled={restore.isPending} onPress={() => { updateDeletion({ justDeleted: undefined }); focusHeading(); }}>
+        <Button icon="undo" isPending={pending} onPress={undo}>{t('common.undo')}</Button>
+        <Button variant="quiet" isDisabled={pending} onPress={() => { updateDeletion({ justDeleted: [] }); focusHeading(); }}>
           {t('common.dismiss')}
         </Button>
       </div>

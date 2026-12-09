@@ -48,6 +48,115 @@ export interface JustDeleted {
   byThemselves: string[];
 }
 
+/**
+ * The delete question asked once for several Dives (FAH-563): per Provider how many of them are asked about, stay
+ * there, or delete themselves. `ask` names the Providers the shared button covers, in first-seen order.
+ */
+export interface SharedProviderQuestion {
+  provider: string;
+  asked: number;
+  stays: number;
+  itself: number;
+}
+export interface SharedDeleteChoice {
+  providers: SharedProviderQuestion[];
+  ask: string[];
+}
+
+/**
+ * Folds the per-Dive `deleteChoice` into one question for the selection. Undefined while any Dive's state at the
+ * Providers is unknown: the dialog waits. Dives without a copy add nothing.
+ */
+export function sharedDeleteChoice(choices: readonly (DeleteChoice | undefined)[]): SharedDeleteChoice | undefined {
+  if (choices.some((c) => c === undefined)) return undefined;
+  const byProvider = new Map<string, SharedProviderQuestion>();
+  const at = (provider: string) => {
+    let question = byProvider.get(provider);
+    if (!question) {
+      question = { provider, asked: 0, stays: 0, itself: 0 };
+      byProvider.set(provider, question);
+    }
+    return question;
+  };
+  for (const choice of choices as DeleteChoice[]) {
+    for (const copy of choice.ask) at(copy.provider).asked += 1;
+    for (const copy of choice.cannot) at(copy.provider).stays += 1;
+    for (const copy of choice.itself) at(copy.provider).itself += 1;
+  }
+  const providers = [...byProvider.values()];
+  return { providers, ask: providers.filter((p) => p.asked > 0).map((p) => p.provider) };
+}
+
+/** What happened to the copies at one Provider across several deleted Dives. */
+export interface ProviderCopies {
+  provider: string;
+  name: string;
+  deleted: number;
+  kept: number;
+  /** A copy its Connection deletes by itself in a few minutes; Undo cancels that, so it does not count as staying. */
+  itself: number;
+}
+export interface CopiesSummary {
+  providers: ProviderCopies[];
+  copiesDeleted: number;
+  copiesKept: number;
+  copiesItself: number;
+}
+
+/** The copies of several just-deleted Dives, per Provider, for the notice and the result. */
+export function copiesSummary(entries: readonly JustDeleted[]): CopiesSummary {
+  const byProvider = new Map<string, ProviderCopies>();
+  const at = (copy: JustDeleted['copies'][number]) => {
+    let provider = byProvider.get(copy.provider);
+    if (!provider) {
+      provider = { provider: copy.provider, name: copy.name, deleted: 0, kept: 0, itself: 0 };
+      byProvider.set(copy.provider, provider);
+    }
+    return provider;
+  };
+  for (const entry of entries) {
+    for (const copy of entry.copies) {
+      const provider = at(copy);
+      if (copy.copy === 'deleted') provider.deleted += 1;
+      else if (entry.byThemselves.includes(copy.name)) provider.itself += 1;
+      else provider.kept += 1;
+    }
+  }
+  const providers = [...byProvider.values()];
+  return {
+    providers,
+    copiesDeleted: providers.reduce((sum, p) => sum + p.deleted, 0),
+    copiesKept: providers.reduce((sum, p) => sum + p.kept, 0),
+    copiesItself: providers.reduce((sum, p) => sum + p.itself, 0),
+  };
+}
+
+/** One Dive's outcome of a delete run: deleted (with its copies) or failed (with the server's refusal). */
+export type DeleteOutcome =
+  | { status: 'deleted'; dive: JustDeleted }
+  | { status: 'failed'; id: string; name: string; error: unknown };
+
+/** The result of deleting several Dives: the text's key, the copy counts and the failed Dives with their reason. */
+export interface DeleteResultNotice extends CopiesSummary {
+  /** resultAll: every Dive deleted; resultSome: both; resultNone: nothing deleted. */
+  key: 'deleted.resultAll' | 'deleted.resultSome' | 'deleted.resultNone';
+  deleted: number;
+  total: number;
+  failed: { id: string; name: string; error: unknown }[];
+}
+
+export function deleteResultNotice(results: readonly DeleteOutcome[]): DeleteResultNotice {
+  const dives = results.flatMap((result) => (result.status === 'deleted' ? [result.dive] : []));
+  const failed = results.flatMap((result) => (result.status === 'failed' ? [{ id: result.id, name: result.name, error: result.error }] : []));
+  return {
+    ...copiesSummary(dives),
+    key: dives.length === 0 ? 'deleted.resultNone' : failed.length === 0 ? 'deleted.resultAll' : 'deleted.resultSome',
+    deleted: dives.length,
+    total: results.length,
+    failed,
+  };
+}
+
 /** The notice's sentence for a Dive just deleted, and the copy it names (deleted ones first). */
 export function deletedNotice(copies: JustDeleted['copies']) {
   const deleted = copies.filter((c) => c.copy === 'deleted');
@@ -58,7 +167,8 @@ export function deletedNotice(copies: JustDeleted['copies']) {
 }
 
 interface State {
-  justDeleted: JustDeleted | undefined;
+  /** The Dives just deleted, for the logbook's notice with one "Undo"; empty when none. */
+  justDeleted: readonly JustDeleted[];
   /** The reminder about deleted dives still at a Provider, dismissed for this visit; it comes back on reload. */
   reminderDismissed: boolean;
   /**
@@ -105,7 +215,7 @@ export const stillToShow = <T extends { diveId: string; provider: string }>(stil
   still.filter((c) => !kept.has(copyKey(c)));
 
 // Shared by the dive page (which deletes and leaves) and the logbook (which shows the outcome): the page changes in between.
-let state: State = { justDeleted: undefined, reminderDismissed: false, kept: readKept() };
+let state: State = { justDeleted: [], reminderDismissed: false, kept: readKept() };
 const listeners = new Set<() => void>();
 
 export function updateDeletion(change: Partial<State>) {
@@ -124,7 +234,7 @@ export function keepCopies(copies: readonly { diveId: string; provider: string }
 /** Another User signs in (or nobody): neither the last one's deleted Dive nor its kept copies are theirs. */
 export const resetDeletion = () => {
   writeKept(new Set());
-  updateDeletion({ justDeleted: undefined, reminderDismissed: false, kept: new Set() });
+  updateDeletion({ justDeleted: [], reminderDismissed: false, kept: new Set() });
 };
 
 export const deletionState = (): State => state;

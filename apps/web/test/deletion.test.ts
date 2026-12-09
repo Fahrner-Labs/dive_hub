@@ -1,7 +1,8 @@
 // What the delete dialog offers about the Dive's copies at Providers, and the notice after deleting (ADR 0026, 0027).
 import { describe, expect, it } from 'vitest';
 import {
-  copyKey, deleteChoice, deletedNotice, deletionState, keepCopies, parseKeptCopies, resetDeletion, stillToShow, updateDeletion,
+  copiesSummary, copyKey, deleteChoice, deletedNotice, deleteResultNotice, deletionState, keepCopies, parseKeptCopies, resetDeletion,
+  sharedDeleteChoice, stillToShow, updateDeletion, type DeleteChoice, type JustDeleted,
 } from '../src/lib/deletion.ts';
 
 const connection = { id: 'c1', state: 'active' as const, accountLabel: 'erika@example.com' };
@@ -39,6 +40,44 @@ describe('deleteChoice', () => {
   });
 });
 
+describe('sharedDeleteChoice', () => {
+  const at = (provider: string, remoteNumber: number | null = 8) => ({ provider, remoteNumber });
+  const choice = (ask: string[] = [], cannot: string[] = [], itself: string[] = []): DeleteChoice => ({
+    ask: ask.map((p) => at(p)), cannot: cannot.map((p) => at(p, null)), itself: itself.map((p) => at(p)),
+  });
+
+  it('waits while any Dive\'s state at the Providers loads', () => {
+    expect(sharedDeleteChoice([undefined])).toBeUndefined();
+    expect(sharedDeleteChoice([choice(['ssi']), undefined])).toBeUndefined();
+  });
+
+  it('asks nothing when no selected Dive has a copy at a Provider', () => {
+    expect(sharedDeleteChoice([choice(), choice()])).toEqual({ providers: [], ask: [] });
+    expect(sharedDeleteChoice([])).toEqual({ providers: [], ask: [] });
+  });
+
+  it('counts per Provider the Dives asked about, staying there and deleting themselves', () => {
+    expect(sharedDeleteChoice([
+      choice(['ssi'], ['padi'], ['suunto']),
+      choice(['ssi']),
+      choice([], ['ssi', 'padi']),
+    ])).toEqual({
+      providers: [
+        { provider: 'ssi', asked: 2, stays: 1, itself: 0 },
+        { provider: 'padi', asked: 0, stays: 2, itself: 0 },
+        { provider: 'suunto', asked: 0, stays: 0, itself: 1 },
+      ],
+      ask: ['ssi'],
+    });
+  });
+
+  it('asks about every Provider when the Dives are at several', () => {
+    const shared = sharedDeleteChoice([choice(['ssi']), choice(['padi', 'ssi'])]);
+    expect(shared?.ask).toEqual(['ssi', 'padi']);
+    expect(shared?.providers.find((p) => p.provider === 'ssi')).toEqual({ provider: 'ssi', asked: 2, stays: 0, itself: 0 });
+  });
+});
+
 describe('deletedNotice', () => {
   const copy = (copy: 'deleted' | 'kept', provider = 'ssi') => ({ provider, name: provider.toUpperCase(), copy, remoteNumber: 8 });
 
@@ -47,6 +86,94 @@ describe('deletedNotice', () => {
     expect(deletedNotice([copy('kept')])).toEqual({ key: 'deleted.noticeKept', copies: [copy('kept')] });
     expect(deletedNotice([copy('deleted')])).toEqual({ key: 'deleted.noticeBoth', copies: [copy('deleted')] });
     expect(deletedNotice([copy('kept', 'padi'), copy('deleted')]).copies).toEqual([copy('deleted')]);
+  });
+});
+
+describe('deleteResultNotice', () => {
+  const copy = (provider: string, copy: 'deleted' | 'kept', remoteNumber: number | null = 8) =>
+    ({ provider, name: provider.toUpperCase(), copy, remoteNumber });
+  const deleted = (id: string, name: string, copies: JustDeleted['copies'] = [], byThemselves: string[] = []): JustDeleted =>
+    ({ id, name, copies, byThemselves });
+
+  it('says how many Dives were deleted when all worked', () => {
+    const notice = deleteResultNotice([
+      { status: 'deleted', dive: deleted('d1', 'Dive 1', [copy('ssi', 'deleted')]) },
+      { status: 'deleted', dive: deleted('d2', 'Dive 2') },
+    ]);
+    expect(notice.key).toBe('deleted.resultAll');
+    expect(notice.deleted).toBe(2);
+    expect(notice.total).toBe(2);
+    expect(notice.copiesDeleted).toBe(1);
+    expect(notice.copiesKept).toBe(0);
+    expect(notice.failed).toEqual([]);
+  });
+
+  it('lists the Dives that failed, with their error, and still counts the others', () => {
+    const error = new Error('changed');
+    const notice = deleteResultNotice([
+      { status: 'deleted', dive: deleted('d1', 'Dive 1') },
+      { status: 'failed', id: 'd2', name: 'Dive 2', error },
+    ]);
+    expect(notice.key).toBe('deleted.resultSome');
+    expect(notice.deleted).toBe(1);
+    expect(notice.total).toBe(2);
+    expect(notice.failed).toEqual([{ id: 'd2', name: 'Dive 2', error }]);
+  });
+
+  it('says nothing was deleted when every Dive failed', () => {
+    const notice = deleteResultNotice([
+      { status: 'failed', id: 'd1', name: 'Dive 1', error: new Error('a') },
+      { status: 'failed', id: 'd2', name: 'Dive 2', error: new Error('b') },
+    ]);
+    expect(notice.key).toBe('deleted.resultNone');
+    expect(notice.deleted).toBe(0);
+    expect(notice.failed).toHaveLength(2);
+  });
+
+  it('counts the copies per Provider, deleted or kept', () => {
+    const notice = deleteResultNotice([
+      {
+        status: 'deleted',
+        dive: deleted('d1', 'Dive 1', [copy('ssi', 'deleted'), copy('padi', 'kept', 3)]),
+      },
+    ]);
+    expect(notice.copiesDeleted).toBe(1);
+    expect(notice.copiesKept).toBe(1);
+    expect(notice.providers).toEqual([
+      { provider: 'ssi', name: 'SSI', deleted: 1, kept: 0, itself: 0 },
+      { provider: 'padi', name: 'PADI', deleted: 0, kept: 1, itself: 0 },
+    ]);
+  });
+
+  it('counts a copy its Connection deletes itself as such, not as staying', () => {
+    const notice = deleteResultNotice([
+      { status: 'deleted', dive: deleted('d1', 'Dive 1', [copy('ssi', 'kept')], ['SSI']) },
+    ]);
+    expect(notice.copiesKept).toBe(0);
+    expect(notice.copiesItself).toBe(1);
+    expect(notice.providers).toEqual([{ provider: 'ssi', name: 'SSI', deleted: 0, kept: 0, itself: 1 }]);
+  });
+});
+
+describe('copiesSummary', () => {
+  it('sums several Dives per Provider', () => {
+    const summary = copiesSummary([
+      { id: 'd1', name: 'Dive 1', copies: [{ provider: 'ssi', name: 'SSI', copy: 'deleted', remoteNumber: 8 }], byThemselves: [] },
+      {
+        id: 'd2', name: 'Dive 2',
+        copies: [{ provider: 'ssi', name: 'SSI', copy: 'kept', remoteNumber: 9 }, { provider: 'padi', name: 'PADI', copy: 'deleted', remoteNumber: 3 }],
+        byThemselves: [],
+      },
+    ]);
+    expect(summary).toEqual({
+      providers: [
+        { provider: 'ssi', name: 'SSI', deleted: 1, kept: 1, itself: 0 },
+        { provider: 'padi', name: 'PADI', deleted: 1, kept: 0, itself: 0 },
+      ],
+      copiesDeleted: 2,
+      copiesKept: 1,
+      copiesItself: 0,
+    });
   });
 });
 
@@ -76,8 +203,8 @@ describe('keeping a deleted Dive in a Provider', () => {
 
 describe('the logbook\'s deletion state', () => {
   it('starts empty again for the next User', () => {
-    updateDeletion({ justDeleted: { id: 'd1', name: 'Dive 9', copies: [], byThemselves: [] } });
+    updateDeletion({ justDeleted: [{ id: 'd1', name: 'Dive 9', copies: [], byThemselves: [] }] });
     resetDeletion();
-    expect(deletionState().justDeleted).toBeUndefined();
+    expect(deletionState().justDeleted).toEqual([]);
   });
 });

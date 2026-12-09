@@ -174,7 +174,7 @@
   },
   "apps/web/src/DiveList.tsx": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 2
+      "count": 1
     }
   },
   "apps/web/src/ProviderPanel.tsx": {
