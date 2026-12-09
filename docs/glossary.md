@@ -45,6 +45,18 @@ What a User's paid plan lets them do on a hosted instance: a row in `user_entitl
 _Avoid_: Subscription (that is Stripe's), license, tier
 _German_: Anspruch (proposal)
 
+**Paywall**:
+What decides which work needs Pro on a hosted instance (see Entitlement). Pro is needed for what a Connection does by
+itself because of its settings: a Scheduled fetch (also the one when the User opens Dive Hub), a Waiting push a setting
+queued, and deleting at a Provider by itself. Pro is also needed for turning those settings on, and for Push runs. What
+the User explicitly asks for stays free: a manual import, sending one Dive, a decision, Retry, deleting a copy at a
+Provider. Turning a setting off is free too. Work keeps the origin it was queued with: what Dive Hub queued stays Dive
+Hub's, and what the User asked for stays the User's until it is done. Without Pro a Connection does nothing by itself,
+and what it would have deleted by itself the User is asked about instead. A self-hosted instance has no paywall
+([ADR 0092](decisions/0092-stripe-billing.md)).
+_Avoid_: Entitlement gate, upsell, premium check
+_German_: Bezahlschranke
+
 **Diver**:
 A person who dives and whose dives, certifications and equipment can be recorded.
 A Diver may be managed by a User (their own Diver, or someone they log for, such as a child) or exist without one.
@@ -494,7 +506,8 @@ A Dive that Dive Hub will send to (or delete at) a Provider by itself, because a
 choice asked for it: one per Dive and Provider, however often the Dive changes. It goes out after its quiet period; it
 is *held* while something here must change first (a site, a sign-in, a decision) and *stopped* after a failure, until
 Retry or, when the Provider was unreachable, until the Provider answers again. It becomes an ordinary Push when sent
-([ADR 0056](decisions/0056-two-way-exchange-and-automation.md)).
+([ADR 0056](decisions/0056-two-way-exchange-and-automation.md)). One a setting queued needs Pro; one the User asked for
+does not (see Paywall).
 _Avoid_: Pending upload, outbox, sync job, queue entry
 _German_: Wartende Übertragung (on screen: "Wartet auf Senden an SSI")
 
@@ -507,7 +520,8 @@ _German_: Wartezeit
 **Scheduled fetch**:
 An Import from a Provider that a Connection starts by itself, at the interval the User chose (never more often than the
 Provider allows) and when the User opens Dive Hub after an hour. It does what a manual import does; what only the User
-can decide waits for a manual one ([ADR 0056](decisions/0056-two-way-exchange-and-automation.md)).
+can decide waits for a manual one ([ADR 0056](decisions/0056-two-way-exchange-and-automation.md)). It needs Pro, also
+when the User opens Dive Hub (see Paywall).
 _Avoid_: Sync, polling, auto-import
 _German_: Abruf nach Zeitplan
 
