@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { allButDive, api, ApiError, diveProvidersQuery, diveQuery, keys, unwrap, type DiveView } from './api.ts';
 import { announce } from './lib/announce.ts';
 import {
-  deleteChoice, deleteResultNotice, sharedDeleteChoice, updateDeletion, type CopiesSummary, type CopyAt, type DeleteOutcome,
+  deleteChoice, deleteResultNotice, sharedDeleteChoice, updateDeletion, type CopiesSummary, type CopyAt, type DeleteChoice, type DeleteOutcome,
 } from './lib/deletion.ts';
 import { useErrorText } from './lib/display.ts';
 import { useJoinNames, useProviderOf, useProviderText, type ProviderRef } from './lib/providers.ts';
@@ -29,7 +29,8 @@ export function DeleteDiveDialog({ dive: d, name, onClose }: { dive: Pick<DiveVi
   const queryClient = useQueryClient();
   const providerOf = useProviderOf();
   const statuses = useQuery(diveProvidersQuery(d.id));
-  // Without the state at the Providers the server still knows: a copy then stays there, with the reminder.
+  // Without the state at the Providers the server still knows: a copy then stays there, with the reminder. The single
+  // Dive keeps today's behaviour (FAH-563): only the bulk dialog names a Dive whose state could not be read.
   const choice = deleteChoice(statuses.data) ?? (statuses.error ? { ask: [], cannot: [], itself: [] } : undefined);
   const remove = useMutation({
     mutationFn: async (alsoThere: boolean) => unwrap(await api.DELETE('/api/dives/{id}', {
@@ -39,7 +40,7 @@ export function DeleteDiveDialog({ dive: d, name, onClose }: { dive: Pick<DiveVi
       const numberAt = (id: string) => [...(choice?.ask ?? []), ...(choice?.cannot ?? [])].find((c) => c.provider === id)?.remoteNumber ?? null;
       updateDeletion({
         justDeleted: [{
-          id: d.id, name, byThemselves: (choice?.itself ?? []).map((c) => providerOf(c.provider).name),
+          id: d.id, name, byThemselves: (choice?.itself ?? []).map((c) => c.provider),
           copies: result.providers.map((r) => ({ provider: r.provider, name: providerOf(r.provider).name, copy: r.copy, remoteNumber: numberAt(r.provider) })),
         }],
       });
@@ -95,6 +96,7 @@ export function ProviderCopyLines({ summary }: { summary: CopiesSummary }) {
           {p.itself > 0 && <p>{t('deleted.copiesItself', { count: p.itself, provider: p.name })}</p>}
         </Fragment>
       ))}
+      {summary.copiesUnknown > 0 && <p>{t('deleted.copiesUnknown', { count: summary.copiesUnknown })}</p>}
     </>
   );
 }
@@ -103,6 +105,45 @@ export interface DeleteTarget {
   id: string;
   /** "Dive 9", or its time when it has no number. */
   name: string;
+}
+
+/** A selected Dive with the two reads the dialog waits for: its current version and its state at the Providers. */
+interface PreparedDive extends DeleteTarget {
+  version: number | undefined;
+  versionError: unknown;
+  choice: DeleteChoice | 'unknown' | undefined;
+}
+
+/**
+ * Deletes one prepared Dive with the existing per-Dive endpoint; its failure is that Dive's alone, not the run's. A
+ * `version` read that failed is its reason before any request. The Provider's names come in for the copies' lines.
+ */
+async function deletePrepared(dive: PreparedDive, alsoThere: boolean, providerName: (id: string) => string): Promise<DeleteOutcome> {
+  const choice: DeleteChoice = dive.choice === 'unknown' || dive.choice === undefined
+    ? { ask: [], cannot: [], itself: [] }
+    : dive.choice;
+  if (dive.version === undefined) {
+    return { status: 'failed', id: dive.id, name: dive.name, error: dive.versionError ?? new Error('missing version') };
+  }
+  try {
+    const answer = unwrap(await api.DELETE('/api/dives/{id}', {
+      params: { path: { id: dive.id } },
+      body: { version: dive.version, alsoAt: alsoThere ? choice.ask.map((c) => c.provider) : [] },
+    }));
+    return {
+      status: 'deleted',
+      dive: {
+        id: dive.id, name: dive.name, byThemselves: choice.itself.map((c) => c.provider),
+        ...(dive.choice === 'unknown' ? { unknown: true } : {}),
+        copies: answer.providers.map((r) => ({
+          provider: r.provider, name: providerName(r.provider), copy: r.copy,
+          remoteNumber: [...choice.ask, ...choice.cannot].find((c) => c.provider === r.provider)?.remoteNumber ?? null,
+        })),
+      },
+    };
+  } catch (error) {
+    return { status: 'failed', id: dive.id, name: dive.name, error };
+  }
 }
 
 /**
@@ -122,23 +163,25 @@ export function DeleteDivesDialog({ dives, onClose, onDeleted }: {
   const providerOf = useProviderOf();
   const queryClient = useQueryClient();
   // The logbook rows carry neither: each Dive's current version and its state at the Providers, as the single dialog asks.
-  const versions = useQueries({ queries: dives.map((d) => diveQuery(d.id)) });
-  const statuses = useQueries({ queries: dives.map((d) => diveProvidersQuery(d.id)) });
+  // No retry: one failed read must not keep the whole dialog on the skeleton for several rounds.
+  const versions = useQueries({ queries: dives.map((d) => ({ ...diveQuery(d.id), staleTime: 0, retry: false })) });
+  const statuses = useQueries({ queries: dives.map((d) => ({ ...diveProvidersQuery(d.id), retry: false })) });
   const prepared = dives.map((d, index) => {
     const status = statuses[index]!;
-    // Without the state at the Providers the server still knows: a copy then stays there, with the reminder.
-    const choice = status.data ? deleteChoice(status.data) : status.error ? { ask: [], cannot: [], itself: [] } : undefined;
+    // A failed read leaves the state unknown, not "no copies": the dialog says so and the result warns that a copy may stay.
+    const choice: DeleteChoice | 'unknown' | undefined = status.data
+      ? deleteChoice(status.data)
+      : status.error ? 'unknown' : undefined;
     return { ...d, version: versions[index]!.data?.version, versionError: versions[index]!.error, choice };
   });
   const shared = sharedDeleteChoice(prepared.map((p) => p.choice));
   const loading = versions.some((q) => q.isPending) || statuses.some((q) => q.isPending);
   const ready = !loading && shared !== undefined;
   const asking = (shared?.ask.length ?? 0) > 0;
+  const unknownNames = prepared.filter((p) => p.choice === 'unknown').map((p) => p.name);
   const [running, setRunning] = useState(false);
   const [done, setDone] = useState(0);
   const [result, setResult] = useState<ReturnType<typeof deleteResultNotice>>();
-  const numberAt = (choice: NonNullable<(typeof prepared)[number]['choice']>, provider: string) =>
-    [...choice.ask, ...choice.cannot].find((c) => c.provider === provider)?.remoteNumber ?? null;
 
   const removeAll = async (alsoThere: boolean) => {
     if (running) return;
@@ -148,28 +191,7 @@ export function DeleteDivesDialog({ dives, onClose, onDeleted }: {
     // One after another, not in parallel: the progress is true and the Providers are not flooded.
     for (const [index, dive] of prepared.entries()) {
       setDone(index + 1);
-      const choice = dive.choice ?? { ask: [], cannot: [], itself: [] };
-      if (dive.version === undefined) {
-        outcomes.push({ status: 'failed', id: dive.id, name: dive.name, error: dive.versionError ?? new Error('missing version') });
-        continue;
-      }
-      try {
-        const answer = unwrap(await api.DELETE('/api/dives/{id}', {
-          params: { path: { id: dive.id } },
-          body: { version: dive.version, alsoAt: alsoThere ? choice.ask.map((c) => c.provider) : [] },
-        }));
-        outcomes.push({
-          status: 'deleted',
-          dive: {
-            id: dive.id, name: dive.name, byThemselves: choice.itself.map((c) => providerOf(c.provider).name),
-            copies: answer.providers.map((r) => ({
-              provider: r.provider, name: providerOf(r.provider).name, copy: r.copy, remoteNumber: numberAt(choice, r.provider),
-            })),
-          },
-        });
-      } catch (error) {
-        outcomes.push({ status: 'failed', id: dive.id, name: dive.name, error });
-      }
+      outcomes.push(await deletePrepared(dive, alsoThere, (id) => providerOf(id).name));
     }
     const notice = deleteResultNotice(outcomes);
     setResult(notice);
@@ -223,6 +245,9 @@ export function DeleteDivesDialog({ dives, onClose, onDeleted }: {
           {shared?.providers.filter((p) => p.itself > 0).map((p) => (
             <p key={`itself-${p.provider}`}>{t('deleted.bulkItself', { count: p.itself, provider: providerOf(p.provider).name })}</p>
           ))}
+          {(shared?.unknown ?? 0) > 0 && (
+            <p>{t('deleted.bulkUnknown', { count: shared!.unknown, names: joinNames(unknownNames) })}</p>
+          )}
           <div className="form-actions">
             {ready && asking && (
               <Button variant="danger" icon="delete" onPress={() => removeAll(true)}>

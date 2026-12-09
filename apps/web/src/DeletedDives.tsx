@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  api, deletedDivesOn, deletedDivesQuery, diveQuery, diversQuery, keys, restorePreviewQuery, unwrap, type DeletedDiveView,
+  api, deletedDiveVersions, deletedDivesOn, deletedDivesQuery, diveQuery, diversQuery, keys, restorePreviewQuery, unwrap, type DeletedDiveView,
 } from './api.ts';
 import { announce } from './lib/announce.ts';
 import { copiesSummary, deletedNotice, deletionState, keepCopies, stillToShow, updateDeletion, useDeletion, type JustDeleted } from './lib/deletion.ts';
@@ -51,12 +51,9 @@ export function DeletedNotices() {
   const deleted = useInfiniteQuery(deletedDivesQuery());
   const joinNames = useJoinNames();
   const providerOf = useProviderOf();
-  const entries = deletedDivesOn(deleted.data);
-  // Offered only while those Dives are still deleted (they may have been restored from the list).
-  const shown = justDeleted
-    .map((j) => entries.find((d) => d.id === j.id))
-    .filter((d): d is DeletedDiveView => d !== undefined);
-  if (justDeleted.length > 0 && shown.length === justDeleted.length) return <JustDeletedNotice just={justDeleted} dives={shown} />;
+  // The notice stands on its own from `justDeleted`, not on which Dives the paginated list has loaded: one more purge or
+  // a long delete must not take the "Undo" away from all of them (FAH-563).
+  if (justDeleted.length > 0) return <JustDeletedNotice just={justDeleted} />;
   const still = stillToShow(deleted.data?.pages[0]?.stillAt ?? [], kept);
   const dives = new Set(still.map((c) => c.diveId)).size;
   if (dives === 0 || reminderDismissed) return null;
@@ -81,10 +78,11 @@ export function DeletedNotices() {
  * what happened to the copies per Provider. Undo restores them one after another; a Dive that fails stays in the
  * notice with its reason, the others come back.
  */
-function JustDeletedNotice({ just, dives }: { just: readonly JustDeleted[]; dives: readonly DeletedDiveView[] }) {
+function JustDeletedNotice({ just }: { just: readonly JustDeleted[] }) {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const joinNames = useJoinNames();
+  const providerOf = useProviderOf();
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(0);
@@ -96,29 +94,49 @@ function JustDeletedNotice({ just, dives }: { just: readonly JustDeleted[]; dive
     setFailed((current) => new Map([...current].filter(([id]) => just.some((j) => j.id === id))));
   }, [just]);
   const undo = async () => {
+    if (pending) return;
     setPending(true);
     setDone(0);
+    // A just-deleted Dive is not always on a loaded page; the deleted list is where restoring finds its version.
+    let versions: Map<string, number>;
+    try {
+      versions = await deletedDiveVersions(just.map((j) => j.id));
+    } catch (error) {
+      setFailed(new Map(just.map((j) => [j.id, error])));
+      setPending(false);
+      setDone(0);
+      return;
+    }
     const errors = new Map<string, unknown>();
+    const settled = new Set<string>();
     let restored = 0;
     // One after another, as the delete: the Providers are not flooded and the progress is true.
-    for (const [index, d] of dives.entries()) {
+    for (const [index, j] of just.entries()) {
       setDone(index + 1);
+      const version = versions.get(j.id);
+      // No longer deleted (restored or purged elsewhere): nothing to undo, so it leaves the notice.
+      if (version === undefined) {
+        settled.add(j.id);
+        continue;
+      }
       try {
-        const answer = unwrap(await api.POST('/api/dives/{id}/restore', { params: { path: { id: d.id } }, body: { version: d.version } }));
-        queryClient.setQueryData(keys.dive(d.id), answer);
+        const answer = unwrap(await api.POST('/api/dives/{id}/restore', { params: { path: { id: j.id } }, body: { version } }));
+        queryClient.setQueryData(keys.dive(j.id), answer);
         restored += 1;
+        settled.add(j.id);
       } catch (error) {
-        errors.set(d.id, error);
+        errors.set(j.id, error);
       }
     }
-    setPending(false);
-    setDone(0);
     setFailed(errors);
     // The Dives that came back leave the notice; the failed ones stay, with their reason, for another Undo.
-    updateDeletion({ justDeleted: just.filter((j) => errors.has(j.id)) });
+    updateDeletion({ justDeleted: deletionState().justDeleted.filter((j) => !settled.has(j.id)) });
+    // Keep the button pending until the lists have been refetched: a second press must not restore these again.
     await queryClient.invalidateQueries();
+    setPending(false);
+    setDone(0);
     if (errors.size === 0) {
-      announce(single ? t('deleted.restored', { name: single.name }) : t('deleted.restoredMany', { count: just.length }));
+      if (restored > 0) announce(single ? t('deleted.restored', { name: single.name }) : t('deleted.restoredMany', { count: restored }));
       focusHeading();
     } else if (restored > 0) {
       announce(t('deleted.restoredSome', { count: restored }));
@@ -132,9 +150,12 @@ function JustDeletedNotice({ just, dives }: { just: readonly JustDeleted[]; dive
       ) : (
         <p>{t('deleted.noticeMany', { count: just.length })}</p>
       )}
-      {single && single.byThemselves.length > 0 && <p>{t('deleted.noticeItself', { provider: joinNames(single.byThemselves) })}</p>}
+      {single && single.byThemselves.length > 0 && (
+        <p>{t('deleted.noticeItself', { provider: joinNames(single.byThemselves.map((id) => providerOf(id).name)) })}</p>
+      )}
       {!single && <ProviderCopyLines summary={summary} />}
-      {pending && <p role="status">{t('deleted.progress', { done, total: dives.length })}</p>}
+      {single && summary.copiesUnknown > 0 && <p>{t('deleted.copiesUnknown', { count: summary.copiesUnknown })}</p>}
+      {pending && <p role="status">{t('deleted.progress', { done, total: just.length })}</p>}
       {[...failed].map(([id, error]) => {
         const entry = just.find((j) => j.id === id);
         return <p key={id}>{single ? errorText(error) : t('deleted.restoreFailed', { name: entry?.name ?? '', reason: errorText(error) })}</p>;

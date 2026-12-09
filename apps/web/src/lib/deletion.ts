@@ -44,8 +44,13 @@ export interface JustDeleted {
   name: string;
   /** What happened to its copy at each Provider it was at (the server's answer), with the Provider's name. */
   copies: { provider: string; name: string; copy: 'deleted' | 'kept'; remoteNumber: number | null }[];
-  /** The names of the Providers whose Connection deletes the copy by itself in a few minutes; Undo cancels that. */
+  /** The ids of the Providers whose Connection deletes the copy by itself in a few minutes; Undo cancels that. */
   byThemselves: string[];
+  /**
+   * Its state at the Providers could not be read when it was deleted: a copy may stay there, so the result and the
+   * notice say so instead of claiming no copies.
+   */
+  unknown?: boolean;
 }
 
 /**
@@ -61,13 +66,16 @@ export interface SharedProviderQuestion {
 export interface SharedDeleteChoice {
   providers: SharedProviderQuestion[];
   ask: string[];
+  /** Dives whose state at the Providers could not be read: a copy may stay there. */
+  unknown: number;
 }
 
 /**
  * Folds the per-Dive `deleteChoice` into one question for the selection. Undefined while any Dive's state at the
- * Providers is unknown: the dialog waits. Dives without a copy add nothing.
+ * Providers is still loading: the dialog waits. A Dive whose state could not be read (`'unknown'`) asks nothing, but
+ * is counted so the dialog and the result can say a copy may stay there. Dives without a copy add nothing.
  */
-export function sharedDeleteChoice(choices: readonly (DeleteChoice | undefined)[]): SharedDeleteChoice | undefined {
+export function sharedDeleteChoice(choices: readonly (DeleteChoice | 'unknown' | undefined)[]): SharedDeleteChoice | undefined {
   if (choices.some((c) => c === undefined)) return undefined;
   const byProvider = new Map<string, SharedProviderQuestion>();
   const at = (provider: string) => {
@@ -78,13 +86,19 @@ export function sharedDeleteChoice(choices: readonly (DeleteChoice | undefined)[
     }
     return question;
   };
-  for (const choice of choices as DeleteChoice[]) {
+  let unknown = 0;
+  for (const choice of choices) {
+    if (choice === 'unknown') {
+      unknown += 1;
+      continue;
+    }
+    if (choice === undefined) continue;
     for (const copy of choice.ask) at(copy.provider).asked += 1;
     for (const copy of choice.cannot) at(copy.provider).stays += 1;
     for (const copy of choice.itself) at(copy.provider).itself += 1;
   }
   const providers = [...byProvider.values()];
-  return { providers, ask: providers.filter((p) => p.asked > 0).map((p) => p.provider) };
+  return { providers, ask: providers.filter((p) => p.asked > 0).map((p) => p.provider), unknown };
 }
 
 /** What happened to the copies at one Provider across several deleted Dives. */
@@ -101,6 +115,8 @@ export interface CopiesSummary {
   copiesDeleted: number;
   copiesKept: number;
   copiesItself: number;
+  /** Dives whose state at the Providers was unknown when they were deleted: a copy may stay there. */
+  copiesUnknown: number;
 }
 
 /** The copies of several just-deleted Dives, per Provider, for the notice and the result. */
@@ -118,7 +134,7 @@ export function copiesSummary(entries: readonly JustDeleted[]): CopiesSummary {
     for (const copy of entry.copies) {
       const provider = at(copy);
       if (copy.copy === 'deleted') provider.deleted += 1;
-      else if (entry.byThemselves.includes(copy.name)) provider.itself += 1;
+      else if (entry.byThemselves.includes(copy.provider)) provider.itself += 1;
       else provider.kept += 1;
     }
   }
@@ -128,6 +144,7 @@ export function copiesSummary(entries: readonly JustDeleted[]): CopiesSummary {
     copiesDeleted: providers.reduce((sum, p) => sum + p.deleted, 0),
     copiesKept: providers.reduce((sum, p) => sum + p.kept, 0),
     copiesItself: providers.reduce((sum, p) => sum + p.itself, 0),
+    copiesUnknown: entries.filter((entry) => entry.unknown).length,
   };
 }
 

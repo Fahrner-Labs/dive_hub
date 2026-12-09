@@ -100,10 +100,12 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
   const diveName = (d: DiveSummary) =>
     d.number !== null ? t('dive.title', { number: d.number }) : display.diveTime(d.startsAt, d.utcOffsetSeconds, d.utcOffsetSource);
   const deleteTargets = (dives.data?.dives ?? []).filter((d) => selected.has(d.id)).map((d): DeleteTarget => ({ id: d.id, name: diveName(d) }));
-  // Closing after the delete: focus returns to the bar's Delete button unless every marked Dive is gone with it.
+  // Closing after the delete: focus returns to the bar's Delete button while Dives are still marked (a failed or cancelled
+  // delete leaves the selection), else to the page heading when every marked Dive is gone with it.
+  const deleteButton = useRef<HTMLButtonElement>(null);
   const closeDelete = () => {
     setDeleting(undefined);
-    if (count === 0) requestAnimationFrame(() => focusHeading());
+    requestAnimationFrame(() => { if (count === 0) focusHeading(); else deleteButton.current?.focus(); });
   };
   const dropDeleted = (succeeded: readonly string[]) =>
     setSelection((s) => ({ ...s, ids: new Set([...s.ids].filter((id) => !succeeded.includes(id))) }));
@@ -299,7 +301,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
           count={count}
           onCancel={() => changeSelection({ type: 'cancel' })}
           actions={(
-            <Button variant="danger" icon="delete" isDisabled={count === 0} onPress={() => setDeleting(deleteTargets)}>
+            <Button ref={deleteButton} variant="danger" icon="delete" isDisabled={count === 0} onPress={() => setDeleting(deleteTargets)}>
               {t('logbook.delete')}
             </Button>
           )}
