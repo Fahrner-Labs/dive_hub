@@ -87,6 +87,28 @@ export const deletedDivesOn = (data: InfiniteData<DeletedDivesPageView> | undefi
 /** How many deleted Dives there are in all, also the ones not loaded yet. */
 export const deletedDivesTotal = (data: InfiniteData<DeletedDivesPageView> | undefined) => data?.pages[0]?.total ?? 0;
 
+/**
+ * The current versions of the given deleted Dives, by id, paging the deleted list: a just-deleted Dive is not always on
+ * a loaded page (it is paginated, and another Dive may have been restored or purged elsewhere). Restoring needs that
+ * version; a Dive missing from the whole list is no longer deleted and cannot be restored.
+ */
+export async function deletedDiveVersions(ids: readonly string[]): Promise<Map<string, number>> {
+  const wanted = new Set(ids);
+  const versions = new Map<string, number>();
+  let cursor: string | undefined;
+  while (wanted.size > 0) {
+    const page = await request(api.GET('/api/dives/deleted', {
+      params: { query: cursor === undefined ? { limit: 200 } : { limit: 200, cursor } },
+    }));
+    for (const dive of page.dives) {
+      if (wanted.delete(dive.id)) versions.set(dive.id, dive.version);
+    }
+    if (!page.nextCursor) break;
+    cursor = page.nextCursor;
+  }
+  return versions;
+}
+
 /** Pairs of Dives that can't both be right as they stand, or those the User said are two dives (ADR 0038). */
 export const logbookChecksQuery = (status: 'open' | 'answered') =>
   queryOptions({ queryKey: keys.logbookChecks(status), queryFn: async () => request(api.GET('/api/logbook-checks', { params: { query: { status } } })) });

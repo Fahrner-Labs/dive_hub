@@ -8,11 +8,12 @@ import {
   diveHref, listQuery, LOGBOOK_FILTERS, logbookHref, mixName, monthGroups, SORT_CHOICES, sortChoice, toggled, type LogbookFilter, type LogbookParams, type MonthFigures,
 } from './lib/logbook.ts';
 import { useAddressSearch } from './lib/address-search.ts';
-import { useFocusBackWhenClosed } from './lib/focus.ts';
+import { focusHeading, useFocusBackWhenClosed } from './lib/focus.ts';
 import { useNarrow } from './lib/narrow.ts';
 import { usePageTitle } from './lib/page.ts';
 import { useLiveArrivals } from './lib/live-arrivals.ts';
 import { diveTargets, useJoinNames, useProviders } from './lib/providers.ts';
+import { DeleteDivesDialog, type DeleteTarget } from './DeleteDive.tsx';
 import { allSelectedOnPage, NO_SELECTION, selectedOnPage, selectionAfter, type DiveSelection, type SelectionChange } from './lib/selection.ts';
 import { SendToProvider } from './PushRun.tsx';
 import { ProfileSketch } from './ProfileSketch.tsx';
@@ -72,6 +73,8 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
   // Selection mode (FAH-562): which Dives on this page are marked. A page, filter, sort or search change clears them
   // (those live in the address); the mode itself stays on until Cancel or Escape.
   const [selection, setSelection] = useState<DiveSelection>(NO_SELECTION);
+  // The Dives the bulk delete dialog was opened for (FAH-563); undefined while it is closed.
+  const [deleting, setDeleting] = useState<readonly DeleteTarget[] | undefined>();
   const listView = listQuery(params);
   const markedView = useRef(listView);
   useEffect(() => {
@@ -94,6 +97,18 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
   const count = selected.size;
   const allOnPage = allSelectedOnPage(selection, pageIds);
   const someOnPage = count > 0;
+  const diveName = (d: DiveSummary) =>
+    d.number !== null ? t('dive.title', { number: d.number }) : display.diveTime(d.startsAt, d.utcOffsetSeconds, d.utcOffsetSource);
+  const deleteTargets = (dives.data?.dives ?? []).filter((d) => selected.has(d.id)).map((d): DeleteTarget => ({ id: d.id, name: diveName(d) }));
+  // Closing after the delete: focus returns to the bar's Delete button while Dives are still marked (a failed or cancelled
+  // delete leaves the selection), else to the page heading when every marked Dive is gone with it.
+  const deleteButton = useRef<HTMLButtonElement>(null);
+  const closeDelete = () => {
+    setDeleting(undefined);
+    requestAnimationFrame(() => { if (count === 0) focusHeading(); else deleteButton.current?.focus(); });
+  };
+  const dropDeleted = (succeeded: readonly string[]) =>
+    setSelection((s) => ({ ...s, ids: new Set([...s.ids].filter((id) => !succeeded.includes(id))) }));
   // The count is read out on every change, as the page's other lists announce what changed.
   useEffect(() => {
     if (selecting) announce(t('logbook.selectedCount', { count }));
@@ -281,7 +296,18 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
           )}
         </>
       )}
-      {selecting && <SelectionBar count={count} onCancel={() => changeSelection({ type: 'cancel' })} />}
+      {selecting && (
+        <SelectionBar
+          count={count}
+          onCancel={() => changeSelection({ type: 'cancel' })}
+          actions={(
+            <Button ref={deleteButton} variant="danger" icon="delete" isDisabled={count === 0} onPress={() => setDeleting(deleteTargets)}>
+              {t('logbook.delete')}
+            </Button>
+          )}
+        />
+      )}
+      {deleting && <DeleteDivesDialog dives={deleting} onClose={closeDelete} onDeleted={dropDeleted} />}
     </Panel>
   );
 }
