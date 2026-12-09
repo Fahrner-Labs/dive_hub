@@ -36185,6 +36185,7 @@
         "apps/web/src/lib/centres.ts",
         "apps/web/src/NewCentre.tsx",
         "apps/web/src/DeletedDives.tsx",
+        "apps/web/src/DeleteDive.tsx",
         "apps/web/src/lib/review.ts",
         "apps/web/src/WaitingPush.tsx",
         "apps/web/src/DiveList.tsx",
@@ -36195,7 +36196,6 @@
         "apps/web/src/MergeDive.tsx",
         "apps/web/src/Assessment.tsx",
         "apps/web/src/Cylinders.tsx",
-        "apps/web/src/DeleteDive.tsx",
         "apps/web/src/DepthProfile.tsx",
         "apps/web/src/DiveEditForm.tsx",
         "apps/web/src/LeadHint.tsx",
@@ -36286,6 +36286,7 @@
         "apps/web/src/lib/centres.ts",
         "apps/web/src/NewCentre.tsx",
         "apps/web/src/DeletedDives.tsx",
+        "apps/web/src/DeleteDive.tsx",
         "apps/web/src/WaitingPush.tsx",
         "apps/web/src/DiveList.tsx",
         "apps/web/src/lib/address-search.ts",
@@ -36380,6 +36381,7 @@
         "apps/web/src/DiveCodes.tsx",
         "apps/web/src/NewCentre.tsx",
         "apps/web/src/DeletedDives.tsx",
+        "apps/web/src/DeleteDive.tsx",
         "apps/web/src/WaitingPush.tsx",
         "apps/web/src/DiveList.tsx",
         "apps/web/src/ProfileSketch.tsx",
@@ -36390,7 +36392,6 @@
         "apps/web/src/MergeDive.tsx",
         "apps/web/src/Assessment.tsx",
         "apps/web/src/Cylinders.tsx",
-        "apps/web/src/DeleteDive.tsx",
         "apps/web/src/DepthProfile.tsx",
         "apps/web/src/ProfilePlot.tsx",
         "apps/web/src/DiveEditForm.tsx",
@@ -36692,6 +36693,7 @@
         "apps/web/src/lib/centres.ts",
         "apps/web/src/NewCentre.tsx",
         "apps/web/src/DeletedDives.tsx",
+        "apps/web/src/DeleteDive.tsx",
         "apps/web/src/lib/review.ts",
         "apps/web/src/WaitingPush.tsx",
         "apps/web/src/DiveList.tsx",
@@ -36704,7 +36706,6 @@
         "apps/web/src/Assessment.tsx",
         "apps/web/src/lib/assessment.ts",
         "apps/web/src/Cylinders.tsx",
-        "apps/web/src/DeleteDive.tsx",
         "apps/web/src/DepthProfile.tsx",
         "apps/web/src/DiveEditForm.tsx",
         "apps/web/src/LeadHint.tsx",
@@ -37957,6 +37958,7 @@
         "apps/web/src/CentresPage.tsx",
         "apps/web/src/NewCentre.tsx",
         "apps/web/src/DeletedDives.tsx",
+        "apps/web/src/DeleteDive.tsx",
         "apps/web/src/DiveList.tsx",
         "apps/web/src/lib/live-arrivals.ts",
         "apps/web/src/PushRun.tsx",
@@ -38093,6 +38095,7 @@
         "apps/web/src/CentresPage.tsx",
         "apps/web/src/NewCentre.tsx",
         "apps/web/src/DeletedDives.tsx",
+        "apps/web/src/DeleteDive.tsx",
         "apps/web/src/WaitingPush.tsx",
         "apps/web/src/DiveList.tsx",
         "apps/web/src/ProfileSketch.tsx",
@@ -38103,7 +38106,6 @@
         "apps/web/src/MergeDive.tsx",
         "apps/web/src/Assessment.tsx",
         "apps/web/src/Cylinders.tsx",
-        "apps/web/src/DeleteDive.tsx",
         "apps/web/src/DepthProfile.tsx",
         "apps/web/src/ProfilePlot.tsx",
         "apps/web/src/DiveEditForm.tsx",
@@ -38712,6 +38714,7 @@
         "apps/web/src/DiveCodes.tsx",
         "apps/web/src/NewCentre.tsx",
         "apps/web/src/DeletedDives.tsx",
+        "apps/web/src/DeleteDive.tsx",
         "apps/web/src/WaitingPush.tsx",
         "apps/web/src/DiveList.tsx",
         "apps/web/src/PushRun.tsx",
@@ -38721,7 +38724,6 @@
         "apps/web/src/MergeDive.tsx",
         "apps/web/src/Assessment.tsx",
         "apps/web/src/Cylinders.tsx",
-        "apps/web/src/DeleteDive.tsx",
         "apps/web/src/DepthProfile.tsx",
         "apps/web/src/DiveEditForm.tsx",
         "apps/web/src/LeadHint.tsx",
@@ -40097,9 +40099,9 @@
       "dependents": [
         "apps/web/src/SignedOut.tsx",
         "apps/web/src/DeletedDives.tsx",
+        "apps/web/src/DeleteDive.tsx",
         "apps/web/src/AppendDive.tsx",
-        "apps/web/src/MergeDive.tsx",
-        "apps/web/src/DeleteDive.tsx"
+        "apps/web/src/MergeDive.tsx"
       ],
       "orphan": false,
       "valid": true
@@ -40810,13 +40812,13 @@
       "dependents": [
         "apps/web/src/AdminSettings.tsx",
         "apps/web/src/DeletedDives.tsx",
+        "apps/web/src/DeleteDive.tsx",
         "apps/web/src/WaitingPush.tsx",
         "apps/web/src/DiveList.tsx",
         "apps/web/src/PushRun.tsx",
         "apps/web/src/DivePage.tsx",
         "apps/web/src/AppendDive.tsx",
         "apps/web/src/MergeDive.tsx",
-        "apps/web/src/DeleteDive.tsx",
         "apps/web/src/DiveHistory.tsx",
         "apps/web/src/ProviderPanel.tsx",
         "apps/web/src/LinkOrAdd.tsx",
@@ -42409,6 +42411,23 @@
         },
         {
           "dynamic": false,
+          "module": "./DeleteDive.tsx",
+          "moduleSystem": "es6",
+          "exoticallyRequired": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "resolved": "apps/web/src/DeleteDive.tsx",
+          "coreModule": false,
+          "followable": true,
+          "couldNotResolve": false,
+          "matchesDoNotFollow": false,
+          "circular": false,
+          "valid": true
+        },
+        {
+          "dynamic": false,
           "module": "./lib/announce.ts",
           "moduleSystem": "es6",
           "exoticallyRequired": false,
@@ -42598,6 +42617,173 @@
       "dependents": [
         "apps/web/src/App.tsx",
         "apps/web/src/ReviewPage.tsx"
+      ],
+      "orphan": false,
+      "valid": true
+    },
+    {
+      "source": "apps/web/src/DeleteDive.tsx",
+      "dependencies": [
+        {
+          "dynamic": false,
+          "module": "./api.ts",
+          "moduleSystem": "es6",
+          "exoticallyRequired": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "resolved": "apps/web/src/api.ts",
+          "coreModule": false,
+          "followable": true,
+          "couldNotResolve": false,
+          "matchesDoNotFollow": false,
+          "circular": false,
+          "valid": true
+        },
+        {
+          "dynamic": false,
+          "module": "./lib/announce.ts",
+          "moduleSystem": "es6",
+          "exoticallyRequired": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "resolved": "apps/web/src/lib/announce.ts",
+          "coreModule": false,
+          "followable": true,
+          "couldNotResolve": false,
+          "matchesDoNotFollow": false,
+          "circular": false,
+          "valid": true
+        },
+        {
+          "dynamic": false,
+          "module": "./lib/deletion.ts",
+          "moduleSystem": "es6",
+          "exoticallyRequired": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "resolved": "apps/web/src/lib/deletion.ts",
+          "coreModule": false,
+          "followable": true,
+          "couldNotResolve": false,
+          "matchesDoNotFollow": false,
+          "circular": false,
+          "valid": true
+        },
+        {
+          "dynamic": false,
+          "module": "./lib/display.ts",
+          "moduleSystem": "es6",
+          "exoticallyRequired": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "resolved": "apps/web/src/lib/display.ts",
+          "coreModule": false,
+          "followable": true,
+          "couldNotResolve": false,
+          "matchesDoNotFollow": false,
+          "circular": false,
+          "valid": true
+        },
+        {
+          "dynamic": false,
+          "module": "./lib/providers.ts",
+          "moduleSystem": "es6",
+          "exoticallyRequired": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "resolved": "apps/web/src/lib/providers.ts",
+          "coreModule": false,
+          "followable": true,
+          "couldNotResolve": false,
+          "matchesDoNotFollow": false,
+          "circular": false,
+          "valid": true
+        },
+        {
+          "dynamic": false,
+          "module": "./ui/index.ts",
+          "moduleSystem": "es6",
+          "exoticallyRequired": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "resolved": "apps/web/src/ui/index.ts",
+          "coreModule": false,
+          "followable": true,
+          "couldNotResolve": false,
+          "matchesDoNotFollow": false,
+          "circular": false,
+          "valid": true
+        },
+        {
+          "dynamic": false,
+          "module": "@tanstack/react-query",
+          "moduleSystem": "es6",
+          "exoticallyRequired": false,
+          "dependencyTypes": [
+            "npm",
+            "import"
+          ],
+          "resolved": "apps/web/node_modules/@tanstack/react-query/build/legacy/index.cjs",
+          "coreModule": false,
+          "followable": false,
+          "couldNotResolve": false,
+          "matchesDoNotFollow": true,
+          "circular": false,
+          "valid": true
+        },
+        {
+          "dynamic": false,
+          "module": "react",
+          "moduleSystem": "es6",
+          "exoticallyRequired": false,
+          "dependencyTypes": [
+            "npm",
+            "import"
+          ],
+          "resolved": "apps/web/node_modules/react/index.js",
+          "coreModule": false,
+          "followable": false,
+          "couldNotResolve": false,
+          "matchesDoNotFollow": true,
+          "circular": false,
+          "valid": true
+        },
+        {
+          "dynamic": false,
+          "module": "react-i18next",
+          "moduleSystem": "es6",
+          "exoticallyRequired": false,
+          "dependencyTypes": [
+            "npm",
+            "import"
+          ],
+          "resolved": "apps/web/node_modules/react-i18next/dist/commonjs/index.js",
+          "coreModule": false,
+          "followable": false,
+          "couldNotResolve": false,
+          "matchesDoNotFollow": true,
+          "circular": false,
+          "valid": true
+        }
+      ],
+      "dependents": [
+        "apps/web/src/DeletedDives.tsx",
+        "apps/web/src/DiveList.tsx",
+        "apps/web/src/DivePage.tsx",
+        "apps/web/src/GoneDives.tsx",
+        "apps/web/src/LogbookChecks.tsx"
       ],
       "orphan": false,
       "valid": true
@@ -42831,6 +43017,23 @@
             "import"
           ],
           "resolved": "apps/web/src/api.ts",
+          "coreModule": false,
+          "followable": true,
+          "couldNotResolve": false,
+          "matchesDoNotFollow": false,
+          "circular": false,
+          "valid": true
+        },
+        {
+          "dynamic": false,
+          "module": "./DeleteDive.tsx",
+          "moduleSystem": "es6",
+          "exoticallyRequired": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "resolved": "apps/web/src/DeleteDive.tsx",
           "coreModule": false,
           "followable": true,
           "couldNotResolve": false,
@@ -45050,137 +45253,6 @@
         "apps/web/src/Decisions.tsx",
         "apps/web/src/ProviderDiveImport.tsx",
         "apps/web/src/Devices.tsx"
-      ],
-      "orphan": false,
-      "valid": true
-    },
-    {
-      "source": "apps/web/src/DeleteDive.tsx",
-      "dependencies": [
-        {
-          "dynamic": false,
-          "module": "./api.ts",
-          "moduleSystem": "es6",
-          "exoticallyRequired": false,
-          "dependencyTypes": [
-            "local",
-            "import"
-          ],
-          "resolved": "apps/web/src/api.ts",
-          "coreModule": false,
-          "followable": true,
-          "couldNotResolve": false,
-          "matchesDoNotFollow": false,
-          "circular": false,
-          "valid": true
-        },
-        {
-          "dynamic": false,
-          "module": "./lib/deletion.ts",
-          "moduleSystem": "es6",
-          "exoticallyRequired": false,
-          "dependencyTypes": [
-            "local",
-            "import"
-          ],
-          "resolved": "apps/web/src/lib/deletion.ts",
-          "coreModule": false,
-          "followable": true,
-          "couldNotResolve": false,
-          "matchesDoNotFollow": false,
-          "circular": false,
-          "valid": true
-        },
-        {
-          "dynamic": false,
-          "module": "./lib/display.ts",
-          "moduleSystem": "es6",
-          "exoticallyRequired": false,
-          "dependencyTypes": [
-            "local",
-            "import"
-          ],
-          "resolved": "apps/web/src/lib/display.ts",
-          "coreModule": false,
-          "followable": true,
-          "couldNotResolve": false,
-          "matchesDoNotFollow": false,
-          "circular": false,
-          "valid": true
-        },
-        {
-          "dynamic": false,
-          "module": "./lib/providers.ts",
-          "moduleSystem": "es6",
-          "exoticallyRequired": false,
-          "dependencyTypes": [
-            "local",
-            "import"
-          ],
-          "resolved": "apps/web/src/lib/providers.ts",
-          "coreModule": false,
-          "followable": true,
-          "couldNotResolve": false,
-          "matchesDoNotFollow": false,
-          "circular": false,
-          "valid": true
-        },
-        {
-          "dynamic": false,
-          "module": "./ui/index.ts",
-          "moduleSystem": "es6",
-          "exoticallyRequired": false,
-          "dependencyTypes": [
-            "local",
-            "import"
-          ],
-          "resolved": "apps/web/src/ui/index.ts",
-          "coreModule": false,
-          "followable": true,
-          "couldNotResolve": false,
-          "matchesDoNotFollow": false,
-          "circular": false,
-          "valid": true
-        },
-        {
-          "dynamic": false,
-          "module": "@tanstack/react-query",
-          "moduleSystem": "es6",
-          "exoticallyRequired": false,
-          "dependencyTypes": [
-            "npm",
-            "import"
-          ],
-          "resolved": "apps/web/node_modules/@tanstack/react-query/build/legacy/index.cjs",
-          "coreModule": false,
-          "followable": false,
-          "couldNotResolve": false,
-          "matchesDoNotFollow": true,
-          "circular": false,
-          "valid": true
-        },
-        {
-          "dynamic": false,
-          "module": "react-i18next",
-          "moduleSystem": "es6",
-          "exoticallyRequired": false,
-          "dependencyTypes": [
-            "npm",
-            "import"
-          ],
-          "resolved": "apps/web/node_modules/react-i18next/dist/commonjs/index.js",
-          "coreModule": false,
-          "followable": false,
-          "couldNotResolve": false,
-          "matchesDoNotFollow": true,
-          "circular": false,
-          "valid": true
-        }
-      ],
-      "dependents": [
-        "apps/web/src/DivePage.tsx",
-        "apps/web/src/GoneDives.tsx",
-        "apps/web/src/LogbookChecks.tsx"
       ],
       "orphan": false,
       "valid": true
@@ -54802,7 +54874,7 @@
     "baselineStale": 0,
     "advisedExitCode": 0,
     "totalCruised": 516,
-    "totalDependenciesCruised": 2737,
+    "totalDependenciesCruised": 2741,
     "optionsUsed": {
       "baseDir": "/home/runner/work/dive_hub/dive_hub",
       "combinedDependencies": false,
