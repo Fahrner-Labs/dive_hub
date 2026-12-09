@@ -10,17 +10,21 @@ import { Notice } from './Layout.tsx';
  * A modal dialog; focus stays inside and returns to the trigger when it closes. Its title row has a close button
  * (UI/UX pass C1), so a dialog without a Cancel is not a trap on a phone, where the rim to tap is 16 px.
  */
-export function Dialog({ title, isOpen, onOpenChange, children }: {
+export function Dialog({ title, isOpen, onOpenChange, children, isDismissable = true, showClose = true }: {
   title: ReactNode; isOpen: boolean; onOpenChange: (open: boolean) => void; children: ReactNode;
+  /** false while a run must not be interrupted: the rim does nothing (the caller still guards `onOpenChange`). */
+  isDismissable?: boolean;
+  /** false hides the title row's close button, so it is not an enabled control that ignores presses. */
+  showClose?: boolean;
 }) {
   const { t } = useTranslation();
   return (
-    <ModalOverlay isOpen={isOpen} onOpenChange={onOpenChange} isDismissable className="modal-overlay">
+    <ModalOverlay isOpen={isOpen} onOpenChange={onOpenChange} isDismissable={isDismissable} className="modal-overlay">
       <Modal className="modal">
         <AriaDialog className="dialog">
           <div className="dialog-head">
             <Heading slot="title" className="dialog-title">{title}</Heading>
-            <Button variant="quiet" size="small" icon="close" className="dialog-close" aria-label={t('common.closeDialog')} onPress={() => onOpenChange(false)} />
+            {showClose && <Button variant="quiet" size="small" icon="close" className="dialog-close" aria-label={t('common.closeDialog')} onPress={() => onOpenChange(false)} />}
           </div>
           {children}
         </AriaDialog>

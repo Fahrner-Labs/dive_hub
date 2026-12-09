@@ -180,11 +180,14 @@ export function DeleteDivesDialog({ dives, onClose, onDeleted }: {
   const asking = (shared?.ask.length ?? 0) > 0;
   const unknownNames = prepared.filter((p) => p.choice === 'unknown').map((p) => p.name);
   const [running, setRunning] = useState(false);
+  // Which delete was pressed: the run keeps that button pending so focus stays on it, not on an inert close.
+  const [alsoThereChosen, setAlsoThereChosen] = useState(false);
   const [done, setDone] = useState(0);
   const [result, setResult] = useState<ReturnType<typeof deleteResultNotice>>();
 
   const removeAll = async (alsoThere: boolean) => {
     if (running) return;
+    setAlsoThereChosen(alsoThere);
     setRunning(true);
     setDone(0);
     const outcomes: DeleteOutcome[] = [];
@@ -209,16 +212,18 @@ export function DeleteDivesDialog({ dives, onClose, onDeleted }: {
       : t('deleted.resultSome', { deleted: notice.deleted, total: notice.total }));
   };
 
+  // Before the run the dialog asks; afterwards its heading is the outcome, so the reader hears what happened.
+  const title = result
+    ? t(result.key, { count: result.deleted, deleted: result.deleted, total: result.total })
+    : t('deleted.bulkTitle', { count: dives.length });
+
   return (
     <Dialog
-      title={t('deleted.bulkTitle', { count: dives.length })} isOpen
+      title={title} isOpen isDismissable={!running} showClose={!running}
       onOpenChange={(open) => { if (!open && !running) onClose(); }}
     >
-      {running ? (
-        <p role="status">{t('deleted.progress', { done, total: dives.length })}</p>
-      ) : result ? (
+      {result ? (
         <>
-          <p>{t(result.key, { count: result.deleted, deleted: result.deleted, total: result.total })}</p>
           <ProviderCopyLines summary={result} />
           {result.failed.length > 0 && (
             <Notice tone="danger">
@@ -234,32 +239,39 @@ export function DeleteDivesDialog({ dives, onClose, onDeleted }: {
         </>
       ) : (
         <>
-          <p>{t('deleted.bulkBody')}</p>
-          {!ready && <RowsSkeleton rows={2} />}
-          {shared?.providers.filter((p) => p.asked > 0).map((p) => (
-            <p key={`ask-${p.provider}`}>{t('deleted.bulkAlsoAt', { count: p.asked, provider: providerOf(p.provider).name })}</p>
-          ))}
-          {shared?.providers.filter((p) => p.stays > 0).map((p) => (
-            <p key={`stay-${p.provider}`}>{t('deleted.bulkStays', { count: p.stays, provider: providerOf(p.provider).name })}</p>
-          ))}
-          {shared?.providers.filter((p) => p.itself > 0).map((p) => (
-            <p key={`itself-${p.provider}`}>{t('deleted.bulkItself', { count: p.itself, provider: providerOf(p.provider).name })}</p>
-          ))}
-          {(shared?.unknown ?? 0) > 0 && (
-            <p>{t('deleted.bulkUnknown', { count: shared!.unknown, names: joinNames(unknownNames) })}</p>
+          {running ? (
+            <p role="status">{t('deleted.progress', { done, total: dives.length })}</p>
+          ) : (
+            <>
+              <p>{t('deleted.bulkBody')}</p>
+              {!ready && <RowsSkeleton rows={2} />}
+              {shared?.providers.filter((p) => p.asked > 0).map((p) => (
+                <p key={`ask-${p.provider}`}>{t('deleted.bulkAlsoAt', { count: p.asked, provider: providerOf(p.provider).name })}</p>
+              ))}
+              {shared?.providers.filter((p) => p.stays > 0).map((p) => (
+                <p key={`stay-${p.provider}`}>{t('deleted.bulkStays', { count: p.stays, provider: providerOf(p.provider).name })}</p>
+              ))}
+              {shared?.providers.filter((p) => p.itself > 0).map((p) => (
+                <p key={`itself-${p.provider}`}>{t('deleted.bulkItself', { count: p.itself, provider: providerOf(p.provider).name })}</p>
+              ))}
+              {(shared?.unknown ?? 0) > 0 && (
+                <p>{t('deleted.bulkUnknown', { count: shared!.unknown, names: joinNames(unknownNames) })}</p>
+              )}
+            </>
           )}
+          {/* The pressed action stays mounted (focus and busy state) while the run goes; the others and Cancel wait. */}
           <div className="form-actions">
             {ready && asking && (
-              <Button variant="danger" icon="delete" onPress={() => removeAll(true)}>
+              <Button variant="danger" icon="delete" isPending={running && alsoThereChosen} isDisabled={running && !alsoThereChosen} onPress={() => removeAll(true)}>
                 {t('dive.deleteBoth', { name: joinNames(shared!.ask.map((id) => providerOf(id).name)) })}
               </Button>
             )}
             {ready && (
-              <Button variant={asking ? 'secondary' : 'danger'} icon="delete" onPress={() => removeAll(false)}>
+              <Button variant={asking ? 'secondary' : 'danger'} icon="delete" isPending={running && !alsoThereChosen} isDisabled={running && alsoThereChosen} onPress={() => removeAll(false)}>
                 {asking ? t('dive.deleteHereOnly') : t('deleted.bulkConfirm')}
               </Button>
             )}
-            <Button onPress={onClose}>{t('common.cancel')}</Button>
+            <Button isDisabled={running} onPress={onClose}>{t('common.cancel')}</Button>
           </div>
         </>
       )}
