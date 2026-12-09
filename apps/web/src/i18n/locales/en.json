@@ -588,7 +588,12 @@
     "newDives_one": "{{count}} new dive",
     "newDives_other": "{{count}} new dives",
     "showNewDives_one": "Show {{count}} new dive",
-    "showNewDives_other": "Show {{count}} new dives"
+    "showNewDives_other": "Show {{count}} new dives",
+    "select": "Select",
+    "selectAllOnPage": "All on this page",
+    "selectDive": "Select {{dive}}",
+    "selectedCount": "{{count}} selected",
+    "selection": "Selection"
   },
   "dive": {
     "numberOnComputer": "Number on the computer",

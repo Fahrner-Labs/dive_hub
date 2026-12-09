@@ -241,6 +241,11 @@ form:not(.form-inline):has(.field-required) > .form-legend { display: block; }
 .checkbox-box svg { width: 0.875rem; height: 0.875rem; fill: none; stroke: var(--color-on-accent); stroke-width: 2.2; visibility: hidden; }
 .checkbox[data-selected] .checkbox-box { background: var(--color-accent); border-color: var(--color-accent); }
 .checkbox[data-selected] .checkbox-box svg { visibility: visible; }
+/* Mixed ("some of these"): a dash stands for neither all nor none, not a check. */
+.checkbox[data-indeterminate] .checkbox-box { position: relative; background: var(--color-accent); border-color: var(--color-accent); }
+.checkbox[data-indeterminate] .checkbox-box svg { visibility: hidden; }
+.checkbox[data-indeterminate] .checkbox-box::after { content: ''; position: absolute; inset-block-start: 50%; inset-inline: 3px; height: 2px;
+  border-radius: 1px; background: var(--color-on-accent); transform: translateY(-50%); }
 .radio-dot { border-radius: 50%; }
 .radio[data-selected] .radio-dot { border: 5px solid var(--color-accent); }
 .checkbox[data-focus-visible] .checkbox-box, .radio[data-focus-visible] .radio-dot { outline: 2px solid var(--color-focus); outline-offset: 2px; }

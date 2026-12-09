@@ -8,15 +8,17 @@ import {
   diveHref, listQuery, LOGBOOK_FILTERS, logbookHref, mixName, monthGroups, SORT_CHOICES, sortChoice, toggled, type LogbookFilter, type LogbookParams, type MonthFigures,
 } from './lib/logbook.ts';
 import { useAddressSearch } from './lib/address-search.ts';
+import { useFocusBackWhenClosed } from './lib/focus.ts';
 import { useNarrow } from './lib/narrow.ts';
 import { usePageTitle } from './lib/page.ts';
 import { useLiveArrivals } from './lib/live-arrivals.ts';
 import { diveTargets, useJoinNames, useProviders } from './lib/providers.ts';
+import { allSelectedOnPage, NO_SELECTION, selectedOnPage, selectionAfter, type DiveSelection, type SelectionChange } from './lib/selection.ts';
 import { SendToProvider } from './PushRun.tsx';
 import { ProfileSketch } from './ProfileSketch.tsx';
 import { WaitingPushState } from './WaitingPush.tsx';
 import { sketchScale } from './lib/sketch.ts';
-import { Avatar, Button, Disclosure, DiverAvatar, Icon, LogbookSkeleton, Muted, Notice, PageHeader, Panel, Select, TextField, ToggleChip } from './ui/index.ts';
+import { Avatar, Button, Checkbox, Disclosure, DiverAvatar, Icon, LogbookSkeleton, Muted, Notice, PageHeader, Panel, Select, TextField, ToggleChip } from './ui/index.ts';
 
 const ALL = 'all';
 /** A stack shows this many circles, then "+2". */
@@ -47,7 +49,8 @@ export function LogbookHeader({ params, importAction, more }: { params: LogbookP
 /**
  * The logbook: Dives of the User's Divers as rows, a page at a time, newest first under their months unless sorted
  * otherwise, searchable by number and notes (ADR 0017), narrowed by "Show only" (ADR 0040). Above it the logbook's
- * totals and one toolbar. Everything the User picks is in the address, so back, reload and links keep it.
+ * totals and one toolbar. What narrows or orders the list is in the address, so back, reload and links keep it;
+ * selection mode (FAH-562) is transient and clears when that address changes.
  */
 export function DiveList({ params, searchable = true }: { params: LogbookParams; searchable?: boolean }) {
   const { t } = useTranslation();
@@ -65,6 +68,47 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
   // Typing searches after a short pause; the address is replaced, not added to the history.
   const [text, setText] = useAddressSearch(params.q, (q) => location.replace(logbookHref({ ...params, q, page: undefined })));
   const search = useRef<HTMLDivElement>(null);
+
+  // Selection mode (FAH-562): which Dives on this page are marked. A page, filter, sort or search change clears them
+  // (those live in the address); the mode itself stays on until Cancel or Escape.
+  const [selection, setSelection] = useState<DiveSelection>(NO_SELECTION);
+  const listView = listQuery(params);
+  const markedView = useRef(listView);
+  useEffect(() => {
+    if (markedView.current === listView) return;
+    markedView.current = listView;
+    setSelection((s) => selectionAfter(s, { type: 'viewChanged' }));
+  }, [listView]);
+  const selecting = selection.active;
+  const selectButton = useFocusBackWhenClosed(selecting);
+  const changeSelection = (change: SelectionChange) => setSelection((s) => selectionAfter(s, change));
+  const startSelection = () => {
+    changeSelection({ type: 'start' });
+    // The Select button goes away with the mode; the first row's checkbox takes the focus it was pressed from.
+    requestAnimationFrame(() => { document.querySelector<HTMLElement>('.dive-list .dive-row input[type="checkbox"]')?.focus(); });
+  };
+  const pageIds = dives.data?.dives.map((d) => d.id) ?? [];
+  // Only the marked Dives still on the page count: a background refresh can move or remove one without the address
+  // changing, and the bar and any action must not speak of a Dive the User cannot see.
+  const selected = selectedOnPage(selection, pageIds);
+  const count = selected.size;
+  const allOnPage = allSelectedOnPage(selection, pageIds);
+  const someOnPage = count > 0;
+  // The count is read out on every change, as the page's other lists announce what changed.
+  useEffect(() => {
+    if (selecting) announce(t('logbook.selectedCount', { count }));
+  }, [selecting, count, t]);
+  // Escape leaves the mode; a dialog's own Escape (ticket 2) is another layer.
+  useEffect(() => {
+    if (!selecting) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('[role="dialog"]')) return;
+      event.preventDefault();
+      setSelection((s) => selectionAfter(s, { type: 'cancel' }));
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [selecting]);
 
   const page = params.page ?? 1;
   const total = dives.data?.total ?? 0;
@@ -104,6 +148,24 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
   const narrow = useNarrow();
   const choices = (
     <>
+      {/* Selection mode (FAH-562): in the toolbar; on a phone it folds behind "Filter and sort" with the other choices, so
+          the first Dive stays on the first screen (C11). "All on this page" takes the button's place while it is on. */}
+      {dives.data && dives.data.total > 0 && (
+        <div className="logbook-select">
+          <span className="field-label logbook-select-spacer" aria-hidden="true">&nbsp;</span>
+          {selecting ? (
+            <Checkbox
+              isSelected={allOnPage}
+              isIndeterminate={someOnPage && !allOnPage}
+              onChange={() => changeSelection({ type: 'allOnPage', ids: pageIds })}
+            >
+              {t('logbook.selectAllOnPage')}
+            </Checkbox>
+          ) : (
+            <Button ref={selectButton} onPress={startSelection}>{t('logbook.select')}</Button>
+          )}
+        </div>
+      )}
       {several && (
         <div className="logbook-choice">
           <Select
@@ -136,7 +198,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
     filters,
   ].filter(Boolean).join(' · ');
   return (
-    <Panel className="logbook-panel">
+    <Panel className={selecting ? 'logbook-panel is-selecting' : 'logbook-panel'}>
       {params.siteId && <SiteFilter params={params} />}
       {/* Nothing to count, search or sort before the first dive (visual refresh 8). */}
       {searchable && (
@@ -182,7 +244,8 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
       {dives.data && dives.data.total > 0 && (
         <>
           <p className="logbook-range meta">{range}</p>
-          {arrivals.unseen.length > 0 && (
+          {/* While selecting, the bar owns the bottom of the screen; the pill stays out of its way. */}
+          {arrivals.unseen.length > 0 && !selecting && (
             <Button
               className="new-dives-pill" size="small" icon={unseenIndex <= 0 ? 'newAbove' : 'newBelow'}
               aria-label={t('logbook.showNewDives', { count: arrivals.unseen.length })} onPress={arrivals.show}
@@ -202,6 +265,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
                       diver={several ? nameOf.get(d.diverId) : undefined}
                       from={d.fromProvider ? providerName(d.fromProvider) : undefined} providerName={providerName}
                       arrived={arrivals.tinted.has(d.id)}
+                      selecting={selecting} selected={selection.ids.has(d.id)} onToggle={() => changeSelection({ type: 'toggle', id: d.id })}
                     />
                   ))}
                 </ul>
@@ -217,7 +281,28 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
           )}
         </>
       )}
+      {selecting && <SelectionBar count={count} onCancel={() => changeSelection({ type: 'cancel' })} />}
     </Panel>
+  );
+}
+
+/**
+ * The bar at the bottom of the logbook while selecting (FAH-562): how many Dives are marked, the actions that take the
+ * selection, and Cancel. It stays in view while the list scrolls. `actions` is the slot the next ticket fills with
+ * "Delete"; the selection itself knows nothing of them.
+ */
+function SelectionBar({ count, onCancel, actions }: { count: number; onCancel: () => void; actions?: ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <div className="selection-bar" role="region" aria-label={t('logbook.selection')}>
+      <div className="selection-bar-row">
+        <p className="selection-count">{t('logbook.selectedCount', { count })}</p>
+        <div className="selection-bar-actions">
+          {actions}
+          <Button size="small" onPress={onCancel}>{t('common.cancel')}</Button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -287,8 +372,9 @@ function MonthHead({ month, figures }: { month: string; figures: MonthFigures | 
 /**
  * One Dive: the site as its title (the date while it has none), then what makes it this dive, who was there, and the
  * two numbers in columns. The title is the link (keyboard and screen readers); the whole row is a larger click target.
+ * In selection mode (FAH-562) the row toggles its checkbox instead of opening, and its title is not a link.
  */
-function DiveRow({ dive: d, diver, from, providerName, year, scaleM, list, arrived }: {
+function DiveRow({ dive: d, diver, from, providerName, year, scaleM, list, arrived, selecting, selected, onToggle }: {
   /** The list the row is in; it goes into the Dive's address (ADR 0042). */
   list: string;
   /** The row just arrived through a background refresh: tint it once. */
@@ -304,6 +390,12 @@ function DiveRow({ dive: d, diver, from, providerName, year, scaleM, list, arriv
   providerName: (id: string) => string;
   /** Whether the day says its year: no month heading does. */
   year: boolean;
+  /** Whether selection mode is on: the row toggles its checkbox instead of opening the Dive. */
+  selecting: boolean;
+  /** Whether this Dive's checkbox is ticked. */
+  selected: boolean;
+  /** Ticks or unticks this Dive. */
+  onToggle: () => void;
 }) {
   const { t } = useTranslation();
   const display = useDisplay();
@@ -312,16 +404,29 @@ function DiveRow({ dive: d, diver, from, providerName, year, scaleM, list, arriv
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0 || (e.target as Element).closest('a')) return;
     location.hash = diveHref(d.id, list).slice(1);
   };
+  const click = (e: MouseEvent) => {
+    if (!selecting) return open(e);
+    // The checkbox, Retry and any other control in the row do their own thing; the rest of the row marks the Dive.
+    if ((e.target as Element).closest('a, button, input, label, select, textarea')) return;
+    onToggle();
+  };
   const itemName = d.number === null ? (d.site?.name ?? display.diveTime(d.startsAt, d.utcOffsetSeconds, d.utcOffsetSource)) : `${t('logbook.numberLabel')} ${d.number}`;
+  const title = d.site?.name ?? display.diveTime(d.startsAt, d.utcOffsetSeconds, d.utcOffsetSource);
+  const className = ['dive-row', arrived && 'is-arrival', selecting && 'is-selecting', selected && 'is-selected'].filter(Boolean).join(' ');
   return (
-    <li className={arrived ? 'dive-row is-arrival' : 'dive-row'} data-dive-id={d.id} onClick={open}>
-      <span className="dive-no num">
+    <li className={className} data-dive-id={d.id} onClick={click}>
+      <span className={selecting ? 'dive-no dive-select' : 'dive-no num'}>
+        {selecting && (
+          <Checkbox isSelected={selected} onChange={onToggle}>
+            <span className="visually-hidden">{t('logbook.selectDive', { dive: itemName })}</span>
+          </Checkbox>
+        )}
         {d.number === null ? <span aria-hidden="true">{t('common.none')}</span> : <><span className="visually-hidden">{t('logbook.numberLabel')} </span>{d.number}</>}
       </span>
       <div className="dive-main">
-        <a className="dive-title" href={diveHref(d.id, list)}>
-          {d.site?.name ?? display.diveTime(d.startsAt, d.utcOffsetSeconds, d.utcOffsetSource)}
-        </a>
+        {selecting
+          ? <span className="dive-title">{title}</span>
+          : <a className="dive-title" href={diveHref(d.id, list)}>{title}</a>}
         <p className="dive-facts">
           <span>{d.site ? display.diveDay(d.startsAt, d.utcOffsetSeconds, d.utcOffsetSource, year) : t('logbook.noSite')}</span>
           {diver && <span>{diver}</span>}

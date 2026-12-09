@@ -4,7 +4,7 @@
 > `pnpm check` fails when this map is stale. Symbols are ranked by how widely the code references them;
 > each module shows its most-referenced ones (exported symbols rank higher). Search here before walking the tree.
 
-Files: 450 · symbols: 4102 · shown: 246
+Files: 451 · symbols: 4110 · shown: 246
 
 ### server/(root)
 apps/server/src/vocabulary.ts:13 type SiteWaterType
@@ -310,7 +310,7 @@ apps/web/src/Cylinders.tsx:18 fn useCylinderText
 apps/web/src/DeleteDive.tsx:21 fn DeleteDiveDialog
 apps/web/src/ProfileSketch.tsx:12 fn ProfileSketch
 apps/web/src/ProviderConflicts.tsx:14 fn useConflictValueText
-… 543 more symbols in this module
+… 544 more symbols in this module
 
 ### web/api
 apps/web/src/api/request.ts:3 const api
@@ -348,7 +348,7 @@ apps/web/src/lib/focus.ts:16 fn focusHeading
 apps/web/src/lib/units.ts:20 const depthIn
 apps/web/src/lib/live.ts:127 const liveHealthy
 apps/web/src/lib/providers.ts:9 type SyncedField
-… 413 more symbols in this module
+… 420 more symbols in this module
 
 ### web/ui
 apps/web/src/ui/Layout.tsx:85 fn Notice
