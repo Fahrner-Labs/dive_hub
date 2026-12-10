@@ -4,7 +4,9 @@
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { connection, importJob, userEntitlement, waitingPush } from '../src/db/schema.js';
+import { record } from '../src/providers/conflicts/conflict-service.js';
 import { SCHEDULED_FETCH_TASK } from '../src/providers/dive-import/scheduled-fetch.js';
+import { QUIET_MS, WAITING_PUSHES_TASK } from '../src/providers/waiting-push/waiting-push-queue.js';
 import { scheduledFetchTask } from '../src/worker.js';
 import { createFakeLedger } from './fake-ledger-provider.js';
 import { makeSyntheticDive } from './fixtures/synthetic-dive.js';
@@ -23,6 +25,7 @@ describe.skipIf(!(await databaseReachable()))('the entitlement gates', () => {
   let diverId: string;
   let connectionId: string;
   let diveId: string;
+  let importId: string;
   const ledger = createFakeLedger({ imports: true });
 
   const call = (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: object) =>
@@ -37,6 +40,20 @@ describe.skipIf(!(await databaseReachable()))('the entitlement gates', () => {
   const fetchJobs = async () => (await t.db.execute(sql`select key from graphile_worker.jobs where task_identifier = ${SCHEDULED_FETCH_TASK}`))
     .rows.map((r) => (r as { key: string }).key);
   const dropFetchJobs = () => t.db.execute(sql`select graphile_worker.remove_job(key) from graphile_worker.jobs where task_identifier = ${SCHEDULED_FETCH_TASK}`);
+  const waitingJobs = async () => (await t.db.execute(sql`select key from graphile_worker.jobs where task_identifier = ${WAITING_PUSHES_TASK}`))
+    .rows.map((r) => (r as { key: string }).key);
+  const dropWaitingJobs = () => t.db.execute(sql`select graphile_worker.remove_job(key) from graphile_worker.jobs where task_identifier = ${WAITING_PUSHES_TASK}`);
+  const waitingJobRunAt = async () => {
+    const found = await t.db.execute(sql`select run_at from graphile_worker.jobs where key = ${`waiting-pushes:${connectionId}`}`);
+    const runAt = (found.rows[0] as { run_at: Date | string } | undefined)?.run_at;
+    return runAt === undefined ? null : new Date(runAt);
+  };
+  const uploadDive = async (start: Date, serialNumber = 100) => {
+    const { payload, headers } = multipartFile(`dive-${start.getTime()}.fit`, makeSyntheticDive({ serialNumber, start }));
+    const created = await ctx.app.inject({ method: 'POST', url: '/api/imports', payload, headers: { ...headers, cookie: ann } });
+    await ctx.imports.processImport(created.json().id);
+    return (await json<{ outcome: { diveId: string }[] }>('GET', `/api/imports/${created.json().id}`)).outcome[0]!.diveId;
+  };
   const createDive = async (serialNumber: number, start: Date, durationSeconds?: number) => {
     const { payload, headers } = multipartFile(`dive-${serialNumber}-${start.getTime()}.fit`,
       makeSyntheticDive({ serialNumber, start, ...(durationSeconds && { durationSeconds }) }));
@@ -44,6 +61,9 @@ describe.skipIf(!(await databaseReachable()))('the entitlement gates', () => {
     await ctx.imports.processImport(created.json().id);
     return (await json<{ outcome: { diveId: string }[] }>('GET', `/api/imports/${created.json().id}`)).outcome[0]!.diveId;
   };
+  const remoteOf = async (id: string) =>
+    (await json<{ current: { remoteId: string } | null }>('GET', `/api/dives/${id}/providers/ledger`)).current?.remoteId ?? null;
+  const versionOf = async (id: string) => (await json<{ version: number }>('GET', `/api/dives/${id}`)).version;
   const atLedger = (id: string) =>
     json<{ deletesItself: boolean; current: { remoteId: string } | null }>('GET', `/api/dives/${id}/providers/ledger`);
   const sendToLedger = async (id: string) => {
@@ -83,8 +103,9 @@ describe.skipIf(!(await databaseReachable()))('the entitlement gates', () => {
     const start = new Date(Date.UTC(year, 4, 1, 9));
     const { payload, headers } = multipartFile(`dive-${start.getTime()}.fit`, makeSyntheticDive({ serialNumber: 100, start }));
     const created = await ctx.app.inject({ method: 'POST', url: '/api/imports', payload, headers: { ...headers, cookie: ann } });
-    await ctx.imports.processImport(created.json().id);
-    diveId = (await json<{ outcome: { diveId: string }[] }>('GET', `/api/imports/${created.json().id}`)).outcome[0]!.diveId;
+    importId = created.json().id;
+    await ctx.imports.processImport(importId);
+    diveId = (await json<{ outcome: { diveId: string }[] }>('GET', `/api/imports/${importId}`)).outcome[0]!.diveId;
   });
 
   it('refuses turning automation on without the plan, carrying the offer, and still allows turning it off', async () => {
@@ -128,6 +149,8 @@ describe.skipIf(!(await databaseReachable()))('the entitlement gates', () => {
       diveId, provider: 'ledger', connectionId, action: 'send', state: 'waiting',
       dueAt: new Date(now.getTime() - 60_000), changedAt: new Date(now.getTime() - 60_000),
     });
+    // A row from before the column has its default: Dive Hub's, never the User's.
+    expect((await t.db.select().from(waitingPush))[0]!.startedBy).toBe('dive_hub');
 
     // No plan: the worker queues and does nothing, and never reads the Provider.
     await ctx.providers.scheduledFetch.tick();
@@ -176,6 +199,140 @@ describe.skipIf(!(await databaseReachable()))('the entitlement gates', () => {
     expect(await fetchJobs()).toEqual([`fetch:${connectionId}`]);
     await scheduledFetchTask(ctx.providers.scheduledFetch)({ connectionId, userInitiated: true });
     expect(await importsOf()).toBe(0);
+  });
+
+  it("sends a User's decision without the plan, keeps a Dive Hub entry on the Connection waiting, then sends it once re-entitled", async () => {
+    // The User's decision is queued as their own send.
+    expect((await call('POST', `/api/dives/${diveId}/providers/ledger/decision`, { conflicts: { notes: 'hub' } })).statusCode).toBe(204);
+    // A setting queued the Dive later: the entry the User asked for stays theirs (the merge rule).
+    await t.db.update(connection).set({ sendNewDives: true }).where(eq(connection.id, connectionId));
+    expect((await call('PATCH', `/api/dives/${diveId}`, { version: await versionOf(diveId), notes: 'Turtle' })).statusCode).toBe(200);
+    // A second Dive whose change only a setting queued: Dive Hub's work.
+    const other = await uploadDive(new Date(Date.UTC(year, 6, 1, 9)), 200);
+    expect((await call('PATCH', `/api/dives/${other}`, { version: await versionOf(other), notes: 'Turtle' })).statusCode).toBe(200);
+    const entries = await t.db.select().from(waitingPush);
+    expect(entries.find((e) => e.diveId === diveId)!.startedBy).toBe('user');
+    expect(entries.find((e) => e.diveId === other)!.startedBy).toBe('dive_hub');
+
+    // Both due, Dive Hub's entry older: the job sends the entry the paywall allows, not simply the oldest.
+    const now = new Date(ctx.clock.now());
+    await t.db.update(waitingPush).set({ dueAt: new Date(now.getTime() - 120_000) }).where(eq(waitingPush.diveId, other));
+    await t.db.update(waitingPush).set({ dueAt: new Date(now.getTime() - 60_000) }).where(eq(waitingPush.diveId, diveId));
+    await ctx.providers.waitingPushes.tick();
+    expect(await waitingJobs()).toEqual([`waiting-pushes:${connectionId}`]);
+    await ctx.providers.waitingPushes.step(connectionId);
+    expect(await remoteOf(diveId)).not.toBeNull();
+    expect(await remoteOf(other)).toBeNull();
+    expect((await t.db.select().from(waitingPush)).map((e) => [e.diveId, e.startedBy])).toEqual([[other, 'dive_hub']]);
+
+    // Without the plan, a due entry of Dive Hub's wakes nothing.
+    await dropWaitingJobs();
+    await ctx.providers.waitingPushes.tick();
+    expect(await waitingJobs()).toEqual([]);
+
+    // Re-entitled, the waiting entry goes out.
+    await grant('pro', 'active');
+    await ctx.providers.waitingPushes.tick();
+    expect(await waitingJobs()).toEqual([`waiting-pushes:${connectionId}`]);
+    await ctx.providers.waitingPushes.step(connectionId);
+    expect(await remoteOf(other)).not.toBeNull();
+    expect(await t.db.select().from(waitingPush)).toEqual([]);
+  });
+
+  it("schedules a free User's own entry for its own due time beside an overdue Dive Hub entry, without a tick", async () => {
+    await t.db.update(connection).set({ sendNewDives: true }).where(eq(connection.id, connectionId));
+    // A change a setting queued: Dive Hub's work, due 30 s from now.
+    const other = await uploadDive(new Date(Date.UTC(year, 6, 1, 9)), 200);
+    expect((await call('PATCH', `/api/dives/${other}`, { version: await versionOf(other), notes: 'Turtle' })).statusCode).toBe(200);
+    // The User's own send on the imported Dive.
+    expect((await call('POST', `/api/dives/${diveId}/providers/ledger/decision`, { conflicts: { notes: 'hub' } })).statusCode).toBe(204);
+
+    // Dive Hub's entry is already overdue, the User's still ahead: a job pinned to the overdue time would send neither.
+    const now = new Date(ctx.clock.now());
+    const userDueAt = new Date(now.getTime() + QUIET_MS);
+    await t.db.update(waitingPush).set({ dueAt: new Date(now.getTime() - 120_000) }).where(eq(waitingPush.diveId, other));
+    await t.db.update(waitingPush).set({ dueAt: userDueAt }).where(eq(waitingPush.diveId, diveId));
+    await dropWaitingJobs();
+
+    // The job runs at once, sends nothing, and comes back for the User's own due time instead.
+    expect(await ctx.providers.waitingPushes.step(connectionId)).toBeNull();
+    expect(await remoteOf(diveId)).toBeNull();
+    expect(await remoteOf(other)).toBeNull();
+    expect(await waitingJobRunAt()).toEqual(userDueAt);
+
+    // At the User's own due time it goes out, without a tick; Dive Hub's entry stays waiting.
+    await dropWaitingJobs();
+    ctx.clock.skip(QUIET_MS);
+    expect(await ctx.providers.waitingPushes.step(connectionId)).toBeNull();
+    expect(await remoteOf(diveId)).not.toBeNull();
+    expect(await remoteOf(other)).toBeNull();
+    expect((await t.db.select().from(waitingPush)).map((e) => [e.diveId, e.startedBy])).toEqual([[other, 'dive_hub']]);
+  });
+
+  it('a Retry of an automation-queued entry goes out without the plan after a downgrade', async () => {
+    await grant('pro', 'active');
+    await t.db.update(connection).set({ sendNewDives: true }).where(eq(connection.id, connectionId));
+    expect((await call('PATCH', `/api/dives/${diveId}`, { version: await versionOf(diveId), notes: 'Turtle' })).statusCode).toBe(200);
+    expect((await t.db.select().from(waitingPush))[0]).toMatchObject({ diveId, state: 'waiting', startedBy: 'dive_hub' });
+
+    await revoke();
+    ctx.clock.skip(31_000);
+    // Due, but Dive Hub's: it waits without the plan.
+    expect(await ctx.providers.waitingPushes.step(connectionId)).toBeNull();
+    expect(await remoteOf(diveId)).toBeNull();
+
+    // The User retries: the same send is now theirs and goes out.
+    await ctx.providers.waitingPushes.retry(annId, diveId, 'ledger');
+    expect((await t.db.select().from(waitingPush))[0]).toMatchObject({ state: 'waiting', startedBy: 'user' });
+    await ctx.providers.waitingPushes.step(connectionId);
+    expect(await remoteOf(diveId)).not.toBeNull();
+    expect(await t.db.select().from(waitingPush)).toEqual([]);
+  });
+
+  it("keeping Dive Hub's value during an import leaves the User's own send", async () => {
+    // The Dive is at the ledger with Dive Hub's notes; the ledger's differ and the Conflict is open.
+    expect((await call('POST', `/api/dives/${diveId}/providers/ledger`, {})).statusCode).toBeLessThan(300);
+    const remoteId = (await remoteOf(diveId))!;
+    expect((await call('PATCH', `/api/dives/${diveId}`, { version: await versionOf(diveId), notes: 'Turtle' })).statusCode).toBe(200);
+    expect((await call('POST', `/api/dives/${diveId}/providers/ledger`, {})).statusCode).toBeLessThan(300);
+    ledger.dives.get(remoteId)!.notes = 'Manta';
+    await record(t.db, {
+      diveId, provider: 'ledger', connectionId, remoteId, runId: null, foundAt: new Date(ctx.clock.now()),
+      fields: [{ field: 'notes', hub: 'Turtle', provider: 'Manta' }],
+    });
+    await t.db.update(connection).set({ importMode: 'add' }).where(eq(connection.id, connectionId));
+    const started = await call('POST', `/api/connections/${connectionId}/dive-import`,
+      { computers: [], decisions: [], conflicts: [{ remoteId, field: 'notes', choice: 'hub' }] });
+    expect(started.statusCode).toBe(202);
+    await ctx.imports.processImport((started.json() as { id: string }).id);
+
+    const [entry] = await t.db.select().from(waitingPush);
+    expect(entry).toMatchObject({ diveId, provider: 'ledger', action: 'send', startedBy: 'user' });
+    // It goes out without the plan.
+    await t.db.update(waitingPush).set({ dueAt: new Date(ctx.clock.now() - 1_000) });
+    await ctx.providers.waitingPushes.step(connectionId);
+    expect(await remoteOf(diveId)).not.toBeNull();
+    expect(await t.db.select().from(waitingPush)).toEqual([]);
+  });
+
+  it("records Dive Hub as the origin of a setting-queued change, a delete at the Provider and an Import's new Dives", async () => {
+    await t.db.update(connection).set({ sendNewDives: true }).where(eq(connection.id, connectionId));
+    expect((await call('PATCH', `/api/dives/${diveId}`, { version: await versionOf(diveId), notes: 'Turtle' })).statusCode).toBe(200);
+    expect((await t.db.select().from(waitingPush))[0]).toMatchObject({ diveId, action: 'send', startedBy: 'dive_hub' });
+
+    // The Dive gets a remote dive to delete.
+    expect((await call('POST', `/api/dives/${diveId}/providers/ledger`, {})).statusCode).toBeLessThan(300);
+    await t.db.delete(waitingPush);
+    await t.db.update(connection).set({ sendNewDives: true }).where(eq(connection.id, connectionId));
+    await ctx.providers.waitingPushes.afterImport(importId);
+    expect((await t.db.select().from(waitingPush))[0]).toMatchObject({ diveId, action: 'send', startedBy: 'dive_hub' });
+
+    await t.db.delete(waitingPush);
+    // The self-delete is Dive Hub's work and needs Pro (F2), so the setting queues a delete only for an entitled User.
+    await grant('pro', 'active');
+    await t.db.update(connection).set({ deleteAtProvider: true }).where(eq(connection.id, connectionId));
+    expect((await call('DELETE', `/api/dives/${diveId}`, { version: await versionOf(diveId) })).statusCode).toBe(200);
+    expect((await t.db.select().from(waitingPush))[0]).toMatchObject({ diveId, action: 'delete', startedBy: 'dive_hub' });
   });
 
   it('F2: without Pro the setting alone no longer says the copy deletes itself, and alsoAt deletes it at once', async () => {

@@ -1192,7 +1192,7 @@ dives, all off until the User turns them on. *Web:* `ProviderAutomation.tsx` (se
     remove the verification in {{provider}}: send it yourself to confirm" (the Dive's Send confirms it).
   - `stopped` (error icon): "Couldn't send to {{provider}}: {{reason}}" / "Couldn't delete it in {{provider}}: {{reason}}"
     (`reason` is a problem code; use its translated text) with **Retry** (`POST /api/dives/{id}/providers/{provider}/retry`,
-    204, also for an entry that waits already (a second click changes nothing); 404 `waiting_push_not_found` only when
+    204, also for an entry that waits already (it becomes the User's, so a second click changes nothing else); 404 `waiting_push_not_found` only when
     the Dive has no entry there any more, 404 `dive_not_found` for a Dive that isn't the User's, 404 `connection_not_found`
     when the entry runs through another User's Connection).
   - Saving a Dive while its Connection needs a sign-in says at once, on its page, that it won't be sent until the User signs in.

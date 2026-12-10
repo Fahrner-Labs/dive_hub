@@ -1,0 +1,2 @@
+CREATE TYPE "public"."waiting_push_started_by" AS ENUM('user', 'dive_hub');--> statement-breakpoint
+ALTER TABLE "waiting_push" ADD COLUMN "started_by" "waiting_push_started_by" DEFAULT 'dive_hub' NOT NULL;

@@ -49,9 +49,10 @@ _German_: Anspruch (proposal)
 What decides which work needs Pro on a hosted instance (see Entitlement). Pro is needed for what a Connection does by
 itself because of its settings: a Scheduled fetch (also the one when the User opens Dive Hub), a Waiting push a setting
 queued, and deleting at a Provider by itself. Pro is also needed for turning those settings on, and for Push runs. What
-the User explicitly asks for stays free: a manual import, sending one Dive, a decision, Retry, deleting a copy at a
-Provider. Turning a setting off is free too. Work keeps the origin it was queued with: what Dive Hub queued stays Dive
-Hub's, and what the User asked for stays the User's until it is done. Without Pro a Connection does nothing by itself,
+the User explicitly asks for stays free: a manual import, sending one Dive, a decision, a field kept during an import,
+Retry, deleting a copy at a Provider. Turning a setting off is free too. Work keeps the origin it was queued with: what
+Dive Hub queued stays Dive Hub's (a later setting change leaves a User's entry theirs), a Retry makes a waiting entry
+the User's, and what the User asked for stays the User's until it is done. Without Pro a Connection does nothing by itself,
 and what it would have deleted by itself the User is asked about instead. A self-hosted instance has no paywall
 ([ADR 0092](decisions/0092-stripe-billing.md)).
 _Avoid_: Entitlement gate, upsell, premium check

@@ -1405,6 +1405,8 @@ export const providerConflict = pgTable(
 
 export const waitingPushAction = pgEnum('waiting_push_action', ['send', 'delete']);
 export const waitingPushState = pgEnum('waiting_push_state', ['waiting', 'held', 'stopped']);
+/** Who started the queued work: the User (a decision, a kept field, a Retry) or Dive Hub (a setting, a delete, an Import). */
+export const waitingPushStartedBy = pgEnum('waiting_push_started_by', ['user', 'dive_hub']);
 
 /** What a queued send was decided with: what to do on an `exists` answer, and the choice per Conflict field. */
 export interface WaitingPushOptions {
@@ -1425,6 +1427,8 @@ export const waitingPush = pgTable(
     connectionId: uuid('connection_id').notNull().references(() => connection.id, { onDelete: 'cascade' }),
     action: waitingPushAction('action').notNull(),
     state: waitingPushState('state').notNull().default('waiting'),
+    /** The origin recorded when the entry was queued; no backfill: a row from before the column is Dive Hub's. */
+    startedBy: waitingPushStartedBy('started_by').notNull().default('dive_hub'),
     reason: text('reason'),
     options: jsonb('options').$type<WaitingPushOptions>().notNull().default({}),
     /** The dive already at the Provider, when known: for a delete and for an `exists` answer. */
