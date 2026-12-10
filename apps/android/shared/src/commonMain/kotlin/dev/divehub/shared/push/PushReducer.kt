@@ -202,10 +202,17 @@ object PushReducer {
     private fun start(event: PushEvent.Start): PushTransition {
         val loaded = event.loaded
         // The Debug row restores the last known registration; a signed-out model never restores Registered (K2).
-        val status = if (loaded.sessionActive && loaded.deviceId != null) {
+        val restored = if (loaded.sessionActive && loaded.deviceId != null) {
             PushStatus(PushState.Registered, deviceId = loaded.deviceId, lastSeenAt = loaded.lastSeenAt)
         } else {
             loaded.status
+        }
+        // A stored config starts the service; clear a stale state from the last process while it initialises. This
+        // happens here, not on the late ServiceStarted result: a sync that lands first keeps the status it decided.
+        val status = if (loaded.config != null && loaded.sessionActive && loaded.deviceId == null && restored.state != PushState.Off) {
+            PushStatus()
+        } else {
+            restored
         }
         val effects = mutableListOf<PushEffect>()
         // A push wake at process start initialises the service from the stored config.
@@ -408,15 +415,10 @@ object PushReducer {
             )
         }
 
-    private fun serviceStarted(state: PushModel): PushTransition {
-        // K2: a service start after sign-out (a late config fetch or a signed-out cold start) must not hide NotSignedIn.
-        val status = if (state.sessionActive && state.deviceId == null && state.status.state != PushState.Off) {
-            state.status.copy(state = PushState.Unknown, reason = null)
-        } else {
-            state.status
-        }
-        return PushTransition(state.copy(status = status), listOf(record(PushDiagnostics.SERVICE_OK)))
-    }
+    private fun serviceStarted(state: PushModel): PushTransition =
+        // Record-only: the start event already cleared a stale Debug state, so a late result never hides a status a
+        // sync decided in the meantime (for example PermissionMissing).
+        PushTransition(state, listOf(record(PushDiagnostics.SERVICE_OK)))
 
     private fun tokenGot(state: PushModel, token: String): PushTransition {
         val effects = mutableListOf<PushEffect>(record(PushDiagnostics.TOKEN_OK), PushEffect.SaveState)

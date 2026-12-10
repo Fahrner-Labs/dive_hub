@@ -639,6 +639,47 @@ class PushReducerTest {
     }
 
     @Test
+    fun `a cold start with a stored config clears the last process's failure state`() {
+        val next = reduce(
+            PushModel(),
+            PushEvent.Start(
+                model(status = PushStatus(PushState.ConfigFailed, reason = "server_error")),
+                permissionGranted = true,
+                runtimePrompt = true,
+            ),
+        )
+
+        assertEquals(PushState.Unknown, next.state.status.state)
+        assertTrue(next.effects.contains(PushEffect.InitService))
+    }
+
+    @Test
+    fun `a cold start without a stored config keeps the last process's state`() {
+        val next = reduce(
+            PushModel(),
+            PushEvent.Start(
+                model(config = null, status = PushStatus(PushState.ConfigFailed, reason = "server_error")),
+                permissionGranted = true,
+                runtimePrompt = true,
+            ),
+        )
+
+        assertEquals(PushState.ConfigFailed, next.state.status.state)
+        assertFalse(next.effects.contains(PushEffect.InitService))
+    }
+
+    @Test
+    fun `a late service start keeps the permission-missing a sync decided`() {
+        val sync = reduce(model(), PushEvent.InitialSyncFinished(permissionGranted = false, runtimePrompt = true))
+
+        val started = reduce(sync.state, PushEvent.ServiceStarted)
+
+        // The start event already cleared the stale state; the late result may only record service-ok.
+        assertEquals(PushState.PermissionMissing, started.state.status.state)
+        assertTrue(started.codes().contains(PushDiagnostics.SERVICE_OK))
+    }
+
+    @Test
     fun `session ending unregisters the current row and stops the session`() {
         val next = reduce(model(deviceId = "device-1", lastSeenAt = "seen"), PushEvent.SessionEnding)
 
