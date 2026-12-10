@@ -84,22 +84,34 @@ async function importedFrom(q: Queryable, cause: string, actor?: { type: string;
   return found?.provider ?? null;
 }
 
+/** Whether the Connection's User may have Dive Hub work (a delete) go by itself; with billing off it always answers true. */
+export type Allows = (userId: string) => Promise<boolean>;
+const allowAll: Allows = async () => true;
+/** One plan question per User, however many of their Dives or Connections are decided in one change. */
+function memo(allows: Allows): Allows {
+  const answered = new Map<string, Promise<boolean>>();
+  return (userId) => answered.get(userId) ?? answered.set(userId, allows(userId)).get(userId)!;
+}
+
 /**
  * A Dive changed (`cause` is the Revision's, a plain string because `RevisionCause` lives in `revisions/revisions.ts`).
  * For each Provider where the Dive has a remote dive, the Dive's Connection (the one its Push was made through, still
- * the Diver's) decides: send on change queues it, delete at the Provider queues a delete, a restore cancels one. Where
+ * the Diver's) decides: send on change queues it, delete at the Provider queues a delete only when `allows` says the
+ * Connection's User may have Dive Hub work (its Pro, the same decision `deletingItself` reads), a restore cancels one. Where
  * the Dive has none, the Diver's oldest Connection with "send new dives" queues it, unless an import made the change.
  * What an import from a Provider filled or updated is not sent back to that Provider. Turning a setting on queues
  * nothing that changed before.
  */
-export async function noteDiveChange(tx: Tx, diveId: string, cause: string, at: Date, actor?: { type: string; id: string }): Promise<void> {
+export async function noteDiveChange(
+  tx: Tx, diveId: string, cause: string, at: Date, allows: Allows, actor?: { type: string; id: string },
+): Promise<void> {
   if (cause === 'restore') await tx.delete(waitingPush).where(and(eq(waitingPush.diveId, diveId), eq(waitingPush.action, 'delete')));
   // One query: the Dive with the Diver's Connections that have a sending setting on; none, and nothing more is read.
   const found = await tx.select({ dive: { id: dive.id, diverId: dive.diverId, deletedAt: dive.deletedAt, startsAt: dive.startsAt }, conn: connection })
     .from(dive).innerJoin(connection, and(eq(connection.diverId, dive.diverId), sendingOn)).where(eq(dive.id, diveId))
     .orderBy(asc(connection.createdAt), asc(connection.id));
   if (found.length === 0) return;
-  await decide(tx, [found[0]!.dive], found.map((f) => f.conn), cause, at, await importedFrom(tx, cause, actor));
+  await decide(tx, [found[0]!.dive], found.map((f) => f.conn), cause, at, await importedFrom(tx, cause, actor), memo(allows));
 }
 
 /** The Connections with a setting that sends something by itself on; the others never queue. */
@@ -112,17 +124,19 @@ async function noteDives(tx: Tx, dives: NotedDive[], cause: string, at: Date, fr
   if (dives.length === 0) return;
   const conns = await tx.select().from(connection)
     .where(and(inArray(connection.diverId, [...new Set(dives.map((d) => d.diverId))]), sendingOn)).orderBy(asc(connection.createdAt), asc(connection.id));
-  if (conns.length > 0) await decide(tx, dives, conns, cause, at, from);
+  if (conns.length > 0) await decide(tx, dives, conns, cause, at, from, allowAll);
 }
 
 /** `conns` are the Divers' Connections with a sending setting on, oldest first. */
-async function decide(tx: Tx, dives: NotedDive[], conns: ConnectionRow[], cause: string, at: Date, from: string | null): Promise<void> {
+async function decide(
+  tx: Tx, dives: NotedDive[], conns: ConnectionRow[], cause: string, at: Date, from: string | null, allows: Allows,
+): Promise<void> {
   const pushes = await tx.select().from(push)
     .where(and(inArray(push.diveId, dives.map((d) => d.id)), inArray(push.provider, [...new Set(conns.map((c) => c.provider))])))
     .orderBy(desc(push.createdAt), desc(push.id));
   for (const row of dives) {
     const own = conns.filter((c) => c.diverId === row.diverId);
-    const note: Note = { tx, diveId: row.id, cause, at, row, conns: own, from };
+    const note: Note = { tx, diveId: row.id, cause, at, row, conns: own, from, allows };
     for (const provider of new Set(own.map((c) => c.provider))) {
       const at = pushes.filter((p) => p.diveId === row.id && p.provider === provider);
       const current = currentRemote(at);
@@ -132,7 +146,7 @@ async function decide(tx: Tx, dives: NotedDive[], conns: ConnectionRow[], cause:
 }
 
 interface Note {
-  tx: Tx; diveId: string; cause: string; at: Date; conns: ConnectionRow[]; from: string | null;
+  tx: Tx; diveId: string; cause: string; at: Date; conns: ConnectionRow[]; from: string | null; allows: Allows;
   row: { deletedAt: Date | null; startsAt: Date };
 }
 
@@ -144,12 +158,14 @@ async function noteSent(n: Note, provider: string, current: PushRow, first: Push
   if (n.cause === 'restore') {
     if (conn.sendChanges) await upsertSend(n.tx, conn, n.diveId, n.at);
   } else if (n.cause === 'delete') {
-    if (!conn.deleteAtProvider) return;
+    // The setting alone no longer queues a delete: without Pro the client asks and `alsoAt` deletes, so a copy the User
+    // chose to keep stays (F2).
+    if (!conn.deleteAtProvider || !(await n.allows(conn.userId))) return;
     await upsertDelete(n.tx, conn, n.diveId, n.at, { remoteId: current.remoteId!, remoteNumber: current.remoteNumber, startsAt: n.row.startsAt.toISOString() });
   } else if (n.cause === 'continuation' && n.row.deletedAt) {
     // An append leaves the later Dive behind, but only a copy Dive Hub made there is a stray fragment (FAH-566): a copy
-    // it linked to an entry that was already at the Provider is still valid.
-    if (first !== 'create' || !conn.deleteAtProvider) return;
+    // it linked to an entry that was already at the Provider is still valid. Without Pro the client asks instead (F2).
+    if (first !== 'create' || !conn.deleteAtProvider || !(await n.allows(conn.userId))) return;
     await upsertDelete(n.tx, conn, n.diveId, n.at, { remoteId: current.remoteId!, remoteNumber: current.remoteNumber, startsAt: n.row.startsAt.toISOString() });
   } else if (conn.sendChanges && !n.row.deletedAt && provider !== n.from) {
     await upsertSend(n.tx, conn, n.diveId, n.at);
@@ -169,25 +185,31 @@ async function noteNew(n: Note, provider: string): Promise<void> {
 
 /**
  * The Providers where each of these Dives would be deleted through the queue rather than asked: the Dive's current
- * remote dive there was made through a Connection, still the Dive's Diver's, with "delete at the Provider" on (the one
- * `noteDiveChange` decides by).
+ * remote dive there was made through a Connection, still the Dive's Diver's, with "delete at the Provider" on and
+ * (with billing on) its User on Pro (F2; the one `noteDiveChange` decides by). `allows` asks the paywall for the
+ * Connection's User, the one the worker runs as.
  */
-export async function deletingItself(q: Queryable, diveIds: string[]): Promise<Map<string, Set<string>>> {
+export async function deletingItself(
+  q: Queryable, diveIds: string[], allows: Allows,
+): Promise<Map<string, Set<string>>> {
   const found = new Map<string, Set<string>>();
   if (diveIds.length === 0) return found;
   const pushes = await q.select().from(push).where(inArray(push.diveId, diveIds)).orderBy(desc(push.createdAt), desc(push.id));
   const used = [...new Set(pushes.flatMap((p) => (p.connectionId ? [p.connectionId] : [])))];
   if (used.length === 0) return found;
-  const conns = await q.select({ id: connection.id, diverId: connection.diverId, deleteAtProvider: connection.deleteAtProvider }).from(connection)
-    .where(inArray(connection.id, used));
+  const conns = await q.select({
+    id: connection.id, diverId: connection.diverId, userId: connection.userId, deleteAtProvider: connection.deleteAtProvider,
+  }).from(connection).where(inArray(connection.id, used));
   const divers = await q.select({ id: dive.id, diverId: dive.diverId }).from(dive).where(inArray(dive.id, diveIds));
+  // One plan question per User however many of their Connections the Dives were sent through.
+  const decides = memo(allows);
   for (const id of diveIds) {
     const diverId = divers.find((d) => d.id === id)?.diverId;
     for (const provider of new Set(pushes.filter((p) => p.diveId === id).map((p) => p.provider))) {
       const current = currentRemote(pushes.filter((p) => p.diveId === id && p.provider === provider));
       // Only a Connection still the Diver's decides, as in `noteSent`: another one queues no delete.
       const conn = conns.find((c) => c.id === current?.connectionId && c.diverId === diverId);
-      if (!current || !conn?.deleteAtProvider) continue;
+      if (!current || !conn?.deleteAtProvider || !(await decides(conn.userId))) continue;
       found.set(id, (found.get(id) ?? new Set()).add(provider));
     }
   }

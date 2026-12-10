@@ -16400,7 +16400,7 @@ export interface components {
         };
         DiveProviderStatus: {
             provider: string;
-            /** @description The Dive's Connection deletes at the Provider by itself (5 minutes after the Dive is deleted here; Undo cancels it): don't ask about deleting the copy there, and don't send `alsoAt` for it (docs/spec/clients.md) */
+            /** @description The Dive's Connection deletes at the Provider by itself (5 minutes after the Dive is deleted here; Undo cancels it): don't ask about deleting the copy there, and don't send `alsoAt` for it (docs/spec/clients.md). Holds only with Pro: the setting alone (after a lapse) answers false, so ask and delete through `alsoAt` */
             deletesItself: boolean;
             /** @description The Dive's entry in the queue of Waiting pushes for this Provider (ADR 0056); null when none */
             waiting: null | components["schemas"]["WaitingPushView"];

@@ -679,8 +679,9 @@ online.
     goes to the deleted dives and can be restored.
   - **Must ask about each Provider both Dives are at** (`bothAt`), in the same dialog, as when deleting: the dive of the
     one not kept stays there unless the User chooses to delete it there too (`alsoAt`). Without a Connection it stays.
-    **Not for a Provider in `deletesItself`:** the Connection of the Dive not kept deletes there by itself, 5 minutes after the
-    merge (restoring that Dive cancels it); don't ask, and say so ("Will be deleted in {{provider}} in 5 min").
+    **Not for a Provider in `deletesItself` (which holds only with Pro):** with Pro, the Connection of the Dive not kept
+    deletes there by itself, 5 minutes after the merge (restoring that Dive cancels it); don't ask, and say so ("Will be
+    deleted in {{provider}} in 5 min"). Without Pro it asks like any Provider, and `alsoAt` deletes there at once.
     On a provider_* error nothing is merged: say so with the reason.
   - `POST /api/dives/{id}/merge` with `version`, `otherId`, `otherVersion` (`dive_changed` 409, `merge_not_possible` 400
     for the same Dive or Dives of two Divers). **The answer is the kept Dive, which may be the other one: follow its
@@ -697,9 +698,10 @@ online.
     goes to "Deleted dives" and can be restored; that the kept Dive takes over what it lacks (site, buddies, values; notes
     appended), and a link to a Provider goes to it where it has none. **Ask about each Provider both are at** (`bothAt`) as
     in a merge: the later Dive's dive there stays unless the User chooses to delete it there too now (`alsoAt`); a
-    provider_* error appends nothing. **Not for a Provider in `deletesItself`:** that copy was made by Dive Hub and its
-    Connection deletes at the Provider by itself 5 minutes after the append; don't ask, leave it out of `alsoAt`, and say
-    it will be deleted there. **Only a copy Dive Hub made is deleted or offered later** (FAH-566): after the append a
+    provider_* error appends nothing. **Not for a Provider in `deletesItself` (which holds only with Pro):** with Pro,
+    that copy was made by Dive Hub and its Connection deletes at the Provider by itself 5 minutes after the append; don't
+    ask, leave it out of `alsoAt`, and say it will be deleted there. Without Pro it asks like any Provider, and `alsoAt`
+    deletes there at once. **Only a copy Dive Hub made is deleted or offered later** (FAH-566): after the append a
     `create` copy that does not delete by itself is offered like any deleted Dive's copy (`stillAt`, the reminder); a
     `link` copy (already at the Provider before: imported from it, or matched to an entry the User made there) is never
     deleted automatically and never offered. Only ticking it in the dialog (`alsoAt`) deletes a linked copy. Several
@@ -735,8 +737,9 @@ online.
   - **Must ask about every Provider the Dive is at in the same dialog** (`GET /api/dives/{id}/providers`, each `current`):
     "Delete here and in SSI" (`alsoAt: ['ssi']`) or "Delete only here", saying SSI's app can't bring it back. Without a
     Connection for its Diver at a Provider, say it stays there and don't offer deleting it there. Don't preselect either.
-    **Not for a Provider whose status says `deletesItself`:** its Connection deletes there by itself 5 minutes after the
-    delete here, and Undo within that time cancels it; don't ask (`alsoAt` for it is ignored), say it will be deleted there.
+    **Not for a Provider whose status says `deletesItself` (which holds only with Pro):** with Pro, its Connection deletes
+    there by itself 5 minutes after the delete here, and Undo within that time cancels it; don't ask (`alsoAt` for it is
+    ignored), say it will be deleted there. Without Pro it asks like any Provider, and `alsoAt` deletes there at once.
   - **On a provider_* error the Dive stays here:** say so with the reason, and offer both again. With several Providers
     each is checked before any is deleted, so usually nothing was deleted; but when one fails after another's copy was
     deleted, the refusal's `providers` says so (`copy: deleted`): say which copy is gone. *Web:* says "Nothing was
