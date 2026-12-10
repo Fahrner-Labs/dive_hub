@@ -53,8 +53,8 @@ export function createScheduledFetch(deps: { db: Db; registry: ProviderRegistry;
     return !(await blocked(conn, running));
   }
 
-  const queue = (connectionId: string, userInitiated = false) => db.execute(sql`select graphile_worker.add_job(${SCHEDULED_FETCH_TASK},
-    json_build_object('connectionId', ${connectionId}::text, 'userInitiated', ${userInitiated}::boolean), job_key => ${'fetch:' + connectionId}, max_attempts => 1)`);
+  const queue = (connectionId: string) => db.execute(sql`select graphile_worker.add_job(${SCHEDULED_FETCH_TASK},
+    json_build_object('connectionId', ${connectionId}::text), job_key => ${'fetch:' + connectionId}, max_attempts => 1)`);
 
   return {
     /**
@@ -62,12 +62,12 @@ export function createScheduledFetch(deps: { db: Db; registry: ProviderRegistry;
      * younger than the Provider's minimum. Every attempt claims the interval before it reads (a Provider that is down is
      * not read every minute). Its Import becomes the summary (`lastFetchImportId`) when it finishes (`finished`).
      */
-    async fetch(connectionId: string, options: { userInitiated?: boolean } = {}): Promise<void> {
+    async fetch(connectionId: string): Promise<void> {
       const [conn] = await db.select().from(connection).where(eq(connection.id, connectionId));
       if (!conn) return;
-      // The worker backstop (plan §4.4): a scheduled fetch skips a Connection whose User lost the plan, because the
-      // flag outlives a subscription. A fetch the User started by opening Dive Hub is the User's, and stays free until F3.
-      if (!(await paywall.allows(conn.userId, 'automation', options.userInitiated ? 'user' : 'dive_hub'))) return;
+      // The worker backstop (plan §4.4): every scheduled fetch, by interval and on opening, is Dive Hub's work and needs
+      // Pro, because the setting outlives a subscription.
+      if (!(await paywall.allows(conn.userId, 'automation', 'dive_hub'))) return;
       const minimum = minimumOf(conn.provider);
       const at = clock.now();
       if (minimum === null || (await blocked(conn))) return;
@@ -120,10 +120,11 @@ export function createScheduledFetch(deps: { db: Db; registry: ProviderRegistry;
       const at = clock.now();
       let queued = 0;
       const conns = await db.select().from(connection).where(and(eq(connection.userId, userId), isNotNull(connection.fetchEveryMinutes)));
-      for (const conn of conns) {
+      // Opening Dive Hub starts Dive Hub's own fetch, part of the paid Scheduled fetch (F3): one plan query for them all.
+      const allowed = await paywall.filter(conns.map((c) => ({ ...c, startedBy: 'dive_hub' as const })), 'automation');
+      for (const conn of allowed) {
         if (!(await due(conn, OPENING_AFTER_MINUTES, at))) continue;
-        // User-initiated, so the worker runs it even for a User without the plan (the plan keeps this free).
-        await queue(conn.id, true);
+        await queue(conn.id);
         queued += 1;
       }
       return queued;
