@@ -73,6 +73,14 @@ export function withFailureCause(tasks: Record<string, WorkerTask>): Record<stri
 }
 
 /**
+ * One Connection's scheduled fetch: an unattended Import, which PROCESS_IMPORT_TASK then runs. Every fetch is Dive Hub's
+ * work, by interval or on opening, so a job left with the old `userInitiated` field is treated the same (F3).
+ */
+export const scheduledFetchTask = (scheduledFetch: Pick<ScheduledFetch, 'fetch'>) => async (payload: unknown) => {
+  await scheduledFetch.fetch(idOf(payload, 'connectionId'));
+};
+
+/**
  * The Import's task: processes it, logs its files that failed, then hands its new Dives to the queue of Waiting pushes
  * (imports/ can't reach it). A failure there is logged, not thrown: the Import is done, and running it again changes
  * nothing; the operator sees which Import's new Dives weren't queued.
@@ -175,12 +183,7 @@ export async function startWorker(pool: pg.Pool, deps: WorkerDeps): Promise<Runn
         await backups.tick();
       },
       // One Connection's scheduled fetch: an unattended Import, which PROCESS_IMPORT_TASK then runs.
-      [SCHEDULED_FETCH_TASK]: async (payload) => {
-        const connectionId = idOf(payload, 'connectionId');
-        // A fetch the User started by opening Dive Hub (`fetchDue`) stays free; a scheduled one skips a lost plan.
-        const userInitiated = (payload as { userInitiated?: unknown }).userInitiated === true;
-        await scheduledFetch.fetch(connectionId, { userInitiated });
-      },
+      [SCHEDULED_FETCH_TASK]: scheduledFetchTask(scheduledFetch),
       // One card's picture (ADR 0050); three attempts, the last one ends as `failed`.
       [CERTIFICATION_IMAGE_TASK]: async (payload, helpers) => {
         const certificationId = idOf(payload, 'certificationId');

@@ -5,6 +5,7 @@ import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { connection, importJob, userEntitlement, waitingPush } from '../src/db/schema.js';
 import { SCHEDULED_FETCH_TASK } from '../src/providers/dive-import/scheduled-fetch.js';
+import { scheduledFetchTask } from '../src/worker.js';
 import { createFakeLedger } from './fake-ledger-provider.js';
 import { makeSyntheticDive } from './fixtures/synthetic-dive.js';
 import {
@@ -147,11 +148,34 @@ describe.skipIf(!(await databaseReachable()))('the entitlement gates', () => {
     expect(ledger.dives.size).toBe(remoteBefore + 1);
   });
 
-  it('keeps the fetch on opening free: a User without the plan still fetches when they start the app', async () => {
+  it('needs the plan for the fetch on opening: a free User queues and reads nothing, a Pro User fetches', async () => {
     await t.db.update(connection).set({ fetchEveryMinutes: 60, importMode: 'create', lastFetchedAt: null }).where(eq(connection.id, connectionId));
     expect(await importsOf()).toBe(0);
-    await ctx.providers.scheduledFetch.fetch(connectionId, { userInitiated: true });
+
+    // Without Pro, opening Dive Hub answers { queued: 0 } with no 402 and leaves no fetch job.
+    const free = await call('POST', '/api/connections/fetch-due');
+    expect(free.statusCode).toBe(200);
+    expect(free.json()).toEqual({ queued: 0 });
+    expect(await fetchJobs()).toEqual([]);
+    await ctx.providers.scheduledFetch.fetch(connectionId);
+    expect(await importsOf()).toBe(0);
+
+    // With Pro, it queues as today, and the job makes the Import.
+    await grant('pro', 'active');
+    expect(await json('POST', '/api/connections/fetch-due')).toEqual({ queued: 1 });
+    expect(await fetchJobs()).toEqual([`fetch:${connectionId}`]);
+    await ctx.providers.scheduledFetch.fetch(connectionId);
     expect(await importsOf()).toBe(1);
+  });
+
+  it('treats a fetch job left with userInitiated from before the deploy as Dive Hub\'s work', async () => {
+    await t.db.update(connection).set({ fetchEveryMinutes: 60, importMode: 'create', lastFetchedAt: null }).where(eq(connection.id, connectionId));
+    // The old build queued `userInitiated: true`; the new handler ignores the field, so a free User still reads nothing.
+    await t.db.execute(sql`select graphile_worker.add_job(${SCHEDULED_FETCH_TASK},
+      json_build_object('connectionId', ${connectionId}::text, 'userInitiated', true::boolean), job_key => ${'fetch:' + connectionId}, max_attempts => 1)`);
+    expect(await fetchJobs()).toEqual([`fetch:${connectionId}`]);
+    await scheduledFetchTask(ctx.providers.scheduledFetch)({ connectionId, userInitiated: true });
+    expect(await importsOf()).toBe(0);
   });
 
   it('F2: without Pro the setting alone no longer says the copy deletes itself, and alsoAt deletes it at once', async () => {

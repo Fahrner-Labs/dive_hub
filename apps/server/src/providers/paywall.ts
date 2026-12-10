@@ -32,9 +32,9 @@ interface Policy {
 }
 
 const POLICY: Record<PaidFeature, Policy> = {
-  // Automation: turning it on needs Pro; work Dive Hub starts (fetch by interval, setting-queued sends, delete-at-provider)
-  // needs Pro; work the User starts (their own sends, F1) is free. Until F1/F3 the callers map the opening fetch to `user`
-  // (free) and the setting-queued sends to `dive_hub` (Pro), so behaviour stays as it is today.
+  // Automation: turning it on needs Pro; work Dive Hub starts (fetch by interval and on opening, setting-queued sends,
+  // delete-at-provider) needs Pro; work the User starts (their own sends, F1) is free. Until F1 the callers map the
+  // setting-queued sends to `dive_hub` (Pro), so behaviour stays as it is today.
   automation: { turnOn: true, startedBy: { dive_hub: true, user: false } },
   // Push runs: Pro, whoever starts it (a run is the User's, and it is paid).
   push_runs: { turnOn: true, startedBy: { dive_hub: true, user: true } },

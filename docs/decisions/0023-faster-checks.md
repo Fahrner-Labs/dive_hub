@@ -1,6 +1,6 @@
 ---
 title: "ADR 0023: Checks by what changed, and a faster full check"
-summary: pnpm check runs typecheck, the unit tests whose imports changed and the browser tests of the areas touched (tags); pnpm check:full runs everything, before a commit as decided, since the amendment of 2026-10-08 before a push or a release. pnpm check counts each step from its last green run (amendment of 2026-10-08) or from where the branch left main, whichever leaves fewer files (amendment of 2026-10-24) and leaves two ui-quality variants to the full check; changed texts run the pages that use them; --failed reruns the failed browser tests. Browser tests run on 2 workers with a server and database each, prepared once; no trace recording by default; axe in 2 of 4 ui-quality variants; server tests share modules. Full check 10.5 → 3 min. Amendment of 2026-10-24: test helpers no longer run everything, a passing --failed renews the browser record, one ui-quality variant in pnpm check, and CI's full check on the pull request is the gate (no full check before a push). Amendment of 2026-10-26: a check after a fix counts from the failed browser run, every step runs to its end with the browser step beside the others, and a local run log (pnpm check:log). Amendment of 2026-10-26 (second): browser test setup and fixtures run no browser tests locally, and --tests <filter> records passed browser tests that a later check leaves out. Amendment of 2026-11-09: axe once per ui-quality test everywhere, not only under pnpm check; E2E_AXE=every for every page state. Amendment of 2026-11-12: one retry in CI only, and the job summary names the browser tests that passed only on a retry.
+summary: pnpm check runs typecheck, the unit tests whose imports changed and the browser tests of the areas touched (tags); pnpm check:full runs everything, before a commit as decided, since the amendment of 2026-10-08 before a push or a release. pnpm check counts each step from its last green run (amendment of 2026-10-08) or from where the branch left main, whichever leaves fewer files (amendment of 2026-10-24) and leaves two ui-quality variants to the full check; changed texts run the pages that use them; --failed reruns the failed browser tests. Browser tests run on 2 workers with a server and database each, prepared once; no trace recording by default; axe in 2 of 4 ui-quality variants; server tests share modules. Full check 10.5 → 3 min. Amendment of 2026-10-24: test helpers no longer run everything, a passing --failed renews the browser record, one ui-quality variant in pnpm check, and CI's full check on the pull request is the gate (no full check before a push). Amendment of 2026-10-26: a check after a fix counts from the failed browser run, every step runs to its end with the browser step beside the others, and a local run log (pnpm check:log). Amendment of 2026-10-26 (second): browser test setup and fixtures run no browser tests locally, and --tests <filter> records passed browser tests that a later check leaves out. Amendment of 2026-11-09: axe once per ui-quality test everywhere, not only under pnpm check; E2E_AXE=every for every page state. Amendment of 2026-11-12: one retry in CI only, and the job summary names the browser tests that passed only on a retry. Amendment of 2026-12-10: the records are kept per worktree (`refs/worktree/check/`).
 status: accepted
 date: 2026-10-04
 ---
@@ -452,3 +452,18 @@ The amendment of 2026-10-26 kept "no retries" because a retry would hide a flaky
 - *Considered:* `--fail-on-flaky-tests` (turns every known flake into a red run, which the retry exists to avoid);
   retries locally (hides a flake from the person who can fix it); counting only in the local run log (CI is where
   the full suite runs and where a flake currently costs a re-run of the whole check).
+
+## Amendment 2026-12-10: records per worktree
+
+Agents work in several git worktrees of one clone at the same time. Refs under `refs/check/` are shared by all
+worktrees, so each `pnpm check` overwrote the green, failed and passed records of the others: the next run in another
+worktree found a record of a different branch, counted from it or from main, and reran almost everything. Under load
+that meant runs of 10 minutes per check and agents that timed out before their first commit (FAH-573).
+
+- The records move to `refs/worktree/check/` (`green-<step>`, `failed-e2e`, `passed-e2e`), which git keeps per
+  worktree. The ref names in the sections above read with this prefix; to list or forget them, use
+  `git for-each-ref refs/worktree/check` in the worktree concerned.
+- Old records under `refs/check/` are no longer read. The first check in each worktree counts from main once;
+  `git for-each-ref --format="%(refname)" refs/check | xargs -n1 git update-ref -d` removes them.
+- *What is given up:* a worktree no longer reuses a green record that another worktree left on the same files, and
+  each existing worktree counts from main once after the change. Both are small next to rerunning everything.
