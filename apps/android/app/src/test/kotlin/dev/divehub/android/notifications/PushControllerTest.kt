@@ -3,6 +3,7 @@ package dev.divehub.android.notifications
 import android.Manifest
 import android.app.Application
 import android.content.Context
+import dev.divehub.api.models.ApiPushConfigGet200ResponseAndroid
 import dev.divehub.shared.CachedMeStore
 import dev.divehub.shared.ErrorCodes
 import dev.divehub.shared.InstanceUrlStore
@@ -12,20 +13,24 @@ import dev.divehub.shared.UserScopedStore
 import dev.divehub.shared.diagnostics.DiagnosticCapture
 import dev.divehub.shared.diagnostics.DiagnosticEntry
 import dev.divehub.shared.diagnostics.DiagnosticLevel
+import dev.divehub.shared.push.PushDiagnostics
+import dev.divehub.shared.push.PushModel
 import dev.divehub.shared.push.PushRegistration
 import dev.divehub.shared.push.PushState
+import dev.divehub.shared.push.PushStatus
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,10 +42,16 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.Collections
 
 /**
- * The push path's diagnostics and status (FAH-557): every step lands in the local buffer, the Debug status names the
- * registered device or the failing step, and no token value ever appears in either (ADR 0085, ADR 0080).
+ * Seam 3 of the push lifecycle (ADR 0073, ADR 0085): the thin Android shell. These tests only check the wiring the
+ * reducer's table tests cannot: SharedPreferences load/save, the permission and SDK reads becoming the right events,
+ * the permission-request flow, and the diagnostics text with token scrubbing. The lifecycle itself lives in the
+ * reducer's table tests.
+ *
+ * The shell runs its loop on a real dispatcher like the app does, so the `post`-based cases wait for the effect to
+ * finish instead of peeking at a half-run transition.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -53,260 +64,205 @@ class PushControllerTest {
         context = RuntimeEnvironment.getApplication()
         shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         preferences = PushPreferences(context)
-        preferences.clearConfig()
-        preferences.clearRegistration()
+        preferences.clear()
     }
 
     @After
     fun tearDown() {
-        preferences.clearConfig()
-        preferences.clearRegistration()
+        preferences.clear()
     }
 
     @Test
-    fun `a healthy setup logs every step and shows the registered device`() = runTest {
-        val diagnostics = RecordingDiagnostics()
-        val controller = controller(diagnostics) { request ->
-            when (request.url.encodedPath) {
-                "/api/push/config" -> respondJson(CONFIG_JSON)
-                "/api/devices" -> respondJson(DEVICE_JSON)
-                else -> error("unexpected path ${request.url.encodedPath}")
-            }
-        }
+    fun `the whole push model round-trips through SharedPreferences including a pending unregister`() {
+        val model = PushModel(
+            instanceUrl = INSTANCE,
+            config = config(),
+            deviceId = "device-1",
+            lastSeenAt = "2026-11-28T10:00:00Z",
+            lastToken = TOKEN_VALUE,
+            permissionAsked = true,
+            permissionGranted = true,
+            pendingUnregister = "device-9",
+            status = PushStatus(PushState.Registered, deviceId = "device-1", lastSeenAt = "2026-11-28T10:00:00Z"),
+            sessionActive = true,
+        )
 
-        controller.configure(INSTANCE)
-        controller.registerNow()
+        preferences.save(model)
 
-        assertEquals(PushState.Registered, controller.status.value.state)
-        assertEquals("device-1", controller.status.value.deviceId)
-        assertEquals("2026-11-28T10:00:00Z", controller.status.value.lastSeenAt)
-        val codes = diagnostics.entries.mapNotNull(DiagnosticEntry::code)
-        assertTrue(codes.containsAll(listOf(CONFIG_OK, FIREBASE_OK, TOKEN_OK, REGISTER_OK)))
-        assertTrue(diagnostics.entries.none { it.message?.contains(TOKEN_VALUE) == true })
-        assertTrue(diagnostics.entries.none { it.message?.contains("public-key") == true })
+        assertEquals(model, PushPreferences(context).load())
     }
 
     @Test
-    fun `a failed config request shows the HTTP status and registers nothing`() = runTest {
-        val diagnostics = RecordingDiagnostics()
-        val paths = mutableListOf<String>()
-        val controller = controller(diagnostics) { request ->
+    fun `start restores the registered row and initialises Firebase from the stored config`() = runBlocking {
+        preferences.save(
+            PushModel(
+                instanceUrl = INSTANCE,
+                config = config(),
+                deviceId = "device-9",
+                lastSeenAt = "2026-11-27T10:00:00Z",
+                status = PushStatus(PushState.Registered, deviceId = "device-9", lastSeenAt = "2026-11-27T10:00:00Z"),
+            ),
+        )
+        val firebase = FakeFirebase()
+        val controller = controller(firebase = firebase) { error("no request expected") }
+
+        await("the restored registration") { controller.status.value.takeIf { it.state == PushState.Registered } }
+
+        assertEquals("device-9", controller.status.value.deviceId)
+        assertEquals("2026-11-27T10:00:00Z", controller.status.value.lastSeenAt)
+        assertEquals(1, await("the service start") { firebase.initializations.takeIf { it == 1 } })
+    }
+
+    @Test
+    fun `a pending unregister from the last process is retried at start`() = runBlocking {
+        shadowOf(context as Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        preferences.save(
+            PushModel(
+                instanceUrl = INSTANCE,
+                config = config(),
+                lastToken = TOKEN_VALUE,
+                pendingUnregister = "device-1",
+                permissionGranted = false,
+            ),
+        )
+        val paths = Collections.synchronizedList(mutableListOf<String>())
+        val controller = controller { request ->
             paths += request.url.encodedPath
-            respond("", HttpStatusCode.InternalServerError)
+            respond("", HttpStatusCode.NoContent)
         }
 
+        await("the retried delete") { paths.takeIf { it.contains("/api/devices/device-1") } }
+        await("the pending row to clear") { preferences.load().takeIf { it.pendingUnregister == null } }
+
+        assertEquals(PushState.Unknown, controller.status.value.state)
+    }
+
+    @Test
+    fun `a granted permission registers after the first sync`() = runBlocking {
+        preferences.save(PushModel(instanceUrl = INSTANCE, config = config(), lastToken = TOKEN_VALUE))
+        val paths = Collections.synchronizedList(mutableListOf<Pair<HttpMethod, String>>())
+        val controller = controller { request ->
+            paths += request.method to request.url.encodedPath
+            respondJson(DEVICE_JSON)
+        }
+
+        controller.onInitialSyncFinished()
+        await("the registration") { controller.status.value.takeIf { it.state == PushState.Registered } }
+
+        assertEquals(listOf(HttpMethod.Post to "/api/devices"), paths)
+    }
+
+    @Test
+    fun `a denied permission is a status, not a registration attempt`() = runBlocking {
+        shadowOf(context as Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        preferences.save(PushModel(instanceUrl = INSTANCE, config = config(), lastToken = TOKEN_VALUE))
+        val paths = Collections.synchronizedList(mutableListOf<String>())
+        val controller = controller { request ->
+            paths += request.url.encodedPath
+            respondJson(DEVICE_JSON)
+        }
+
+        controller.onInitialSyncFinished()
+        await("the missing permission") { controller.status.value.takeIf { it.state == PushState.PermissionMissing } }
+
+        assertTrue(paths.isEmpty())
+    }
+
+    @Test
+    fun `the permission-request flow asks once and registers on a grant`() = runBlocking {
+        shadowOf(context as Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        preferences.save(PushModel(instanceUrl = INSTANCE, config = config(), lastToken = TOKEN_VALUE))
+        val controller = controller { respondJson(DEVICE_JSON) }
+
+        controller.onInitialSyncFinished()
+        // Android 13+ has a runtime grant, so the first sync asks for it once.
+        await("the permission request") { controller.permissionRequest.value.takeIf { it } }
+        assertEquals(PushState.PermissionMissing, controller.status.value.state)
+
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        controller.onPermissionResult(granted = true)
+        await("the registration") { controller.status.value.takeIf { it.state == PushState.Registered } }
+
+        assertFalse(controller.permissionRequest.value)
+    }
+
+    @Test
+    fun `an FCM token refresh is recorded and re-registers without the token in any entry`() = runBlocking {
+        preferences.save(PushModel(instanceUrl = INSTANCE, config = config()))
+        val diagnostics = RecordingDiagnostics()
+        val controller = controller(diagnostics = diagnostics) { respondJson(DEVICE_JSON) }
+
+        controller.onNewToken(TOKEN_VALUE)
+        await("the registration") { controller.status.value.takeIf { it.state == PushState.Registered } }
+
+        assertTrue(diagnostics.entries.any { it.code == PushDiagnostics.TOKEN_REFRESH })
+        assertTrue(diagnostics.entries.any { it.code == PushDiagnostics.REGISTER_OK })
+        assertTrue(diagnostics.entries.none { entry -> entry.values().any { it.contains(TOKEN_VALUE) } })
+    }
+
+    @Test
+    fun `a broken config names the failing step in the diagnostic message`() = runBlocking {
+        val diagnostics = RecordingDiagnostics()
+        val controller = controller(diagnostics = diagnostics) { respond("", HttpStatusCode.InternalServerError) }
+
         controller.configure(INSTANCE)
-        advanceUntilIdle()
 
         assertEquals(PushState.ConfigFailed, controller.status.value.state)
-        assertEquals(ErrorCodes.SERVER_ERROR, controller.status.value.reason)
-        assertEquals(listOf("/api/push/config"), paths)
-        val entry = diagnostics.entries.single { it.code == CONFIG_FAILED }
-        assertEquals("500", entry.context["status"])
-        assertFalse(diagnostics.entries.any { it.code == REGISTER_OK })
+        val entry = diagnostics.entry(PushDiagnostics.CONFIG_FAILED)
+        assertEquals("Push config request failed: ${ErrorCodes.SERVER_ERROR}", entry.message)
+        assertEquals(ErrorCodes.SERVER_ERROR, entry.context["error"])
     }
 
     @Test
-    fun `a register attempt without a config keeps the config failure`() = runTest {
-        val controller = controller(RecordingDiagnostics()) { request ->
-            respond("", HttpStatusCode.InternalServerError)
-        }
-
-        controller.configure(INSTANCE)
-        assertEquals(PushState.ConfigFailed, controller.status.value.state)
-
-        controller.registerNow(TOKEN_VALUE)
-
-        assertEquals(PushState.ConfigFailed, controller.status.value.state)
-    }
-
-    @Test
-    fun `a token failure names the error class and message without a token`() = runTest {
+    fun `a token-shaped reason is masked in the diagnostic message`() = runBlocking {
+        preferences.save(PushModel(instanceUrl = INSTANCE, config = config(), lastToken = TOKEN_VALUE))
         val diagnostics = RecordingDiagnostics()
-        val controller = controller(
-            diagnostics,
-            firebase = FakeFirebase(token = TokenResult.Failed("IllegalStateException", "API key not valid")),
-        ) { request ->
-            when (request.url.encodedPath) {
-                "/api/push/config" -> respondJson(CONFIG_JSON)
-                else -> error("unexpected path ${request.url.encodedPath}")
-            }
+        val controller = controller(diagnostics = diagnostics) {
+            respondJson("""{"code":"$TOKEN_VALUE","message":"refused"}""", HttpStatusCode.BadRequest)
         }
 
-        controller.configure(INSTANCE)
         controller.registerNow()
 
-        assertEquals(PushState.TokenFailed, controller.status.value.state)
-        assertEquals("IllegalStateException", controller.status.value.reason)
-        val entry = diagnostics.entries.single { it.code == TOKEN_FAILED }
-        assertTrue(entry.message!!.contains("API key not valid"))
-        assertEquals("IllegalStateException", entry.context["error"])
-        assertFalse(diagnostics.entries.any { it.code == REGISTER_OK })
+        val entry = diagnostics.entry(PushDiagnostics.REGISTER_FAILED)
+        assertEquals("Push registration failed: ***", entry.message)
+        assertFalse(entry.message.orEmpty().contains(TOKEN_VALUE))
     }
 
     @Test
-    fun `a token-shaped value in an error message is masked before the buffer keeps it`() = runTest {
+    fun `missing Play services is the Unsupported Debug state, not a crash`() = runBlocking {
+        preferences.save(PushModel(instanceUrl = INSTANCE))
         val diagnostics = RecordingDiagnostics()
         val controller = controller(
-            diagnostics,
-            firebase = FakeFirebase(token = TokenResult.Failed("IllegalStateException", "rejected $TOKEN_VALUE")),
-        ) { request ->
-            when (request.url.encodedPath) {
-                "/api/push/config" -> respondJson(CONFIG_JSON)
-                else -> error("unexpected path ${request.url.encodedPath}")
-            }
-        }
+            diagnostics = diagnostics,
+            firebase = FakeFirebase(start = FirebaseStart.NoPlayServices, token = TokenResult.NotReady),
+        ) { respondJson(CONFIG_JSON) }
 
         controller.configure(INSTANCE)
-        controller.registerNow()
 
-        val entry = diagnostics.entries.single { it.code == TOKEN_FAILED }
-        val message = entry.message.orEmpty()
-        assertFalse(message.contains(TOKEN_VALUE))
-        assertTrue(message.contains("***"))
+        assertEquals(PushState.Unsupported, controller.status.value.state)
+        assertEquals(PushDiagnostics.UNSUPPORTED, diagnostics.entry(PushDiagnostics.UNSUPPORTED).code)
     }
 
     @Test
-    fun `a refused registration logs the problem code and never the token`() = runTest {
-        val diagnostics = RecordingDiagnostics()
-        val controller = controller(diagnostics) { request ->
-            when (request.url.encodedPath) {
-                "/api/push/config" -> respondJson(CONFIG_JSON)
-                "/api/devices" -> respondJson("""{"code":"invalid_push_token","message":"refused"}""", HttpStatusCode.BadRequest)
-                else -> error("unexpected path ${request.url.encodedPath}")
-            }
-        }
-
-        controller.configure(INSTANCE)
-        controller.registerNow()
-
-        assertEquals(PushState.RegisterFailed, controller.status.value.state)
-        assertEquals("invalid_push_token", controller.status.value.reason)
-        val entry = diagnostics.entries.single { it.code == REGISTER_FAILED }
-        assertEquals("400", entry.context["status"])
-        assertTrue(diagnostics.entries.none { it.message?.contains(TOKEN_VALUE) == true })
-    }
-
-    @Test
-    fun `a Firebase initialization failure is a status with the error class`() = runTest {
+    fun `a failed Firebase start is the ServiceFailed Debug state with the error class`() = runBlocking {
+        preferences.save(PushModel(instanceUrl = INSTANCE))
         val diagnostics = RecordingDiagnostics()
         val controller = controller(
-            diagnostics,
+            diagnostics = diagnostics,
             firebase = FakeFirebase(start = FirebaseStart.Failed("IllegalArgumentException", "bad project")),
-        ) { request ->
-            when (request.url.encodedPath) {
-                "/api/push/config" -> respondJson(CONFIG_JSON)
-                else -> error("unexpected path ${request.url.encodedPath}")
-            }
-        }
+        ) { respondJson(CONFIG_JSON) }
 
         controller.configure(INSTANCE)
 
         assertEquals(PushState.ServiceFailed, controller.status.value.state)
         assertEquals("IllegalArgumentException", controller.status.value.reason)
-        val entry = diagnostics.entries.single { it.code == "push_firebase_failed" }
+        val entry = diagnostics.entry(PushDiagnostics.SERVICE_FAILED)
+        assertEquals("Firebase initialization failed: IllegalArgumentException", entry.message)
         assertEquals("IllegalArgumentException", entry.context["error"])
     }
 
-    @Test
-    fun `a device stored from the last process starts as registered`() {
-        preferences.saveDevice("device-9", "2026-11-27T10:00:00Z")
-        val controller = controller(RecordingDiagnostics()) { error("no request expected") }
-
-        assertEquals(PushState.Registered, controller.status.value.state)
-        assertEquals("device-9", controller.status.value.deviceId)
-        assertEquals("2026-11-27T10:00:00Z", controller.status.value.lastSeenAt)
-    }
-
-    @Test
-    fun `registering without a session is a status, not an error entry`() = runTest {
-        preferences.saveConfig(INSTANCE, config())
-        val diagnostics = RecordingDiagnostics()
-        val controller = controller(diagnostics, sessionToken = null) { error("no request expected") }
-
-        controller.registerNow()
-
-        assertEquals(PushState.NotSignedIn, controller.status.value.state)
-        assertTrue(diagnostics.entries.isEmpty())
-    }
-
-    @Test
-    fun `push off on the instance logs the empty config and stays out of Firebase`() = runTest {
-        val diagnostics = RecordingDiagnostics()
-        val firebase = FakeFirebase()
-        val controller = controller(diagnostics, firebase = firebase) {
-            respondJson("{}")
-        }
-
-        controller.configure(INSTANCE)
-        advanceUntilIdle()
-
-        assertEquals(PushState.Off, controller.status.value.state)
-        assertTrue(diagnostics.entries.any { it.code == CONFIG_OFF })
-        assertEquals(0, firebase.initializations)
-    }
-
-    @Test
-    fun `a token refresh is logged and re-registers without the value`() = runTest {
-        preferences.saveConfig(INSTANCE, config())
-        val diagnostics = RecordingDiagnostics()
-        val controller = controller(diagnostics) { request ->
-            when (request.url.encodedPath) {
-                "/api/devices" -> respondJson(DEVICE_JSON)
-                else -> error("unexpected path ${request.url.encodedPath}")
-            }
-        }
-
-        controller.onNewToken(TOKEN_VALUE)
-        controller.registerNow(TOKEN_VALUE)
-
-        assertEquals(PushState.Registered, controller.status.value.state)
-        assertEquals(TOKEN_VALUE, preferences.lastToken)
-        assertTrue(diagnostics.entries.any { it.code == TOKEN_REFRESH })
-        assertTrue(diagnostics.entries.any { it.code == REGISTER_OK })
-        assertTrue(diagnostics.entries.none { it.message?.contains(TOKEN_VALUE) == true })
-    }
-
-    @Test
-    fun `no Play services keeps its own reason instead of a generic token failure`() = runTest {
-        val diagnostics = RecordingDiagnostics()
-        val controller = controller(
-            diagnostics,
-            firebase = FakeFirebase(start = FirebaseStart.NoPlayServices, token = TokenResult.NotReady),
-        ) { request ->
-            when (request.url.encodedPath) {
-                "/api/push/config" -> respondJson(CONFIG_JSON)
-                else -> error("unexpected path ${request.url.encodedPath}")
-            }
-        }
-
-        controller.configure(INSTANCE)
-        controller.registerNow()
-
-        assertEquals(PushState.Unsupported, controller.status.value.state)
-        assertTrue(diagnostics.entries.any { it.code == "push_no_play_services" })
-    }
-
-    @Test
-    fun `missing notifications permission is a status, not a registration attempt`() = runTest {
-        shadowOf(context as Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        preferences.saveConfig(INSTANCE, config())
-        val diagnostics = RecordingDiagnostics()
-        val paths = mutableListOf<String>()
-        val controller = controller(diagnostics) { request ->
-            paths += request.url.encodedPath
-            respondJson(DEVICE_JSON)
-        }
-
-        controller.registerNow()
-
-        assertEquals(PushState.PermissionMissing, controller.status.value.state)
-        assertTrue(paths.isEmpty())
-        assertTrue(diagnostics.entries.isEmpty())
-    }
-
     private fun controller(
-        diagnostics: DiagnosticCapture,
+        diagnostics: DiagnosticCapture = RecordingDiagnostics(),
         firebase: FakeFirebase = FakeFirebase(),
         sessionToken: String? = "session-token",
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
@@ -333,9 +289,7 @@ class PushControllerTest {
             preferences = preferences,
             notifications = DiveNotifications(context),
             diagnostics = diagnostics,
-            // An isolated scheduler keeps configure()'s fire-and-forget registration out of the way; each test asks
-            // for registration explicitly so the assertions are deterministic.
-            scope = CoroutineScope(StandardTestDispatcher()),
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
         )
     }
 
@@ -344,7 +298,17 @@ class PushControllerTest {
         status: HttpStatusCode = HttpStatusCode.OK,
     ): HttpResponseData = respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
 
-    private fun config() = dev.divehub.api.models.ApiPushConfigGet200ResponseAndroid(
+    /** Wait for the shell's background loop to reach [describe]; the loop runs on a real dispatcher like the app's. */
+    private fun <T : Any> await(describe: String, block: () -> T?): T {
+        val deadline = System.currentTimeMillis() + AWAIT_TIMEOUT_MILLIS
+        while (System.currentTimeMillis() < deadline) {
+            block()?.let { return it }
+            Thread.sleep(AWAIT_POLL_MILLIS)
+        }
+        throw AssertionError("timed out waiting for $describe")
+    }
+
+    private fun config() = ApiPushConfigGet200ResponseAndroid(
         projectId = "dive-hub-test",
         applicationId = "1:2:android:abc",
         apiKey = "public-key",
@@ -352,7 +316,10 @@ class PushControllerTest {
     )
 
     private class RecordingDiagnostics : DiagnosticCapture {
-        val entries = mutableListOf<DiagnosticEntry>()
+        val entries = Collections.synchronizedList(mutableListOf<DiagnosticEntry>())
+
+        fun entry(code: String): DiagnosticEntry =
+            entries.singleOrNull { it.code == code } ?: error("no single $code entry in ${entries.map { it.code }}")
 
         override fun record(
             level: DiagnosticLevel,
@@ -374,6 +341,7 @@ class PushControllerTest {
         private val start: FirebaseStart = FirebaseStart.Ready,
         private val token: TokenResult = TokenResult.Acquired(TOKEN_VALUE),
     ) : PushFirebase {
+        @Volatile
         var initializations = 0
 
         override fun initialize(): FirebaseStart {
@@ -404,17 +372,14 @@ class PushControllerTest {
 
     private companion object {
         const val INSTANCE = "https://dive.example"
+        const val AWAIT_TIMEOUT_MILLIS = 5_000L
+        const val AWAIT_POLL_MILLIS = 10L
         val TOKEN_VALUE = "fcm-secret-token-" + "a".repeat(80)
         const val CONFIG_JSON = """{"android":{"projectId":"dive-hub-test","applicationId":"1:2:android:abc","apiKey":"public-key","gcmSenderId":"42"}}"""
         const val DEVICE_JSON = """{"id":"device-1","platform":"android","createdAt":"2026-11-28T10:00:00Z","lastSeenAt":"2026-11-28T10:00:00Z"}"""
-        const val CONFIG_OK = "push_config_ok"
-        const val CONFIG_OFF = "push_config_off"
-        const val CONFIG_FAILED = "push_config_failed"
-        const val FIREBASE_OK = "push_firebase_ok"
-        const val TOKEN_OK = "push_token_ok"
-        const val TOKEN_FAILED = "push_token_failed"
-        const val TOKEN_REFRESH = "push_token_refresh"
-        const val REGISTER_OK = "push_register_ok"
-        const val REGISTER_FAILED = "push_register_failed"
     }
 }
+
+/** Every text the diagnostics buffer could hold for an entry: its message and context values. */
+private fun DiagnosticEntry.values(): List<String> =
+    listOfNotNull(message) + context.values
