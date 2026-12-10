@@ -13,6 +13,7 @@ import { close, openFields, record as recordConflict, type ConflictField, type C
 import type { ConnectionService } from '../connection-service.js';
 import { createDiveChanges, type ProviderContext } from '../dive-import/dive-changes.js';
 import { LeaseBusy, realClock, type Clock, type LeaseService } from '../lease-service.js';
+import type { Paywall } from '../paywall.js';
 import { loadOutgoingDive } from './outgoing-dive.js';
 import {
   backfillFingerprints, changedSinceSentCount, markFingerprintsStale as markStoredFingerprintsStale, refreshFingerprints as refreshStoredFingerprints,
@@ -136,8 +137,11 @@ export function numbersFor(conn: { followNumbers: boolean } | null, exports: Div
 }
 type NumbersFor = NonNullable<ReturnType<typeof numbersFor>>;
 
-export function createPushService(deps: { db: Db; blobs: BlobStore; registry: ProviderRegistry; connections: ConnectionService; leases: LeaseService; conflicts: ConflictService; clock?: Clock; log: ProviderLog }) {
-  const { db, registry, connections, leases, conflicts } = deps;
+export function createPushService(deps: {
+  db: Db; blobs: BlobStore; registry: ProviderRegistry; connections: ConnectionService; leases: LeaseService; conflicts: ConflictService; paywall: Paywall;
+  clock?: Clock; log: ProviderLog;
+}) {
+  const { db, registry, connections, leases, conflicts, paywall } = deps;
   const { log } = deps;
   const clock = deps.clock ?? realClock;
   const changes = createDiveChanges({ db, blobs: deps.blobs });
@@ -437,9 +441,11 @@ export function createPushService(deps: { db: Db; blobs: BlobStore; registry: Pr
     const conn = await connections.forDiver(userId, row.diverId, adapter.id);
     const pushes = await pushesOf(row.id, adapter.id);
     const current = currentRemote(pushes);
+    // The setting alone doesn't tell the client to skip the question: only with Pro is the copy left to the queue (F2).
+    const itself = await deletingItself(db, [row.id], (owner) => paywall.allows(owner, 'automation', 'dive_hub'));
     return {
       provider: adapter.id,
-      deletesItself: (await deletingItself(db, [row.id])).get(row.id)?.has(adapter.id) ?? false,
+      deletesItself: itself.get(row.id)?.has(adapter.id) ?? false,
       waiting: (await waitingOf(db, [row.id], [adapter.id])).get(row.id)?.find((w) => w.provider === adapter.id) ?? null,
       connection: conn ? { id: conn.id, state: conn.state, accountLabel: conn.accountLabel } : null,
       siteId: row.siteId,

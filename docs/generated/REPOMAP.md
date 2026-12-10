@@ -4,7 +4,7 @@
 > `pnpm check` fails when this map is stale. Symbols are ranked by how widely the code references them;
 > each module shows its most-referenced ones (exported symbols rank higher). Search here before walking the tree.
 
-Files: 451 · symbols: 4136 · shown: 246
+Files: 451 · symbols: 4139 · shown: 246
 
 ### server/(root)
 apps/server/src/vocabulary.ts:13 type SiteWaterType
@@ -210,7 +210,7 @@ apps/server/src/providers/provider.ts:361 iface ImportedDive
 apps/server/src/providers/connection-service.ts:347 type ConnectionService
 apps/server/src/providers/connection-routes.ts:52 const ProviderView
 apps/server/src/providers/registry.ts:93 const named
-… 514 more symbols in this module
+… 517 more symbols in this module
 
 ### server/revisions
 apps/server/src/revisions/revisions.ts:94 fn writeRevision
