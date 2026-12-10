@@ -22,9 +22,6 @@ export interface ProOffer { plan: 'pro'; features: PaidFeature[] }
 /** What a view shows about the paywall: whether the feature is usable now, and the offer when it is not. */
 export interface OfferState { entitled: boolean; offer: ProOffer | null }
 
-/** The paid plan on offer, built from the one feature list (plan §4.5, ADR 0092). */
-export const PRO_OFFER = { plan: 'pro', features: [...PAID_FEATURES] } as const;
-
 /**
  * The policy (the spec's table), the one place that says which work needs Pro. `turnOn` is whether turning the feature
  * on is paid (turning it off never is); `startedBy` is whether work of an origin needs the plan (`false` is free).
@@ -48,7 +45,7 @@ const needsPlanFor = (feature: PaidFeature, startedBy: StartedBy) => POLICY[feat
 
 export function createPaywall(deps: { entitlements: EntitlementService }) {
   const { entitlements } = deps;
-  const buildOffer = (): ProOffer => ({ plan: PRO_OFFER.plan, features: [...PRO_OFFER.features] });
+  const buildOffer = (): ProOffer => ({ plan: 'pro', features: [...PAID_FEATURES] });
 
   return {
     /**
