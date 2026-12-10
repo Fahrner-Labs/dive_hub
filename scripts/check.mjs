@@ -11,8 +11,8 @@
 //                              files the failed pnpm check ran on, the browser tests count as green there
 //   pnpm check --tests <filter>   only the given browser tests (files, file:line, --grep); those that pass are recorded on these files, and pnpm check leaves them out until a change reaches them
 //                              (a --grep-invert in the filter replaces the default leave-out)
-// A step that passes records the state it passed on (a local git ref, refs/check/green-<step>); a failed browser
-// step keeps its state and failed tests (refs/check/failed-e2e) for --failed. A run with --base or --files records
+// A step that passes records the state it passed on (a local git ref per worktree, refs/worktree/check/green-<step>); a failed browser
+// step keeps its state and failed tests (refs/worktree/check/failed-e2e) for --failed. A run with --base or --files records
 // nothing. Unknown paths count as "everything": when in doubt, run more.
 // The browser tests run in one lane, the other steps in another beside it (in CI one after another), and every
 // step runs to its end; each step's output goes to node_modules/.cache/check/logs, printed when it fails
