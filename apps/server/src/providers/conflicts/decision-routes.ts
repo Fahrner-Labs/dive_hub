@@ -127,7 +127,7 @@ export const decisionRoutes: FastifyPluginAsyncTypebox<DecisionRouteDeps> = asyn
     schema: {
       summary: 'Retry a Waiting push that is stopped or held: it waits again, due now (ADR 0056)',
       description: '404 dive_not_found for a Dive that is none of the User\'s Divers\' (also for one that does not exist), 404 waiting_push_not_found when '
-        + 'the Dive has no entry for the Provider (an entry that waits already answers 204 and stays as it is), 404 connection_not_found when the entry is on another User\'s Connection '
+        + 'the Dive has no entry for the Provider (an entry that waits already keeps its time and becomes the User\'s, answering 204), 404 connection_not_found when the entry is on another User\'s Connection '
         + '(sends go out as the Connection\'s User).',
       params: DiveProviderParams, response: { 204: Type.Null(), 404: Problem },
     },

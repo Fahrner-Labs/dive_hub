@@ -512,6 +512,13 @@
       "when": 1795791935410,
       "tag": "0072_billing_provider_ids",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796886850301,
+      "tag": "0073_spotty_the_captain",
+      "breakpoints": true
     }
   ]
 }

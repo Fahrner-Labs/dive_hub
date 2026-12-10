@@ -51,15 +51,22 @@ export async function scheduleConnection(q: Queryable, connectionId: string, opt
     run_at => ${next.due.toISOString()}::timestamptz, max_attempts => 1)`);
 }
 
-/** Puts the Dive in the queue as a send, due `QUIET_MS` after `at`; a waiting delete stays (a send never replaces it). */
+/**
+ * Puts the Dive in the queue as a send, due `QUIET_MS` after `at`; a waiting delete stays (a send never replaces it).
+ * A setting queues Dive Hub's work, so a new entry is Dive Hub's; one the User asked for stays theirs.
+ */
 export async function upsertSend(q: Queryable, conn: ConnectionRow, diveId: string, at: Date): Promise<void> {
   const held = needsSignIn(conn);
   const fresh = {
     connectionId: conn.id, state: held ? ('held' as const) : ('waiting' as const), reason: held ? 'sign_in' : null, dueAt: new Date(at.getTime() + QUIET_MS),
     attempts: 0, firstFailedAt: null, stoppedAt: null, changedAt: at,
   };
-  await q.insert(waitingPush).values({ diveId, provider: conn.provider, action: 'send', ...fresh })
-    .onConflictDoUpdate({ target: [waitingPush.diveId, waitingPush.provider], set: fresh, setWhere: ne(waitingPush.action, 'delete') });
+  await q.insert(waitingPush).values({ diveId, provider: conn.provider, action: 'send', startedBy: 'dive_hub', ...fresh })
+    .onConflictDoUpdate({
+      target: [waitingPush.diveId, waitingPush.provider],
+      set: { ...fresh, startedBy: sql`case when ${waitingPush.startedBy} = 'user' then 'user' else 'dive_hub' end::waiting_push_started_by` },
+      setWhere: ne(waitingPush.action, 'delete'),
+    });
   await scheduleConnection(q, conn.id);
 }
 
@@ -70,7 +77,8 @@ async function upsertDelete(
   const held = needsSignIn(conn);
   const fresh = {
     connectionId: conn.id, action: 'delete' as const, state: held ? ('held' as const) : ('waiting' as const), reason: held ? 'sign_in' : null,
-    options: {}, detail, dueAt: new Date(at.getTime() + DELETE_QUIET_MS), attempts: 0, firstFailedAt: null, stoppedAt: null, changedAt: at,
+    startedBy: 'dive_hub' as const, options: {}, detail, dueAt: new Date(at.getTime() + DELETE_QUIET_MS),
+    attempts: 0, firstFailedAt: null, stoppedAt: null, changedAt: at,
   };
   await q.insert(waitingPush).values({ diveId, provider: conn.provider, ...fresh })
     .onConflictDoUpdate({ target: [waitingPush.diveId, waitingPush.provider], set: fresh });
@@ -202,13 +210,14 @@ export async function noteSiteChange(tx: Tx, siteId: string, at: Date): Promise<
 }
 
 /**
- * Queues the Dive as a send due at `at`, the caller's now (the User's decision, Retry, a Push run's offer), merging `options` into the
+ * Queues the Dive as a send due at `at`, the caller's now (the User's decision, a kept field), merging `options` into the
  * entry's. A waiting delete stays. Schedules the Connection's job.
  */
 export async function queueNow(q: Queryable, diveId: string, provider: string, connectionId: string, options: WaitingPushOptions, at: Date): Promise<void> {
   // Merged in the upsert itself, not read first: two decisions at once both end in the entry.
   const fresh = {
-    connectionId, state: 'waiting' as const, reason: null, dueAt: at, attempts: 0, firstFailedAt: null, stoppedAt: null, changedAt: at,
+    connectionId, state: 'waiting' as const, startedBy: 'user' as const, reason: null, dueAt: at,
+    attempts: 0, firstFailedAt: null, stoppedAt: null, changedAt: at,
   };
   const given = JSON.stringify(options);
   const merged = sql`case when ${waitingPush.options} ? 'conflicts' or ${given}::jsonb ? 'conflicts'

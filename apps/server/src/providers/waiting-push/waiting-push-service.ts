@@ -45,10 +45,24 @@ export function createWaitingPushService(deps: { db: Db; registry: ProviderRegis
   /** The entry as the step found it: an update after the attempt leaves alone an entry a change made fresh meanwhile. */
   const unchanged = (entry: Entry, seen: QueueStamp) => and(the(entry), sql`${waitingPush.changedAt} = ${seen}::timestamptz`);
 
-  /** The Connection's due entries, oldest due first. */
-  const dueOf = (connectionId: string, limit: number) => db.select().from(waitingPush)
-    .where(and(eq(waitingPush.connectionId, connectionId), eq(waitingPush.state, 'waiting'), lte(waitingPush.dueAt, now())))
+  /** The Connection's due entries of an origin, oldest due first (at most `limit`). */
+  const dueOf = (connectionId: string, limit: number, startedBy?: 'user' | 'dive_hub') => db.select().from(waitingPush)
+    .where(and(eq(waitingPush.connectionId, connectionId), eq(waitingPush.state, 'waiting'), lte(waitingPush.dueAt, now()),
+      ...(startedBy ? [eq(waitingPush.startedBy, startedBy)] : [])))
     .orderBy(asc(waitingPush.dueAt)).limit(limit);
+
+  /**
+   * The oldest due entry the paywall allows, or null (none is due, or only Dive Hub's while the User lacks Pro): without
+   * Pro, Dive Hub's entries stay waiting while the User's go.
+   */
+  const allowedDue = async (conn: ConnectionRow) => {
+    const [oldest] = await dueOf(conn.id, 1);
+    if (!oldest) return null;
+    if (await paywall.allows(conn.userId, 'automation', oldest.startedBy)) return oldest;
+    // The oldest due one is Dive Hub's: the oldest of the User's own may still go (the User's is the only other origin).
+    const [own] = await dueOf(conn.id, 1, 'user');
+    return own && (await paywall.allows(conn.userId, 'automation', own.startedBy)) ? own : null;
+  };
 
   /** Tells open pages that this Dive's Waiting push changed (ADR 0066). */
   async function hintDive(diveId: string): Promise<void> {
@@ -297,16 +311,14 @@ export function createWaitingPushService(deps: { db: Db; registry: ProviderRegis
     },
 
     /**
-     * One step of the Connection's job: sends its oldest due entry and answers when to come again (the Provider's
-     * pause while more are due), or null when the job is scheduled for the next due entry or not needed.
+     * One step of the Connection's job: sends the oldest due entry the paywall allows (without Pro, Dive Hub's entries
+     * stay waiting; the User's may still go) and answers when to come again (the Provider's pause while more are due),
+     * or null when the job is scheduled for the next due entry or not needed.
      */
     async step(connectionId: string): Promise<{ afterMs: number } | null> {
       const [conn] = await db.select().from(connection).where(eq(connection.id, connectionId));
       // Gone, or at a Provider this instance no longer has: nothing to send through it.
       if (!conn || registry.list().every((a) => a.id !== conn.provider)) return null;
-      // The worker backstop (plan §4.4): a Connection whose User lost the plan sends nothing until it is back. The tick
-      // picks the due entries up again once the User is entitled, so nothing is lost. Until F1 every entry is Dive Hub's.
-      if (!(await paywall.allows(conn.userId, 'automation', 'dive_hub'))) return null;
       if (conn.state === 'needs_sign_in' && !conn.keepSignedIn) {
         await holdForSignIn(conn.id);
         return null;
@@ -314,14 +326,18 @@ export function createWaitingPushService(deps: { db: Db; registry: ProviderRegis
       const [run] = await db.select({ id: pushRun.id }).from(pushRun)
         .where(and(eq(pushRun.connectionId, conn.id), inArray(pushRun.status, ['queued', 'running']))).limit(1);
       if (run) return { afterMs: WAIT_MS };
-      const [entry] = await dueOf(conn.id, 1);
-      if (!entry) {
+      const [oldest] = await dueOf(conn.id, 1);
+      if (!oldest) {
         await scheduleConnection(db, conn.id);
         return null;
       }
+      // The paywall (plan §4.4): the oldest due entry it allows. Without Pro, Dive Hub's entries stay waiting; the tick
+      // picks them up again once the User is entitled, so nothing is lost.
+      const entry = await allowedDue(conn);
+      if (!entry) return null;
       if ((await attempt(conn, entry)) === 'signed_out') return null;
-      if ((await dueOf(conn.id, 1)).length > 0) return { afterMs: registry.get(conn.provider).capabilities.limits.pauseMs };
-      await scheduleConnection(db, conn.id);
+      if (await allowedDue(conn)) return { afterMs: registry.get(conn.provider).capabilities.limits.pauseMs };
+      if ((await dueOf(conn.id, 1)).length === 0) await scheduleConnection(db, conn.id);
       return null;
     },
 
@@ -342,13 +358,13 @@ export function createWaitingPushService(deps: { db: Db; registry: ProviderRegis
       await db.update(waitingPush).set({ state: 'waiting', reason: null, dueAt: at, attempts: 0, firstFailedAt: null, stoppedAt: null })
         .where(and(eq(waitingPush.state, 'stopped'), eq(waitingPush.reason, 'provider_unavailable'), isNotNull(waitingPush.stoppedAt), answered));
       // Only at the Providers this instance has: an entry of a removed one would only be dropped by its step.
-      const due = await db.selectDistinct({ id: waitingPush.connectionId, userId: connection.userId }).from(waitingPush)
+      const due = await db.selectDistinct({ id: waitingPush.connectionId, userId: connection.userId, startedBy: waitingPush.startedBy }).from(waitingPush)
         .innerJoin(connection, eq(connection.id, waitingPush.connectionId))
         .where(and(eq(waitingPush.state, 'waiting'), lte(waitingPush.dueAt, at), inArray(waitingPush.provider, registry.list().map((a) => a.id))));
-      // The worker backstop (plan §4.4), in one query: do not wake a Connection whose User lost the plan. Its step skips
-      // too; the tick schedules it again once the User is entitled. Until F1 every entry is Dive Hub's.
-      const allowed = await paywall.filter(due.map((d) => ({ ...d, startedBy: 'dive_hub' as const })), 'automation');
-      for (const { id } of allowed) await scheduleConnection(db, id, { keepTime: true });
+      // The paywall (plan §4.4), in one query: wait until the User is entitled for Dive Hub's work; theirs goes out now.
+      // Its step asks too; the tick schedules it again once the User is entitled.
+      const allowed = await paywall.filter(due, 'automation');
+      for (const id of new Set(allowed.map((d) => d.id))) await scheduleConnection(db, id, { keepTime: true });
     },
 
     /**
@@ -356,7 +372,7 @@ export function createWaitingPushService(deps: { db: Db; registry: ProviderRegis
      * of the User's Divers' (`dive_not_found`, the same answer as for a Dive that doesn't exist), and the entry sent
      * through the User's own Connection: a User who co-manages the Diver but has another Connection gets
      * `connection_not_found`, as sends go out as the Connection's User. `waiting_push_not_found` when there is no such entry;
-     * an entry that waits already stays as it is (Retry is idempotent).
+     * an entry that waits already keeps its time and becomes the User's (Retry is idempotent).
      */
     async retry(userId: string, diveId: string, provider: string): Promise<void> {
       await visibleDive(userId, diveId);
@@ -365,9 +381,15 @@ export function createWaitingPushService(deps: { db: Db; registry: ProviderRegis
         .where(and(eq(waitingPush.diveId, diveId), eq(waitingPush.provider, provider)));
       if (!entry) throw new ProviderServiceError('waiting_push_not_found');
       if (entry.userId !== userId) throw new ProviderServiceError('connection_not_found');
-      // Waiting already (a second click, another tab): nothing to do, and no error.
-      if (entry.entry.state === 'waiting') return;
-      await db.update(waitingPush).set({ state: 'waiting', reason: null, dueAt: now(), attempts: 0, firstFailedAt: null, stoppedAt: null })
+      // Waiting already (a second click, another tab): its time stays, but it is the User's now, whatever queued it.
+      if (entry.entry.state === 'waiting') {
+        if (entry.entry.startedBy === 'user') return;
+        await db.update(waitingPush).set({ startedBy: 'user' }).where(the(entry.entry));
+        await scheduleConnection(db, entry.entry.connectionId);
+        await hintDive(diveId);
+        return;
+      }
+      await db.update(waitingPush).set({ state: 'waiting', startedBy: 'user', reason: null, dueAt: now(), attempts: 0, firstFailedAt: null, stoppedAt: null })
         .where(the(entry.entry));
       await scheduleConnection(db, entry.entry.connectionId);
       await hintDive(diveId);
