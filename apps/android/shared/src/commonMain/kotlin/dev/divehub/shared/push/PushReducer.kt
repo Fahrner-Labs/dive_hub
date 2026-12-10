@@ -1,6 +1,7 @@
 package dev.divehub.shared.push
 
 import dev.divehub.api.models.ApiPushConfigGet200ResponseAndroid
+import kotlinx.serialization.Serializable
 
 /**
  * The whole push lifecycle as data (ADR 0085): the instance's config, the row this install holds, the last token and
@@ -12,6 +13,7 @@ import dev.divehub.api.models.ApiPushConfigGet200ResponseAndroid
  * The platform shell keeps a persisted copy through the [PushEffect.SaveState] and [PushEffect.ClearState] effects.
  * [config] is the public Firebase config the instance serves; a non-Android shell maps its own shape into it.
  */
+@Serializable
 data class PushModel(
     val instanceUrl: String? = null,
     val config: ApiPushConfigGet200ResponseAndroid? = null,
@@ -172,14 +174,23 @@ object PushReducer {
         PushEvent.PushOff -> pushOff(state)
         is PushEvent.ConfigFailed -> configFailed(state, event.reason)
         PushEvent.ServiceStarted -> serviceStarted(state)
-        PushEvent.ServiceUnsupported -> PushTransition(
-            state.copy(status = PushStatus(PushState.Unsupported)),
-            listOf(record(PushDiagnostics.UNSUPPORTED)),
-        )
-        is PushEvent.ServiceFailed -> PushTransition(
-            state.copy(status = PushStatus(PushState.ServiceFailed, reason = event.reason)),
-            listOf(record(PushDiagnostics.SERVICE_FAILED, "error" to event.reason)),
-        )
+        // K2: a service result that lands after sign-out must not hide NotSignedIn.
+        PushEvent.ServiceUnsupported -> if (!state.sessionActive) {
+            PushTransition(state, emptyList())
+        } else {
+            PushTransition(
+                state.copy(status = PushStatus(PushState.Unsupported)),
+                listOf(record(PushDiagnostics.UNSUPPORTED)),
+            )
+        }
+        is PushEvent.ServiceFailed -> if (!state.sessionActive) {
+            PushTransition(state, emptyList())
+        } else {
+            PushTransition(
+                state.copy(status = PushStatus(PushState.ServiceFailed, reason = event.reason)),
+                listOf(record(PushDiagnostics.SERVICE_FAILED, "error" to event.reason)),
+            )
+        }
         is PushEvent.TokenGot -> tokenGot(state, event.token)
         is PushEvent.TokenFailed -> tokenFailed(state, event.reason)
         is PushEvent.Registered -> registered(state, event)
@@ -191,10 +202,17 @@ object PushReducer {
     private fun start(event: PushEvent.Start): PushTransition {
         val loaded = event.loaded
         // The Debug row restores the last known registration; a signed-out model never restores Registered (K2).
-        val status = if (loaded.sessionActive && loaded.deviceId != null) {
+        val restored = if (loaded.sessionActive && loaded.deviceId != null) {
             PushStatus(PushState.Registered, deviceId = loaded.deviceId, lastSeenAt = loaded.lastSeenAt)
         } else {
             loaded.status
+        }
+        // A stored config starts the service; clear a stale state from the last process while it initialises. This
+        // happens here, not on the late ServiceStarted result: a sync that lands first keeps the status it decided.
+        val status = if (loaded.config != null && loaded.sessionActive && loaded.deviceId == null && restored.state != PushState.Off) {
+            PushStatus()
+        } else {
+            restored
         }
         val effects = mutableListOf<PushEffect>()
         // A push wake at process start initialises the service from the stored config.
@@ -224,6 +242,8 @@ object PushReducer {
     }
 
     private fun afterInitialSync(state: PushModel, event: PushEvent.InitialSyncFinished): PushTransition {
+        // K2: a sync that finishes after sign-out (or a queued one) must not revive the session and register.
+        if (!state.sessionActive) return PushTransition(state, emptyList())
         var next = state.copy(sessionActive = true, permissionGranted = event.permissionGranted)
         val effects = mutableListOf<PushEffect>()
         // K1: every handled event retries the pending row alongside the normal flow.
@@ -247,6 +267,8 @@ object PushReducer {
     }
 
     private fun afterPermissionResult(state: PushModel, granted: Boolean): PushTransition {
+        // K2: an answer to a prompt that outlived the session must not revive the session and register.
+        if (!state.sessionActive) return PushTransition(state, emptyList())
         var next = state.copy(permissionAsked = true, permissionGranted = granted, sessionActive = true)
         val effects = mutableListOf<PushEffect>(PushEffect.SaveState)
         // K1: retry the pending row alongside the normal flow; the register resumes when it is gone.
@@ -260,6 +282,14 @@ object PushReducer {
     }
 
     private fun afterTokenRefreshed(state: PushModel, event: PushEvent.TokenRefreshed): PushTransition {
+        // K2: FCM rotates tokens whatever the session; a refresh after sign-out keeps the token for the next sign-in but
+        // must not revive the session or register with the cleared one.
+        if (!state.sessionActive) {
+            return PushTransition(
+                state.copy(lastToken = event.token),
+                listOf(record(PushDiagnostics.TOKEN_REFRESH), PushEffect.SaveState),
+            )
+        }
         var next = state.copy(
             sessionActive = true,
             lastToken = event.token,
@@ -281,6 +311,15 @@ object PushReducer {
     }
 
     private fun afterRegisterRequested(state: PushModel, event: PushEvent.RegisterRequested): PushTransition {
+        // K2: a worker's register that lands after sign-out keeps its token but must not revive the session.
+        if (!state.sessionActive) {
+            val token = event.token
+            return if (token == null) {
+                PushTransition(state, emptyList())
+            } else {
+                PushTransition(state.copy(lastToken = token), listOf(PushEffect.SaveState))
+            }
+        }
         var next = state.copy(sessionActive = true, permissionGranted = event.permissionGranted)
         val effects = mutableListOf<PushEffect>()
         event.token?.let {
@@ -327,6 +366,8 @@ object PushReducer {
     )
 
     private fun configFetched(state: PushModel, config: ApiPushConfigGet200ResponseAndroid): PushTransition {
+        // K2: a config fetch that lands after the session ended must not revive the row or leave NotSignedIn.
+        if (!state.sessionActive) return PushTransition(state, emptyList())
         // A stored row keeps its status; otherwise the next sync will register and replace the placeholder.
         val status = if (state.deviceId == null) PushStatus(PushState.Unknown) else state.status
         return PushTransition(
@@ -340,6 +381,8 @@ object PushReducer {
     }
 
     private fun pushOff(state: PushModel): PushTransition {
+        // K2: push-off is another config-fetch answer that can land after the session ended.
+        if (!state.sessionActive) return PushTransition(state, emptyList())
         val effects = mutableListOf<PushEffect>()
         // K4: unregister a stored row before forgetting it; a failure becomes a pending unregister (K1).
         val pending = state.deviceId ?: state.pendingUnregister
@@ -360,31 +403,33 @@ object PushReducer {
         )
     }
 
-    private fun configFailed(state: PushModel, reason: String): PushTransition = PushTransition(
-        // K5: a transient failure keeps the stored config, so the next sync still registers.
-        state.copy(status = PushStatus(PushState.ConfigFailed, reason = reason)),
-        listOf(record(PushDiagnostics.CONFIG_FAILED, "error" to reason)),
-    )
-
-    private fun serviceStarted(state: PushModel): PushTransition {
-        val status = if (state.deviceId == null && state.status.state != PushState.Off) {
-            state.status.copy(state = PushState.Unknown, reason = null)
+    private fun configFailed(state: PushModel, reason: String): PushTransition =
+        // K2: a config failure that lands after the session ended says nothing about this signed-out device.
+        if (!state.sessionActive) {
+            PushTransition(state, emptyList())
         } else {
-            state.status
+            PushTransition(
+                // K5: a transient failure keeps the stored config, so the next sync still registers.
+                state.copy(status = PushStatus(PushState.ConfigFailed, reason = reason)),
+                listOf(record(PushDiagnostics.CONFIG_FAILED, "error" to reason)),
+            )
         }
-        return PushTransition(state.copy(status = status), listOf(record(PushDiagnostics.SERVICE_OK)))
+
+    private fun serviceStarted(state: PushModel): PushTransition =
+        // Record-only: the start event already cleared a stale Debug state, so a late result never hides a status a
+        // sync decided in the meantime (for example PermissionMissing).
+        PushTransition(state, listOf(record(PushDiagnostics.SERVICE_OK)))
+
+    private fun tokenGot(state: PushModel, token: String): PushTransition {
+        val effects = mutableListOf<PushEffect>(record(PushDiagnostics.TOKEN_OK), PushEffect.SaveState)
+        // K2: a token that arrives after sign-out is kept for the next session, never registered with the cleared one.
+        if (state.sessionActive) effects += PushEffect.RegisterToken(token)
+        return PushTransition(state.copy(lastToken = token), effects)
     }
 
-    private fun tokenGot(state: PushModel, token: String): PushTransition = PushTransition(
-        state.copy(lastToken = token),
-        listOf(
-            record(PushDiagnostics.TOKEN_OK),
-            PushEffect.SaveState,
-            PushEffect.RegisterToken(token),
-        ),
-    )
-
     private fun tokenFailed(state: PushModel, reason: String): PushTransition {
+        // K2: a token failure from a register attempt that outlived the session says nothing about this device.
+        if (!state.sessionActive) return PushTransition(state, emptyList())
         val status = when {
             reason != PushDiagnostics.FIREBASE_NOT_READY -> PushStatus(PushState.TokenFailed, reason = reason)
             state.status.state != PushState.Unknown -> state.status
@@ -434,17 +479,23 @@ object PushReducer {
         )
     }
 
-    private fun registerFailed(state: PushModel, reason: String): PushTransition = PushTransition(
-        state.copy(
-            status = PushStatus(
-                PushState.RegisterFailed,
-                deviceId = state.deviceId,
-                lastSeenAt = state.lastSeenAt,
-                reason = reason,
-            ),
-        ),
-        listOf(record(PushDiagnostics.REGISTER_FAILED, "error" to reason)),
-    )
+    private fun registerFailed(state: PushModel, reason: String): PushTransition =
+        // K2: a registration that fails after sign-out must not turn NotSignedIn into RegisterFailed.
+        if (!state.sessionActive) {
+            PushTransition(state, emptyList())
+        } else {
+            PushTransition(
+                state.copy(
+                    status = PushStatus(
+                        PushState.RegisterFailed,
+                        deviceId = state.deviceId,
+                        lastSeenAt = state.lastSeenAt,
+                        reason = reason,
+                    ),
+                ),
+                listOf(record(PushDiagnostics.REGISTER_FAILED, "error" to reason)),
+            )
+        }
 
     private fun unregisterFailed(state: PushModel, httpStatus: Int?): PushTransition = when (httpStatus) {
         // The row is already gone (204/404): clear it and resume a register if the permission allows it.
@@ -474,6 +525,8 @@ object PushReducer {
      * queued its retry and [unregistered] resumes the register once the row is gone.
      */
     private fun registerFlow(state: PushModel, effects: MutableList<PushEffect>): PushTransition {
+        // K2: nothing may register once the session ended; only Configure brings a session back.
+        if (!state.sessionActive) return PushTransition(state, effects)
         if (state.pendingUnregister != null) return PushTransition(state, effects)
         if (state.config == null) return PushTransition(state, effects)
         val token = state.lastToken

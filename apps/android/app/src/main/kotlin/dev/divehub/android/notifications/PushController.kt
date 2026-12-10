@@ -8,29 +8,28 @@ import dev.divehub.shared.NoAnswerException
 import dev.divehub.shared.SessionRepository
 import dev.divehub.shared.diagnostics.DiagnosticCapture
 import dev.divehub.shared.diagnostics.DiagnosticLevel
+import dev.divehub.shared.push.PushDiagnostics
+import dev.divehub.shared.push.PushEffect
+import dev.divehub.shared.push.PushEffectRunner
+import dev.divehub.shared.push.PushEvent
+import dev.divehub.shared.push.PushEventLoop
+import dev.divehub.shared.push.PushModel
 import dev.divehub.shared.push.PushRegistration
-import dev.divehub.shared.push.PushState
 import dev.divehub.shared.push.PushStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /**
- * The app's push lifecycle (ADR 0085): fetch the instance's public config after the URL is known, initialize Firebase
- * at runtime, register the FCM token for the signed-in session, and remove it on sign-out. Everything is best effort
- * and optional: no Play services, no push config or a denied notification permission leaves polling and the foreground
- * SSE stream untouched.
+ * The thin Android shell around the shared push event loop (ADR 0085, ADR 0073). It only reads the platform
+ * (notification permission, SDK level, Firebase answers, SharedPreferences, the HTTP registration) and runs the
+ * [PushEffect]s the reducer asks for; every lifecycle decision and every status write is the loop's.
  *
- * Every step also records a status and a diagnostics entry (FAH-557), so a broken registration is visible in Settings →
- * Debug and in the local NDJSON export instead of only in adb logcat. No token value ever reaches either.
+ * Callers keep their old entry points. The ones that must wait for their whole effect tree (session end before the
+ * token is cleared, configure-before-sync, the FCM token worker) go through [PushEventLoop.handle]; everything else is
+ * fire-and-forget through [PushEventLoop.post].
  */
 internal class PushController(
     private val context: Context,
@@ -40,256 +39,173 @@ internal class PushController(
     private val preferences: PushPreferences,
     private val notifications: DiveNotifications,
     private val diagnostics: DiagnosticCapture,
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
-    private val mutex = Mutex()
-    private val _permissionRequest = MutableStateFlow(false)
-    private val _status = MutableStateFlow(
-        preferences.deviceId?.let { id ->
-            PushStatus(PushState.Registered, deviceId = id, lastSeenAt = preferences.lastSeenAt)
-        } ?: PushStatus(),
+    private val loaded = preferences.load()
+    private val loop = PushEventLoop(
+        PushEffectRunner { effect, state -> runEffect(effect, state) },
+        scope,
+        initial = loaded,
     )
 
-    /** The shell asks for POST_NOTIFICATIONS when this turns true; it does so after the first successful sync. */
-    val permissionRequest: StateFlow<Boolean> = _permissionRequest.asStateFlow()
+    /** What Settings → Debug shows; only the loop writes it (K2). */
+    val status: StateFlow<PushStatus> = loop.status
 
-    /** What Settings → Debug shows: registered device, or the reason it is not registered (FAH-557). */
-    val status: StateFlow<PushStatus> = _status.asStateFlow()
+    /** True while the shell should show POST_NOTIFICATIONS; the loop raises and clears it. */
+    val permissionRequest: StateFlow<Boolean> = loop.permissionRequest
 
-    /** Initialize Firebase from the stored config at process start, so the FCM service works after a push woke us. */
-    fun initialize() {
-        // Without a stored config there is nothing to initialize; do not turn a push-off instance into a warning.
-        if (preferences.config() == null) return
-        logFirebase(firebase.initialize())
+    init {
+        // Restore the persisted model (including a pending unregister) and let the reducer decide what to retry.
+        loop.post(PushEvent.Start(loaded, permissionGranted = notificationsAllowed(context), runtimePrompt = runtimePrompt()))
     }
 
-    /** The instance URL is known (first start or a restored session): fetch its config and prepare Firebase. */
-    fun onInstanceKnown(instanceUrl: String) {
-        scope.launch { configure(instanceUrl) }
-    }
+    /** The instance URL is known but nothing waits on it: queue the config fetch. */
+    fun onInstanceKnown(instanceUrl: String) = loop.post(PushEvent.Configure(instanceUrl))
 
-    /** The suspend form, so a starting sync can finish configuring before it asks for a token. */
-    suspend fun configure(instanceUrl: String) {
-        val shouldRegister = mutex.withLock {
-            if (preferences.instanceUrl != null && preferences.instanceUrl != instanceUrl) {
-                // Another server: its config and row must not survive on this device.
-                preferences.clearConfig()
-                preferences.clearRegistration()
-                firebase.reset()
-                _status.value = PushStatus()
-            }
-            session.client.baseUrl = instanceUrl
-            val config = try {
-                registration.androidConfig()
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                recordFailure(CONFIG_FAILED, "Push config request failed", error)
-                _status.update { it.copy(state = PushState.ConfigFailed, reason = reasonOf(error)) }
-                // A transient failure keeps the previous config if it belongs to this same instance; polling covers the gap.
-                return@withLock preferences.config() != null
-            }
-            if (config == null) {
-                preferences.clearConfig()
-                firebase.reset()
-                diagnostics.record(DiagnosticLevel.WARN, CONFIG_OFF, "This Dive Hub has push off")
-                _status.value = PushStatus(PushState.Off)
-                return@withLock false
-            }
-            preferences.saveConfig(instanceUrl, config)
-            diagnostics.record(
-                DiagnosticLevel.WARN,
-                CONFIG_OK,
-                "Push config fetched",
-                mapOf("status" to "200"),
-            )
-            logFirebase(firebase.initialize())
-            true
+    /** The starting sync's configure: wait until the config fetch and everything it starts are done. */
+    suspend fun configure(instanceUrl: String) = loop.handle(PushEvent.Configure(instanceUrl))
+
+    /** The first sync of a session finished; queue the permission/registration decision. */
+    fun onInitialSyncFinished() = loop.post(
+        PushEvent.InitialSyncFinished(permissionGranted = notificationsAllowed(context), runtimePrompt = runtimePrompt()),
+    )
+
+    /** The User answered the runtime prompt. */
+    fun onPermissionResult(granted: Boolean) = loop.post(PushEvent.PermissionResult(granted))
+
+    /** Session end: finish the unregister before the caller clears the session token. */
+    suspend fun unregister() = loop.handle(PushEvent.SessionEnding)
+
+    /** The session has ended; nothing may register afterwards. */
+    fun onSignedOut() = loop.post(PushEvent.SignedOut)
+
+    /** FCM rotated the token: record the refresh and re-register (or retire the row without the permission). */
+    fun onNewToken(token: String) =
+        loop.post(PushEvent.TokenRefreshed(token, permissionGranted = notificationsAllowed(context)))
+
+    /** The FCM worker's register-now: wait until the registration attempt is done. */
+    suspend fun registerNow(token: String? = null) = loop.handle(
+        PushEvent.RegisterRequested(token, permissionGranted = notificationsAllowed(context)),
+    )
+
+    /** Run one reducer effect on the platform and turn its answer into the event the reducer expects. */
+    private suspend fun runEffect(effect: PushEffect, state: PushModel): PushEvent? = when (effect) {
+        PushEffect.FetchConfig -> fetchConfig(state)
+        PushEffect.InitService -> startService()
+        PushEffect.ResetService -> {
+            firebase.reset()
+            null
         }
-        if (shouldRegister) registerIfPossible()
-    }
-
-    /** Called after the first sync of a session: ask for the permission once, or register if it is already allowed. */
-    fun onInitialSyncFinished() {
-        if (preferences.config() == null) return
-        if (!notificationsAllowed(context)) {
-            // A row registered before the User switched notifications off must stop receiving hints.
-            if (preferences.deviceId != null) unregisterInBackground()
-            _status.value = PushStatus(PushState.PermissionMissing)
-            // Only Android 13+ has the runtime grant to ask for; below it the system setting is the User's own.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !preferences.permissionAsked) {
-                _permissionRequest.value = true
-            }
-            return
+        PushEffect.GetToken -> token()
+        is PushEffect.RegisterToken -> register(effect.token, state)
+        is PushEffect.UnregisterDevice -> unregisterDevice(effect.deviceId, state)
+        PushEffect.AskPermission -> null
+        PushEffect.SaveState -> {
+            preferences.save(state)
+            null
         }
-        if (preferences.deviceId != null) return
-        registerIfPossible()
-    }
-
-    private fun unregisterInBackground() {
-        scope.launch { unregister() }
-    }
-
-    fun onPermissionResult(granted: Boolean) {
-        preferences.markPermissionAsked()
-        _permissionRequest.value = false
-        if (granted) {
-            registerIfPossible()
-        } else {
-            _status.value = PushStatus(PushState.PermissionMissing)
+        PushEffect.ClearState -> {
+            preferences.clear()
+            null
+        }
+        PushEffect.CancelNotifications -> {
+            notifications.cancelAll()
+            null
+        }
+        is PushEffect.Record -> {
+            record(effect.code, effect.fields)
+            null
         }
     }
 
-    /** A refreshed FCM token arrives through the messaging service: keep it and move the row to it. */
-    fun onNewToken(token: String) {
-        // The token itself is never logged: only that a refresh happened.
-        diagnostics.record(DiagnosticLevel.WARN, TOKEN_REFRESH, "FCM token refreshed")
-        preferences.saveToken(token)
-        registerIfPossible(token)
-    }
-
-    /** Register the current token for the signed-in session; safe to call repeatedly, the server upserts by token. */
-    fun registerIfPossible(token: String? = null) {
-        scope.launch { registerNow(token) }
-    }
-
-    /** The worker's suspend form; the same checks as [registerIfPossible] without the background scope. */
-    suspend fun registerNow(token: String? = null) {
-        mutex.withLock {
-            if (preferences.config() == null) return@withLock
-            if (!notificationsAllowed(context)) {
-                _status.value = PushStatus(PushState.PermissionMissing)
-                return@withLock
-            }
-            val instanceUrl = session.knownInstance()
-            if (instanceUrl == null || !session.hasSession()) {
-                _status.value = PushStatus(PushState.NotSignedIn)
-                return@withLock
-            }
-            session.client.baseUrl = instanceUrl
-            val pushToken = token ?: preferences.lastToken ?: when (val result = firebase.token()) {
-                is TokenResult.Acquired -> {
-                    diagnostics.record(DiagnosticLevel.WARN, TOKEN_OK, "FCM token acquired")
-                    result.token
-                }
-                TokenResult.NotReady -> {
-                    // configure() already named no Play services or a failed init; only fill in a bare status.
-                    _status.update { current ->
-                        if (current.state == PushState.Unknown) {
-                            PushStatus(PushState.ServiceFailed, reason = FIREBASE_NOT_READY)
-                        } else {
-                            current
-                        }
-                    }
-                    return@withLock
-                }
-                is TokenResult.Failed -> {
-                    recordTokenFailure(result)
-                    _status.value = PushStatus(PushState.TokenFailed, reason = result.errorClass)
-                    return@withLock
-                }
-            }
-            preferences.saveToken(pushToken)
-            val device = try {
-                registration.register(pushToken)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                recordFailure(REGISTER_FAILED, "Push registration failed", error)
-                _status.update { it.copy(state = PushState.RegisterFailed, reason = reasonOf(error)) }
-                // Offline or refused: the next start, hint or token refresh tries again.
-                return@withLock
-            }
-            preferences.saveDevice(device.id, device.lastSeenAt)
-            diagnostics.record(
-                DiagnosticLevel.WARN,
-                REGISTER_OK,
-                "Push device registered",
-                mapOf("device_id" to device.id, "last_seen_at" to device.lastSeenAt),
-            )
-            _status.value = PushStatus(PushState.Registered, deviceId = device.id, lastSeenAt = device.lastSeenAt)
+    private suspend fun fetchConfig(state: PushModel): PushEvent {
+        pointAt(state)
+        return try {
+            val config = registration.androidConfig()
+            if (config == null) PushEvent.PushOff else PushEvent.ConfigFetched(config)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            PushEvent.ConfigFailed(reasonOf(error))
         }
     }
 
-    /** Sign-out: remove this session's row while its token still works, then forget it locally. */
-    suspend fun unregister() {
-        mutex.withLock {
-            val id = preferences.deviceId ?: return@withLock
-            try {
-                val instanceUrl = session.knownInstance()
-                if (instanceUrl != null && session.hasSession()) {
-                    session.client.baseUrl = instanceUrl
-                    registration.unregister(id)
-                }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                // The server's session/fk cascade removes it anyway; never block signing out.
-                recordFailure(UNREGISTER_FAILED, "Push unregister failed", error)
-            } finally {
-                preferences.clearDeviceId()
-            }
+    private fun startService(): PushEvent? = when (val start = firebase.initialize()) {
+        FirebaseStart.Ready -> PushEvent.ServiceStarted
+        FirebaseStart.NoPlayServices -> PushEvent.ServiceUnsupported
+        FirebaseStart.NoConfig -> null
+        is FirebaseStart.Failed -> PushEvent.ServiceFailed(start.errorClass)
+    }
+
+    private suspend fun token(): PushEvent = when (val result = firebase.token()) {
+        is TokenResult.Acquired -> PushEvent.TokenGot(result.token)
+        TokenResult.NotReady -> PushEvent.TokenFailed(PushDiagnostics.FIREBASE_NOT_READY)
+        is TokenResult.Failed -> PushEvent.TokenFailed(result.errorClass)
+    }
+
+    private suspend fun register(token: String, state: PushModel): PushEvent {
+        pointAt(state)
+        return try {
+            val device = registration.register(token)
+            PushEvent.Registered(device.id, device.lastSeenAt)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            PushEvent.RegisterFailed(reasonOf(error))
         }
     }
 
-    /** The session ended here; a later sign-in registers again. */
-    fun onSignedOut() {
-        _permissionRequest.value = false
-        _status.value = PushStatus()
-        notifications.cancelAll()
-    }
-
-    /** Record what runtime Firebase said; a missing config at process start is not yet a failure worth an entry. */
-    private fun logFirebase(start: FirebaseStart) {
-        when (start) {
-            FirebaseStart.Ready -> {
-                diagnostics.record(DiagnosticLevel.WARN, FIREBASE_OK, "Firebase initialized")
-                if (_status.value.deviceId == null && _status.value.state != PushState.Off) {
-                    _status.update { it.copy(state = PushState.Unknown, reason = null) }
-                }
-            }
-            FirebaseStart.NoPlayServices -> {
-                diagnostics.record(DiagnosticLevel.WARN, NO_PLAY_SERVICES, "Google Play services is missing")
-                _status.value = PushStatus(PushState.Unsupported)
-            }
-            FirebaseStart.NoConfig -> Unit
-            is FirebaseStart.Failed -> {
-                diagnostics.record(
-                    DiagnosticLevel.WARN,
-                    FIREBASE_FAILED,
-                    "Firebase initialization failed: ${scrub(describe(start.errorClass, start.message))}",
-                    mapOf("error" to start.errorClass),
-                )
-                _status.value = PushStatus(PushState.ServiceFailed, reason = start.errorClass)
-            }
+    private suspend fun unregisterDevice(deviceId: String, state: PushModel): PushEvent {
+        pointAt(state)
+        return try {
+            // The shared registration already treats a 404 as done; anything else carries its HTTP status.
+            registration.unregister(deviceId)
+            PushEvent.Unregistered
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            PushEvent.UnregisterFailed((error as? DiveHubException)?.status)
         }
     }
 
-    private fun recordTokenFailure(result: TokenResult.Failed) {
-        diagnostics.record(
-            DiagnosticLevel.WARN,
-            TOKEN_FAILED,
-            "FCM token request failed: ${scrub(describe(result.errorClass, result.message))}",
-            mapOf("error" to result.errorClass),
-        )
+    private fun pointAt(state: PushModel) {
+        state.instanceUrl?.let { session.client.baseUrl = it }
     }
 
-    private fun recordFailure(code: String, action: String, error: Exception) {
+    /** Turn a reducer diagnostic into the buffer entry: the code stays, the shell owns message text and scrubbing. */
+    private fun record(code: String, fields: Map<String, String>) {
         diagnostics.record(
             DiagnosticLevel.WARN,
             code,
-            "$action: ${scrub(describe(error))}",
-            buildMap {
-                put("error", error.javaClass.simpleName)
-                if (error is DiveHubException) {
-                    error.status?.let { put("status", it.toString()) }
-                }
-            },
+            diagnosticMessage(code, fields),
+            fields.mapValues { (_, value) -> scrub(value) },
         )
     }
 
-    /** A token-shaped run in an error text is evidence of a leak, not information: mask it before the buffer sees it. */
-    private fun scrub(text: String): String = LONG_VALUE.replace(text, REDACTED)
+    /** The message for a reducer code; every token-shaped run is masked before the buffer sees it. */
+    private fun diagnosticMessage(code: String, fields: Map<String, String>): String = scrub(
+        when (code) {
+            PushDiagnostics.CONFIG_OK -> "Push config fetched"
+            PushDiagnostics.CONFIG_OFF -> "This Dive Hub has push off"
+            PushDiagnostics.CONFIG_FAILED -> "Push config request failed" + reasonSuffix(fields)
+            PushDiagnostics.UNSUPPORTED -> "Google Play services is missing"
+            PushDiagnostics.SERVICE_OK -> "Firebase initialized"
+            PushDiagnostics.SERVICE_FAILED -> "Firebase initialization failed" + reasonSuffix(fields)
+            PushDiagnostics.TOKEN_OK -> "FCM token acquired"
+            PushDiagnostics.TOKEN_FAILED -> "FCM token request failed" + reasonSuffix(fields)
+            PushDiagnostics.TOKEN_REFRESH -> "FCM token refreshed"
+            PushDiagnostics.REGISTER_OK -> "Push device registered"
+            PushDiagnostics.REGISTER_FAILED -> "Push registration failed" + reasonSuffix(fields)
+            PushDiagnostics.UNREGISTER_FAILED -> "Push unregister failed" + statusSuffix(fields)
+            else -> code
+        },
+    )
+
+    private fun reasonSuffix(fields: Map<String, String>): String =
+        fields["error"]?.takeIf { it.isNotBlank() }?.let { ": $it" }.orEmpty()
+
+    private fun statusSuffix(fields: Map<String, String>): String =
+        fields["status"]?.takeIf { it.isNotBlank() }?.let { " (HTTP $it)" }.orEmpty()
 
     /** A code or class name for the status row; never a server message and never a token. */
     private fun reasonOf(error: Exception): String = when (error) {
@@ -298,32 +214,12 @@ internal class PushController(
         else -> error.javaClass.simpleName
     }
 
-    private fun describe(error: Exception): String = when (error) {
-        is DiveHubException -> buildString {
-            append(error.code)
-            error.status?.let { append(" (HTTP ").append(it).append(')') }
-        }
-        is NoAnswerException -> ErrorCodes.NO_ANSWER
-        else -> describe(error.javaClass.simpleName, error.message)
-    }
+    /** A token-shaped run in an error text is evidence of a leak, not information: mask it before the buffer sees it. */
+    private fun scrub(text: String): String = LONG_VALUE.replace(text, REDACTED)
 
-    private fun describe(errorClass: String, message: String?): String =
-        if (message.isNullOrBlank()) errorClass else "$errorClass: $message"
+    private fun runtimePrompt(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
     private companion object {
-        const val CONFIG_OK = "push_config_ok"
-        const val CONFIG_OFF = "push_config_off"
-        const val CONFIG_FAILED = "push_config_failed"
-        const val FIREBASE_OK = "push_firebase_ok"
-        const val FIREBASE_FAILED = "push_firebase_failed"
-        const val NO_PLAY_SERVICES = "push_no_play_services"
-        const val TOKEN_OK = "push_token_ok"
-        const val TOKEN_FAILED = "push_token_failed"
-        const val TOKEN_REFRESH = "push_token_refresh"
-        const val REGISTER_OK = "push_register_ok"
-        const val REGISTER_FAILED = "push_register_failed"
-        const val UNREGISTER_FAILED = "push_unregister_failed"
-        const val FIREBASE_NOT_READY = "firebase_not_ready"
         const val REDACTED = "***"
         val LONG_VALUE = Regex("""[A-Za-z0-9_\-:.]{60,}""")
     }

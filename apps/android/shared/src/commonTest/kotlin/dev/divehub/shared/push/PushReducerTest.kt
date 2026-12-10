@@ -317,6 +317,148 @@ class PushReducerTest {
         assertNull(next.state.status.deviceId)
     }
 
+    @Test
+    fun `a config fetch after signed out keeps NotSignedIn`() {
+        val signedOut = reduce(model(deviceId = "device-1", lastSeenAt = "seen"), PushEvent.SignedOut)
+
+        val late = reduce(signedOut.state, PushEvent.ConfigFetched(config()))
+
+        assertEquals(PushState.NotSignedIn, late.state.status.state)
+        assertNull(late.state.status.deviceId)
+        assertFalse(late.effects.contains(PushEffect.InitService))
+        assertTrue(late.effects.isEmpty())
+    }
+
+    @Test
+    fun `a push-off answer after signed out keeps NotSignedIn`() {
+        val signedOut = reduce(model(deviceId = "device-1", lastSeenAt = "seen"), PushEvent.SignedOut)
+
+        val late = reduce(signedOut.state, PushEvent.PushOff)
+
+        assertEquals(PushState.NotSignedIn, late.state.status.state)
+        assertTrue(late.effects.isEmpty())
+    }
+
+    @Test
+    fun `a config failure after signed out keeps NotSignedIn`() {
+        val signedOut = reduce(model(deviceId = "device-1", lastSeenAt = "seen"), PushEvent.SignedOut)
+
+        val late = reduce(signedOut.state, PushEvent.ConfigFailed("server_error"))
+
+        assertEquals(PushState.NotSignedIn, late.state.status.state)
+        assertTrue(late.effects.isEmpty())
+    }
+
+    @Test
+    fun `a service start after signed out keeps NotSignedIn`() {
+        val signedOut = reduce(model(deviceId = "device-1", lastSeenAt = "seen"), PushEvent.SignedOut)
+
+        val late = reduce(signedOut.state, PushEvent.ServiceStarted)
+
+        assertEquals(PushState.NotSignedIn, late.state.status.state)
+    }
+
+    @Test
+    fun `a register failure after signed out keeps NotSignedIn`() {
+        val signedOut = reduce(model(deviceId = "device-1", lastSeenAt = "seen"), PushEvent.SignedOut)
+
+        val late = reduce(signedOut.state, PushEvent.RegisterFailed("server_error"))
+
+        assertEquals(PushState.NotSignedIn, late.state.status.state)
+        assertTrue(late.effects.isEmpty())
+    }
+
+    @Test
+    fun `a token failure after signed out keeps NotSignedIn`() {
+        val signedOut = reduce(model(deviceId = "device-1", lastSeenAt = "seen"), PushEvent.SignedOut)
+
+        val late = reduce(signedOut.state, PushEvent.TokenFailed("IllegalStateException"))
+
+        assertEquals(PushState.NotSignedIn, late.state.status.state)
+        assertTrue(late.effects.isEmpty())
+    }
+
+    @Test
+    fun `a token that arrives after signed out is kept but not registered`() {
+        val signedOut = reduce(model(deviceId = "device-1", lastSeenAt = "seen"), PushEvent.SignedOut)
+
+        val late = reduce(signedOut.state, PushEvent.TokenGot(token))
+
+        assertEquals(token, late.state.lastToken)
+        assertFalse(late.state.sessionActive)
+        assertFalse(late.effects.contains(PushEffect.RegisterToken(token)))
+        assertEquals(PushState.NotSignedIn, late.state.status.state)
+    }
+
+    @Test
+    fun `a token refresh after signed out keeps NotSignedIn and does not register`() {
+        val signedOut = reduce(model(deviceId = "device-1", lastSeenAt = "seen"), PushEvent.SignedOut)
+
+        val late = reduce(signedOut.state, PushEvent.TokenRefreshed(token, permissionGranted = true))
+
+        assertEquals(token, late.state.lastToken)
+        assertFalse(late.state.sessionActive)
+        assertEquals(PushState.NotSignedIn, late.state.status.state)
+        assertFalse(late.effects.contains(PushEffect.RegisterToken(token)))
+        assertTrue(late.effects.contains(PushEffect.SaveState))
+    }
+
+    @Test
+    fun `a register request after signed out saves the token but does not revive the session`() {
+        val signedOut = reduce(model(deviceId = "device-1", lastSeenAt = "seen"), PushEvent.SignedOut)
+
+        val late = reduce(signedOut.state, PushEvent.RegisterRequested(token = token, permissionGranted = true))
+
+        assertEquals(token, late.state.lastToken)
+        assertFalse(late.state.sessionActive)
+        assertEquals(PushState.NotSignedIn, late.state.status.state)
+        assertFalse(late.effects.contains(PushEffect.RegisterToken(token)))
+    }
+
+    @Test
+    fun `a late initial sync after signed out is ignored`() {
+        val signedOut = reduce(model(deviceId = "device-1", lastSeenAt = "seen"), PushEvent.SignedOut)
+
+        val late = reduce(signedOut.state, PushEvent.InitialSyncFinished(permissionGranted = true, runtimePrompt = true))
+
+        assertFalse(late.state.sessionActive)
+        assertEquals(PushState.NotSignedIn, late.state.status.state)
+        assertTrue(late.effects.isEmpty())
+    }
+
+    @Test
+    fun `a late permission result after signed out is ignored`() {
+        val signedOut = reduce(model(deviceId = "device-1", lastSeenAt = "seen"), PushEvent.SignedOut)
+
+        val late = reduce(signedOut.state, PushEvent.PermissionResult(granted = true))
+
+        assertFalse(late.state.sessionActive)
+        assertEquals(PushState.NotSignedIn, late.state.status.state)
+        assertTrue(late.effects.isEmpty())
+    }
+
+    @Test
+    fun `a service failure after signed out keeps NotSignedIn`() {
+        val signedOut = reduce(model(deviceId = "device-1", lastSeenAt = "seen"), PushEvent.SignedOut)
+
+        val late = reduce(signedOut.state, PushEvent.ServiceFailed("boom"))
+
+        assertEquals(PushState.NotSignedIn, late.state.status.state)
+        assertTrue(late.effects.isEmpty())
+    }
+
+    @Test
+    fun `a signed-out cold start keeps NotSignedIn when the stored config initialises the service`() {
+        val signedOut = reduce(model(deviceId = "device-1", lastSeenAt = "seen"), PushEvent.SignedOut)
+        val start = reduce(PushModel(), PushEvent.Start(signedOut.state, permissionGranted = true, runtimePrompt = true))
+
+        // The stored config still asks for InitService, but its result must not turn NotSignedIn into Unknown.
+        assertTrue(start.effects.contains(PushEffect.InitService))
+        assertEquals(PushState.NotSignedIn, start.state.status.state)
+        val started = reduce(start.state, PushEvent.ServiceStarted)
+        assertEquals(PushState.NotSignedIn, started.state.status.state)
+    }
+
     // -- K3: every initial sync re-registers ----------------------------------------------------------------------
 
     @Test
@@ -494,6 +636,47 @@ class PushReducerTest {
         val next = reduce(PushModel(), PushEvent.Start(model(config = null), permissionGranted = true, runtimePrompt = true))
 
         assertFalse(next.effects.contains(PushEffect.InitService))
+    }
+
+    @Test
+    fun `a cold start with a stored config clears the last process's failure state`() {
+        val next = reduce(
+            PushModel(),
+            PushEvent.Start(
+                model(status = PushStatus(PushState.ConfigFailed, reason = "server_error")),
+                permissionGranted = true,
+                runtimePrompt = true,
+            ),
+        )
+
+        assertEquals(PushState.Unknown, next.state.status.state)
+        assertTrue(next.effects.contains(PushEffect.InitService))
+    }
+
+    @Test
+    fun `a cold start without a stored config keeps the last process's state`() {
+        val next = reduce(
+            PushModel(),
+            PushEvent.Start(
+                model(config = null, status = PushStatus(PushState.ConfigFailed, reason = "server_error")),
+                permissionGranted = true,
+                runtimePrompt = true,
+            ),
+        )
+
+        assertEquals(PushState.ConfigFailed, next.state.status.state)
+        assertFalse(next.effects.contains(PushEffect.InitService))
+    }
+
+    @Test
+    fun `a late service start keeps the permission-missing a sync decided`() {
+        val sync = reduce(model(), PushEvent.InitialSyncFinished(permissionGranted = false, runtimePrompt = true))
+
+        val started = reduce(sync.state, PushEvent.ServiceStarted)
+
+        // The start event already cleared the stale state; the late result may only record service-ok.
+        assertEquals(PushState.PermissionMissing, started.state.status.state)
+        assertTrue(started.codes().contains(PushDiagnostics.SERVICE_OK))
     }
 
     @Test
