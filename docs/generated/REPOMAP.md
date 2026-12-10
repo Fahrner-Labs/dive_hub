@@ -4,7 +4,7 @@
 > `pnpm check` fails when this map is stale. Symbols are ranked by how widely the code references them;
 > each module shows its most-referenced ones (exported symbols rank higher). Search here before walking the tree.
 
-Files: 451 · symbols: 4127 · shown: 246
+Files: 451 · symbols: 4136 · shown: 246
 
 ### server/(root)
 apps/server/src/vocabulary.ts:13 type SiteWaterType
@@ -104,12 +104,12 @@ apps/server/src/dives/dive-values.ts:6 iface DiveValues
 … 319 more symbols in this module
 
 ### server/entitlement
-apps/server/src/entitlement/entitlement.ts:140 type EntitlementService
-apps/server/src/entitlement/entitlement.ts:45 fn createEntitlementService
+apps/server/src/entitlement/entitlement.ts:137 type EntitlementService
+apps/server/src/entitlement/entitlement.ts:42 fn createEntitlementService
 apps/server/src/entitlement/entitlement.ts:10 type EntitlementStatus
-apps/server/src/entitlement/entitlement.ts:13 const PRO_OFFER
-apps/server/src/entitlement/entitlement.ts:39 fn isEntitled
-… 2 more symbols in this module
+apps/server/src/entitlement/entitlement.ts:36 fn isEntitled
+apps/server/src/entitlement/entitlement.ts:13 iface PlanSummary
+… 1 more symbols in this module
 
 ### server/equipment
 apps/server/src/equipment/usage.ts:37 fn usageMap
@@ -207,10 +207,10 @@ apps/server/src/providers/lease-service.ts:17 const realClock
 apps/server/src/providers/provider.ts:244 iface ActionContext
 apps/server/src/providers/connection-view.ts:76 const ConnectionView
 apps/server/src/providers/provider.ts:361 iface ImportedDive
-apps/server/src/providers/connection-service.ts:348 type ConnectionService
+apps/server/src/providers/connection-service.ts:347 type ConnectionService
 apps/server/src/providers/connection-routes.ts:52 const ProviderView
 apps/server/src/providers/registry.ts:93 const named
-… 504 more symbols in this module
+… 514 more symbols in this module
 
 ### server/revisions
 apps/server/src/revisions/revisions.ts:94 fn writeRevision

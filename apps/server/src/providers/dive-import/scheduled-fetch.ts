@@ -5,10 +5,10 @@
 // Provider's stopped Waiting pushes at the next tick.
 import { and, eq, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
-import type { EntitlementService } from '../../entitlement/entitlement.js';
 import { connection, importJob, type ConnectionRow } from '../../db/schema.js';
 import type { DiveImportService } from './dive-import.js';
 import { realClock, type Clock } from '../lease-service.js';
+import type { Paywall } from '../paywall.js';
 import { ProviderServiceError, type ProviderRegistry } from '../registry.js';
 import type { ProviderLog } from '../waiting-push/waiting-push-queue.js';
 
@@ -19,8 +19,8 @@ export const OPENING_AFTER_MINUTES = 60;
 
 const MINUTE_MS = 60_000;
 
-export function createScheduledFetch(deps: { db: Db; registry: ProviderRegistry; diveImports: DiveImportService; entitlements: EntitlementService; clock?: Clock; log: ProviderLog }) {
-  const { db, registry, diveImports, entitlements } = deps;
+export function createScheduledFetch(deps: { db: Db; registry: ProviderRegistry; diveImports: DiveImportService; paywall: Paywall; clock?: Clock; log: ProviderLog }) {
+  const { db, registry, diveImports, paywall } = deps;
   const { log } = deps;
   const clock = deps.clock ?? realClock;
 
@@ -66,8 +66,8 @@ export function createScheduledFetch(deps: { db: Db; registry: ProviderRegistry;
       const [conn] = await db.select().from(connection).where(eq(connection.id, connectionId));
       if (!conn) return;
       // The worker backstop (plan §4.4): a scheduled fetch skips a Connection whose User lost the plan, because the
-      // flag outlives a subscription. A fetch the User started by opening Dive Hub stays free, so it runs regardless.
-      if (!options.userInitiated && !(await entitlements.entitled(conn.userId))) return;
+      // flag outlives a subscription. A fetch the User started by opening Dive Hub is the User's, and stays free until F3.
+      if (!(await paywall.allows(conn.userId, 'automation', options.userInitiated ? 'user' : 'dive_hub'))) return;
       const minimum = minimumOf(conn.provider);
       const at = clock.now();
       if (minimum === null || (await blocked(conn))) return;
@@ -106,9 +106,8 @@ export function createScheduledFetch(deps: { db: Db; registry: ProviderRegistry;
         .where(and(isNotNull(importJob.connectionId), inArray(importJob.status, ['pending', 'processing'])))).map((r) => r.id!));
       const conns = await db.select().from(connection).where(isNotNull(connection.fetchEveryMinutes));
       // One query for the whole tick: skip the Connections whose User lost the plan (the worker backstop, plan §4.4).
-      const allowed = await entitlements.entitledSet(conns.map((c) => c.userId));
-      for (const conn of conns) {
-        if (!allowed.has(conn.userId)) continue;
+      const allowed = await paywall.filter(conns.map((c) => ({ ...c, startedBy: 'dive_hub' as const })), 'automation');
+      for (const conn of allowed) {
         if (await due(conn, conn.fetchEveryMinutes!, at, running)) await queue(conn.id);
       }
     },

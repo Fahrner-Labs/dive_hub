@@ -10,6 +10,7 @@ import { clearIfUnchanged, QUIET_MS, stampOf, WAITING_PUSHES_TASK, waitingPushes
 import { ProviderError } from '../src/providers/provider.js';
 import { createEntitlementService } from '../src/entitlement/entitlement.js';
 import { createWaitingPushService, GIVE_UP_MS, RETRY_AFTER_MS } from '../src/providers/waiting-push/waiting-push-service.js';
+import { createPaywall } from '../src/providers/paywall.js';
 import type { ImportedValues, SiteSourceAdapter, SourceSite } from '../src/sites/import/site-source.js';
 import { createFakeLedger } from './fake-ledger-provider.js';
 import { handTypedDive } from './fake-ssi.js';
@@ -966,7 +967,7 @@ describe.skipIf(!(await databaseReachable()))('the queue of Waiting pushes', () 
       const logged: { detail: object; message: string }[] = [];
       const logging = createWaitingPushService({
         db: t.db, registry: ctx.providers.providers, pushes: ctx.providers.pushes,
-        entitlements: createEntitlementService({ db: t.db, enforced: false }), clock: ctx.clock,
+        paywall: createPaywall({ entitlements: createEntitlementService({ db: t.db, enforced: false }) }), clock: ctx.clock,
         log: { error: (detail, message) => logged.push({ detail, message }), warn: () => {} },
       });
       const delays = await failUntilStopped(() => logging.step(connectionId));

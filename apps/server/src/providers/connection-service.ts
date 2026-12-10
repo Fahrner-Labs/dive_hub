@@ -13,8 +13,7 @@ import { externalDiver, mergeExternalDiver, participations } from '../divers/mer
 import { changeListener } from '../revisions/revisions.js';
 import type { SecretBox } from '../secrets/secret-box.js';
 import { realClock, TurnTimeout, type Clock, type LeaseService } from './lease-service.js';
-import type { EntitlementService } from '../entitlement/entitlement.js';
-import { requireEntitlement } from './entitlement-gate.js';
+import type { Paywall } from './paywall.js';
 import { ProviderError, type ActionContext, type ProviderAdapter, type SignInInput } from './provider.js';
 import { asProblem, named, ProviderServiceError, type ProviderRegistry } from './registry.js';
 
@@ -73,8 +72,8 @@ export interface AutomationSettings {
 /** The key's expiry is noticed from this many days before the date. */
 const KEY_NOTICE_DAYS = 7;
 
-export function createConnectionService(deps: { db: Db; registry: ProviderRegistry; secrets: SecretBox; leases: LeaseService; entitlements: EntitlementService; clock?: Clock }) {
-  const { db, registry, secrets, leases, entitlements } = deps;
+export function createConnectionService(deps: { db: Db; registry: ProviderRegistry; secrets: SecretBox; leases: LeaseService; paywall: Paywall; clock?: Clock }) {
+  const { db, registry, secrets, leases, paywall } = deps;
   const clock = deps.clock ?? realClock;
   /** When the Provider last answered the Connection: a stopped Waiting push wakes on any later answer (ADR 0056). */
   const usedNow = () => new Date(clock.now());
@@ -152,7 +151,7 @@ export function createConnectionService(deps: { db: Db; registry: ProviderRegist
   async function checkAutomation(row: { provider: string; userId: string }, settings: AutomationSettings) {
     // The paid tier (plan §4.4): turning automation on needs the plan; turning it off never does, so a downgraded User
     // can still stop what the worker would otherwise skip.
-    if (turnsOn(settings)) await requireEntitlement(entitlements, row.userId);
+    await paywall.require(row.userId, 'automation', turnsOn(settings) ? 'on' : 'off');
     const adapter = registry.get(row.provider);
     const offers = automationOffers(adapter);
     for (const key of ['sendChanges', 'sendNewDives', 'deleteAtProvider'] as const) {

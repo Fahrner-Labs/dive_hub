@@ -85,6 +85,13 @@ describe.skipIf(!(await databaseReachable()))('the entitlement gates', () => {
     expect((await call('PATCH', `/api/connections/${connectionId}`, { sendChanges: true })).statusCode).toBe(200);
   });
 
+  it('lets a lapsed User turn automation off without a 402', async () => {
+    // Canceled past the paid period is free again; turning a setting off is never using the paid feature.
+    await grant('pro', 'canceled', new Date(ctx.clock.now() - 86_400_000));
+    expect((await call('PATCH', `/api/connections/${connectionId}`, { sendChanges: false })).statusCode).toBe(200);
+    expect((await call('PATCH', `/api/connections/${connectionId}`, { fetchEveryMinutes: null })).statusCode).toBe(200);
+  });
+
   it('refuses a Push run\'s preview and start without the plan', async () => {
     const body = { dives: { ids: [diveId] } };
     const preview = await call('POST', `/api/connections/${connectionId}/push-runs/preview`, body);
