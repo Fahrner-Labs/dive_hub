@@ -413,8 +413,11 @@ export function changedSince(base, tree, cwd = process.cwd()) {
 }
 
 // A green run is a commit of the snapshot it passed on, held by a local ref: git keeps the snapshot as long as
-// the ref exists, and refs outside refs/heads and refs/tags are neither pushed nor fetched.
-const ref = (step) => `refs/check/green-${step}`;
+// the ref exists, and refs outside refs/heads and refs/tags are neither pushed nor fetched. The records live under
+// refs/worktree/, which git keeps per worktree: agents work in several worktrees of one clone at once, and with shared
+// refs each check overwrote the others' records, so every run started over from main.
+const RECORDS = 'refs/worktree/check';
+const ref = (step) => `${RECORDS}/green-${step}`;
 
 /** Records that `step` passed on the snapshot `tree`. */
 export function recordGreen(step, tree, cwd = process.cwd()) {
@@ -509,7 +512,7 @@ export function countingBase(step, tree, cwd = process.cwd()) {
 
 // A failed run of a step (amendment of 2026-10-24: a passing --failed renews the browser record): the snapshot it
 // failed on and the tests that failed, as a commit held by a local ref like the green runs.
-const failedRef = (step) => `refs/check/failed-${step}`;
+const failedRef = (step) => `${RECORDS}/failed-${step}`;
 
 /** Playwright's JSON report (apps/web/playwright.config.ts), written next to `.last-run.json`. */
 export const REPORT = 'apps/web/test-results/report.json';
@@ -620,7 +623,7 @@ export function clearFailed(step, cwd = process.cwd()) {
 
 // Browser tests passed by hand (ADR 0023, amendment of 2026-10-26 (no second run)): the snapshot they passed on and
 // the tests, as a commit held by a local ref like the failed runs.
-const PASSED_REF = 'refs/check/passed-e2e';
+const PASSED_REF = `${RECORDS}/passed-e2e`;
 
 /** Records that `tests` (`{ line, file, tags }`) passed on the snapshot `tree`. */
 export function recordPassed(tree, tests, cwd = process.cwd()) {

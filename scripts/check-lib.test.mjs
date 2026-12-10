@@ -123,6 +123,30 @@ test('each step has its own green run, and taking a snapshot leaves the index al
   assert.equal(repo.git('status', '--short').toString(), 'A  staged.ts\n?? untracked.ts\n');
 });
 
+test('each worktree keeps its own records: a check in one worktree does not overwrite another worktree’s', (t) => {
+  const repo = repository({ 'a.ts': 'a' });
+  const other = mkdtempSync(join(tmpdir(), 'check-test-worktree-'));
+  t.after(() => {
+    rmSync(other, { recursive: true, force: true });
+    repo.drop();
+  });
+  rmSync(other, { recursive: true, force: true });
+  repo.git('worktree', 'add', '--quiet', '-b', 'other', other);
+  writeFileSync(join(other, 'b.ts'), 'b');
+
+  recordGreen('server', snapshot(repo.cwd), repo.cwd);
+  assert.equal(greenRun('server', other), null);
+
+  const otherTree = snapshot(other);
+  recordGreen('server', otherTree, other);
+  recordFailed('e2e', otherTree, { ids: ['x'], tests: ['x.spec.ts › x'] }, other);
+  recordPassed(otherTree, [{ line: 'x.spec.ts › x', file: 'x.spec.ts', tags: [] }], other);
+  assert.deepEqual(changedSince(greenRun('server', repo.cwd).base, snapshot(repo.cwd), repo.cwd), []);
+  assert.equal(failedRun('e2e', repo.cwd), null);
+  assert.equal(passedRun(repo.cwd), null);
+  assert.deepEqual(changedSince(greenRun('server', other).base, otherTree, other), []);
+});
+
 test('a page runs the typecheck, the web tests related to it and its areas with the layout checks', () => {
   const plan = planFor(['apps/web/src/SitesPage.tsx', 'docs/index.md']);
   assert.equal(plan.typecheck, true);
@@ -617,7 +641,7 @@ test('a failed browser run keeps its failed tests by id and by title, and an old
   assert.match(at, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
   // A record from before the titles: a bare list of ids.
   const old = repo.git('-c', 'user.name=x', '-c', 'user.email=x@x', 'commit-tree', tree, '-m', 'e2e: failed\n\n["a-id"]').toString().trim();
-  repo.git('update-ref', 'refs/check/failed-e2e', old);
+  repo.git('update-ref', 'refs/worktree/check/failed-e2e', old);
   assert.deepEqual(failedRun('e2e', repo.cwd)?.failedTests, ['a-id']);
   assert.deepEqual(failedRun('e2e', repo.cwd)?.owed, []);
 });
