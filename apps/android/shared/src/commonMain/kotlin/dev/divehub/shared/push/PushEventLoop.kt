@@ -18,6 +18,9 @@ import kotlinx.coroutines.launch
  * as the event the reducer expects, or `null` for an effect that has no answer (saving state, recording, cancelling). A
  * failure is a result event too (`ConfigFailed`, `TokenFailed`, …), never a thrown exception: only a cancelled
  * coroutine may throw through [run].
+ *
+ * A runner must never call [PushEventLoop.handle] on the loop it serves: the single consumer is busy running this
+ * effect, so that call would wait forever.
  */
 fun interface PushEffectRunner {
     suspend fun run(effect: PushEffect, state: PushModel): PushEvent?
