@@ -284,8 +284,13 @@ export function createWaitingPushService(deps: { db: Db; registry: ProviderRegis
     /** The Dives of the Connection's offer (its Import's new ones) that still have no remote dive at the Provider. */
     unsentDives,
 
-    /** The Providers where each of these Dives is deleted through the queue (5 minutes after deleting it here), not asked. */
-    deletingItself: (diveIds: string[]) => deletingItself(db, diveIds),
+    /**
+     * The Providers where each of these Dives is deleted through the queue (5 minutes after deleting it here), not asked:
+     * the Connection's setting and, with billing on, its User's Pro (F2). Without Pro the client is asked and `alsoAt`
+     * deletes at once. The Connection's User is asked, as the worker runs as them.
+     */
+    deletingItself: (diveIds: string[]) =>
+      deletingItself(db, diveIds, (userId) => paywall.allows(userId, 'automation', 'dive_hub')),
 
     /** The entries of the Waiting pushes of these Dives, by Dive. */
     waitingOf: (diveIds: string[]) => waitingOf(db, diveIds, registry.list().map((a) => a.id)),

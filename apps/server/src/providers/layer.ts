@@ -46,12 +46,12 @@ export function createProviderLayer(deps: {
   const paywall = createPaywall({ entitlements });
   const connections = createConnectionService({ db: deps.db, registry: providers, secrets: deps.secrets, leases, paywall, ...clock });
   const conflicts = createConflictService({ db: deps.db, connections, registry: providers, blobs: deps.blobs });
-  const pushes = createPushService({ db: deps.db, blobs: deps.blobs, registry: providers, connections, leases, conflicts, ...clock, log });
+  const pushes = createPushService({ db: deps.db, blobs: deps.blobs, registry: providers, connections, leases, conflicts, paywall, ...clock, log });
   // A Dive's Revision queues what goes to Providers by itself (ADR 0056) and refreshes the stored fingerprint the
   // logbook's chip compares (ADR 0040, amended), in the change's own transaction.
   const noteChanges = {
     async diveChanged(tx: Tx, diveId: string, cause: RevisionCause, at: Date, actor?: Actor) {
-      await noteDiveChange(tx, diveId, cause, at, actor);
+      await noteDiveChange(tx, diveId, cause, at, (userId) => paywall.allows(userId, 'automation', 'dive_hub'), actor);
       await pushes.refreshFingerprints(tx, diveId);
     },
     async siteRevisionWritten(tx: Tx, siteId: string) {
