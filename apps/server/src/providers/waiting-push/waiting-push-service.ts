@@ -45,23 +45,33 @@ export function createWaitingPushService(deps: { db: Db; registry: ProviderRegis
   /** The entry as the step found it: an update after the attempt leaves alone an entry a change made fresh meanwhile. */
   const unchanged = (entry: Entry, seen: QueueStamp) => and(the(entry), sql`${waitingPush.changedAt} = ${seen}::timestamptz`);
 
-  /** The Connection's due entries of an origin, oldest due first (at most `limit`). */
-  const dueOf = (connectionId: string, limit: number, startedBy?: 'user' | 'dive_hub') => db.select().from(waitingPush)
+  type Origin = 'user' | 'dive_hub';
+
+  /** The origins whose work the paywall allows this Connection's automation: both with Pro, only the User's without it. */
+  const allowedOrigins = async (conn: ConnectionRow): Promise<Origin[]> => {
+    const origins: Origin[] = [];
+    if (await paywall.allows(conn.userId, 'automation', 'user')) origins.push('user');
+    if (await paywall.allows(conn.userId, 'automation', 'dive_hub')) origins.push('dive_hub');
+    return origins;
+  };
+
+  /** The Connection's due entries of these origins, oldest due first (at most `limit`). */
+  const dueOf = (connectionId: string, limit: number, origins: Origin[]) => db.select().from(waitingPush)
     .where(and(eq(waitingPush.connectionId, connectionId), eq(waitingPush.state, 'waiting'), lte(waitingPush.dueAt, now()),
-      ...(startedBy ? [eq(waitingPush.startedBy, startedBy)] : [])))
+      inArray(waitingPush.startedBy, origins)))
     .orderBy(asc(waitingPush.dueAt)).limit(limit);
 
-  /**
-   * The oldest due entry the paywall allows, or null (none is due, or only Dive Hub's while the User lacks Pro): without
-   * Pro, Dive Hub's entries stay waiting while the User's go.
-   */
-  const allowedDue = async (conn: ConnectionRow) => {
-    const [oldest] = await dueOf(conn.id, 1);
-    if (!oldest) return null;
-    if (await paywall.allows(conn.userId, 'automation', oldest.startedBy)) return oldest;
-    // The oldest due one is Dive Hub's: the oldest of the User's own may still go (the User's is the only other origin).
-    const [own] = await dueOf(conn.id, 1, 'user');
-    return own && (await paywall.allows(conn.userId, 'automation', own.startedBy)) ? own : null;
+  /** The oldest due entry the paywall allows, or null (none of them is due, or a free User's due ones are all Dive Hub's). */
+  const allowedDue = async (conn: ConnectionRow, origins: Origin[]) => {
+    if (origins.length === 0) return null;
+    const [oldest] = await dueOf(conn.id, 1, origins);
+    return oldest ?? null;
+  };
+
+  /** Schedules the Connection's job at its earliest waiting entry the paywall allows; nothing when it has none. */
+  const scheduleAllowed = async (conn: ConnectionRow, origins: Origin[]) => {
+    if (origins.length === 0) return;
+    await scheduleConnection(db, conn.id, origins.length === 2 ? {} : { startedBy: origins[0]! });
   };
 
   /** Tells open pages that this Dive's Waiting push changed (ADR 0066). */
@@ -326,18 +336,18 @@ export function createWaitingPushService(deps: { db: Db; registry: ProviderRegis
       const [run] = await db.select({ id: pushRun.id }).from(pushRun)
         .where(and(eq(pushRun.connectionId, conn.id), inArray(pushRun.status, ['queued', 'running']))).limit(1);
       if (run) return { afterMs: WAIT_MS };
-      const [oldest] = await dueOf(conn.id, 1);
-      if (!oldest) {
-        await scheduleConnection(db, conn.id);
+      // The paywall (plan §4.4): the oldest due entry it allows. Without Pro, Dive Hub's entries stay waiting; the tick
+      // picks them up again once the User is entitled, so nothing is lost. When none it allows is due, the job comes back
+      // at the next one it allows (without Pro, the User's own), so a due Dive Hub entry can't pin it in the past.
+      const origins = await allowedOrigins(conn);
+      const entry = await allowedDue(conn, origins);
+      if (!entry) {
+        await scheduleAllowed(conn, origins);
         return null;
       }
-      // The paywall (plan §4.4): the oldest due entry it allows. Without Pro, Dive Hub's entries stay waiting; the tick
-      // picks them up again once the User is entitled, so nothing is lost.
-      const entry = await allowedDue(conn);
-      if (!entry) return null;
       if ((await attempt(conn, entry)) === 'signed_out') return null;
-      if (await allowedDue(conn)) return { afterMs: registry.get(conn.provider).capabilities.limits.pauseMs };
-      if ((await dueOf(conn.id, 1)).length === 0) await scheduleConnection(db, conn.id);
+      if (await allowedDue(conn, origins)) return { afterMs: registry.get(conn.provider).capabilities.limits.pauseMs };
+      await scheduleAllowed(conn, origins);
       return null;
     },
 

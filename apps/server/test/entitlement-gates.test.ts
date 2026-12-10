@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { connection, importJob, userEntitlement, waitingPush } from '../src/db/schema.js';
 import { record } from '../src/providers/conflicts/conflict-service.js';
 import { SCHEDULED_FETCH_TASK } from '../src/providers/dive-import/scheduled-fetch.js';
-import { WAITING_PUSHES_TASK } from '../src/providers/waiting-push/waiting-push-queue.js';
+import { QUIET_MS, WAITING_PUSHES_TASK } from '../src/providers/waiting-push/waiting-push-queue.js';
 import { scheduledFetchTask } from '../src/worker.js';
 import { createFakeLedger } from './fake-ledger-provider.js';
 import { makeSyntheticDive } from './fixtures/synthetic-dive.js';
@@ -43,6 +43,11 @@ describe.skipIf(!(await databaseReachable()))('the entitlement gates', () => {
   const waitingJobs = async () => (await t.db.execute(sql`select key from graphile_worker.jobs where task_identifier = ${WAITING_PUSHES_TASK}`))
     .rows.map((r) => (r as { key: string }).key);
   const dropWaitingJobs = () => t.db.execute(sql`select graphile_worker.remove_job(key) from graphile_worker.jobs where task_identifier = ${WAITING_PUSHES_TASK}`);
+  const waitingJobRunAt = async () => {
+    const found = await t.db.execute(sql`select run_at from graphile_worker.jobs where key = ${`waiting-pushes:${connectionId}`}`);
+    const runAt = (found.rows[0] as { run_at: Date | string } | undefined)?.run_at;
+    return runAt === undefined ? null : new Date(runAt);
+  };
   const uploadDive = async (start: Date, serialNumber = 100) => {
     const { payload, headers } = multipartFile(`dive-${start.getTime()}.fit`, makeSyntheticDive({ serialNumber, start }));
     const created = await ctx.app.inject({ method: 'POST', url: '/api/imports', payload, headers: { ...headers, cookie: ann } });
@@ -216,6 +221,36 @@ describe.skipIf(!(await databaseReachable()))('the entitlement gates', () => {
     await ctx.providers.waitingPushes.step(connectionId);
     expect(await remoteOf(other)).not.toBeNull();
     expect(await t.db.select().from(waitingPush)).toEqual([]);
+  });
+
+  it("schedules a free User's own entry for its own due time beside an overdue Dive Hub entry, without a tick", async () => {
+    await t.db.update(connection).set({ sendNewDives: true }).where(eq(connection.id, connectionId));
+    // A change a setting queued: Dive Hub's work, due 30 s from now.
+    const other = await uploadDive(new Date(Date.UTC(year, 6, 1, 9)), 200);
+    expect((await call('PATCH', `/api/dives/${other}`, { version: await versionOf(other), notes: 'Turtle' })).statusCode).toBe(200);
+    // The User's own send on the imported Dive.
+    expect((await call('POST', `/api/dives/${diveId}/providers/ledger/decision`, { conflicts: { notes: 'hub' } })).statusCode).toBe(204);
+
+    // Dive Hub's entry is already overdue, the User's still ahead: a job pinned to the overdue time would send neither.
+    const now = new Date(ctx.clock.now());
+    const userDueAt = new Date(now.getTime() + QUIET_MS);
+    await t.db.update(waitingPush).set({ dueAt: new Date(now.getTime() - 120_000) }).where(eq(waitingPush.diveId, other));
+    await t.db.update(waitingPush).set({ dueAt: userDueAt }).where(eq(waitingPush.diveId, diveId));
+    await dropWaitingJobs();
+
+    // The job runs at once, sends nothing, and comes back for the User's own due time instead.
+    expect(await ctx.providers.waitingPushes.step(connectionId)).toBeNull();
+    expect(await remoteOf(diveId)).toBeNull();
+    expect(await remoteOf(other)).toBeNull();
+    expect(await waitingJobRunAt()).toEqual(userDueAt);
+
+    // At the User's own due time it goes out, without a tick; Dive Hub's entry stays waiting.
+    await dropWaitingJobs();
+    ctx.clock.skip(QUIET_MS);
+    expect(await ctx.providers.waitingPushes.step(connectionId)).toBeNull();
+    expect(await remoteOf(diveId)).not.toBeNull();
+    expect(await remoteOf(other)).toBeNull();
+    expect((await t.db.select().from(waitingPush)).map((e) => [e.diveId, e.startedBy])).toEqual([[other, 'dive_hub']]);
   });
 
   it('a Retry of an automation-queued entry goes out without the plan after a downgrade', async () => {

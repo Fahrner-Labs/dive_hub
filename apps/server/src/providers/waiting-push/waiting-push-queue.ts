@@ -38,11 +38,15 @@ const needsSignIn = (conn: ConnectionRow) => conn.state === 'needs_sign_in' && !
 /**
  * Schedules the Connection's job at the earliest due time of its waiting entries (replacing the job's time); nothing
  * when none waits. Held and stopped entries are not due by themselves. `keepTime`: a job already queued keeps its time
- * (the minute tick's safety net, which must not cut a pause short); only a missing one is added.
+ * (the minute tick's safety net, which must not cut a pause short); only a missing one is added. `startedBy` limits it to
+ * one origin (the step schedules the next entry the paywall allows, so a due Dive Hub entry can't pin it in the past).
  */
-export async function scheduleConnection(q: Queryable, connectionId: string, options: { keepTime?: boolean } = {}): Promise<void> {
+export async function scheduleConnection(
+  q: Queryable, connectionId: string, options: { keepTime?: boolean; startedBy?: 'user' | 'dive_hub' } = {},
+): Promise<void> {
   const [next] = await q.select({ due: min(waitingPush.dueAt) }).from(waitingPush)
-    .where(and(eq(waitingPush.connectionId, connectionId), eq(waitingPush.state, 'waiting')));
+    .where(and(eq(waitingPush.connectionId, connectionId), eq(waitingPush.state, 'waiting'),
+      ...(options.startedBy ? [eq(waitingPush.startedBy, options.startedBy)] : [])));
   if (!next?.due) return;
   const mode = options.keepTime ? 'preserve_run_at' : 'replace';
   // The queue name keeps a Connection's steps one at a time: a job added while one runs waits until that one is done.
