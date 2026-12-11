@@ -102,6 +102,13 @@ by `DIVEHUB_TEST_DATABASE_URL` (older name `TEST_DATABASE_URL`); when neither is
 never used for tests: point the tests at a server where `CREATE DATABASE` and `DROP DATABASE` are safe, never at
 `paperclip-db`.
 
+The server tests build a fresh Fastify app for nearly every test, and every app has the same schemas. `createTestApp`
+therefore gives `createServer` the cached response-serializer compiler from `test/support.ts`: it keys the compiled
+serializers per worker by the external schemas and options and then by the route schema, so after the first app the
+next `app.ready()` reuses them instead of running fast-json-stringify's meta-schema validation again (about 100 s less
+per suite run). A route schema that differs always compiles its own serializer (`test/serializer-cache.test.ts`), and
+production keeps Fastify's default compiler.
+
 ## Common tasks
 
 | Task | Command |

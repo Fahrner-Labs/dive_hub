@@ -1,13 +1,15 @@
 // Shared helpers for tests against PostgreSQL: a throwaway database per test file, the app with
 // real Better Auth, and signing in through the HTTP API. Skipped when PostgreSQL is unreachable (see databaseReachable).
+import { createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import type { LightMyRequestResponse } from 'fastify';
+import type { FastifyServerOptions, LightMyRequestResponse } from 'fastify';
 import { createAuth, type Auth } from '../src/auth/auth.js';
-import { buildApp } from '../src/app.js';
+import { buildApp, createServer } from '../src/app.js';
 import { createServices } from '../src/compose.js';
 import type { BillingConfig, EmailConfig, FcmConfig } from '../src/config.js';
 import type { StripeFetch } from '../src/billing/stripe.js';
@@ -33,6 +35,42 @@ export const BASE_URL = 'http://localhost:3000';
 export const PASSWORD = 'correct horse battery staple';
 
 let skipWarned = false;
+
+type SerializerFactory = NonNullable<NonNullable<NonNullable<FastifyServerOptions['schemaController']>['compilersFactory']>['buildSerializer']>;
+type SerializerCompiler = ReturnType<SerializerFactory>;
+type Serializer = ReturnType<SerializerCompiler>;
+
+// Resolved through fastify so the cache wraps the exact compiler Fastify's default schemaController uses; a separate
+// direct dependency could drift from the one production resolves.
+const fastifyRequire = createRequire(createRequire(import.meta.url).resolve('fastify'));
+const defaultSerializerFactory = (fastifyRequire('@fastify/fast-json-stringify-compiler') as () => SerializerFactory)();
+const serializerCache = new Map<string, Map<string, Serializer>>();
+const hashOf = (value: unknown) => createHash('sha1').update(JSON.stringify(value) ?? '').digest('hex');
+
+/**
+ * The test apps' response serializer compiler, cached per worker: every test app has the same schemas, so compiling
+ * each route's serializer again (fast-json-stringify's meta-schema validation dominates `app.ready()`) is wasted work
+ * that costs the suite about 100 s. The outer key is the external schemas and options, the inner key the route
+ * schema, so a schema change always compiles a new serializer (test/serializer-cache.test.ts pins both).
+ */
+export const cachedSerializerFactory: SerializerFactory = (externalSchemas, options) => {
+  const compile = defaultSerializerFactory(externalSchemas, options);
+  const bucketKey = hashOf([externalSchemas, options]);
+  const bucket = serializerCache.get(bucketKey) ?? new Map<string, Serializer>();
+  serializerCache.set(bucketKey, bucket);
+  return (route) => {
+    const routeKey = hashOf([route.schema]);
+    const cached = bucket.get(routeKey);
+    if (cached) return cached;
+    const serializer = compile(route);
+    bucket.set(routeKey, serializer);
+    return serializer;
+  };
+};
+
+/** A server whose response serializers are shared across the test apps in this worker (see cachedSerializerFactory). */
+export const createTestServer = () =>
+  createServer({ schemaController: { compilersFactory: { buildSerializer: cachedSerializerFactory } } });
 
 /**
  * Whether the database tests can run. Without PostgreSQL they are skipped with a warning; with REQUIRE_DATABASE=1
@@ -193,7 +231,7 @@ export async function createTestApp(t: TestDatabase, options: {
   });
   const app = await buildApp({
     ...services, baseUrl: BASE_URL, maxUploadBytes, webDir, ...(onRestored && { onRestored }),
-  });
+  }, createTestServer());
   return { ...services, app, fakeSsi, ssiClock, clock, pauses: clock.slept };
 }
 

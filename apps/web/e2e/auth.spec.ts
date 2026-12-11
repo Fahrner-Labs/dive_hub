@@ -26,7 +26,8 @@ test('signs up, opens the mailed link and lands in the logbook', { tag: ['@accou
   const email = `self-serve-${randomUUID()}@example.com`;
   await signUp(page, email);
   await expect(page.getByRole('heading', { name: 'Check your e-mail', level: 1 })).toBeVisible();
-  await expect(page.getByText(email)).toBeVisible();
+  // exact: the live-region announcement repeats the e-mail in its longer sentence.
+  await expect(page.getByText(email, { exact: true })).toBeVisible();
 
   const mailOf = async () => (await (await request.get(`/e2e/mail?to=${encodeURIComponent(email)}&subject=verify`)).json()) as { text: string } | null;
   await expect.poll(async () => (await mailOf()) !== null).toBe(true);
