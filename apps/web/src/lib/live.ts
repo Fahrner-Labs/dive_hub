@@ -28,6 +28,19 @@ export function pinDive(id: string): () => void {
   };
 }
 
+/**
+ * Keeps a site's own query out of hint invalidation while its form is open: the form's own save bumps the version and
+ * sends a `site` hint, and refetching would remount the form mid-save (losing a step's error or the typed values).
+ */
+const pinnedSites = new Set<string>();
+
+export function pinSite(id: string): () => void {
+  pinnedSites.add(id);
+  return () => {
+    pinnedSites.delete(id);
+  };
+}
+
 /** Hears that a pinned Dive changed elsewhere (a hint or a connect resync). */
 export function onDiveChanged(id: string, listener: () => void): () => void {
   const set = changedListeners.get(id) ?? new Set();
@@ -45,6 +58,8 @@ const notifyChanged = (id: string) => {
 
 const isPinnedDiveQuery = (key: readonly unknown[]) =>
   key.length === 2 && key[0] === 'dives' && typeof key[1] === 'string' && pinnedDives.has(key[1]);
+const isPinnedSiteQuery = (key: readonly unknown[]) =>
+  key.length === 2 && key[0] === 'sites' && typeof key[1] === 'string' && pinnedSites.has(key[1]);
 
 /** Invalidate the Dive queries except a dirty form's own; the forms that changed are told instead. */
 async function invalidateDives(queryClient: QueryClient): Promise<void> {
@@ -56,9 +71,14 @@ async function applyHints(queryClient: QueryClient, hints: LiveHint[]): Promise<
   // A Dive hint names its Dive: its form stays pinned and hears the change, but the batch is one refetch, not one per
   // Dive (an import of a whole logbook names every one of them).
   for (const hint of hints) if (hint.kind === 'dive' && pinnedDives.has(hint.id)) notifyChanged(hint.id);
-  if (kindsSeen.has('dive') || kindsSeen.has('waitingPush')) await invalidateDives(queryClient);
+  if (kindsSeen.has('dive') || kindsSeen.has('waitingPush')) await Promise.all([
+    invalidateDives(queryClient),
+    // A Conflict waits only while its Dive's remote dive is current: a change, or a send that settled its waiting entry,
+    // can remove or re-queue it. Without this, the Review page keeps a settled entry until it polls.
+    queryClient.invalidateQueries({ queryKey: ['provider-conflicts'] }),
+  ]);
   if (kindsSeen.has('site')) await Promise.all([
-    queryClient.invalidateQueries({ queryKey: ['sites'] }),
+    queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'sites' && !isPinnedSiteQuery(q.queryKey) }),
     // A Dive's title and list row carry its site's name and position.
     invalidateDives(queryClient),
   ]);
@@ -197,7 +217,7 @@ export function startLive(queryClient: QueryClient): () => void {
     // Every connect refetches what is on screen, the first included; a pinned dirty form hears that its Dive changed
     // instead.
     for (const id of pinnedDives) notifyChanged(id);
-    void queryClient.invalidateQueries({ refetchType: 'active', predicate: (q) => !isPinnedDiveQuery(q.queryKey) });
+    void queryClient.invalidateQueries({ refetchType: 'active', predicate: (q) => !isPinnedDiveQuery(q.queryKey) && !isPinnedSiteQuery(q.queryKey) });
     hintBatch([]);
   };
 

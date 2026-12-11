@@ -160,6 +160,10 @@ export function createWaitingPushService(deps: { db: Db; registry: ProviderRegis
       // Handed over without an ID: the send settles only confirmed Pushes, but this one is done too.
       await clearIfUnchanged(db, entry.diveId, entry.provider, seen, 'send');
       await hintDive(entry.diveId);
+    } else {
+      // The confirmed send finished the Dive's waiting entry: open pages read the queue again (the Review page drops a
+      // settled Conflict, the Dive's line stops waiting) without a Revision to carry the hint.
+      await hintDive(entry.diveId);
     }
   }
 

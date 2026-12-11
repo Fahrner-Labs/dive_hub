@@ -90,6 +90,13 @@ test('the site page: a name saved with a refused private ID is kept, and the cor
   await readyForSsi(request, dive.id);
   const site = await siteOf(request, dive.id);
   await page.goto(`/#/sites/${site.id}`);
+  // The site's edit sends a `site` hint, and the page's own refetch would land while this save is still running (the
+  // refused private ID's PUT waits here). Holding the PUT makes that race certain: the form must not remount, or the
+  // notice and the typed values are lost.
+  await page.route('**/api/connections/*/dive-sites/*', async (route) => {
+    if (route.request().method() === 'PUT') await new Promise((resolve) => setTimeout(resolve, 600));
+    await route.continue();
+  });
   await page.getByRole('button', { name: 'Edit dive site' }).click();
   await page.getByRole('textbox', { name: 'Name' }).fill('SSI test reef');
   await page.getByRole('textbox', { name: 'Body of water' }).fill('Attersee');
