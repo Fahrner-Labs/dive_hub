@@ -40,7 +40,8 @@ type SerializerFactory = NonNullable<NonNullable<NonNullable<FastifyServerOption
 type SerializerCompiler = ReturnType<SerializerFactory>;
 type Serializer = ReturnType<SerializerCompiler>;
 
-// Resolved through fastify, which depends on the package; a test doesn't (it isn't a direct dependency).
+// Resolved through fastify so the cache wraps the exact compiler Fastify's default schemaController uses; a separate
+// direct dependency could drift from the one production resolves.
 const fastifyRequire = createRequire(createRequire(import.meta.url).resolve('fastify'));
 const defaultSerializerFactory = (fastifyRequire('@fastify/fast-json-stringify-compiler') as () => SerializerFactory)();
 const serializerCache = new Map<string, Map<string, Serializer>>();
