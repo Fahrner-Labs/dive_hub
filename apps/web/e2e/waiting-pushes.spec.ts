@@ -31,7 +31,7 @@ async function leave(request: APIRequestContext) {
   await leaveSsi(request, id);
 }
 
-test('a saved Dive shows waiting in the logbook and on its page', { tag: ['@dives'] }, async ({ page, request }) => {
+test('a saved Dive shows waiting in the logbook and on its page', { tag: ['@dives', '@smoke'] }, async ({ page, request }) => {
   const id = await deletableDive(request);
   try {
     await sendToSsi(request, id);

@@ -32,7 +32,7 @@ test('offers starting fresh or restoring, and the fresh form is unchanged', { ta
   await expect(page.getByRole('textbox', { name: 'Backup passphrase' })).toHaveCount(0);
 });
 
-test('restores from an archive placed in /data/restore/ and says to restart the server', { tag: ['@account'] }, async ({ page }) => {
+test('restores from an archive placed in /data/restore/ and says to restart the server', { tag: ['@account', '@smoke'] }, async ({ page }) => {
   await page.route('**/api/setup/restore/archives', (route) => route.fulfill({ json: { archives: [{ name: 'nightly.divehub-backup', bytes: 12_345 }] } }));
   const sent: string[] = [];
   await page.route('**/api/setup/restore', async (route) => {

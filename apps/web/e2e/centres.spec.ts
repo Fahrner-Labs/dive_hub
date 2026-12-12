@@ -41,7 +41,7 @@ test.afterAll(async ({ request }) => {
 });
 
 // Also @dives: the next two tests are, and a run by tag must keep the serial story together.
-test('a dive centre is created from the text of its code, and shows the code', { tag: ['@sites', '@dives'] }, async ({ page }) => {
+test('a dive centre is created from the text of its code, and shows the code', { tag: ['@sites', '@dives', '@smoke'] }, async ({ page }) => {
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Main' });
   await nav.getByRole('link', { name: 'Dive centres' }).click();

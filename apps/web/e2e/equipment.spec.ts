@@ -54,7 +54,7 @@ test.afterEach(async ({ request }) => {
   await setPreferences(request, { language: null, units: null });
 });
 
-test('an item is added with a schedule by dives, edited and deleted', { tag: ['@equipment'] }, async ({ page, request }) => {
+test('an item is added with a schedule by dives, edited and deleted', { tag: ['@equipment', '@smoke'] }, async ({ page, request }) => {
   const diver = await ownDiver(request);
   const name = `Regulator ${unique()}`;
   await page.goto('/#/equipment');

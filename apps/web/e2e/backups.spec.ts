@@ -6,7 +6,7 @@ import { expectGoodPage } from './support.ts';
 // A valid X25519 recipient for the schedule form; it is public and belongs to no one here.
 const RECIPIENT = 'age18tnm29sxy6dxwxkuzkj93uyl48xld8mtjxpqrjsx5pkk4tcvwvesrhqj9h';
 
-test('an admin takes a manual backup, downloads it, and saves a schedule', { tag: ['@admin'] }, async ({ page }) => {
+test('an admin takes a manual backup, downloads it, and saves a schedule', { tag: ['@admin', '@smoke'] }, async ({ page }) => {
   await page.goto('/#/settings/admin/backups');
   await expect(page.getByRole('heading', { name: 'Backups', level: 1 })).toBeVisible();
   await expectGoodPage(page, 'Backups');

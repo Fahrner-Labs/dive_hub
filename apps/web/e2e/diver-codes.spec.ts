@@ -25,7 +25,7 @@ test.beforeAll(async ({ request }) => forget(request));
 test.afterAll(async ({ request }) => forget(request));
 
 // The first three also carry @dives: the last one does, and a run by tag must keep the serial story together.
-test('a diver is added from the text of a professional’s code, and shows both codes', { tag: ['@divers', '@dives'] }, async ({ page }) => {
+test('a diver is added from the text of a professional’s code, and shows both codes', { tag: ['@divers', '@dives', '@smoke'] }, async ({ page }) => {
   await page.goto('/#/divers');
   const others = page.locator('section', { has: page.getByRole('heading', { name: 'Other divers' }) });
   await others.getByRole('button', { name: 'Add from a code' }).click();

@@ -11,7 +11,7 @@ test.afterEach(async ({ request }) => {
   await leaveLena(request);
 });
 
-test('a row says its number, when and with whom; a month heading and the logbook\'s totals frame the list', { tag: ['@dives'] }, async ({ page, request }) => {
+test('a row says its number, when and with whom; a month heading and the logbook\'s totals frame the list', { tag: ['@dives', '@smoke'] }, async ({ page, request }) => {
   const id = await seededDiveId(request);
   await setBuddies(request, id, [await externalDiver(request, 'Kai Lund'), await externalDiver(request, 'Ulla Berg')]);
   try {

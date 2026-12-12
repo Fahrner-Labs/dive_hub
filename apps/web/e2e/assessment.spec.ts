@@ -11,7 +11,7 @@ test.afterEach(async ({ request }) => {
   await assessedDive(request);
 });
 
-test('shows each finding as one row with its numbers; guidance, sources and actions open on demand', { tag: ['@dives'] }, async ({ page, request }) => {
+test('shows each finding as one row with its numbers; guidance, sources and actions open on demand', { tag: ['@dives', '@smoke'] }, async ({ page, request }) => {
   const id = await assessedDive(request);
   await page.goto(`/#/dives/${id}`);
   const panel = page.locator('section', { has: page.getByRole('heading', { name: 'Assessment', exact: true }) });

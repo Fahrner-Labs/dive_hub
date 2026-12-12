@@ -1,6 +1,6 @@
 ---
 title: "ADR 0023: Checks by what changed, and a faster full check"
-summary: pnpm check runs typecheck, the unit tests whose imports changed and the browser tests of the areas touched (tags); pnpm check:full runs everything, before a commit as decided, since the amendment of 2026-10-08 before a push or a release. pnpm check counts each step from its last green run (amendment of 2026-10-08) or from where the branch left main, whichever leaves fewer files (amendment of 2026-10-24) and leaves two ui-quality variants to the full check; changed texts run the pages that use them; --failed reruns the failed browser tests. Browser tests run on 2 workers with a server and database each, prepared once; no trace recording by default; axe in 2 of 4 ui-quality variants; server tests share modules. Full check 10.5 → 3 min. Amendment of 2026-10-24: test helpers no longer run everything, a passing --failed renews the browser record, one ui-quality variant in pnpm check, and CI's full check on the pull request is the gate (no full check before a push). Amendment of 2026-10-26: a check after a fix counts from the failed browser run, every step runs to its end with the browser step beside the others, and a local run log (pnpm check:log). Amendment of 2026-10-26 (second): browser test setup and fixtures run no browser tests locally, and --tests <filter> records passed browser tests that a later check leaves out. Amendment of 2026-11-09: axe once per ui-quality test everywhere, not only under pnpm check; E2E_AXE=every for every page state. Amendment of 2026-11-12: one retry in CI only, and the job summary names the browser tests that passed only on a retry. Amendment of 2026-12-10: the records are kept per worktree (`refs/worktree/check/`).
+summary: pnpm check runs typecheck, the unit tests whose imports changed and the browser tests of the areas touched (tags); pnpm check:full runs everything, before a commit as decided, since the amendment of 2026-10-08 before a push or a release. pnpm check counts each step from its last green run (amendment of 2026-10-08) or from where the branch left main, whichever leaves fewer files (amendment of 2026-10-24) and leaves two ui-quality variants to the full check; changed texts run the pages that use them; --failed reruns the failed browser tests. Browser tests run on 2 workers with a server and database each, prepared once; no trace recording by default; axe in 2 of 4 ui-quality variants; server tests share modules. Full check 10.5 → 3 min. Amendment of 2026-10-24: test helpers no longer run everything, a passing --failed renews the browser record, one ui-quality variant in pnpm check, and CI's full check on the pull request is the gate (no full check before a push). Amendment of 2026-10-26: a check after a fix counts from the failed browser run, every step runs to its end with the browser step beside the others, and a local run log (pnpm check:log). Amendment of 2026-10-26 (second): browser test setup and fixtures run no browser tests locally, and --tests <filter> records passed browser tests that a later check leaves out. Amendment of 2026-11-09: axe once per ui-quality test everywhere, not only under pnpm check; E2E_AXE=every for every page state. Amendment of 2026-11-12: one retry in CI only, and the job summary names the browser tests that passed only on a retry. Amendment of 2026-12-10: the records are kept per worktree (`refs/worktree/check/`). Amendment of 2026-12-11: the pre-commit hook runs no browser test or Android lane; a shared file runs `vitest related` and a `@smoke` set; ui-quality runs only for shared UI, styles or texts; the Android lane only for its own inputs.
 status: accepted
 date: 2026-10-04
 ---
@@ -467,3 +467,114 @@ that meant runs of 10 minutes per check and agents that timed out before their f
   `git for-each-ref --format="%(refname)" refs/check | xargs -n1 git update-ref -d` removes them.
 - *What is given up:* a worktree no longer reuses a green record that another worktree left on the same files, and
   each existing worktree counts from main once after the change. Both are small next to rerunning everything.
+
+## Amendment 2026-12-11: no browser tests in the hook, shared files run the related tests and `@smoke`, ui-quality only for UI changes
+
+Why: the owner's goal is a check in everyday development (pre-commit hook, pull request) under 10 minutes; `pnpm
+check:full` runs before a release and nightly. Measured on paperclip-mini on 2026-12-11, with the test database's
+`fsync=off`: the server suite took 228 s, and the full browser suite 13.7 min for 558 tests on 2 workers at 55 % CPU.
+`ui-quality.spec.ts` was 888 s of 1494 s of worker time (59 %); the next spec took 49 s. `check-runs.jsonl` (683
+runs, 2026-11-09..12-10) showed the server step ran as `all` in 160 of 201 runs and the browser step as `all` in
+115 of 271; the Android lane ran 410 times (529 min). 45 % of the runs were red. The map already narrows a normal
+page or domain change; only shared files escalated to "everything", and the hook ran the browser suite on every
+commit. Re-measured on the current main after FAH-619 and FAH-620 on 2026-12-12, same machine and `fsync=off`: the
+server suite 173 s and the full browser suite 14.1 min for 582 tests on 2 workers (0 failed; the provider-sites,
+provider-conflicts and auth tests are stable).
+
+Decided with the owner on 2026-12-11:
+
+- **The pre-commit hook runs no browser test and no Android lane** (`CHECK_FROM_HOOK=1`). It runs the typecheck, the
+  lint and module boundaries of the changed files, the check scripts' own tests when those changed, and
+  `vitest related` for the server and web unit tests. It records no green run for the browser or Android step it
+  skipped. Browser tests run on demand with `pnpm check --tests <filter>`, in CI, and in `pnpm check:full`.
+- **A shared file runs the unit tests that import it, not all of them.** Shared code of one app (an
+  `apps/{server,web}/src` file the area map doesn't name, including `app.ts`, `App.tsx` and `pages.css`) runs
+  `vitest related` for that app instead of all its tests. This is the same import graph the unit steps already use.
+  A server migration under `apps/server/drizzle/` is read by path, not imported, so it runs all server tests.
+- **A shared file runs the `@smoke` browser tests, not all browser tests.** The set is 24 tests of the critical
+  flows, proposed from the spec names; a test that reads what an earlier test in its serial spec made is tagged
+  with it, so the set also runs on its own:
+  - sign-in and account: `auth.spec.ts` "signs up, opens the mailed link and lands in the logbook";
+    `settings.spec.ts` "an old account address lands on its section, and the sections are beside it".
+  - the logbook and a Dive: `logbook.spec.ts` "a row says its number, when and with whom; a month heading and the
+    logbook's totals frame the list"; `dive-page.spec.ts` "shows the dive with the recording's values, the device
+    data and how it came to be" and "edits values and notes, marks them as edited and records the change";
+    `navigation.spec.ts` "previous and next follow the list the dive was opened from, and Logbook goes back to it";
+    `assessment.spec.ts` "shows each finding as one row with its numbers; guidance, sources and actions open on
+    demand".
+  - sites, divers and equipment: `sites.spec.ts` "a dive with a position: a new dive site is made from it and
+    chosen" (the page test reads the site it makes) and "the Dive sites page creates, edits and deletes a site";
+    `centres.spec.ts` "a dive centre is created from the text of its code, and shows the code";
+    `diver-codes.spec.ts` "a diver is added from the text of a professional's code, and shows both codes";
+    `equipment.spec.ts` "an item is added with a schedule by dives, edited and deleted".
+  - syncing with a Provider: `ssi.spec.ts` "connects a Diver to SSI, signs in again with another choice, and
+    disconnects" and "picks the SSI site, sends the dive, updates it after a change and deletes it in SSI";
+    `push-run.spec.ts` "sends the logbook's list to SSI: held back first, then sent with progress and a result";
+    `waiting-pushes.spec.ts` "a saved Dive shows waiting in the logbook and on its page";
+    `provider-conflicts.spec.ts` "on the dive's page, notes changed in both places are asked, nothing is sent until
+    chosen, and the choice is sent"; `garmin.spec.ts` "connects Garmin with a key that expires soon, fetches its
+    dives and chooses the kinds"; `dive-import.spec.ts` "imports Lena's SSI dives from her Connection: the setting,
+    the preview, a decision, the outcome"; `live.spec.ts` "a background import brings a new Dive into an untouched
+    logbook, tinted as it arrives".
+  - backup and restore: `backups.spec.ts` "an admin takes a manual backup, downloads it, and saves a schedule";
+    `setup.spec.ts` "restores from an archive placed in /data/restore/ and says to restart the server".
+  - imports and tools: `oceanic-plus-import.spec.ts` "imports an Oceanic+ logbook export zip";
+    `tools.spec.ts` "gas numbers and a bottom time for 30 m on EAN32, with the assumptions and the notice".
+  The owner confirms this set in the pull request's review.
+- **ui-quality runs only when the change can alter every page.** Its page checks run for `pages.css`, the shared UI
+  (`App.tsx`, `main.tsx`, `ui/`, `design/`) and works of texts (`i18n/`); the German, dark, phone variant follows
+  the amendment of 2026-10-24 for those files. The spec's tests carry area tags, so an area-only plan would
+  otherwise run its English variant: the browser step now leaves `ui-quality.spec.ts` out unless the plan added it.
+  A server-only change therefore runs no ui-quality, and neither does a change to one page (its area's browser
+  tests, which call `expectGoodPage`, cover it). A shared UI or texts change runs ui-quality beside the `@smoke` set
+  and the related unit tests.
+- **A changed text adds ui-quality and `@smoke`, and its groups narrow the area tests.** The groups narrow the
+  browser plan to the source files that name them (a page runs its areas); beside them, ui-quality's page checks and
+  `@smoke` run for every changed text, because texts are UI. A text whose groups narrow to shared code, or whose
+  groups no source file names (or that `--files` names without a base), adds no page areas by itself and counts as
+  shared UI code. This replaces the earlier "runs everything" for texts; a `--files` preview of a text alone
+  therefore shows the shared-UI plan, not the areas its groups would narrow to.
+- **The Android lane runs only when its inputs change**: `apps/android/`, `packages/api-client/openapi.json` or
+  `packages/test-vectors/`. It no longer runs for an unknown or package path, for the lockfile, or for
+  `scripts/generate-android-api.mjs` and `scripts/check-android.mjs` (their own tests already cover those scripts).
+  The 410 runs came from those escalations, not from Android changes.
+- **`pnpm check:full` is unchanged**, and CI still runs it on every pull request.
+
+Measured full browser suite on paperclip-mini (4 vCPU, test database `fsync=off`), on the current main after
+FAH-619 and FAH-620, 2026-12-12:
+
+| `E2E_SERVERS` | Wall | Failed | Notes |
+|---|---|---|---|
+| 2 | 14.1 min (851 s) | 0 | 582 tests; the default |
+| 3 | 12.3 min (739 s) | 0 | 582 tests |
+| 4 | 11.7 min (702 s) | 2 | 563 passed and 17 did not run: ui-quality's German, dark, phone Divers page scrolled 68 px sideways, and waiting-pushes lost its browser. Under load at 4 workers. |
+
+The default stays 2: 3 workers save 1.8 min, but 4 already fail under the load of four servers on 4 vCPU, and CI's
+runner has fewer cores. `pnpm check:full` is unchanged.
+
+Measured `pnpm check` for the three typical changes on the same machine, 2026-12-12. Each ran
+`node scripts/check.mjs --files <path>` (the plan a real change gets; no green record hides a step), whose dry run
+prints the plan lines below. The lanes run side by side, so the wall is the slower lane.
+
+| Change | Wall | Plan (dry-run lines) |
+|---|---|---|
+| a server domain file (`apps/server/src/dives/dive-service.ts`) | 6.1 min (368 s) | browser `@dives` without `@full\|@variants\|ui-quality.spec.ts` (365 s); typecheck; lint; `server tests (changed)` (255 s) |
+| a web page (`apps/web/src/SitesPage.tsx`) | 1.9 min (112 s) | browser `@sites\|@layout` without `@full\|@variants\|ui-quality.spec.ts` (108 s); typecheck; lint; `web unit tests (changed)` |
+| a shared file (`apps/web/src/App.tsx`) | 7.0 min (419 s) | browser `@smoke\|ui-quality.spec.ts` without `@full` (415 s, both ui-quality variants); typecheck; lint; `web unit tests (changed)` |
+
+*What is given up:*
+- The hook no longer catches a browser regression before the commit. It is found by `pnpm check` (whose browser plan
+  a normal page or domain change still runs), by `pnpm check --tests`, or by CI.
+- A shared-file change runs a small browser set. A break in an area that neither the import graph nor `@smoke`
+  reaches is found only by `pnpm check:full`/CI.
+- ui-quality no longer runs for a server-only change, nor for a change to one page (it ran its English variant
+  there through the area tag). The page checks were already about UI; a page whose own change alters its shape is
+  covered by its area's browser tests (which call `expectGoodPage`) and by CI's full check.
+- The `@smoke` set is a hand-picked list that must be kept current when a critical flow's spec moves; its test
+  titles are named here, and the tests carry the tag.
+
+*Considered:* the hook running the `@smoke` set (each commit would wait minutes for a browser and a server; the goal
+is to keep the commit fast and let `pnpm check --tests` or CI run them); keeping all unit tests for a shared file
+(the import graph already runs them when they import it); making the whole shared-file plan `@smoke` only (a server
+change to `app.ts` reaches many server tests, and ui-quality is the only check for shared UI); raising
+`E2E_SERVERS` as the default (the measurements above decide it).

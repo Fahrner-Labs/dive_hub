@@ -16,7 +16,7 @@ test.describe.configure({ mode: 'serial' });
 type Status = { connection: { id: string } | null };
 const status = async (api: APIRequestContext, id: string) => await (await api.get(`/api/dives/${id}/providers/ssi`)).json() as Status;
 
-test('on the dive\'s page, notes changed in both places are asked, nothing is sent until chosen, and the choice is sent', { tag: ['@dives'] }, async ({ page, request }) => {
+test('on the dive\'s page, notes changed in both places are asked, nothing is sent until chosen, and the choice is sent', { tag: ['@dives', '@smoke'] }, async ({ page, request }) => {
   const id = await conflictAtSsi(request);
   try {
     await page.goto(`/#/dives/${id}`);
