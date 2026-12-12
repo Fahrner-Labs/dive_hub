@@ -89,6 +89,24 @@ test('the slowest summary lists the shard\'s top specs and tests with their shar
   assert.match(slowestSummary(null, { shard: '1/4' }), /### Slowest browser specs and tests \(shard 1\/4\)\n\nNo browser test report: an earlier step failed or the browser step did not run\./);
 });
 
+test('the slowest summary caps the spec files at 10 and the tests at 20, slowest first', () => {
+  // 12 files of 2 tests each; the durations descend with the file number, so f01 is the slowest and f12 the fastest.
+  const specs = Array.from({ length: 12 }, (_, i) => `f${String(i + 1).padStart(2, '0')}.spec.ts`);
+  const report = { suites: [{ title: 'all', file: specs[0], specs: specs.flatMap((file, i) => [0, 1].map((j) => ({
+    title: `${file} ${j}`, file, tests: [{ results: [{ status: 'passed', duration: (12 - i) * 1000 + j }] }],
+  }))) }] };
+  const text = slowestSummary(report);
+  const rows = (marker) => text.split(marker)[1].split('\n\n')[0].split('\n').filter((line) => line.startsWith('| `'));
+  const files = rows('| Spec file | Tests | Seconds | Share |');
+  assert.equal(files.length, 10);
+  assert.match(files[0], /`f01\.spec\.ts`/);
+  assert.doesNotMatch(files.join('\n'), /`f11\.spec\.ts`|`f12\.spec\.ts`/);
+  const tests = rows('| Browser test | Seconds | Share |');
+  assert.equal(tests.length, 20);
+  assert.match(tests[0], /`f01\.spec\.ts › f01\.spec\.ts 1` \| 12\.0 \|/);
+  assert.doesNotMatch(tests.join('\n'), /f11\.spec\.ts|f12\.spec\.ts/);
+});
+
 test('the summary lists the last runs and sums each branch', () => {
   const entries = [
     entry({ branch: 'main', wall: 30 }),

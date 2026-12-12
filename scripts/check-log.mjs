@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { REPORT, failedTestsFromReport, flakyTestsFromReport, localTime } from './check-lib.mjs';
+import { REPORT, eachSpec, failedTestsFromReport, flakyTestsFromReport, localTime } from './check-lib.mjs';
 
 /** The log's path: `check-runs.jsonl` in git's common directory. */
 export const logPath = () => resolve(spawnSync('git rev-parse --git-common-dir', { encoding: 'utf8', shell: true }).stdout.trim(), 'check-runs.jsonl');
@@ -24,14 +24,10 @@ export function appendRun(entry, path) {
 /** Every test case of a Playwright JSON report with its run time and spec file: `{ test, file, seconds }`. */
 function timedTests(report) {
   const timed = [];
-  const walk = (suite, describes) => {
-    for (const spec of suite.specs ?? []) {
-      const ms = (spec.tests ?? []).flatMap((t) => t.results ?? []).reduce((sum, r) => sum + (r.duration ?? 0), 0);
-      timed.push({ test: [spec.file, ...describes, spec.title].join(' › '), file: spec.file, seconds: ms / 1000 });
-    }
-    for (const child of suite.suites ?? []) walk(child, [...describes, child.title]);
-  };
-  for (const fileSuite of report?.suites ?? []) walk(fileSuite, []);
+  eachSpec(report, (spec, line) => {
+    const ms = (spec.tests ?? []).flatMap((t) => t.results ?? []).reduce((sum, r) => sum + (r.duration ?? 0), 0);
+    timed.push({ test: line, file: spec.file, seconds: ms / 1000 });
+  });
   return timed;
 }
 
