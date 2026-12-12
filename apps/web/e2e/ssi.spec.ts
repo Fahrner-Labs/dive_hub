@@ -8,7 +8,7 @@ test.beforeAll(async ({ request }) => {
   await setPreferences(request, { language: null, units: null });
 });
 
-test('connects a Diver to SSI, signs in again with another choice, and disconnects', { tag: ['@account'] }, async ({ page, request }) => {
+test('connects a Diver to SSI, signs in again with another choice, and disconnects', { tag: ['@account', '@smoke'] }, async ({ page, request }) => {
   await resetDive(request);
   await disconnectSsi(request);
   await page.goto('/#/account?tab=connections');
@@ -42,7 +42,7 @@ test('connects a Diver to SSI, signs in again with another choice, and disconnec
   await expect(panel.getByRole('table')).toHaveCount(0);
 });
 
-test('picks the SSI site, sends the dive, updates it after a change and deletes it in SSI', { tag: ['@dives'] }, async ({ page, request }) => {
+test('picks the SSI site, sends the dive, updates it after a change and deletes it in SSI', { tag: ['@dives', '@smoke'] }, async ({ page, request }) => {
   const dive = await resetDive(request);
   await connectSsi(request);
   await readyForSsi(request, dive.id);

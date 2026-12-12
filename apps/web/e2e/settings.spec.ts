@@ -7,7 +7,7 @@ test.beforeEach(async ({ request }) => {
   await setPreferences(request, { language: null, units: null });
 });
 
-test('an old account address lands on its section, and the sections are beside it', { tag: ['@account'] }, async ({ page }) => {
+test('an old account address lands on its section, and the sections are beside it', { tag: ['@account', '@smoke'] }, async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/#/account?tab=connections');
   await expect(page.getByRole('heading', { name: 'Connections', level: 1 })).toBeVisible();

@@ -11,7 +11,7 @@ test.beforeAll(async ({ request }) => {
 
 const headers = { origin: E2E_BASE_URL };
 
-test('imports Lena\'s SSI dives from her Connection: the setting, the preview, a decision, the outcome', { tag: ['@account', '@dives'] }, async ({ page, request }) => {
+test('imports Lena\'s SSI dives from her Connection: the setting, the preview, a decision, the outcome', { tag: ['@account', '@dives', '@smoke'] }, async ({ page, request }) => {
   test.setTimeout(60_000);
   const { connectionId, diverId } = await lenaReady(request);
   // As for a new Connection: the import is off.

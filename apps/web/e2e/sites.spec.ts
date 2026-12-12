@@ -32,7 +32,7 @@ test.afterAll(async ({ request }) => {
   await resetDive(request);
 });
 
-test('a dive with a position: a new dive site is made from it and chosen', { tag: ['@sites', '@dives'] }, async ({ page, request }) => {
+test('a dive with a position: a new dive site is made from it and chosen', { tag: ['@sites', '@dives', '@smoke'] }, async ({ page, request }) => {
   await page.goto(`/#/dives/${sitedDiveId}`);
   const facts = page.locator('dl.facts').first();
   await expect(facts).toContainText('28.5003° N, 34.5197° E');
@@ -105,7 +105,7 @@ test('a search without results offers to create the site, with the name filled i
   await dialog.getByRole('button', { name: 'Cancel' }).click();
 });
 
-test('the Dive sites page creates, edits and deletes a site', { tag: ['@sites'] }, async ({ page }) => {
+test('the Dive sites page creates, edits and deletes a site', { tag: ['@sites', '@smoke'] }, async ({ page }) => {
   await page.goto('/');
   await page.getByRole('navigation').getByRole('link', { name: 'Dive sites' }).click();
   await expect(page.getByRole('heading', { name: 'Dive sites', level: 1 })).toBeFocused();

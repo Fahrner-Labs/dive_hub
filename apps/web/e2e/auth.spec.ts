@@ -22,7 +22,7 @@ async function signUp(page: import('@playwright/test').Page, email: string, cons
   await page.getByRole('button', { name: 'Create account' }).click();
 }
 
-test('signs up, opens the mailed link and lands in the logbook', { tag: ['@account'] }, async ({ page, request }) => {
+test('signs up, opens the mailed link and lands in the logbook', { tag: ['@account', '@smoke'] }, async ({ page, request }) => {
   const email = `self-serve-${randomUUID()}@example.com`;
   await signUp(page, email);
   await expect(page.getByRole('heading', { name: 'Check your e-mail', level: 1 })).toBeVisible();

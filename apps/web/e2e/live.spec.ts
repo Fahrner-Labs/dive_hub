@@ -48,7 +48,7 @@ test.afterAll(async ({ request }) => {
   await resetDive(request);
 });
 
-test('a background import brings a new Dive into an untouched logbook, tinted as it arrives', { tag: ['@live', '@dives'] }, async ({ page, request }, testInfo) => {
+test('a background import brings a new Dive into an untouched logbook, tinted as it arrives', { tag: ['@live', '@dives', '@smoke'] }, async ({ page, request }, testInfo) => {
   // The stream must be open before the upload, so the test observes the open channel rather than the first-connect
   // resync racing the Import (FAH-249): the resync is what brings a commit that landed before the stream opened.
   const streamOpen = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/live' && response.status() === 200);

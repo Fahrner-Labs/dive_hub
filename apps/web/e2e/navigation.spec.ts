@@ -15,7 +15,7 @@ async function listedIds(request: import('@playwright/test').APIRequestContext) 
   return dives.map((d) => d.id);
 }
 
-test('previous and next follow the list the dive was opened from, and Logbook goes back to it', { tag: ['@dives'] }, async ({ page, request }) => {
+test('previous and next follow the list the dive was opened from, and Logbook goes back to it', { tag: ['@dives', '@smoke'] }, async ({ page, request }) => {
   const ids = await listedIds(request);
   await page.goto(`/#/?${LIST}`);
   await diveRows(page).first().getByRole('link').click();

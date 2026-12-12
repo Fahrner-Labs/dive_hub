@@ -7,7 +7,7 @@ import { expectGoodPage, setPreferences } from './support.ts';
 test.beforeAll(async ({ request }) => setPreferences(request, { language: 'en', units: 'metric' }));
 test.afterAll(async ({ request }) => setPreferences(request, { language: null, units: null }));
 
-test('gas numbers and a bottom time for 30 m on EAN32, with the assumptions and the notice', { tag: ['@tools'] }, async ({ page }) => {
+test('gas numbers and a bottom time for 30 m on EAN32, with the assumptions and the notice', { tag: ['@tools', '@smoke'] }, async ({ page }) => {
   await page.goto('/#/tools');
   await expectGoodPage(page, 'Tools');
   // The estimate notice is on the page before anything is typed.

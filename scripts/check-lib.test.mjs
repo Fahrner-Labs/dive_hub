@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { FULL_ONLY, VARIANTS, browserGrepInvert, variantsRun } from './check-lib.mjs';
+import { FULL_ONLY, SMOKE, VARIANTS, browserGrepInvert, textsRunUi, variantsRun } from './check-lib.mjs';
 import { testsFilter, shellArgs, passedToRecord, browserTestList, baseCandidates, baselineGrowth, baselineSize, changedSince, chooseBase, clearFailed, clearPassed, carryPassed, passedRun, passedSince, recordPassed, reportedTests, stillPassed, countingBase, doctorArea, e2eServerLoads, failedRerunRenews, failedRun, failedTestsFromReport, flakyTestsFromReport, forBrowserTests, greenRun, keptFailures, lintTargets, listedTests, planFor, planSteps, recordFailed, recordGreen, snapshot, REPO_LOCATING_GIT_VARS, withoutRepoEnv, unsetProductionNodeEnv, REPO_MAP_STALE, repoMapBlocks } from './check-lib.mjs';
 
 // The pre-commit hook exports GIT_DIR/GIT_WORK_TREE; inherited by this test process they would make the fixture
@@ -156,14 +156,49 @@ test('a page runs the typecheck, the web tests related to it and its areas with 
   assert.deepEqual([...plan.areas].sort(), ['@layout', '@sites']);
 });
 
-test('documentation runs nothing; shared code of an app runs its tests and every browser test; an unknown path everything', () => {
+test('documentation runs nothing; shared code of an app runs the tests that import it and the @smoke browser tests; an unknown path everything', () => {
   assert.deepEqual(planFor(['docs/index.md', 'README.md', 'SECURITY.md', 'CONTRIBUTING.md']), { typecheck: false, lint: 'none', scripts: false, server: 'none', web: 'none', android: false, e2e: 'none', areas: new Set(), specs: new Set(), notes: [] });
 
   const shared = planFor(['apps/web/src/api.ts']);
-  assert.deepEqual([shared.server, shared.web, shared.e2e], ['none', 'all', 'all']);
+  assert.deepEqual([shared.server, shared.web, shared.e2e], ['none', 'changed', 'some']);
+  assert.deepEqual([...shared.areas], [SMOKE]);
+  assert.equal(shared.specs.size, 0);
 
   const unknown = planFor(['pnpm-lock.yaml']);
-  assert.deepEqual([unknown.typecheck, unknown.lint, unknown.scripts, unknown.server, unknown.web, unknown.android, unknown.e2e], [true, 'all', true, 'all', 'all', true, 'all']);
+  assert.deepEqual([unknown.typecheck, unknown.lint, unknown.scripts, unknown.server, unknown.web, unknown.android, unknown.e2e], [true, 'all', true, 'all', 'all', false, 'all']);
+});
+
+test('shared UI code runs the tests that import it, ui-quality and the @smoke tests; a server-only shared file runs no ui-quality', () => {
+  const app = planFor(['apps/web/src/App.tsx']);
+  assert.deepEqual([app.web, app.e2e], ['changed', 'some']);
+  assert.deepEqual([...app.areas], [SMOKE]);
+  assert.deepEqual([...app.specs], ['ui-quality.spec.ts']);
+  assert.match(app.notes.map((note) => note.text).join('\n'), /shared web code[\s\S]*@smoke/);
+
+  const server = planFor(['apps/server/src/app.ts']);
+  assert.deepEqual([server.server, server.web, server.e2e], ['changed', 'none', 'some']);
+  assert.deepEqual([...server.areas], [SMOKE]);
+  assert.equal(server.specs.size, 0);
+});
+
+test('a server migration runs all server tests, which read it by path, and the @smoke tests', () => {
+  const plan = planFor(['apps/server/drizzle/0099_new_column.sql']);
+  assert.deepEqual([plan.server, plan.web, plan.e2e], ['all', 'none', 'some']);
+  assert.deepEqual([...plan.areas], [SMOKE]);
+  assert.match(plan.notes.map((note) => note.text).join('\n'), /read by path[\s\S]*@smoke/);
+});
+
+test('the hook runs no browser tests and no Android lane; shared code falls back to the related unit tests', () => {
+  const changed = { typecheck: ['apps/web/src/App.tsx'], lint: ['apps/web/src/App.tsx'], scripts: [], server: [], web: ['apps/web/src/App.tsx'], android: [], e2e: ['apps/web/src/App.tsx'] };
+  const plan = planSteps(changed, { hook: true });
+  assert.deepEqual([plan.typecheck, plan.lint, plan.scripts, plan.server, plan.web, plan.android, plan.e2e], [true, 'changed', false, 'none', 'changed', false, 'none']);
+  assert.deepEqual([...plan.areas], []);
+  assert.deepEqual([...plan.specs], []);
+  assert.deepEqual(plan.notes, []);
+
+  // Without the hook, the same shared UI change runs ui-quality and the @smoke tests.
+  const normal = planSteps(changed);
+  assert.deepEqual([normal.web, normal.e2e, [...normal.specs]], ['changed', 'some', ['ui-quality.spec.ts']]);
 });
 
 test('a web unit or component test runs itself, without browser tests', () => {
@@ -248,14 +283,24 @@ test('the Android app has its own lane, and the generated models follow the Open
   assert.deepEqual([plan.android, plan.typecheck, plan.lint, plan.server, plan.web, plan.e2e], [true, false, 'none', 'none', 'none', 'none']);
 
   const generator = planFor(['scripts/generate-android-api.mjs']);
-  assert.deepEqual([generator.android, generator.scripts], [true, true]);
+  assert.deepEqual([generator.android, generator.scripts], [false, true]);
 
   const lane = planFor(['scripts/check-android.mjs']);
-  assert.deepEqual([lane.android, lane.scripts], [true, true]);
+  assert.deepEqual([lane.android, lane.scripts], [false, true]);
 
   const document = planFor(['packages/api-client/openapi.json']);
   assert.equal(document.android, true);
   assert.equal(document.web, 'all');
+});
+
+test('the Android lane runs only for the app, its API document and the golden vectors', () => {
+  assert.equal(planFor(['apps/android/app/src/main/kotlin/dev/divehub/android/MainActivity.kt']).android, true);
+  assert.equal(planFor(['packages/api-client/openapi.json']).android, true);
+  assert.equal(planFor(['packages/test-vectors/planning/ndl.json']).android, true);
+  for (const path of ['pnpm-lock.yaml', 'apps/web/src/App.tsx', 'apps/server/src/app.ts', 'packages/api-client/src/index.ts',
+    'scripts/generate-android-api.mjs', 'scripts/check-android.mjs']) {
+    assert.equal(planFor([path]).android, false, path);
+  }
 });
 
 test('an Android UI change names the design critique gate; other Android changes stay silent', () => {
@@ -309,14 +354,15 @@ test('a note about running more is given only for the steps it widened', () => {
   assert.deepEqual(plan.notes, []);
 
   const widened = planSteps({ typecheck: [], lint: [], scripts: [], server: [], web: [], android: [], e2e: ['apps/web/src/api.ts'] });
-  assert.equal(widened.e2e, 'all');
-  assert.deepEqual(widened.notes, ['apps/web/src/api.ts is shared web code, so all web tests and all browser tests run']);
+  assert.equal(widened.e2e, 'some');
+  assert.deepEqual(widened.notes, ['apps/web/src/api.ts is shared web code, so the web tests that import it (vitest related) and the @smoke browser tests run']);
 });
 
-test('the shared page styles run the page checks of every page, not the other browser tests', () => {
+test('the shared page styles run the page checks and the @smoke tests, not every browser test', () => {
   const plan = planFor(['apps/web/src/pages.css']);
-  assert.deepEqual([plan.server, plan.web, plan.e2e], ['none', 'all', 'some']);
+  assert.deepEqual([plan.server, plan.web, plan.e2e], ['none', 'changed', 'some']);
   assert.deepEqual([...plan.specs], ['ui-quality.spec.ts']);
+  assert.deepEqual([...plan.areas], [SMOKE]);
 });
 
 const EN = 'apps/web/src/i18n/locales/en.json';
@@ -342,13 +388,31 @@ test('changed texts count, for the browser tests, as the source files that use t
   assert.match(narrowed.note, /sites/);
 });
 
-test('texts of a group that no source file names stay a change of the texts, which runs every browser test', (t) => {
+test('texts of a group that no source file names stay a change of the texts: ui-quality’s page checks and the @smoke tests', (t) => {
   const repo = repository({ [EN]: texts({ errors: { gone: 'Gone' } }), 'apps/web/src/api.ts': 't(problem.key)' });
   t.after(repo.drop);
   repo.write(EN, texts({ errors: { gone: 'No longer there' } }));
 
   assert.deepEqual(forBrowserTests([EN], 'HEAD', snapshot(repo.cwd), repo.cwd), { changed: [EN], note: null });
-  assert.equal(planFor([EN]).e2e, 'all');
+  const plan = planFor([EN]);
+  assert.deepEqual([plan.web, plan.e2e, [...plan.specs], [...plan.areas]], ['changed', 'some', ['ui-quality.spec.ts'], [SMOKE]]);
+});
+
+test('changed texts add ui-quality and @smoke even when they narrow to a page without UI code; the hook stays quiet', () => {
+  const plan = planFor(['apps/web/src/SitesPage.tsx']);
+  assert.deepEqual([plan.e2e, [...plan.specs], [...plan.areas].sort()], ['some', [], ['@layout', '@sites']]);
+  assert.equal(textsRunUi(plan, [EN, 'apps/web/src/SitesPage.tsx']), true);
+  assert.deepEqual([plan.e2e, [...plan.specs], [...plan.areas].sort()], ['some', ['ui-quality.spec.ts'], ['@layout', '@sites', SMOKE]]);
+
+  // Texts beside an unknown path keep the whole browser suite: the text plan never narrows "everything".
+  const everything = planFor(['pnpm-lock.yaml']);
+  assert.equal(everything.e2e, 'all');
+  assert.equal(textsRunUi(everything, [EN]), true);
+  assert.equal(everything.e2e, 'all');
+
+  const hookPlan = planFor(['apps/web/src/SitesPage.tsx'], { hook: true });
+  assert.equal(textsRunUi(hookPlan, [EN]), false);
+  assert.equal(hookPlan.e2e, 'none');
 });
 
 test('without changed texts, or without a base to compare them with, the files stay as they are', (t) => {
@@ -530,10 +594,10 @@ test('golden vectors run both the server kernels and the Android port', () => {
   assert.deepEqual(plan.notes.map((note) => note.steps).flat(), ['server', 'android']);
 });
 
-test('packages, the lockfile and configuration still run everything', () => {
+test('packages, the lockfile and configuration still run everything, but only their own Android triggers run the Android lane', () => {
   for (const path of ['package.json', 'pnpm-lock.yaml', 'apps/web/vite.config.ts', 'apps/server/tsconfig.json', 'packages/api-client/src/index.ts']) {
     const plan = planFor([path]);
-    assert.deepEqual([plan.server, plan.web, plan.android, plan.e2e], ['all', 'all', true, 'all'], path);
+    assert.deepEqual([plan.server, plan.web, plan.android, plan.e2e], ['all', 'all', false, 'all'], path);
   }
 });
 
@@ -567,10 +631,21 @@ test('the other ui-quality variants run in pnpm check only when texts, shared st
   }
 });
 
-test('what the browser tests leave out: in pnpm check the full-only tests and, unless asked for, the other variants', () => {
+test('what the browser tests leave out: in pnpm check the full-only tests, the other variants and ui-quality unless it is planned', () => {
   assert.equal(browserGrepInvert({ full: true, variants: false }), null);
   assert.equal(browserGrepInvert({ full: false, variants: true }), FULL_ONLY);
   assert.equal(browserGrepInvert({ full: false, variants: false }), `${FULL_ONLY}|${VARIANTS}`);
+  assert.equal(browserGrepInvert({ full: false, variants: false, uiQuality: false }), `${FULL_ONLY}|${VARIANTS}|ui-quality\\.spec\\.ts`);
+  assert.equal(browserGrepInvert({ full: false, variants: true, uiQuality: false }), `${FULL_ONLY}|ui-quality\\.spec\\.ts`);
+});
+
+test('a server domain or a page change plans no ui-quality; shared UI, styles and texts do', () => {
+  for (const path of ['apps/server/src/dives/dive-service.ts', 'apps/web/src/SitesPage.tsx']) {
+    assert.equal(planFor([path]).specs.has('ui-quality.spec.ts'), false, path);
+  }
+  for (const path of ['apps/web/src/App.tsx', 'apps/web/src/pages.css', 'apps/web/src/i18n/locales/en.json']) {
+    assert.equal(planFor([path]).specs.has('ui-quality.spec.ts'), true, path);
+  }
 });
 
 // Leftovers of the review of the amendment "main counts as green".
@@ -813,6 +888,21 @@ test('passes recorded on an earlier snapshot carry over unless a change reaches 
   const empty = repository({ 'x': 'x' });
   t.after(empty.drop);
   assert.equal(passedSince(snapshot(empty.cwd), empty.cwd), null);
+});
+
+test('a changed text reaches hand-passed @smoke and ui-quality tests, which the texts plan adds', (t) => {
+  const repo = repository({
+    [EN]: texts({ sites: { title: 'Dive sites' } }),
+    'apps/web/src/SitesPage.tsx': "t('sites.title')",
+  });
+  t.after(repo.drop);
+  const sitesTest = { line: 'sites.spec.ts › adds', file: 'sites.spec.ts', tags: ['@sites'] };
+  const smokeTest = { line: 'auth.spec.ts › signs up', file: 'auth.spec.ts', tags: ['@account', SMOKE] };
+  const uiQualityTest = { line: 'ui-quality.spec.ts › logbook', file: 'ui-quality.spec.ts', tags: ['@dives'] };
+  recordPassed(snapshot(repo.cwd), [sitesTest, smokeTest, uiQualityTest], repo.cwd);
+  repo.write(EN, texts({ sites: { title: 'Dive Sites' } }));
+  const now = passedSince(snapshot(repo.cwd), repo.cwd);
+  assert.deepEqual(now.tests, []);
 });
 
 test('the browser test list leaves out credited tests, and a credited test is never added by itself', () => {

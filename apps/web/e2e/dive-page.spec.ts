@@ -10,7 +10,7 @@ test.beforeEach(async ({ request }) => {
   diveId = (await resetDive(request)).id;
 });
 
-test('shows the dive with the recording\'s values, the device data and how it came to be', { tag: ['@dives'] }, async ({ page }) => {
+test('shows the dive with the recording\'s values, the device data and how it came to be', { tag: ['@dives', '@smoke'] }, async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Jan 15, 2026, 11:00 AM (UTC+2)' }).click();
   await expect(page.getByRole('heading', { name: /Dive \d+/ })).toBeVisible();
@@ -54,7 +54,7 @@ test('shows the dive with the recording\'s values, the device data and how it ca
   await expect(page.getByRole('img', { name: 'Depth profile' }).locator('canvas').first()).toBeVisible();
 });
 
-test('edits values and notes, marks them as edited and records the change', { tag: ['@dives'] }, async ({ page }) => {
+test('edits values and notes, marks them as edited and records the change', { tag: ['@dives', '@smoke'] }, async ({ page }) => {
   await page.goto(`/#/dives/${diveId}`);
   await page.getByRole('button', { name: 'Edit dive' }).click();
   await page.getByRole('textbox', { name: 'Max depth' }).fill('19.2');

@@ -9,7 +9,7 @@ test.beforeEach(async ({ request }) => {
   await setPreferences(request, { language: null, units: null });
 });
 
-test('imports an Oceanic+ logbook export zip', { tag: ['@dives'] }, async ({ page, request }) => {
+test('imports an Oceanic+ logbook export zip', { tag: ['@dives', '@smoke'] }, async ({ page, request }) => {
   await cancelWaitingImports(request);
   const upload = await request.post('/api/imports', {
     headers,

@@ -35,7 +35,7 @@ export function unsetProductionNodeEnv(env = process.env) {
 /** Browser test areas (tags in apps/web/e2e) by source path; first match wins. */
 const AREAS = [
   // The API layer split by domain (FAH-48): a domain module reaches that domain's pages. The shared client,
-  // keys and barrel stay shared code below, so a change there still runs every browser test.
+  // keys and barrel stay shared code below, so a change there runs the @smoke browser tests.
   [/^apps\/web\/src\/api\/account\.ts$/, ['@account', '@admin', '@dives', '@divers', '@sites', '@equipment', '@tools', '@live', '@layout']],
   [/^apps\/web\/src\/api\/admin\.ts$/, ['@admin']],
   [/^apps\/web\/src\/api\/dives\.ts$/, ['@dives']],
@@ -140,6 +140,14 @@ export const FULL_ONLY = '@full';
 export const VARIANTS = '@variants';
 const VARIANT_TRIGGERS = /^apps\/web\/src\/((i18n|ui|design)\/|(App|main)\.tsx$|pages\.css$)/;
 
+/**
+ * The browser tests of the critical flows listed in ADR 0023 (sign-in, a Dive, syncing with a Provider, backup,
+ * sites, divers, equipment, imports and tools), which run for a shared-file change instead of every browser test.
+ */
+export const SMOKE = '@smoke';
+/** The web client whose change can alter every page's look or words, so ui-quality checks every page: the same files whose change runs the other variant. */
+const UI_SHARED = VARIANT_TRIGGERS;
+
 /** Whether `pnpm check` runs the other ui-quality variants for these changed files: `{ run, why }`. */
 export function variantsRun(changed) {
   const triggers = changed.filter((path) => VARIANT_TRIGGERS.test(path));
@@ -147,10 +155,16 @@ export function variantsRun(changed) {
   return { run: true, why: `${triggers.join(', ')} changed texts, shared styles or shared UI, so the German, dark, phone variant of the areas touched runs too` };
 }
 
-/** The browser tests a run leaves out (`--grep-invert`), or null for none. */
-export function browserGrepInvert({ full, variants }) {
+/**
+ * The browser tests a run leaves out (`--grep-invert`), or null for none. ui-quality is left out unless the plan
+ * added its spec (a change to shared UI, the shared styles or texts): its tests carry area tags, so an area-only
+ * plan would otherwise run them, and a server-only change must run no ui-quality (ADR 0023, amendment of
+ * 2026-12-11). `uiQuality: true` keeps them for `--tests`, where the caller's filter decides.
+ */
+export function browserGrepInvert({ full, variants, uiQuality = true }) {
   if (full) return null;
-  return variants ? FULL_ONLY : `${FULL_ONLY}|${VARIANTS}`;
+  const without = variants ? FULL_ONLY : `${FULL_ONLY}|${VARIANTS}`;
+  return uiQuality ? without : `${without}|ui-quality\\.spec\\.ts`;
 }
 
 /** The plan that runs everything (`pnpm check:full`). */
@@ -186,13 +200,33 @@ function planTestSupport(path, plan, more, loads) {
   return false;
 }
 
+/** Adds the @smoke browser tests to a plan. */
+function smoke(plan) {
+  plan.e2e = plan.e2e === 'all' ? 'all' : 'some';
+  plan.areas.add(SMOKE);
+}
+
+/**
+ * Changed texts are a UI change: the browser plan also runs ui-quality's page checks and the @smoke tests, even when
+ * the texts narrow to page files that carry no UI code. False when nothing was planned for the browser (the hook)
+ * or no texts file changed.
+ */
+export function textsRunUi(plan, changed) {
+  if (plan.e2e === 'none' || !changed.some((path) => TEXTS.test(path))) return false;
+  if (plan.e2e !== 'all') plan.e2e = 'some';
+  plan.areas.add(SMOKE);
+  plan.specs.add('ui-quality.spec.ts');
+  return true;
+}
+
 /**
  * What a set of changed files asks for. Unknown paths count as "everything": when in doubt, run more.
  * `notes` say why more than the changed area runs: `{ text, steps }`, with the steps the note widened.
  * `e2eServerLoads`: the files under apps/server/test the browser tests' server loads (see `e2eServerLoads()`);
- * without it, every server test helper counts as loaded.
+ * without it, every server test helper counts as loaded. `hook`: the pre-commit hook runs no browser tests and no
+ * Android lane; its shared files still run only the unit tests that import them (ADR 0023, amendment of 2026-12-11).
  */
-export function planFor(changed, { e2eServerLoads: loads } = {}) {
+export function planFor(changed, { e2eServerLoads: loads, hook = false } = {}) {
   const plan = { typecheck: false, lint: 'none', scripts: false, server: 'none', web: 'none', android: false, e2e: 'none', areas: new Set(), specs: new Set(), notes: [] };
   const more = (key, level) => { if (plan[key] !== 'all') plan[key] = level; };
 
@@ -207,14 +241,12 @@ export function planFor(changed, { e2eServerLoads: loads } = {}) {
     // the doctor have tests of their own, and nothing else reads them.
     if (/^scripts\/(drift|repomap|code-graph|release-tag|android-version-code|generate-android-api|license-scan|doctor)/.test(path)) {
       plan.scripts = true;
-      if (path === 'scripts/generate-android-api.mjs') plan.android = true;
       continue;
     }
     // So has the check script (amendment of 2026-10-24); its lint part also lints everything.
     if (/^scripts\/check/.test(path)) {
       plan.scripts = true;
       if (path === 'scripts/check-lint.mjs') plan.lint = 'all';
-      if (path === 'scripts/check-android.mjs') plan.android = true;
       continue;
     }
     if (QUIET.test(path)) continue;
@@ -257,31 +289,50 @@ export function planFor(changed, { e2eServerLoads: loads } = {}) {
       if (path.startsWith('apps/web/')) plan.areas.add('@layout');
       continue;
     }
-    // The pages' shared styles can break how any page looks, which ui-quality checks on every page; a style that
-    // breaks what another browser test does is found by the full check.
+    // The pages' shared styles can break how any page looks, which ui-quality checks on every page; the critical
+    // flows still run as @smoke, and a style that breaks what another browser test does is found by the full check.
     if (path === 'apps/web/src/pages.css') {
-      more('web', 'all');
-      more('e2e', 'some');
+      more('web', 'changed');
       plan.specs.add('ui-quality.spec.ts');
-      plan.notes.push({ text: `${path} is shared by all pages, so the page checks of every page run (ui-quality.spec.ts)`, steps: ['e2e'] });
+      smoke(plan);
+      plan.notes.push({ text: `${path} is shared by all pages, so the page checks of every page run (ui-quality.spec.ts) and the @smoke tests`, steps: ['e2e'] });
       continue;
     }
     if (planTestSupport(path, plan, more, loads)) continue;
+    // The server's migrations are read by path, not imported, so `vitest related` finds no test: run all server
+    // tests, as for the test data they build (ADR 0023, amendment of 2026-12-11).
+    if (path.startsWith('apps/server/drizzle/')) {
+      more('server', 'all');
+      smoke(plan);
+      plan.notes.push({ text: `${path} is a server migration the tests read by path, so all server tests and the @smoke tests run`, steps: ['server', 'e2e'] });
+      continue;
+    }
     // A changed OpenAPI document also regenerates the Android core's committed models; the rest of the JS checks
     // still run as for any package change.
     if (path === 'packages/api-client/openapi.json') plan.android = true;
-    // Shared code of one app (web: ui/, design/, i18n/, App, api; server: app, schema, migrations): that app's
-    // tests and every browser test. The test setup, packages, configuration and anything else: everything.
+    // Shared code of one app (web: ui/, design/, i18n/, App, api; server: app, schema, migrations): the tests that
+    // import it (vitest related) and the @smoke browser tests. UI shared by every page also runs ui-quality's page
+    // checks and, with texts or styles, the other variant (ADR 0023, amendment of 2026-12-11).
     const app = /^apps\/(web|server)\/(src|drizzle)\//.exec(path)?.[1];
     if (app) {
-      more(app, 'all');
-      plan.e2e = 'all';
-      plan.notes.push({ text: `${path} is shared ${app} code, so all ${app} tests and all browser tests run`, steps: [app, 'e2e'] });
+      more(app, 'changed');
+      smoke(plan);
+      const ui = app === 'web' && UI_SHARED.test(path);
+      if (ui) plan.specs.add('ui-quality.spec.ts');
+      plan.notes.push({ text: `${path} is shared ${app} code, so the ${app} tests that import it (vitest related) and the @smoke browser tests run${ui ? ', with ui-quality\'s page checks' : ''}`, steps: [app, 'e2e'] });
       continue;
     }
-    // A dependency manifest or the lockfile also changes the production licenses the scan checks.
-    Object.assign(plan, { lint: 'all', scripts: true, server: 'all', web: 'all', android: true, e2e: 'all' });
-    plan.notes.push({ text: `${path} is shared or unknown, so everything runs`, steps: ['lint', 'scripts', 'server', 'web', 'android', 'e2e'] });
+    // A dependency manifest or the lockfile also changes the production licenses the scan checks. Only the Android
+    // app, its API document and the golden vectors run the Android lane (amendment of 2026-12-11).
+    Object.assign(plan, { lint: 'all', scripts: true, server: 'all', web: 'all', e2e: 'all' });
+    plan.notes.push({ text: `${path} is shared or unknown, so everything runs`, steps: ['lint', 'scripts', 'server', 'web', 'e2e'] });
+  }
+  if (hook) {
+    plan.e2e = 'none';
+    plan.android = false;
+    plan.areas.clear();
+    plan.specs.clear();
+    plan.notes = plan.notes.filter((note) => !note.steps.some((step) => step === 'e2e' || step === 'android'));
   }
   return plan;
 }
@@ -665,8 +716,11 @@ export function stillPassed(tests, plan) {
 export function passedSince(tree, cwd = process.cwd()) {
   const run = passedRun(cwd);
   if (!run) return null;
-  const { changed } = forBrowserTests(changedSince(run.tree, tree, cwd), run.tree, tree, cwd);
-  return { at: run.at, tests: stillPassed(run.tests, planFor(changed, { e2eServerLoads: e2eServerLoads(cwd) })) };
+  const raw = changedSince(run.tree, tree, cwd);
+  const { changed } = forBrowserTests(raw, run.tree, tree, cwd);
+  const plan = planFor(changed, { e2eServerLoads: e2eServerLoads(cwd) });
+  textsRunUi(plan, raw); // the same browser plan check.mjs runs, so no credited test is left out of it
+  return { at: run.at, tests: stillPassed(run.tests, plan) };
 }
 
 /** The tests still passed, minus those a run reported, plus the ones that run passed. */
@@ -751,8 +805,9 @@ function webSources(cwd, dir = WEB_SOURCES) {
  * The changed files as the browser tests should see them: a changed texts file (i18n/locales) alone would run
  * every browser test, so it is replaced by the source files that name a key of the groups whose texts changed
  * ('sites.title', `import.status.${…}`). They then count like any changed file: a page runs its areas, shared
- * code runs everything. When a changed group is named by no file, the texts file stays and everything runs.
- * Returns `{ changed, note }`.
+ * code runs the tests that import it and the @smoke browser tests. When a changed group is named by no file (or
+ * there is no base to compare with), the texts file stays and counts as shared UI code, so ui-quality's page
+ * checks and @smoke run (ADR 0023, amendment of 2026-12-11). Returns `{ changed, note }`.
  */
 export function forBrowserTests(changed, base, tree, cwd = process.cwd()) {
   const texts = changed.filter((path) => TEXTS.test(path));

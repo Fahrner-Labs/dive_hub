@@ -20,11 +20,14 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { QUIET, STEPS, browserGrepInvert, browserTestList, listedTests, changedSince, variantsRun, clearFailed, countingBase, doctorArea, e2eServerLoads, failedRerunRenews, failedRun, forBrowserTests, keptFailures, failedTestsFromReport, REPORT, carryPassed, clearPassed, passedSince, passedToRecord, recordPassed, shellArgs, testsFilter, fullPlan, lintTargets, planSteps, recordFailed, recordGreen, snapshot, withoutRepoEnv, repoMapBlocks, unsetProductionNodeEnv } from './check-lib.mjs';
+import { QUIET, STEPS, browserGrepInvert, browserTestList, listedTests, changedSince, variantsRun, clearFailed, countingBase, doctorArea, e2eServerLoads, failedRerunRenews, failedRun, forBrowserTests, keptFailures, failedTestsFromReport, REPORT, carryPassed, clearPassed, passedSince, passedToRecord, recordPassed, shellArgs, testsFilter, textsRunUi, fullPlan, lintTargets, planSteps, recordFailed, recordGreen, snapshot, withoutRepoEnv, repoMapBlocks, unsetProductionNodeEnv } from './check-lib.mjs';
 import { appendRun, browserStats, logPath } from './check-log.mjs';
 import { runLanes, waitForLock } from './check-run.mjs';
 
 const args = process.argv.slice(2);
+// The pre-commit hook runs no browser tests and no Android lane: typecheck, lint of the changed files and the
+// unit tests that import them (vitest related) only (ADR 0023, amendment of 2026-12-11).
+const hook = Boolean(process.env.CHECK_FROM_HOOK);
 // Every step inherits this environment: NODE_ENV=production from the host would break the tests (unsetProductionNodeEnv).
 if (unsetProductionNodeEnv()) console.log('check: NODE_ENV=production unset for the tests, as in CI');
 // ui-quality runs axe once per test, on the page the test ends on (ADR 0023); E2E_AXE=every runs it at every page state.
@@ -222,7 +225,8 @@ const since = Object.fromEntries(STEPS.map((step) => {
 }));
 // Changed texts count, for the browser tests, as the source files that use them.
 const browser = forBrowserTests(since.e2e.changed, since.e2e.base, tree);
-const plan = full ? fullPlan() : planSteps({ ...Object.fromEntries(STEPS.map((step) => [step, since[step].changed])), e2e: browser.changed }, { e2eServerLoads: e2eServerLoads() });
+const plan = full ? fullPlan() : planSteps({ ...Object.fromEntries(STEPS.map((step) => [step, since[step].changed])), e2e: browser.changed }, { e2eServerLoads: e2eServerLoads(), hook });
+if (!full && textsRunUi(plan, since.e2e.changed)) console.log('check: texts changed, so ui-quality\'s page checks and the @smoke tests run too');
 if (!full) for (const note of [browser.note, ...plan.notes]) if (note) console.log(`check: ${note}`);
 
 // Browser tests passed by hand (pnpm check --tests) that no change since reaches (ADR 0023, amendment of 2026-10-26
@@ -323,8 +327,9 @@ function browserListStep(name, { owed, filters, planned: plannedNone, credited }
   return step;
 }
 
-/** The browser lane: the area tags check, then the browser tests. */
+/** The browser lane: the area tags check, then the browser tests. The hook runs neither. */
 function browserSteps() {
+  if (hook && !full) return [];
   const owedTests = full ? [] : since.e2e.owed ?? []; // none with --files, --base or --full
   if (plan.e2e === 'none' && owedTests.length === 0) return [];
   const lane = plan.e2e === 'none' ? [] : [{ name: 'browser test tags', command: 'node scripts/check-tags.mjs', step: null }];
@@ -337,7 +342,8 @@ function browserSteps() {
     console.log(`check: ${variants.why ?? 'browser tests in English, light, desktop only; the other ui-quality variants run in CI (pnpm check:full)'}`);
     if (process.env.E2E_AXE !== 'every') console.log('check: axe once per ui-quality test, on its final state (E2E_AXE=every for every page state)');
   }
-  const leftOut = browserGrepInvert({ full, variants: variants.run });
+  const uiQuality = plan.e2e === 'all' || plan.specs.has('ui-quality.spec.ts');
+  const leftOut = browserGrepInvert({ full, variants: variants.run, uiQuality });
   const without = leftOut ? ` --grep-invert "${leftOut}"` : '';
   const filters = `${plan.e2e === 'all' ? '' : ` --grep "${grep}"`}${without}`;
   if (owedTests.length === 0 && !(records && credited.length > 0 && plan.e2e !== 'none')) return [...lane, { name: `browser tests (${which}${leftOut ? `, without ${leftOut}` : ''})`, command: pnpm(`--filter @dive-hub/web test:e2e${filters}`), step: 'e2e' }];
@@ -356,8 +362,9 @@ const steps = lanes.flat();
 // A step with nothing to run is as green on this state as on the one it last passed on.
 const planned = new Set([...steps.map(({ step }) => step), ...(unlisted ? ['e2e'] : [])]);
 if (records) {
-  for (const step of STEPS) if (!planned.has(step)) recordGreen(step, tree);
-  if (!planned.has('e2e')) clearPassed(); // the browser tests are green on this state, whole
+  // The hook skips the browser tests and the Android lane on purpose: that is not a green run of them.
+  for (const step of STEPS) if (!planned.has(step) && !(hook && !full && (step === 'e2e' || step === 'android'))) recordGreen(step, tree);
+  if (!planned.has('e2e') && !(hook && !full)) clearPassed(); // the browser tests are green on this state, whole
 }
 
 /** "3 changed file(s) since …": one line when every step counts from the same base, else a line per base. */

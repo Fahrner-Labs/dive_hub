@@ -12,7 +12,7 @@ test.beforeEach(async ({ request }) => {
 });
 test.afterEach(async ({ request }) => { await leaveGarmin(request); });
 
-test('connects Garmin with a key that expires soon, fetches its dives and chooses the kinds', { tag: ['@account'] }, async ({ page }) => {
+test('connects Garmin with a key that expires soon, fetches its dives and chooses the kinds', { tag: ['@account', '@smoke'] }, async ({ page }) => {
   await page.goto('/#/account?tab=connections');
   const garmin = page.locator('section', { has: page.getByRole('heading', { name: 'Garmin', level: 2 }) });
 

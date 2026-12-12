@@ -12,7 +12,7 @@ test.afterEach(async ({ request }) => {
   await clearPushRuns(request);
 });
 
-test('sends the logbook\'s list to SSI: held back first, then sent with progress and a result', { tag: ['@dives'] }, async ({ page, request }) => {
+test('sends the logbook\'s list to SSI: held back first, then sent with progress and a result', { tag: ['@dives', '@smoke'] }, async ({ page, request }) => {
   const dive = await resetDive(request);
   // Without a position, so that the run can't find or make the site at SSI itself.
   const { siteId } = await pushRunSetup(request, dive.id, { keepSignedIn: true, siteExternalId: null, positioned: false });
