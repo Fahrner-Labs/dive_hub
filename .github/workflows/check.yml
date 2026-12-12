@@ -18,17 +18,28 @@ on:
     - cron: '17 3 * * *'
   workflow_dispatch:
 
-# One run per ref: a new push replaces the queued one (the full check is per label, not per push).
+# One run per ref and event, so a new push replaces the previous push's run for that ref, while the nightly, a
+# manual full run and a push to main each get their own group: a merge during a long full run must not cancel it
+# (ADR 0023, amendment 2026-12-12).
 concurrency:
-  group: check-${{ github.ref }}
-  cancel-in-progress: true
+  group: check-${{ github.event_name }}-${{ github.ref }}${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && format('-label-{0}', github.event.label.name) || '' }}
+  # `labeled`/`unlabeled` fire for every label: a label change sits in its own group and does not cancel the running
+  # check (the job below skips it unless the label is `full-check`).
+  cancel-in-progress: ${{ github.event_name != 'pull_request' || (github.event.action != 'labeled' && github.event.action != 'unlabeled') }}
 
 permissions:
   contents: read
 
 jobs:
   check:
-    # The reusable workflow's own `check` job is the single status to require: green only when every lane passed.
+    # A label event only runs the check when the label is `full-check`; any other label change is skipped.
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
+      github.event.label.name == 'full-check'
+    # The reusable workflow's own `check` job is the single status to require. A called workflow namespaces it, so
+    # branch protection must require `check / check` (the `check` workflow / its `check` job); it is green only when
+    # every lane passed (ADR 0023, amendment 2026-12-12).
     uses: ./.github/workflows/check-jobs.yml
     with:
       mode: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-check'))) && 'full' || 'selected' }}

@@ -27,8 +27,9 @@ Two existing decisions constrain the shape:
   run on container start.
 - [ADR 0006](0006-license-apache-2-and-fit-parser.md): Garmin's FIT SDK may never be redistributed, so
   `@garmin/fitsdk` is a development dependency and must stay out of the published image.
-- [ADR 0023](0023-faster-checks.md): `pnpm check:full` on the pull request is the gate; the release should not run a
-  second, differently configured copy of it.
+- [ADR 0023](0023-faster-checks.md): the full check (`pnpm check:full`) gates a release. Since the 2026-12-12
+  amendment the release workflow runs the same job graph on the tag's exact commit, not a second, differently
+  configured copy of it.
 
 ## Decision
 
@@ -62,8 +63,8 @@ Pushing a `v*` tag runs [`.github/workflows/release.yml`](../../.github/workflow
 requires the tag to match `^v[0-9]+\.[0-9]+\.[0-9]+(-rc[1-9][0-9]*)?$` and its commit to be an ancestor of
 `origin/main`; otherwise it fails before anything is built. Stable tags and release candidates alike are cut only on
 main after the owner merges (the PR-per-task convention). An `-rcN` tag whose final `vX.Y.Z` tag already exists
-fails verify ("rc after final release") and publishes nothing. The full check is **not** re-run on the tag: it is
-run by the release workflow itself on the tag's exact commit, and `build-smoke` waits for it (amended by
+fails verify ("rc after final release") and publishes nothing. The full check **is** run on the tag's exact commit:
+the release workflow runs the same job graph itself, and `build-smoke` waits for it (amended by
 [ADR 0023](0023-faster-checks.md), amendment of 2026-12-12; the PR gate alone no longer stands in for it).
 `workflow_dispatch` with a `version` input re-runs or repairs an
 existing tag (including an rc, unless its final release already exists) and checks out the tag, not the branch.

@@ -595,6 +595,12 @@ Decided with the owner on 2026-12-11/12:
     `apps/android/`, `packages/api-client/openapi.json` or `packages/test-vectors/` changed (the plan decides it).
   - **Full check (`pnpm check:full`):** nightly on `main` (03:17 UTC), on demand (`workflow_dispatch`), with the
     `full-check` label on a pull request, and in the release workflow on the exact tag commit (see below).
+  - **What a lane counts from is one composite action** (`.github/actions/check-base`), used by every lane instead of
+    a copy each. A push diffs against the commit before it; a pull request always against its base, never against
+    `github.event.before` (which a `synchronize` also sets, so a docs-only second push would hide the first push's
+    change). `BASELINE_REF` — the commit the lint baselines and the migration immutability test may not go back past
+    — is set in full mode too (the pull request's base, else `main`), or those checks would compare against the
+    checked-out commit and never fail.
 - **The work is split into parallel jobs, not one sequential job:** `unit and typecheck` (typecheck, the check
   scripts' tests and license scan, the server and web unit tests), `lint and module boundaries`, `Android build and
   shared tests`, and `browser tests` as a 4-way matrix. A final `check` job requires every lane and is the one status
