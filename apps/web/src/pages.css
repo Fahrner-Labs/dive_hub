@@ -27,7 +27,7 @@
 .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--space-4); margin: var(--space-4) 0 var(--space-5); }
 .facts:first-child { margin-top: 0; }
 .facts dt { color: var(--color-text-muted); font-size: var(--text-sm); }
-.facts dd { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-semibold); }
+.facts dd { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
 /* The dive page: four figures at hero size, the rest of the facts smaller, then the profile and the details (UI overhaul). */
 .dive-sheet > .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 var(--space-5); }
 @media (min-width: 40rem) { .dive-sheet > .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
