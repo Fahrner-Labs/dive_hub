@@ -634,3 +634,24 @@ minutes).
 *What is given up:* a pull request no longer runs everything, so a break outside the selection and `@smoke` is found
 by the nightly full run, not before merge; the release now spends the full check's wall time before it builds; and
 splitting the check into several jobs repeats checkout, `pnpm install` and browser setup per lane.
+
+## Amendment 2026-12-12: one host-wide check lock
+
+Why: on paperclip-mini agents run `pnpm check` in many clones at once, and the lock was `check.lock` in git's common
+directory. That serialized the worktrees of one clone but not different clones, so checks of different clones ran
+their test lanes at the same time and fought over the ports, the test database, the browser and the CPU; the local run
+log shows many overlapping runs across branches. Asked by the owner (FAH-631).
+
+- **The lock is host-wide.** It lives in one directory per user on a machine, so a check with test lanes runs at a time
+  for every clone and worktree, not just one clone's. `CHECK_LOCK_DIR` overrides the directory; the default is
+  `~/.divehub/check` in the user's real home, deliberately not git's per-clone directory and not `os.tmpdir()`, which a
+  sandbox can point at a per-run folder.
+- The waiting message, the 20-minute cap (`CHECK_LOCK_WAIT_MIN`) and release on every way out are unchanged. A second
+  check from another clone waits and then runs; it does not fail.
+- **The Android lane's daemons are bounded** (FAH-631): `org.gradle.daemon.idletimeout=600000` (a directly started
+  Gradle daemon ends after ten idle minutes), `org.gradle.workers.max=2`, and
+  `kotlin.compiler.execution.strategy=in-process`. The Kotlin daemon otherwise lingered for its two-hour default with
+  about 1.4 GB RSS after a build; compiling in the Gradle process removes it, and the lane already runs
+  `./gradlew --no-daemon`, so nothing is left after the step.
+- *What is given up:* agents that share a machine user wait for each other's test lanes even when they work in
+  different clones. That is the point on paperclip-mini; a machine with several users still has one lock per user.

@@ -175,15 +175,18 @@ test('core fails on NODE_ENV=production', async () => {
 });
 
 test('core warns about a stale check lock and accepts a running one', async () => {
+  const env = { ANDROID_HOME: at('android-sdk'), DIVEHUB_TEST_DATABASE_URL: 'postgres://divehub@db.test:5432/divehub', CHECK_LOCK_DIR: at('lock-dir') };
   const stale = await resultFor('core', 'no stale pnpm check lock', {
-    files: filesWith({ [at('.git/check.lock')]: '9999' }),
+    env,
+    files: filesWith({ [at('lock-dir/check.lock')]: '9999' }),
     processRuns: () => false,
   });
   assert.equal(stale.status, 'warn');
   assert.doesNotMatch(stale.fix ?? '', /delete/);
 
   const running = await resultFor('core', 'no stale pnpm check lock', {
-    files: filesWith({ [at('.git/check.lock')]: '9999' }),
+    env,
+    files: filesWith({ [at('lock-dir/check.lock')]: '9999' }),
     processRuns: () => true,
   });
   assert.equal(running.status, 'ok');

@@ -2,11 +2,34 @@
 // of each step's last green run, from which the next run takes its changed files.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir, userInfo } from 'node:os';
 import { join, posix, resolve } from 'node:path';
 
 /** The steps that each remember their own green run, in the order they run. */
 export const STEPS = ['typecheck', 'lint', 'scripts', 'server', 'web', 'android', 'e2e'];
+
+/** The user's real home, not a per-run `HOME`/`TMPDIR` that a sandbox may set: the same for every clone and worktree. */
+function userHome() {
+  try {
+    return userInfo().homedir || homedir();
+  } catch {
+    return homedir();
+  }
+}
+
+/**
+ * The directory of the host-wide check lock: one `pnpm check` with test lanes at a time on a machine, for every clone
+ * and worktree of the user, not just one clone (ADR 0023, amendment 2026-12-12). `CHECK_LOCK_DIR` overrides it.
+ * Deliberately not git's directory (per clone) and not `os.tmpdir()`, which a sandbox can point at a per-run folder.
+ */
+export function checkLockDir(env = process.env, home = userHome()) {
+  return env.CHECK_LOCK_DIR ? resolve(env.CHECK_LOCK_DIR) : join(home, '.divehub', 'check');
+}
+
+/** The lock file a check that runs test lanes takes before its first step. */
+export function checkLockPath(env = process.env, home = userHome()) {
+  return join(checkLockDir(env, home), 'check.lock');
+}
 
 /**
  * The Git variables that locate a repository. A hook exports them, so `GIT_DIR` overrides the `cwd` of a fixture
