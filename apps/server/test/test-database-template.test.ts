@@ -2,6 +2,7 @@
 // clones its database from it. A clone must carry the template's schema (ours and Graphile Worker's) and stay apart
 // from the other clones.
 import { fileURLToPath } from 'node:url';
+import { readMigrationFiles } from 'drizzle-orm/migrator';
 import { describe, expect, it } from 'vitest';
 import { findChangedMigrations } from '../src/db/migrate.js';
 import { createTestDatabase, databaseReachable } from './support.js';
@@ -21,8 +22,9 @@ describe.skipIf(!(await databaseReachable()))('the server test database', () => 
       expect(current!.name).not.toBe(template);
       // Every migration on disk is applied, so the clone carries the schema rather than an empty one.
       expect(await findChangedMigrations(t.pool, migrations)).toEqual([]);
+      const expected = readMigrationFiles({ migrationsFolder: migrations }).length;
       const { rows } = await t.pool.query<{ n: number }>('select count(*)::int as n from drizzle.__drizzle_migrations');
-      expect(rows[0]!.n).toBeGreaterThan(0);
+      expect(rows[0]!.n).toBe(expected);
       // Graphile Worker's schema is migrated too; the tests' apps start a worker against it.
       const { rows: [worker] } = await t.pool.query<{ table: string | null }>(`select to_regclass('graphile_worker.migrations') as table`);
       expect(worker!.table).toBe('graphile_worker.migrations');

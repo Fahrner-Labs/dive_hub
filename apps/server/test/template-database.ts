@@ -13,8 +13,8 @@ import { migrateDatabase } from '../src/db/migrate.js';
 
 /** Bumped when this setup changes in a way the migrations do not show; a cached template is then rebuilt. */
 const TEMPLATE_FORMAT = 1;
-/** A PostgreSQL advisory lock for building the templates; not the app's migration lock. */
-const TEMPLATE_LOCK = 4_242_002;
+/** A PostgreSQL advisory lock for building and cloning the templates; not the app's migration lock. */
+export const TEMPLATE_LOCK = 4_242_002;
 
 /** A database name that needs no quoting. */
 export function identifier(name: string): string {
@@ -125,7 +125,7 @@ export async function dropDatabase(databaseUrl: string, name: string): Promise<v
  * template it did not check. The comment is written only after every migration passed, so a run that stopped midway
  * leaves a template without the key and the next run rebuilds it.
  */
-async function ensureTemplate(
+export async function ensureTemplate(
   admin: pg.Client, databaseUrl: string, template: string, key: string, runId: string, migrationsFolder: string,
 ): Promise<boolean> {
   const { rows } = await admin.query<{ key: string | null }>(
