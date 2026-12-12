@@ -101,12 +101,8 @@ describe.skipIf(!(await databaseReachable()))('the queue of Waiting pushes', () 
   });
   beforeEach(async () => {
     year++;
-    await t.db.delete(waitingPush);
     await t.db.delete(connection);
-    await t.db.delete(push);
-    const { dives } = await json<{ dives: { id: string }[] }>('GET', `/api/dives?limit=100&diverId=${diverId}`);
-    for (const d of dives) await call('DELETE', `/api/dives/${d.id}`, { version: await version(d.id) });
-    await t.db.delete(waitingPush);
+    await t.db.execute(sql`truncate table dive cascade`);
     ledger.dives.clear();
     ledger.tokens.clear();
     ledger.tokens.set('ledger-token-1', { accountId: 'l-5', label: 'Ledger of Erika' });

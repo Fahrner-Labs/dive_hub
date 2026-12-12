@@ -2,7 +2,7 @@
 // (called as the worker calls it, without Graphile's runner), what stops a run and what doesn't, cancel and continue, a
 // crash, scoping and the numbers. Results are read through the API, not from tables.
 import { randomUUID } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { diveLease, push, pushRun, pushRunItem } from '../src/db/schema.js';
 import { referenceOf } from '../src/providers/provider.js';
@@ -109,9 +109,7 @@ describe.skipIf(!(await databaseReachable()))('Push runs', () => {
     year++;
     // A clean logbook, ledger and list of runs for each test.
     await t.db.delete(pushRun);
-    await t.db.delete(push);
-    const { dives } = await json<{ dives: { id: string }[] }>('GET', `/api/dives?limit=100&diverId=${diverId}`);
-    for (const d of dives) await call('DELETE', `/api/dives/${d.id}`, { version: await version(d.id) });
+    await t.db.execute(sql`truncate table dive cascade`);
     ledger.dives.clear();
     ledger.numberSaves.length = 0;
     ledger.heldReads = 0;
