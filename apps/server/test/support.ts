@@ -5,7 +5,6 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import type { FastifyServerOptions, LightMyRequestResponse } from 'fastify';
 import { createAuth, type Auth } from '../src/auth/auth.js';
@@ -27,6 +26,7 @@ import { createSsiAdapter } from '../src/providers/ssi/ssi-adapter.js';
 import { createSsiClient } from '../src/providers/ssi/ssi-client.js';
 import { createLocalBlobStore } from '../src/storage/blob-store.js';
 import { createFakeSsi, type FakeSsi } from './fake-ssi.js';
+import { cloneTemplateDatabase, databaseUrlFor, dropDatabase } from './template-database.js';
 import { resolveTestDatabaseUrl } from './test-database-url.js';
 
 const baseDbUrl = resolveTestDatabaseUrl();
@@ -100,25 +100,49 @@ export interface TestDatabase {
 
 /** A fresh database with every migration, or those of `migrationsFolder` (a migration's data test stops before it). */
 export async function createTestDatabase(options: { migrationsFolder?: string } = {}): Promise<TestDatabase> {
-  const name = `divehub_test_${process.pid}_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
-  const admin = new pg.Client({ connectionString: baseDbUrl });
-  admin.on('error', (error) => console.error('PostgreSQL connection error', error));
-  await admin.connect();
-  await admin.query(`create database ${name}`);
-  const url = new URL(baseDbUrl);
-  url.pathname = `/${name}`;
-  const { db, pool } = createDb(url.toString());
-  await migrateDatabase(db, pool, options.migrationsFolder ?? fileURLToPath(new URL('../drizzle', import.meta.url)));
+  const name = cloneName();
+  // The run's template is built once by test/global-setup.ts; a data test that needs another migration state keeps
+  // its own database and applies that folder's migrations.
+  const url = options.migrationsFolder
+    ? await createEmptyDatabase(name)
+    : await cloneTemplateDatabase({ databaseUrl: baseDbUrl, template: serverTestTemplate(), databaseName: name });
+  const { db, pool } = createDb(url);
+  if (options.migrationsFolder) await migrateDatabase(db, pool, options.migrationsFolder);
   const dataDir = await mkdtemp(join(tmpdir(), 'divehub-test-'));
   return {
     db, pool, dataDir,
     async drop() {
       await pool.end();
-      await admin.query(`drop database if exists ${name} with (force)`);
-      await admin.end();
+      await dropDatabase(baseDbUrl, name);
       await rm(dataDir, { recursive: true, force: true });
     },
   };
+}
+
+let clones = 0;
+/** A database name no other worker or run uses; the run's prefix lets the global teardown drop what a failed file leaves. */
+function cloneName(): string {
+  clones += 1;
+  return `${process.env.DIVEHUB_SERVER_TEST_CLONE_PREFIX ?? 'divehub_test_'}${process.pid.toString(36)}_${clones}`;
+}
+
+/** The template the global setup migrated for this run; a worker that has none was not started through vitest. */
+function serverTestTemplate(): string {
+  const template = process.env.DIVEHUB_SERVER_TEST_TEMPLATE;
+  if (!template) throw new Error('the server test template is missing: run the tests through vitest so test/global-setup.ts builds it');
+  return template;
+}
+
+async function createEmptyDatabase(name: string): Promise<string> {
+  const admin = new pg.Client({ connectionString: baseDbUrl });
+  admin.on('error', (error) => console.error('PostgreSQL connection error', error));
+  await admin.connect();
+  try {
+    await admin.query(`create database ${name}`);
+  } finally {
+    await admin.end();
+  }
+  return databaseUrlFor(baseDbUrl, name);
 }
 
 export function createTestAuth(
