@@ -1,0 +1,308 @@
+# The jobs behind both CI tiers (ADR 0023, amendment 2026-12-12): one selection per job, the browser tests sharded
+# over a matrix, the lint, unit and Android lanes beside them. `check.yml` calls it for pull requests, `main` pushes
+# and the full runs (nightly, PR label, dispatch); `release.yml` calls it to prove a full check on the exact tag
+# commit before it publishes. The caller must pass the commit to check: a tag's SHA on a release, the PR head
+# otherwise.
+name: check jobs
+
+on:
+  workflow_call:
+    inputs:
+      mode:
+        description: 'selected (the pull request tier: the affected part plus @smoke) or full (everything)'
+        required: false
+        type: string
+        default: selected
+      ref:
+        description: 'The commit to check'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  # The tests create and drop databases on the service below only; DATABASE_URL (the application's own database) is
+  # deliberately not set here (FAH-39).
+  DIVEHUB_TEST_DATABASE_URL: postgres://divehub:divehub-dev@127.0.0.1:5432/divehub
+  # An unreachable database fails the server tests here instead of skipping them (test/support.ts).
+  REQUIRE_DATABASE: '1'
+
+jobs:
+  plan:
+    name: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      android: ${{ steps.plan.outputs.android }}
+      e2e: ${{ steps.plan.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The whole history: the selection diffs against a base and the lint baselines compare with it.
+          fetch-depth: 0
+          ref: ${{ inputs.ref }}
+      - name: Where the check counts from
+        uses: ./.github/actions/check-base
+        with:
+          mode: ${{ inputs.mode }}
+          event: ${{ github.event_name }}
+          before: ${{ github.event.before }}
+          baseBranch: ${{ github.base_ref || 'main' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: The plan
+        id: plan
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          # The pull-request tier adds @smoke, so the plan the browser job runs always has browser tests.
+          smoke=""
+          if [ "$MODE" != "full" ]; then smoke="--smoke"; fi
+          plan="$(node scripts/check.mjs --plan-json $CHECK_FLAGS $smoke)"
+          echo "$plan"
+          echo "android=$(printf '%s' "$plan" | jq -r .android)" >> "$GITHUB_OUTPUT"
+          echo "e2e=$(printf '%s' "$plan" | jq -r '.e2e != "none"')" >> "$GITHUB_OUTPUT"
+
+  unit:
+    name: unit and typecheck
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18.0-alpine
+        env:
+          POSTGRES_USER: divehub
+          POSTGRES_PASSWORD: divehub-dev
+          POSTGRES_DB: divehub
+        ports: ['5432:5432']
+        # The test database only: durability is irrelevant to a test run, and fsync was most of the server suite's
+        # time (paperclip-mini: 384 s -> 228 s, I/O wait 17 % -> ~0; ADR 0023, amendment 2026-12-12).
+        command: postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+        options: >-
+          --health-cmd "pg_isready -U divehub"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.ref }}
+      - name: Where the check counts from
+        uses: ./.github/actions/check-base
+        with:
+          mode: ${{ inputs.mode }}
+          event: ${{ github.event_name }}
+          before: ${{ github.event.before }}
+          baseBranch: ${{ github.base_ref || 'main' }}
+
+      # pg_dump/pg_restore for the backup tests (ADR 0069); the major version tracks the postgres service image.
+      - name: PostgreSQL 18 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-18
+          pg_dump --version
+
+      # pnpm's version comes from packageManager in package.json.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: node scripts/check.mjs $CHECK_FLAGS --only typecheck,scripts,server,web
+
+  lint:
+    name: lint and module boundaries
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.ref }}
+      - name: Where the check counts from
+        uses: ./.github/actions/check-base
+        with:
+          mode: ${{ inputs.mode }}
+          event: ${{ github.event_name }}
+          before: ${{ github.event.before }}
+          baseBranch: ${{ github.base_ref || 'main' }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/check.mjs $CHECK_FLAGS --only lint
+
+  android:
+    name: Android build and shared tests
+    needs: plan
+    # The Android lane only when its inputs change (ADR 0023, amendment 2026-12-11); the full tier always has them.
+    if: ${{ needs.plan.outputs.android == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.ref }}
+      - name: Where the check counts from
+        uses: ./.github/actions/check-base
+        with:
+          mode: ${{ inputs.mode }}
+          event: ${{ github.event_name }}
+          before: ${{ github.event.before }}
+          baseBranch: ${{ github.base_ref || 'main' }}
+
+      # The Android lane (ADR 0073): the shared JVM tests and the debug APK. `cache: gradle` keeps the wrapper and
+      # dependencies between runs.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      # The runner image already carries an Android SDK with `ANDROID_HOME`; install the platform AGP 9.5 and
+      # Compose 1.12 need. (android-actions/setup-android@v3 fails on the runner's SDK because it asks for the
+      # removed `tools` package, so the existing SDK is used directly.)
+      - name: Android SDK platform and build tools
+        run: |
+          test -n "$ANDROID_HOME"
+          sdkmanager="$(command -v sdkmanager || true)"
+          if [ -z "$sdkmanager" ]; then
+            sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort | tail -1)"
+          fi
+          yes | "$sdkmanager" --install "platforms;android-37.0" "build-tools;37.0.0"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/check.mjs $CHECK_FLAGS --only android
+
+  browser:
+    name: browser tests (shard ${{ matrix.shard }}/4)
+    needs: plan
+    if: ${{ needs.plan.outputs.e2e == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    services:
+      postgres:
+        image: postgres:18.0-alpine
+        env:
+          POSTGRES_USER: divehub
+          POSTGRES_PASSWORD: divehub-dev
+          POSTGRES_DB: divehub
+        ports: ['5432:5432']
+        # As for the unit lane: the test database, tuned for speed (ADR 0023, amendment 2026-12-12).
+        command: postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+        options: >-
+          --health-cmd "pg_isready -U divehub"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      # Playwright's own Chromium (cached below); on a laptop the tests use the installed Edge.
+      PLAYWRIGHT_CHANNEL: chromium
+      # One retry, in CI only: a test that passes on it is flaky, and the job summary names it (ADR 0023).
+      E2E_RETRIES: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.ref }}
+      - name: Where the check counts from
+        uses: ./.github/actions/check-base
+        with:
+          mode: ${{ inputs.mode }}
+          event: ${{ github.event_name }}
+          before: ${{ github.event.before }}
+          baseBranch: ${{ github.base_ref || 'main' }}
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(pnpm --filter @dive-hub/web exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: browsers
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install Chromium
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm --filter @dive-hub/web exec playwright install --with-deps chromium
+      - name: Chromium's system libraries
+        if: steps.browsers.outputs.cache-hit == 'true'
+        run: pnpm --filter @dive-hub/web exec playwright install-deps chromium
+
+      # The pull-request tier adds the @smoke set to the selected browser tests (ADR 0023, amendment 2026-12-12).
+      # Playwright spreads ui-quality's tests (its own parallel mode) over the shards, so the slowest spec is not
+      # one shard's whole load.
+      - name: Browser tests
+        run: |
+          set -euo pipefail
+          smoke=""
+          if [ "${{ inputs.mode }}" != "full" ]; then smoke="--smoke"; fi
+          node scripts/check.mjs $CHECK_FLAGS --only e2e --shard "${{ matrix.shard }}/4" $smoke
+
+      # Which browser tests passed only on a retry (ADR 0023, amendment 2026-11-12), on a green run too.
+      - name: Flaky browser tests
+        if: always()
+        run: node scripts/check-log.mjs --flaky >> "$GITHUB_STEP_SUMMARY"
+
+      # Names what failed in the job summary, for the log of check escapes (docs/agents/check-escapes.md).
+      - name: Failed browser tests
+        if: failure()
+        run: node scripts/check-log.mjs --failed >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Browser test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-shard-${{ matrix.shard }}
+          path: apps/web/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The one check to require in branch protection: it is green only when every lane above passed (a lane skipped
+  # because the selection had nothing for it counts as green). ADR 0023, amendment 2026-12-12.
+  check:
+    name: check
+    needs: [plan, unit, lint, android, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every lane passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$NEEDS"
+          failed="$(printf '%s' "$NEEDS" | jq -r 'to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key')"
+          if [ -n "$failed" ]; then
+            echo "::error::check lane(s) failed: $failed"
+            exit 1
+          fi

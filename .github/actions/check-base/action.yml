@@ -1,0 +1,62 @@
+# Where a check lane counts from (ADR 0023, amendment 2026-12-12). One copy for every lane: CHECK_FLAGS says what
+# the selection diffs against, BASELINE_REF is the commit the lint baselines and the migration immutability test may
+# not go back past. Two rules it keeps straight, both of which a previous head would break:
+#   - `github.event.before` is also set on a pull_request `synchronize`, so a pull request always counts from its
+#     base; only a push diffs against the commit before it.
+#   - a full run still needs a baseline (a pull request's base, else `main`), or "may only shrink" compares against
+#     the checked-out commit and never fails.
+name: where the check counts from
+description: Set CHECK_FLAGS and BASELINE_REF for the check a lane runs.
+
+inputs:
+  mode:
+    description: 'selected (the pull request tier) or full (everything)'
+    required: true
+  event:
+    description: 'github.event_name of the caller'
+    required: true
+  before:
+    description: 'github.event.before (the previous head on a push)'
+    required: false
+    default: ''
+  baseBranch:
+    description: 'the branch the check counts from: the pull request base, or main'
+    required: false
+    default: main
+
+runs:
+  using: composite
+  steps:
+    - name: Where the check counts from
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        EVENT: ${{ inputs.event }}
+        BEFORE: ${{ inputs.before }}
+        BASE_BRANCH: ${{ inputs.baseBranch }}
+      run: |
+        set -euo pipefail
+        # A push diffs against the commit before it; anything else (a pull request always, a schedule or dispatch)
+        # counts from the base branch. A missing or zero before (an initial push) falls back to the branch too.
+        if [ "$EVENT" = "push" ] && [ -n "$BEFORE" ] && [[ ! "$BEFORE" =~ ^0+$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+          base="$BEFORE"
+        else
+          # No depth limit: `--depth` would make an already-full clone shallow and break the `git merge-base` the
+          # baseline checks use; the checkout's full history stays intact.
+          git fetch --no-tags origin "+refs/heads/$BASE_BRANCH:refs/remotes/origin/$BASE_BRANCH"
+          base="origin/$BASE_BRANCH"
+        fi
+
+        if [ "$MODE" = "full" ]; then
+          echo "CHECK_FLAGS=--full" >> "$GITHUB_ENV"
+        else
+          echo "CHECK_FLAGS=--base $base" >> "$GITHUB_ENV"
+        fi
+
+        # In full mode the selection is everything, but the baselines still compare with the base branch (a full run
+        # on a pull request with its base, a nightly or release with main).
+        if [ "$MODE" = "full" ]; then
+          echo "BASELINE_REF=origin/$BASE_BRANCH" >> "$GITHUB_ENV"
+        else
+          echo "BASELINE_REF=$base" >> "$GITHUB_ENV"
+        fi

@@ -53,7 +53,8 @@ Start with `REPOMAP.md` for cheap per-module orientation, then drop to the code 
 - **Research**: new research goes into a Paperclip issue document; a note moves into `docs/research/` only when an ADR
   or spec cites it. Existing notes stay.
 - **Checks** ([ADR 0023](docs/decisions/0023-faster-checks.md)): `pnpm check` while working and before a commit (only what changed
-  since its last green run); no full check before a push: CI's `pnpm check:full` on the PR is the gate. The review
+  since its last green run); no full check before a push: CI's pull-request tier (the selected part plus `@smoke`) is the gate,
+  and the full check runs nightly and before a release. The review
   capture (`REVIEW_AREAS`) only when UI changed. After a fix, `pnpm check` again (it can count from the failed
   browser run). `pnpm check --failed` reruns failed browser tests (green there renews the record); a change to e2e helpers or fixtures runs no browser tests:
   `pnpm check --tests <filter>` runs given ones and records them ([development.md](docs/development.md)); `pnpm check:log`

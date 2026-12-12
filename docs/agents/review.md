@@ -22,8 +22,9 @@ always wins over the baseline.
 
 ## Checks the reviewer does not repeat
 
-The edit hook, `pnpm check` and CI's `pnpm check:full` already enforce lint, types, formatting, dependency rules,
-tests and the license scan. A review reads the result, it does not rerun or restate them.
+The edit hook, `pnpm check` and CI's pull-request tier (the selected part plus `@smoke`; the full check runs
+nightly) already enforce lint, types, formatting, dependency rules, tests and the license scan. A review reads the
+result, it does not rerun or restate them.
 
 ## Where the review goes
 

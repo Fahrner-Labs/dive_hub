@@ -11,8 +11,9 @@ Project rules for cutting Dive Hub releases and changing its CI.
 
 - **Procedure:** [docs/releases.md](../releases.md), followed exactly: tag on `main`, then dispatch the lane with that
   tag. A failed run is repaired by dispatching the same tag again; a release tag is never deleted or re-pushed.
-- **Workflows:** `.github/workflows/` - `check.yml` (the PR gate, `pnpm check:full`), `release.yml` (the server
-  image), `android-release.yml` (Android app), `dco.yml` (sign-off check), `code-graph.yml` and `repo-map.yml`
-  (navigation artefacts on every merge to `main`).
+- **Workflows:** `.github/workflows/` - `check.yml` (the pull-request tier: the selected part plus `@smoke`; the
+  full check runs nightly, on demand and on a release tag; the jobs are in `check-jobs.yml`), `release.yml` (the
+  server image, gated by a full check on the tag's commit), `android-release.yml` (Android app), `dco.yml`
+  (sign-off check), `code-graph.yml` and `repo-map.yml` (navigation artefacts on every merge to `main`).
 - **The end of a release:** a green publish run and the GitHub Release. Deploying to an instance and announcing are
   the owner's steps.

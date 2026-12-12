@@ -1,6 +1,6 @@
 ---
 title: Check escapes
-summary: Failures CI's full check found on a pull request whose local pnpm check was green, and local check incidents that wrote outside their fixtures; a log to measure how certain the local check is (ADR 0023, amendment of 2026-10-24).
+summary: Failures CI found on a pull request whose local pnpm check was green, and local check incidents that wrote outside their fixtures; a log to measure how certain the local check and the pull-request tier are (ADR 0023, amendments of 2026-10-24 and 2026-12-12).
 status: active
 date: 2026-10-24
 ---
@@ -8,9 +8,11 @@ date: 2026-10-24
 # Check escapes
 
 `pnpm check` runs only what changed, and in one ui-quality variant ([ADR 0023](../decisions/0023-faster-checks.md),
-amendments of 2026-10-24); CI's `pnpm check:full` on the pull request is the gate. This log counts what slipped past
-the local check, so its certainty can be measured and the path map widened where it is wrong. It also records a
-local check incident that wrote outside the sandbox it was meant to stay in, so the same escape is not repeated.
+amendments of 2026-10-24); CI's pull-request tier runs that same selection plus the `@smoke` set, and the full check
+runs nightly, on demand and on a release tag's commit (amendment of 2026-12-12). This log counts what slipped past
+the local check and the pull-request tier, so its certainty can be measured and the path map widened where it is
+wrong. It also records a local check incident that wrote outside the sandbox it was meant to stay in, so the same
+escape is not repeated.
 
 **Who writes an entry:** whoever pushed the branch and sees its CI fail (the agent session that opened the pull
 request, or the owner), when every commit on it had a green local `pnpm check`; or whoever sees the local check
