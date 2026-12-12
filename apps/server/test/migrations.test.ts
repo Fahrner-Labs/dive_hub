@@ -53,7 +53,7 @@ function releasedBase(): string | null {
       return base;
     } catch { /* not fetched here; try the next */ }
   }
-  // Without history the check cannot run; CI always has it (check.yml fetches the full history).
+  // Without history the check cannot run; CI always has it (check-jobs.yml fetches the full history).
   process.stderr.write('\nNo released migration base (BASELINE_REF, origin/main or a release tag): the immutability check is SKIPPED.\n');
   return (base = null);
 }

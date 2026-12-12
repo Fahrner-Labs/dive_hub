@@ -1,6 +1,6 @@
 ---
 title: "ADR 0023: Checks by what changed, and a faster full check"
-summary: pnpm check runs typecheck, the unit tests whose imports changed and the browser tests of the areas touched (tags); pnpm check:full runs everything, before a commit as decided, since the amendment of 2026-10-08 before a push or a release. pnpm check counts each step from its last green run (amendment of 2026-10-08) or from where the branch left main, whichever leaves fewer files (amendment of 2026-10-24) and leaves two ui-quality variants to the full check; changed texts run the pages that use them; --failed reruns the failed browser tests. Browser tests run on 2 workers with a server and database each, prepared once; no trace recording by default; axe in 2 of 4 ui-quality variants; server tests share modules. Full check 10.5 → 3 min. Amendment of 2026-10-24: test helpers no longer run everything, a passing --failed renews the browser record, one ui-quality variant in pnpm check, and CI's full check on the pull request is the gate (no full check before a push). Amendment of 2026-10-26: a check after a fix counts from the failed browser run, every step runs to its end with the browser step beside the others, and a local run log (pnpm check:log). Amendment of 2026-10-26 (second): browser test setup and fixtures run no browser tests locally, and --tests <filter> records passed browser tests that a later check leaves out. Amendment of 2026-11-09: axe once per ui-quality test everywhere, not only under pnpm check; E2E_AXE=every for every page state. Amendment of 2026-11-12: one retry in CI only, and the job summary names the browser tests that passed only on a retry. Amendment of 2026-12-10: the records are kept per worktree (`refs/worktree/check/`). Amendment of 2026-12-11: the pre-commit hook runs no browser test or Android lane; a shared file runs `vitest related` and a `@smoke` set; ui-quality runs only for shared UI, styles or texts; the Android lane only for its own inputs.
+summary: pnpm check runs typecheck, the unit tests whose imports changed and the browser tests of the areas touched (tags); pnpm check:full runs everything, before a commit as decided, since the amendment of 2026-10-08 before a push or a release. pnpm check counts each step from its last green run (amendment of 2026-10-08) or from where the branch left main, whichever leaves fewer files (amendment of 2026-10-24) and leaves two ui-quality variants to the full check; changed texts run the pages that use them; --failed reruns the failed browser tests. Browser tests run on 2 workers with a server and database each, prepared once; no trace recording by default; axe in 2 of 4 ui-quality variants; server tests share modules. Full check 10.5 → 3 min. Amendment of 2026-10-24: test helpers no longer run everything, a passing --failed renews the browser record, one ui-quality variant in pnpm check, and CI's full check on the pull request is the gate (no full check before a push). Amendment of 2026-10-26: a check after a fix counts from the failed browser run, every step runs to its end with the browser step beside the others, and a local run log (pnpm check:log). Amendment of 2026-10-26 (second): browser test setup and fixtures run no browser tests locally, and --tests <filter> records passed browser tests that a later check leaves out. Amendment of 2026-11-09: axe once per ui-quality test everywhere, not only under pnpm check; E2E_AXE=every for every page state. Amendment of 2026-11-12: one retry in CI only, and the job summary names the browser tests that passed only on a retry. Amendment of 2026-12-10: the records are kept per worktree (`refs/worktree/check/`). Amendment of 2026-12-11: the pre-commit hook runs no browser test or Android lane; a shared file runs `vitest related` and a `@smoke` set; ui-quality runs only for shared UI, styles or texts; the Android lane only for its own inputs. Amendment of 2026-12-12: CI in two tiers — a pull request runs the selected part plus `@smoke`, the full check runs nightly, on demand and on the release tag's commit; the browser tests shard over four jobs, the other lanes run in parallel, and the CI Postgres runs with `fsync`, `synchronous_commit` and `full_page_writes` off.
 status: accepted
 date: 2026-10-04
 ---
@@ -578,3 +578,53 @@ is to keep the commit fast and let `pnpm check --tests` or CI run them); keeping
 (the import graph already runs them when they import it); making the whole shared-file plan `@smoke` only (a server
 change to `app.ts` reaches many server tests, and ui-quality is the only check for shared UI); raising
 `E2E_SERVERS` as the default (the measurements above decide it).
+
+## Amendment 2026-12-12: CI in two tiers, browser tests sharded, the CI Postgres tuned
+
+Why: the 2026-12-11 amendment made the local check fast, but CI still ran `pnpm check:full` sequentially on every
+pull request: `check.yml` ran all 184 server test files, all web tests, 558 browser tests (ui-quality was 59 % of
+browser worker time), the Android build and lint in one 45-minute job, on a 2-vCPU runner. The owner's goal is a
+typical pull-request check under 10 minutes wall, and the full check once before a release (nightly and on release).
+
+Decided with the owner on 2026-12-11/12:
+
+- **Two CI tiers in `.github/workflows/check.yml`, with the jobs in `.github/workflows/check-jobs.yml` (a reusable
+  workflow) so the release runs the same graph.**
+  - **Pull request (and a push to `main`):** the same selection as `pnpm check --base origin/<base>` — the affected
+    part — plus the `@smoke` set from the 2026-12-11 amendment, always. The Android lane runs only when
+    `apps/android/`, `packages/api-client/openapi.json` or `packages/test-vectors/` changed (the plan decides it).
+  - **Full check (`pnpm check:full`):** nightly on `main` (03:17 UTC), on demand (`workflow_dispatch`), with the
+    `full-check` label on a pull request, and in the release workflow on the exact tag commit (see below).
+- **The work is split into parallel jobs, not one sequential job:** `unit and typecheck` (typecheck, the check
+  scripts' tests and license scan, the server and web unit tests), `lint and module boundaries`, `Android build and
+  shared tests`, and `browser tests` as a 4-way matrix. A final `check` job requires every lane and is the one status
+  to require: it is green only when each lane passed or was skipped because the selection had nothing for it.
+- **The browser tests shard with Playwright `--shard current/total`** over four jobs (`--shard 1/4` … `4/4`), so the
+  full suite of about 14 minutes on 2 workers runs in roughly a quarter of that on four runners. `ui-quality.spec.ts`
+  sets `test.describe.configure({ mode: 'parallel' })`, so Playwright spreads its individual tests over the shards
+  instead of putting the slowest spec (59 % of browser worker time) on one. The flaky-test and failed-test job
+  summaries run per shard, from that shard's report.
+- **The CI Postgres service is tuned for a test database:** `command: postgres -c fsync=off -c synchronous_commit=off
+  -c full_page_writes=off` on the service container (the runner supports `command:` as of 2026). Measured on
+  paperclip-mini for the server suite: 384 s → 228 s, I/O wait 17 % → ~0, and 3 timeout failures disappeared. Only
+  the test database has these settings; nothing here is a production recommendation.
+- **The release workflow requires a green full run on the exact release commit.** `release.yml` gained a
+  `full-check` job that calls the same `check-jobs.yml` with `mode: full` and the tag's SHA, and `build-smoke` waits
+  for it. This supersedes [ADR 0068](0068-release-pipeline.md) D3's "the full PR gate is deliberately not re-run on
+  the tag": the gate is now a full run on the tagged commit, not an assumption that the merge-commit PR run covers
+  it. A tag that fails the full check publishes nothing.
+- **The check script learned the flags the split needs:** `--only <steps>` runs one group of steps (and records
+  nothing), `--shard current/total` passes Playwright's shard through, `--smoke` adds the `@smoke` set to a selected
+  plan, and `--plan-json` prints the plan as one JSON line so the `plan` job can skip the Android lane and the
+  browser matrix when the selection has nothing for them. `--only` and `--shard` record no green run: they cover
+  only part of a step.
+
+*Wall times:* the assistant has no access to GitHub Actions runs, so the "before/after" numbers from the real runs
+must be read from Actions by the owner (the local measurements above and in the 2026-12-11 amendment are the
+expectation: a typical selected PR's slowest lane is the browser matrix, its selected tests plus `@smoke` spread over
+four jobs, well under 10 minutes; the full run's slowest lane is the same matrix over all 582 tests, under 25
+minutes).
+
+*What is given up:* a pull request no longer runs everything, so a break outside the selection and `@smoke` is found
+by the nightly full run, not before merge; the release now spends the full check's wall time before it builds; and
+splitting the check into several jobs repeats checkout, `pnpm install` and browser setup per lane.

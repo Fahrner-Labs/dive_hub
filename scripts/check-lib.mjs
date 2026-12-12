@@ -200,10 +200,45 @@ function planTestSupport(path, plan, more, loads) {
   return false;
 }
 
-/** Adds the @smoke browser tests to a plan. */
-function smoke(plan) {
+/**
+ * Adds the @smoke browser tests to a plan, leaving an "all" browser plan unchanged. Local `pnpm check` adds it for
+ * shared files; CI's pull-request tier also adds it to every selected plan (ADR 0023, amendment of 2026-12-12).
+ */
+export function addSmoke(plan) {
   plan.e2e = plan.e2e === 'all' ? 'all' : 'some';
   plan.areas.add(SMOKE);
+  return plan;
+}
+
+/**
+ * The steps `--only` names, or `{ only: null }` when it isn't given: CI runs one group of steps per job, so the
+ * plan stays the same but only the named steps run (ADR 0023, amendment of 2026-12-12). `{ error }` for an empty or
+ * unknown list, which would otherwise silently run nothing.
+ */
+export function onlySteps(args, steps = STEPS) {
+  const at = args.indexOf('--only');
+  if (at === -1) return { only: null };
+  const names = (args[at + 1] ?? '').split(',').map((name) => name.trim()).filter(Boolean);
+  if (names.length === 0) return { error: `pnpm check --only <steps>: name at least one of ${steps.join(', ')}` };
+  const unknown = names.filter((name) => !steps.includes(name));
+  if (unknown.length > 0) return { error: `--only: unknown step(s) ${unknown.join(', ')}; choose from ${steps.join(', ')}` };
+  return { only: new Set(names) };
+}
+
+/**
+ * The Playwright `--shard` the command line names (`--shard 2/4`), or `{ shard: null }`; `{ error }` for a value
+ * Playwright would reject (ADR 0023, amendment of 2026-12-12). `text` is what the browser command appends.
+ */
+export function shardArg(args) {
+  const at = args.indexOf('--shard');
+  if (at === -1) return { shard: null };
+  const value = args[at + 1] ?? '';
+  const match = /^(\d+)\/(\d+)$/.exec(value);
+  if (!match) return { error: `--shard ${value || '<current>/<total>'}: name the shard as current/total, for example 2/4` };
+  const current = Number(match[1]);
+  const total = Number(match[2]);
+  if (current < 1 || total < 1 || current > total) return { error: `--shard ${value}: current must be 1..total` };
+  return { shard: { current, total, text: `${current}/${total}` } };
 }
 
 /**
@@ -294,7 +329,7 @@ export function planFor(changed, { e2eServerLoads: loads, hook = false } = {}) {
     if (path === 'apps/web/src/pages.css') {
       more('web', 'changed');
       plan.specs.add('ui-quality.spec.ts');
-      smoke(plan);
+      addSmoke(plan);
       plan.notes.push({ text: `${path} is shared by all pages, so the page checks of every page run (ui-quality.spec.ts) and the @smoke tests`, steps: ['e2e'] });
       continue;
     }
@@ -303,7 +338,7 @@ export function planFor(changed, { e2eServerLoads: loads, hook = false } = {}) {
     // tests, as for the test data they build (ADR 0023, amendment of 2026-12-11).
     if (path.startsWith('apps/server/drizzle/')) {
       more('server', 'all');
-      smoke(plan);
+      addSmoke(plan);
       plan.notes.push({ text: `${path} is a server migration the tests read by path, so all server tests and the @smoke tests run`, steps: ['server', 'e2e'] });
       continue;
     }
@@ -316,7 +351,7 @@ export function planFor(changed, { e2eServerLoads: loads, hook = false } = {}) {
     const app = /^apps\/(web|server)\/(src|drizzle)\//.exec(path)?.[1];
     if (app) {
       more(app, 'changed');
-      smoke(plan);
+      addSmoke(plan);
       const ui = app === 'web' && UI_SHARED.test(path);
       if (ui) plan.specs.add('ui-quality.spec.ts');
       plan.notes.push({ text: `${path} is shared ${app} code, so the ${app} tests that import it (vitest related) and the @smoke browser tests run${ui ? ', with ui-quality\'s page checks' : ''}`, steps: [app, 'e2e'] });

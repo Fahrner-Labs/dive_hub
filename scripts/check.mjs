@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The checks for what changed (ADR 0023): typecheck, lint and module boundaries of the changed files (amendment of
 // 2026-10-22), the unit tests whose imports changed, and the browser tests of the areas touched. `pnpm check` while working and before a commit; `pnpm check:full`
-// everything, which CI runs on every pull request: no full check by hand before a push (ADR 0023, amendment of 2026-10-24).
+// everything, which CI runs nightly, before a release and on demand (ADR 0023, amendment 2026-12-12).
 //   pnpm check                 changes since each step's last green run or since main (where this branch left it),
 //                              whichever leaves fewer files; since the last commit when neither exists
 //   pnpm check --base main     changes since another commit or branch (--base HEAD: all uncommitted changes)
@@ -11,6 +11,10 @@
 //                              files the failed pnpm check ran on, the browser tests count as green there
 //   pnpm check --tests <filter>   only the given browser tests (files, file:line, --grep); those that pass are recorded on these files, and pnpm check leaves them out until a change reaches them
 //                              (a --grep-invert in the filter replaces the default leave-out)
+//   pnpm check --smoke         add the @smoke browser tests to a selected plan (the pull-request tier always does)
+//   pnpm check --only a,b      run only these steps, for a CI job that splits the work; records nothing
+//   pnpm check --shard 2/4     pass Playwright's --shard through to the browser tests (with --only e2e)
+//   pnpm check --plan-json     print the plan as one JSON line and exit (a CI job gates on its android/e2e)
 // A step that passes records the state it passed on (a local git ref per worktree, refs/worktree/check/green-<step>); a failed browser
 // step keeps its state and failed tests (refs/worktree/check/failed-e2e) for --failed. A run with --base or --files records
 // nothing. Unknown paths count as "everything": when in doubt, run more.
@@ -20,7 +24,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { QUIET, STEPS, browserGrepInvert, browserTestList, listedTests, changedSince, variantsRun, clearFailed, countingBase, doctorArea, e2eServerLoads, failedRerunRenews, failedRun, forBrowserTests, keptFailures, failedTestsFromReport, REPORT, carryPassed, clearPassed, passedSince, passedToRecord, recordPassed, shellArgs, testsFilter, textsRunUi, fullPlan, lintTargets, planSteps, recordFailed, recordGreen, snapshot, withoutRepoEnv, repoMapBlocks, unsetProductionNodeEnv } from './check-lib.mjs';
+import { QUIET, STEPS, addSmoke, browserGrepInvert, browserTestList, listedTests, changedSince, variantsRun, clearFailed, countingBase, doctorArea, e2eServerLoads, failedRerunRenews, failedRun, forBrowserTests, keptFailures, failedTestsFromReport, REPORT, carryPassed, clearPassed, passedSince, passedToRecord, recordPassed, shellArgs, testsFilter, textsRunUi, fullPlan, lintTargets, onlySteps, planSteps, recordFailed, recordGreen, shardArg, snapshot, withoutRepoEnv, repoMapBlocks, unsetProductionNodeEnv } from './check-lib.mjs';
 import { appendRun, browserStats, logPath } from './check-log.mjs';
 import { runLanes, waitForLock } from './check-run.mjs';
 
@@ -29,8 +33,28 @@ const args = process.argv.slice(2);
 // unit tests that import them (vitest related) only (ADR 0023, amendment of 2026-12-11).
 const hook = Boolean(process.env.CHECK_FROM_HOOK);
 // Every step inherits this environment: NODE_ENV=production from the host would break the tests (unsetProductionNodeEnv).
-if (unsetProductionNodeEnv()) console.log('check: NODE_ENV=production unset for the tests, as in CI');
+// `--plan-json` prints only its JSON line, so a CI job can parse it.
+if (unsetProductionNodeEnv() && !args.includes('--plan-json')) console.log('check: NODE_ENV=production unset for the tests, as in CI');
 // ui-quality runs axe once per test, on the page the test ends on (ADR 0023); E2E_AXE=every runs it at every page state.
+const full = args.includes('--full');
+// CI runs one group of steps per job (`--only`), each browser shard with Playwright's `--shard`, and the pull-request
+// tier always adds `@smoke` (ADR 0023, amendment of 2026-12-12). `--plan-json` prints the plan for a CI job to gate on.
+const onlyParsed = onlySteps(args);
+const shardParsed = shardArg(args);
+if (onlyParsed.error) {
+  console.error(`check: ${onlyParsed.error}`);
+  process.exit(1);
+}
+if (shardParsed.error) {
+  console.error(`check: ${shardParsed.error}`);
+  process.exit(1);
+}
+const only = onlyParsed.only;
+const shard = shardParsed.shard;
+const shardFlag = shard ? ` --shard ${shard.text}` : '';
+const planJson = args.includes('--plan-json');
+const smoke = args.includes('--smoke');
+const dry = args.includes('--dry') || planJson;
 
 /**
  * One check at a time per clone (a second would fight the first over the ports, the browsers and the cache): the lock
@@ -39,7 +63,7 @@ if (unsetProductionNodeEnv()) console.log('check: NODE_ENV=production unset for 
  */
 let lanesRunning = false;
 let waitedSeconds = 0; // waiting for the lock is not check time: the run log leaves it out of `wall`
-if (!args.includes('--dry')) {
+if (!dry) {
   const lockPath = resolve(spawnSync('git rev-parse --git-common-dir', { encoding: 'utf8', shell: true }).stdout.trim(), 'check.lock');
   const asked = Number(process.env.CHECK_LOCK_WAIT_MIN ?? 20);
   const waitMinutes = Number.isFinite(asked) && asked >= 0 ? asked : 20;
@@ -197,8 +221,6 @@ if (args.includes('--failed')) {
   }
   process.exit(status);
 }
-const full = args.includes('--full');
-const dry = args.includes('--dry');
 // The committed repo map must match the source (ADR 0067); stale whenever source moved without regenerating it.
 // A push to main is the exception: its repo-map workflow rebuilds and commits the map after this check runs.
 if (!dry) {
@@ -212,8 +234,9 @@ if (!dry) {
 const givenBase = args.includes('--base') ? args[args.indexOf('--base') + 1] : null;
 // --files a,b: pretend these changed (to see what a change would run, with --dry).
 const given = args.includes('--files') ? args[args.indexOf('--files') + 1].split(',') : null;
-// Only a run that started from the recorded state can say that the state it passed on is green.
-const records = !dry && !given && !givenBase;
+// Only a run that started from the recorded state can say that the state it passed on is green. A split or a
+// sharded CI run covers only part of a step, so it records nothing.
+const records = !dry && !given && !givenBase && !only && !shard;
 
 // The state this run checks. Taken before anything runs: an edit made during the run counts as changed next time.
 const tree = given ? null : snapshot();
@@ -226,8 +249,23 @@ const since = Object.fromEntries(STEPS.map((step) => {
 // Changed texts count, for the browser tests, as the source files that use them.
 const browser = forBrowserTests(since.e2e.changed, since.e2e.base, tree);
 const plan = full ? fullPlan() : planSteps({ ...Object.fromEntries(STEPS.map((step) => [step, since[step].changed])), e2e: browser.changed }, { e2eServerLoads: e2eServerLoads(), hook });
-if (!full && textsRunUi(plan, since.e2e.changed)) console.log('check: texts changed, so ui-quality\'s page checks and the @smoke tests run too');
-if (!full) for (const note of [browser.note, ...plan.notes]) if (note) console.log(`check: ${note}`);
+if (!full && smoke) addSmoke(plan);
+const textsUi = !full && textsRunUi(plan, since.e2e.changed);
+if (!planJson) {
+  if (textsUi) console.log('check: texts changed, so ui-quality\'s page checks and the @smoke tests run too');
+  if (!full) for (const note of [browser.note, ...plan.notes]) if (note) console.log(`check: ${note}`);
+}
+
+// The plan a CI job gates on (ADR 0023, amendment of 2026-12-12): its steps and whether the Android lane or any
+// browser test runs. Printed as one JSON line on stdout; nothing else runs.
+if (planJson) {
+  console.log(JSON.stringify({
+    mode: full ? 'full' : 'selected', typecheck: plan.typecheck, lint: plan.lint, scripts: plan.scripts,
+    server: plan.server, web: plan.web, android: plan.android, e2e: plan.e2e,
+    areas: [...plan.areas], specs: [...plan.specs],
+  }));
+  process.exit(0);
+}
 
 // Browser tests passed by hand (pnpm check --tests) that no change since reaches (ADR 0023, amendment of 2026-10-26
 // (no second run)). Not with --files, --base or --full: those pretend a state, or want everything.
@@ -266,22 +304,23 @@ function otherSteps() {
   // fixture repositories in temp directories; inherited, those variables would make the fixtures write to the real
   // repository (FAH-51). Strip them for the test child processes; `cwd` alone pins a fixture.
   const testEnv = withoutRepoEnv();
-  if (plan.typecheck) lane.push({ name: 'typecheck', command: pnpm('typecheck'), step: 'typecheck' });
+  const wanted = (step) => !only || only.has(step);
+  if (plan.typecheck && wanted('typecheck')) lane.push({ name: 'typecheck', command: pnpm('typecheck'), step: 'typecheck' });
   // ESLint and dependency-cruiser against their baselines; only problems are printed (ADR 0039).
   const lintFiles = since.lint.changed;
   const targets = lintTargets(lintFiles);
   const count = new Set([...targets.eslint, ...targets.deps]).size;
-  if (plan.lint === 'all') lane.push({ name: 'lint and module boundaries (all)', command: 'node scripts/check-lint.mjs --all', step: 'lint' });
-  else if (plan.lint === 'changed' && count > 0) {
+  if (plan.lint === 'all' && wanted('lint')) lane.push({ name: 'lint and module boundaries (all)', command: 'node scripts/check-lint.mjs --all', step: 'lint' });
+  else if (plan.lint === 'changed' && count > 0 && wanted('lint')) {
     const file = dry ? resolve(CACHE, 'lint-files.txt') : listFile('lint-files.txt', lintFiles);
     lane.push({ name: `lint and module boundaries (${count} changed file(s))`, command: `node scripts/check-lint.mjs --files-from "${file}"`, step: 'lint' });
   }
   // The repo map's, code graph's and Android lane's tests run after the check scripts': a fourth concurrent test
   // process made the timing-sensitive texts test flake on a 2-vCPU runner.
-  if (plan.scripts) lane.push({ name: 'check script tests and the license scan', command: 'node --test scripts/check-lib.test.mjs scripts/check-run.test.mjs scripts/check-log.test.mjs scripts/doctor-lib.test.mjs scripts/generate-android-api.test.mjs && node --test scripts/repomap.test.mjs scripts/code-graph.test.mjs scripts/release-tag.test.mjs scripts/android-version-code.test.mjs scripts/check-android.test.mjs scripts/license-scan.test.mjs && node scripts/license-scan.mjs', step: 'scripts', env: testEnv });
-  if (plan.server !== 'none') lane.push({ name: `server tests (${plan.server})`, command: unitTests('server', plan.server), step: 'server', env: testEnv });
-  if (plan.web !== 'none') lane.push({ name: `web unit tests (${plan.web})`, command: unitTests('web', plan.web), step: 'web', env: testEnv });
-  if (plan.android) lane.push({ name: 'Android build and shared tests', command: 'node scripts/check-android.mjs', step: 'android' });
+  if (plan.scripts && wanted('scripts')) lane.push({ name: 'check script tests and the license scan', command: 'node --test scripts/check-lib.test.mjs scripts/check-run.test.mjs scripts/check-log.test.mjs scripts/doctor-lib.test.mjs scripts/generate-android-api.test.mjs && node --test scripts/repomap.test.mjs scripts/code-graph.test.mjs scripts/release-tag.test.mjs scripts/android-version-code.test.mjs scripts/check-android.test.mjs scripts/license-scan.test.mjs && node scripts/license-scan.mjs', step: 'scripts', env: testEnv });
+  if (plan.server !== 'none' && wanted('server')) lane.push({ name: `server tests (${plan.server})`, command: unitTests('server', plan.server), step: 'server', env: testEnv });
+  if (plan.web !== 'none' && wanted('web')) lane.push({ name: `web unit tests (${plan.web})`, command: unitTests('web', plan.web), step: 'web', env: testEnv });
+  if (plan.android && wanted('android')) lane.push({ name: 'Android build and shared tests', command: 'node scripts/check-android.mjs', step: 'android' });
   return lane;
 }
 
@@ -304,7 +343,7 @@ let unlisted = null;
  */
 function browserListStep(name, { owed, filters, planned: plannedNone, credited }) {
   const file = resolve(CACHE, 'e2e-tests.txt');
-  const step = { name: name(0), command: pnpm(`--filter @dive-hub/web test:e2e --test-list "${file}"`), step: 'e2e' };
+  const step = { name: name(0), command: pnpm(`--filter @dive-hub/web test:e2e --test-list "${file}"${shardFlag}`), step: 'e2e' };
   if (dry) return step;
   const all = listBrowserTests('');
   const planned = plannedNone || !all ? [] : listBrowserTests(filters);
@@ -330,9 +369,11 @@ function browserListStep(name, { owed, filters, planned: plannedNone, credited }
 /** The browser lane: the area tags check, then the browser tests. The hook runs neither. */
 function browserSteps() {
   if (hook && !full) return [];
+  if (only && !only.has('e2e')) return [];
   const owedTests = full ? [] : since.e2e.owed ?? []; // none with --files, --base or --full
   if (plan.e2e === 'none' && owedTests.length === 0) return [];
-  const lane = plan.e2e === 'none' ? [] : [{ name: 'browser test tags', command: 'node scripts/check-tags.mjs', step: null }];
+  // The tags check is about every test, not this shard: only the first shard of a matrix runs it.
+  const lane = plan.e2e === 'none' || (shard && shard.current !== 1) ? [] : [{ name: 'browser test tags', command: 'node scripts/check-tags.mjs', step: null }];
   const grep = [...plan.areas, ...[...plan.specs].map((s) => s.replace(/\./g, '\\.'))].join('|');
   const which = plan.e2e === 'all' ? 'all' : grep || 'none';
   // The variants of ui-quality that only the full check runs, and the German, dark, phone one unless texts, shared
@@ -346,7 +387,8 @@ function browserSteps() {
   const leftOut = browserGrepInvert({ full, variants: variants.run, uiQuality });
   const without = leftOut ? ` --grep-invert "${leftOut}"` : '';
   const filters = `${plan.e2e === 'all' ? '' : ` --grep "${grep}"`}${without}`;
-  if (owedTests.length === 0 && !(records && credited.length > 0 && plan.e2e !== 'none')) return [...lane, { name: `browser tests (${which}${leftOut ? `, without ${leftOut}` : ''})`, command: pnpm(`--filter @dive-hub/web test:e2e${filters}`), step: 'e2e' }];
+  const shardNote = shard ? `, shard ${shard.text}` : '';
+  if (owedTests.length === 0 && !(records && credited.length > 0 && plan.e2e !== 'none')) return [...lane, { name: `browser tests (${which}${leftOut ? `, without ${leftOut}` : ''}${shardNote})`, command: pnpm(`--filter @dive-hub/web test:e2e${filters}${shardFlag}`), step: 'e2e' }];
   const owedPart = owedTests.length > 0 ? `${owedTests.length} failed test(s) owed + ` : '';
   const name = (left) => `browser tests (${owedPart}${which}${left > 0 ? `, ${left} passed by hand left out` : ''})`;
   const listStep = browserListStep(name, { owed: owedTests, filters, planned: plan.e2e === 'none', credited });

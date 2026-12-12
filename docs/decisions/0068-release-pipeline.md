@@ -62,8 +62,10 @@ Pushing a `v*` tag runs [`.github/workflows/release.yml`](../../.github/workflow
 requires the tag to match `^v[0-9]+\.[0-9]+\.[0-9]+(-rc[1-9][0-9]*)?$` and its commit to be an ancestor of
 `origin/main`; otherwise it fails before anything is built. Stable tags and release candidates alike are cut only on
 main after the owner merges (the PR-per-task convention). An `-rcN` tag whose final `vX.Y.Z` tag already exists
-fails verify ("rc after final release") and publishes nothing. Because that ancestor passed CI on main, the full PR
-gate is deliberately **not** re-run on the tag. `workflow_dispatch` with a `version` input re-runs or repairs an
+fails verify ("rc after final release") and publishes nothing. The full check is **not** re-run on the tag: it is
+run by the release workflow itself on the tag's exact commit, and `build-smoke` waits for it (amended by
+[ADR 0023](0023-faster-checks.md), amendment of 2026-12-12; the PR gate alone no longer stands in for it).
+`workflow_dispatch` with a `version` input re-runs or repairs an
 existing tag (including an rc, unless its final release already exists) and checks out the tag, not the branch.
 
 The build job builds both `linux/amd64` and `linux/arm64` with GHA layer cache, then loads the amd64 image and

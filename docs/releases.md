@@ -17,7 +17,9 @@ is idempotent. Re-dispatching the same tag is the repair path.
 ## Before tagging
 
 - The owner merged the pull request; releases are cut only on `main` ([ADR 0068](decisions/0068-release-pipeline.md)).
-- `check` on the merge commit is green.
+- The lane runs the full check (`pnpm check:full`, sharded) on the tag's exact commit before it builds: `build-smoke`
+  waits for the `full-check` job, so a tag that fails the full check publishes nothing (ADR 0023, amendment
+  2026-12-12).
 - The release notes are ready: `--generate-notes` is the changelog, plus the hand-written **Upgrade** section when
   an upgrade needs a backup, a minimum server version or a pairing note ([ADR 0068](decisions/0068-release-pipeline.md)
   D6). For an Android release, state the minimum server version the app requires.

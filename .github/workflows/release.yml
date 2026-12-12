@@ -75,9 +75,20 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "Publishing $tag from $sha"
 
+  # A release may not be cut without a green full check on its exact commit (ADR 0023, amendment 2026-12-12). This
+  # runs the same job graph as the nightly full check, on the tag's SHA, so a tag's release does not depend on a
+  # full run happening to exist for that commit.
+  full-check:
+    name: full check on the tag commit
+    needs: verify
+    uses: ./.github/workflows/check-jobs.yml
+    with:
+      mode: full
+      ref: ${{ needs.verify.outputs.sha }}
+
   build-smoke:
     name: build + smoke
-    needs: verify
+    needs: [verify, full-check]
     runs-on: ubuntu-latest
     # arm64 runs under QEMU; expect about 15–25 minutes.
     timeout-minutes: 60

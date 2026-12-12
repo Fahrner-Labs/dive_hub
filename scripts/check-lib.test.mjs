@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { FULL_ONLY, SMOKE, VARIANTS, browserGrepInvert, textsRunUi, variantsRun } from './check-lib.mjs';
-import { testsFilter, shellArgs, passedToRecord, browserTestList, baseCandidates, baselineGrowth, baselineSize, changedSince, chooseBase, clearFailed, clearPassed, carryPassed, passedRun, passedSince, recordPassed, reportedTests, stillPassed, countingBase, doctorArea, e2eServerLoads, failedRerunRenews, failedRun, failedTestsFromReport, flakyTestsFromReport, forBrowserTests, greenRun, keptFailures, lintTargets, listedTests, planFor, planSteps, recordFailed, recordGreen, snapshot, REPO_LOCATING_GIT_VARS, withoutRepoEnv, unsetProductionNodeEnv, REPO_MAP_STALE, repoMapBlocks } from './check-lib.mjs';
+import { testsFilter, shellArgs, passedToRecord, browserTestList, baseCandidates, baselineGrowth, baselineSize, changedSince, chooseBase, clearFailed, clearPassed, carryPassed, passedRun, passedSince, recordPassed, reportedTests, stillPassed, countingBase, doctorArea, e2eServerLoads, failedRerunRenews, failedRun, failedTestsFromReport, flakyTestsFromReport, forBrowserTests, greenRun, keptFailures, lintTargets, listedTests, planFor, planSteps, recordFailed, recordGreen, snapshot, REPO_LOCATING_GIT_VARS, withoutRepoEnv, unsetProductionNodeEnv, REPO_MAP_STALE, repoMapBlocks, addSmoke, onlySteps, shardArg, fullPlan } from './check-lib.mjs';
 
 // The pre-commit hook exports GIT_DIR/GIT_WORK_TREE; inherited by this test process they would make the fixture
 // `git` commands, and the check helpers these tests call, write to the real repository instead of a temp directory.
@@ -943,4 +943,31 @@ test('NODE_ENV=production is unset for the tests, as in CI; any other value stay
   assert.equal(unsetProductionNodeEnv(chosen), false);
   assert.deepEqual(chosen, { NODE_ENV: 'test' });
   assert.equal(unsetProductionNodeEnv({}), false);
+});
+
+test('--only names the steps one CI job runs; an empty or unknown step is refused', () => {
+  assert.deepEqual(onlySteps(['--only', 'typecheck,server,web']), { only: new Set(['typecheck', 'server', 'web']) });
+  assert.deepEqual(onlySteps([]), { only: null });
+  assert.match(onlySteps(['--only']).error, /name at least one/);
+  assert.match(onlySteps(['--only', 'typecheck,nope']).error, /unknown step\(s\) nope/);
+});
+
+test('--shard reads a current/total shard for Playwright and refuses what it would reject', () => {
+  assert.deepEqual(shardArg(['--shard', '2/4']).shard, { current: 2, total: 4, text: '2/4' });
+  assert.deepEqual(shardArg([]), { shard: null });
+  assert.match(shardArg(['--shard', '4']).error, /current\/total/);
+  assert.match(shardArg(['--shard', '0/4']).error, /current must be 1\.\.total/);
+  assert.match(shardArg(['--shard', '5/4']).error, /current must be 1\.\.total/);
+});
+
+test('the pull request tier adds @smoke to a selected plan, and leaves an "all" plan alone', () => {
+  const page = planFor(['apps/web/src/SitesPage.tsx']);
+  assert.equal(page.areas.has(SMOKE), false);
+  addSmoke(page);
+  assert.equal(page.e2e, 'some');
+  assert.equal(page.areas.has(SMOKE), true);
+  const docs = addSmoke(planFor(['docs/index.md']));
+  assert.equal(docs.e2e, 'some');
+  assert.deepEqual([...docs.areas], [SMOKE]);
+  assert.equal(addSmoke(fullPlan()).e2e, 'all');
 });
