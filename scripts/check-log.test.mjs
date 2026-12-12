@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { localTime } from './check-lib.mjs';
-import { appendRun, browserStats, failedSummary, flakySummary, summarise } from './check-log.mjs';
+import { appendRun, browserStats, failedSummary, flakySummary, slowestSummary, summarise } from './check-log.mjs';
 
 const entry = (over = {}) => ({
   at: '2026-10-26T10:00:00.000Z', branch: 'main', head: 'abc1234', by: 'person', args: [], wall: 60, result: 'passed',
@@ -71,6 +71,22 @@ test('the failed summary lists only the tests that failed every attempt', () => 
   assert.doesNotMatch(text, /a.spec.ts › one/);
   assert.match(failedSummary({ suites: [{ title: 'a.spec.ts', file: 'a.spec.ts', specs: [report.suites[0].specs[0]] }] }), /None: no browser test failed every attempt\./);
   assert.match(failedSummary(null), /No browser test report/);
+});
+
+test('the slowest summary lists the shard\'s top specs and tests with their share of its time', () => {
+  const spec = (title, file, ms) => ({ title, file, tests: [{ results: [{ status: 'passed', duration: ms }] }] });
+  const report = { suites: [
+    { title: 'big.spec.ts', file: 'big.spec.ts', specs: [spec('one', 'big.spec.ts', 6000), spec('two', 'big.spec.ts', 2000)] },
+    { title: 'small.spec.ts', file: 'small.spec.ts', specs: [spec('three', 'small.spec.ts', 2000)] },
+  ] };
+  const text = slowestSummary(report, { shard: '2/4' });
+  assert.match(text, /### Slowest browser specs and tests \(shard 2\/4\)/);
+  assert.match(text, /The shard ran 3 browser tests in 10\.0 s \(worker time\)\./);
+  assert.match(text, /\| Spec file \| Tests \| Seconds \| Share \|/);
+  assert.match(text, /\| `big\.spec\.ts` \| 2 \| 8\.0 \| 80\.0 % \|/);
+  assert.match(text, /\| `small\.spec\.ts` \| 1 \| 2\.0 \| 20\.0 % \|/);
+  assert.match(text, /\| `big\.spec\.ts › one` \| 6\.0 \| 60\.0 % \|/);
+  assert.match(slowestSummary(null, { shard: '1/4' }), /### Slowest browser specs and tests \(shard 1\/4\)\n\nNo browser test report: an earlier step failed or the browser step did not run\./);
 });
 
 test('the summary lists the last runs and sums each branch', () => {
