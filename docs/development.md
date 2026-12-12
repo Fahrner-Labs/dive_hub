@@ -91,16 +91,20 @@ the last version without migration 0046 once so its backfill finishes, then upgr
 
 ## Test databases
 
-The server tests create and drop a throwaway database per test file. The browser tests keep a migrated **template
-database** and clone each e2e server's database from it (`CREATE DATABASE ... TEMPLATE ...`), so migrations run once per
-browser-test run against the template instead of once per worker. The template's name carries a key over the
-migrations' hashes, its own format and Graphile Worker's version: a new or changed migration builds a new template, and
-a clone is checked against the migration files before it is used. An unchanged template is reused by later runs and
-its migrations are checked once for each run; it stays on the test server. Both kinds use the PostgreSQL server named
-by `DIVEHUB_TEST_DATABASE_URL` (older name `TEST_DATABASE_URL`); when neither is set, the local development default
-(`postgres://divehub:divehub-dev@127.0.0.1:5432/divehub`). `DATABASE_URL` is the application's own database and is
-never used for tests: point the tests at a server where `CREATE DATABASE` and `DROP DATABASE` are safe, never at
-`paperclip-db`.
+The server tests clone a throwaway database per test file from a **template database** that the run's vitest global
+setup (`apps/server/test/global-setup.ts`) migrates once, so the migrations run once per run instead of in every file.
+The template and every clone are dropped when the run ends, also when tests fail; a run that was killed leaves
+databases that the next run drops after two hours. A test that needs an earlier migration state
+(`test/migrations.test.ts`) keeps its own database and applies that folder's migrations. The browser tests keep a
+migrated **template database** and clone each e2e server's database from it (`CREATE DATABASE ... TEMPLATE ...`), so
+migrations run once per browser-test run against the template instead of once per worker. Both templates' names carry
+a key over the migrations' hashes, their own format and Graphile Worker's version: a new or changed migration builds a
+new template, and an e2e clone is checked against the migration files before it is used. An unchanged browser template
+is reused by later runs and its migrations are checked once for each run; it stays on the test server. Both kinds use
+the PostgreSQL server named by `DIVEHUB_TEST_DATABASE_URL` (older name `TEST_DATABASE_URL`); when neither is set, the
+local development default (`postgres://divehub:divehub-dev@127.0.0.1:5432/divehub`). `DATABASE_URL` is the
+application's own database and is never used for tests: point the tests at a server where `CREATE DATABASE` and
+`DROP DATABASE` are safe, never at `paperclip-db`.
 
 The server tests build a fresh Fastify app for nearly every test, and every app has the same schemas. `createTestApp`
 therefore gives `createServer` the cached response-serializer compiler from `test/support.ts`: it keys the compiled

@@ -525,7 +525,7 @@ test('a server test helper the e2e server loads runs the server tests that impor
 
 test('the server test setup and fixture data run all server tests; neither runs the web tests', () => {
   const none = { e2eServerLoads: new Set() };
-  for (const path of ['apps/server/test/support.ts', 'apps/server/test/fixtures/synthetic-dive.fit']) {
+  for (const path of ['apps/server/test/support.ts', 'apps/server/test/global-setup.ts', 'apps/server/test/fixtures/synthetic-dive.fit']) {
     const plan = planFor([path], none);
     assert.deepEqual([plan.server, plan.web], ['all', 'none'], path);
   }

@@ -203,7 +203,9 @@ export const fullPlan = () => ({ typecheck: true, lint: 'all', scripts: true, se
 function planTestSupport(path, plan, more, loads) {
   if (path.startsWith('apps/server/test/')) {
     const data = !path.endsWith('.ts');
-    if (path === 'apps/server/test/support.ts' || data) {
+    // The setup file vitest.config.ts names is imported by no test, so `vitest related` cannot find it.
+    const setup = path === 'apps/server/test/support.ts' || path === 'apps/server/test/global-setup.ts';
+    if (setup || data) {
       more('server', 'all');
       plan.notes.push({ text: `${path} is the server test setup or data the server tests read, so all server tests run`, steps: ['server'] });
     } else more('server', 'changed');
