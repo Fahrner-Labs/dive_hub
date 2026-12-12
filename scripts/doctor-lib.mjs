@@ -1,7 +1,8 @@
 // `pnpm check:env` (FAH-560): checks the development environment per area (core, server, web, android, device) and
 // says how to fix what it finds. Read-only: it installs nothing, writes no configuration and creates no database.
 // Every probe comes in from `doctor.mjs`, so these checks run in unit tests without a real database, browser or SDK.
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
+import { checkLockPath } from './check-lib.mjs';
 
 /** The areas a person can ask for, in output order. */
 export const AREAS = ['core', 'server', 'web', 'android', 'device'];
@@ -194,9 +195,7 @@ function coreNodeEnv(probes) {
 }
 
 function coreCheckLock(probes) {
-  const run = probes.exec('git', ['rev-parse', '--git-common-dir'], { cwd: probes.root });
-  if (run.status !== 0) return warn('core', 'no stale pnpm check lock', 'could not locate the git directory', `run this inside the repository (${DOCS})`);
-  const lockPath = join(resolve(probes.root, run.stdout.trim()), 'check.lock');
+  const lockPath = checkLockPath(probes.env);
   if (!probes.exists(lockPath)) return ok('core', 'no stale pnpm check lock', 'no lock');
   let pid = Number.NaN;
   try {

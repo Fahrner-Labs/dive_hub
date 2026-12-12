@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { FULL_ONLY, SMOKE, VARIANTS, browserGrepInvert, textsRunUi, variantsRun } from './check-lib.mjs';
-import { testsFilter, shellArgs, passedToRecord, browserTestList, baseCandidates, baselineGrowth, baselineSize, changedSince, chooseBase, clearFailed, clearPassed, carryPassed, passedRun, passedSince, recordPassed, reportedTests, stillPassed, countingBase, doctorArea, e2eServerLoads, failedRerunRenews, failedRun, failedTestsFromReport, flakyTestsFromReport, forBrowserTests, greenRun, keptFailures, lintTargets, listedTests, planFor, planSteps, recordFailed, recordGreen, snapshot, REPO_LOCATING_GIT_VARS, withoutRepoEnv, unsetProductionNodeEnv, REPO_MAP_STALE, repoMapBlocks, addSmoke, onlySteps, shardArg, fullPlan } from './check-lib.mjs';
+import { testsFilter, shellArgs, passedToRecord, browserTestList, baseCandidates, baselineGrowth, baselineSize, changedSince, chooseBase, clearFailed, clearPassed, checkLockDir, checkLockPath, carryPassed, passedRun, passedSince, recordPassed, reportedTests, stillPassed, countingBase, doctorArea, e2eServerLoads, failedRerunRenews, failedRun, failedTestsFromReport, flakyTestsFromReport, forBrowserTests, greenRun, keptFailures, lintTargets, listedTests, planFor, planSteps, recordFailed, recordGreen, snapshot, REPO_LOCATING_GIT_VARS, withoutRepoEnv, unsetProductionNodeEnv, REPO_MAP_STALE, repoMapBlocks, addSmoke, onlySteps, shardArg, fullPlan } from './check-lib.mjs';
 
 // The pre-commit hook exports GIT_DIR/GIT_WORK_TREE; inherited by this test process they would make the fixture
 // `git` commands, and the check helpers these tests call, write to the real repository instead of a temp directory.
@@ -579,6 +579,17 @@ test('a stale repo map stops the check except on a CI push to main, whose repo-m
   assert.equal(repoMapBlocks(1, {}), true);
   assert.equal(repoMapBlocks(0, { CI: 'true', GITHUB_REF: 'refs/heads/main' }), false);
   assert.equal(repoMapBlocks(0, {}), false);
+});
+
+test('the check lock is host-wide: one directory per user and machine, not per clone', () => {
+  const home = join('home', 'someone');
+  assert.equal(checkLockDir({}, home), join(home, '.divehub', 'check'));
+  assert.equal(checkLockPath({}, home), join(home, '.divehub', 'check', 'check.lock'));
+  // CHECK_LOCK_DIR overrides the default, for a machine that wants the lock elsewhere.
+  assert.equal(checkLockDir({ CHECK_LOCK_DIR: join('var', 'locks') }, home), resolve(join('var', 'locks')));
+  assert.equal(checkLockPath({ CHECK_LOCK_DIR: join('var', 'locks') }, home), join(resolve(join('var', 'locks')), 'check.lock'));
+  // The path never looks at a repository: every clone and worktree of the user takes the same lock.
+  assert.equal(checkLockPath({ GIT_DIR: join('some', 'clone', '.git') }, home), checkLockPath({ GIT_DIR: join('other', 'clone', '.git') }, home));
 });
 
 test('the dive number pages run the areas that show them', () => {

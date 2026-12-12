@@ -3,12 +3,13 @@
 // No test here may depend on a tight time bound or on a process id being free: `node --test` runs the script test
 // files side by side, and Windows reuses process ids.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { checkLockPath } from './check-lib.mjs';
 import { runLanes, takeLock, waitForLock } from './check-run.mjs';
 
 const wait = (ms, code = 0) => `node -e "setTimeout(() => process.exit(${code}), ${ms})"`;
@@ -206,4 +207,42 @@ test('a free lock is taken at once, without waiting', async (t) => {
   assert.equal(typeof taken.release, 'function');
   assert.deepEqual(waitedFor, []);
   taken.release();
+});
+
+test('checks in two different working directories take one host-wide lock, so the second waits', async (t) => {
+  const dir = outDir(t);
+  const lockDir = join(dir, 'state');
+  const cloneB = join(dir, 'clone-b');
+  mkdirSync(lockDir, { recursive: true });
+  mkdirSync(cloneB, { recursive: true });
+  const lock = checkLockPath({ CHECK_LOCK_DIR: lockDir });
+  const first = takeLock(lock);
+  const moduleUrl = new URL('./check-run.mjs', import.meta.url).href;
+  const libUrl = new URL('./check-lib.mjs', import.meta.url).href;
+  const script = [
+    `const { waitForLock } = await import(${JSON.stringify(moduleUrl)});`,
+    `const { checkLockPath } = await import(${JSON.stringify(libUrl)});`,
+    `console.log('path ' + checkLockPath(process.env));`,
+    `const lock = await waitForLock(checkLockPath(process.env), { timeoutMs: 20000, pollMs: 20, onWait: (pid) => console.log('waiting ' + pid) });`,
+    `if (lock.heldBy !== undefined) { console.log('timeout'); process.exit(3); }`,
+    `console.log('acquired');`,
+    `lock.release();`,
+  ].join('\n');
+  const child = spawn(process.execPath, ['--input-type=module', '-e', script], { cwd: cloneB, env: { ...process.env, CHECK_LOCK_DIR: lockDir }, stdio: ['ignore', 'pipe', 'pipe'] });
+  let output = '';
+  let released = false;
+  const done = new Promise((resolve) => child.on('close', (code) => resolve(code)));
+  child.stdout.on('data', (chunk) => {
+    output += chunk;
+    // Release only once the other process is actually waiting for the lock, not on a fixed delay.
+    if (!released && output.includes('waiting')) {
+      released = true;
+      first.release();
+    }
+  });
+  child.stderr.on('data', (chunk) => { output += chunk; });
+  t.after(() => first.release());
+  assert.equal(await done, 0, output);
+  assert.match(output, new RegExp(`path ${lock.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), output);
+  assert.match(output, /waiting \d+[\s\S]*acquired/, 'the second check waits, then runs');
 });

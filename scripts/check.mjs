@@ -24,7 +24,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { QUIET, STEPS, addSmoke, browserGrepInvert, browserTestList, listedTests, changedSince, variantsRun, clearFailed, countingBase, doctorArea, e2eServerLoads, failedRerunRenews, failedRun, forBrowserTests, keptFailures, failedTestsFromReport, REPORT, carryPassed, clearPassed, passedSince, passedToRecord, recordPassed, shellArgs, testsFilter, textsRunUi, fullPlan, lintTargets, onlySteps, planSteps, recordFailed, recordGreen, shardArg, snapshot, withoutRepoEnv, repoMapBlocks, unsetProductionNodeEnv } from './check-lib.mjs';
+import { QUIET, STEPS, addSmoke, browserGrepInvert, browserTestList, listedTests, changedSince, variantsRun, clearFailed, countingBase, doctorArea, e2eServerLoads, failedRerunRenews, failedRun, forBrowserTests, keptFailures, failedTestsFromReport, REPORT, carryPassed, clearPassed, passedSince, passedToRecord, recordPassed, shellArgs, testsFilter, textsRunUi, fullPlan, lintTargets, onlySteps, planSteps, recordFailed, recordGreen, shardArg, snapshot, withoutRepoEnv, repoMapBlocks, unsetProductionNodeEnv, checkLockDir, checkLockPath } from './check-lib.mjs';
 import { appendRun, browserStats, logPath } from './check-log.mjs';
 import { runLanes, waitForLock } from './check-run.mjs';
 
@@ -57,14 +57,18 @@ const smoke = args.includes('--smoke');
 const dry = args.includes('--dry') || planJson;
 
 /**
- * One check at a time per clone (a second would fight the first over the ports, the browsers and the cache): the lock
- * is `check.lock` in the git directory, shared by the clone's worktrees. A second check waits for it, 20 minutes at
- * most (CHECK_LOCK_WAIT_MIN). Released on every way out: the normal end, a failure, Ctrl-C, an uncaught error.
+ * One check with test lanes at a time on a machine (a second would fight the first over the ports, the browsers and
+ * the database and cache): the lock is `check.lock` in a host-wide directory (`CHECK_LOCK_DIR`, default the user's
+ * state directory), so checks of different clones and worktrees wait for each other, not only one clone's
+ * (ADR 0023, amendment 2026-12-12). A second check waits for it, 20 minutes at most (CHECK_LOCK_WAIT_MIN). Released
+ * on every way out: the normal end, a failure, Ctrl-C, an uncaught error.
  */
 let lanesRunning = false;
 let waitedSeconds = 0; // waiting for the lock is not check time: the run log leaves it out of `wall`
 if (!dry) {
-  const lockPath = resolve(spawnSync('git rev-parse --git-common-dir', { encoding: 'utf8', shell: true }).stdout.trim(), 'check.lock');
+  const lockDir = checkLockDir();
+  const lockPath = checkLockPath();
+  mkdirSync(lockDir, { recursive: true });
   const asked = Number(process.env.CHECK_LOCK_WAIT_MIN ?? 20);
   const waitMinutes = Number.isFinite(asked) && asked >= 0 ? asked : 20;
   const lock = await waitForLock(lockPath, {
