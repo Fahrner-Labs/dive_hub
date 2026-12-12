@@ -9,6 +9,7 @@ import { logbookHref } from './lib/logbook.ts';
 import { useAddressSearch } from './lib/address-search.ts';
 import { usePageTitle } from './lib/page.ts';
 import { useFocusBackWhenClosed } from './lib/focus.ts';
+import { pinSite } from './lib/live.ts';
 import { SITE_IMPORTS_HREF } from './lib/settings.ts';
 import { needsOsmAttribution, siteOrigin } from './lib/site-origin.ts';
 import { SITES_PAGE, sitesHref, type SiteSort, type SitesParams } from './lib/sites-list.ts';
@@ -206,6 +207,16 @@ export function SitePage({ id }: { id: string }) {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const editButton = useFocusBackWhenClosed(editing);
+  // While the form is open, its own save's site hint must not refetch and remount it mid-save: the typed values and a
+  // refused ID's notice stay. Closing the form re-reads the site (another User may have changed it meanwhile).
+  useEffect(() => {
+    if (!editing) return;
+    const release = pinSite(id);
+    return () => {
+      release();
+      void queryClient.invalidateQueries({ queryKey: keys.site(id) });
+    };
+  }, [editing, id, queryClient]);
   const notFound = site.error instanceof ApiError && site.error.status === 404;
   // A merged site is gone: its links lead to the site it was merged into (ADR 0022).
   const mergedInto = site.data?.mergedInto;
