@@ -11,6 +11,7 @@ import { createSecretBox } from '../src/secrets/secret-box.js';
 import type { SiteSourceAdapter } from '../src/sites/import/site-source.js';
 import type { ImportSource } from '../src/sites/sources.js';
 import type { BlobStore } from '../src/storage/blob-store.js';
+import { createTestServer } from './support.js';
 
 /** The services as write-openapi.ts builds them, over no database: this route touches none. */
 const services = () => createServices({
@@ -22,7 +23,7 @@ describe('GET /api/health/live', () => {
   let app: Awaited<ReturnType<typeof buildApp>>;
 
   beforeAll(async () => {
-    app = await buildApp({ ...services(), baseUrl: 'http://localhost', maxUploadBytes: 1 });
+    app = await buildApp({ ...services(), baseUrl: 'http://localhost', maxUploadBytes: 1 }, createTestServer());
   });
   afterAll(async () => {
     await app?.close();

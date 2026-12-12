@@ -1,7 +1,7 @@
 // The health probes are polled every few seconds by the deployment: their request logs would crowd the support
 // bundle's ring buffer out of the incident window (FAH-450), so they log nothing while ordinary requests still do.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildApp, createServer } from '../src/app.js';
+import { buildApp } from '../src/app.js';
 import { auth } from '../src/auth/cli-config.js';
 import { createServices } from '../src/compose.js';
 import type { Db } from '../src/db/client.js';
@@ -12,6 +12,7 @@ import type { SiteSourceAdapter } from '../src/sites/import/site-source.js';
 import type { ImportSource } from '../src/sites/sources.js';
 import type { BlobStore } from '../src/storage/blob-store.js';
 import { createLogRingBuffer } from '../src/support/log-ring-buffer.js';
+import { createTestServer } from './support.js';
 
 /** The readiness probe asks the database; the liveness probe touches no service, so one stub answers both. */
 const probeDb = { execute: async () => [] } as unknown as Db;
@@ -27,7 +28,7 @@ describe('health probes and request logging', () => {
   let app: Awaited<ReturnType<typeof buildApp>>;
 
   beforeAll(async () => {
-    const server = createServer({ logger: { level: 'info', stream: logBuffer } });
+    const server = createTestServer({ logger: { level: 'info', stream: logBuffer } });
     app = await buildApp({ ...services(probeDb), baseUrl: 'http://localhost', maxUploadBytes: 1 }, server);
   });
   afterAll(async () => {

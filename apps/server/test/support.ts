@@ -69,8 +69,14 @@ export const cachedSerializerFactory: SerializerFactory = (externalSchemas, opti
 };
 
 /** A server whose response serializers are shared across the test apps in this worker (see cachedSerializerFactory). */
-export const createTestServer = () =>
-  createServer({ schemaController: { compilersFactory: { buildSerializer: cachedSerializerFactory } } });
+export const createTestServer = (options: FastifyServerOptions = {}) =>
+  createServer({
+    ...options,
+    schemaController: {
+      ...options.schemaController,
+      compilersFactory: { ...options.schemaController?.compilersFactory, buildSerializer: cachedSerializerFactory },
+    },
+  });
 
 /**
  * Whether the database tests can run. Without PostgreSQL they are skipped with a warning; with REQUIRE_DATABASE=1

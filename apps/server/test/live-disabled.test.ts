@@ -11,6 +11,7 @@ import { createSecretBox } from '../src/secrets/secret-box.js';
 import type { SiteSourceAdapter } from '../src/sites/import/site-source.js';
 import type { ImportSource } from '../src/sites/sources.js';
 import type { BlobStore } from '../src/storage/blob-store.js';
+import { createTestServer } from './support.js';
 
 /** The services as write-openapi.ts builds them, over no database: the routes are described, none of them runs. */
 const services = (live?: { connectionString: string }) => createServices({
@@ -25,7 +26,7 @@ describe('a server without a LISTEN connection', () => {
 
   beforeAll(async () => {
     built = services();
-    app = await buildApp({ ...built, baseUrl: 'http://localhost', maxUploadBytes: 1 });
+    app = await buildApp({ ...built, baseUrl: 'http://localhost', maxUploadBytes: 1 }, createTestServer());
   });
   afterAll(async () => {
     await app?.close();
@@ -47,7 +48,7 @@ describe('a server with a LISTEN connection', () => {
 
   beforeAll(async () => {
     built = services({ connectionString: 'postgres://divehub@127.0.0.1:5432/divehub' });
-    app = await buildApp({ ...built, baseUrl: 'http://localhost', maxUploadBytes: 1 });
+    app = await buildApp({ ...built, baseUrl: 'http://localhost', maxUploadBytes: 1 }, createTestServer());
   });
   afterAll(async () => {
     await built.live.stop();

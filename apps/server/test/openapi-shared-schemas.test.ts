@@ -12,6 +12,7 @@ import { createSecretBox } from '../src/secrets/secret-box.js';
 import type { SiteSourceAdapter } from '../src/sites/import/site-source.js';
 import type { ImportSource } from '../src/sites/sources.js';
 import type { BlobStore } from '../src/storage/blob-store.js';
+import { createTestServer } from './support.js';
 
 /** An object schema counts when it has more than this many properties, or its JSON is longer than MAX_BYTES. */
 const MAX_PROPERTIES = 3;
@@ -90,7 +91,7 @@ describe('the OpenAPI document', () => {
       db: {} as Db, blobs: {} as BlobStore, auth, secrets: createSecretBox(undefined), dataDir: '/tmp', databaseUrl: 'postgres://unused', siteSources: {} as Record<ImportSource, SiteSourceAdapter>,
       adapters: [createSsiAdapter({ client: {} as SsiClient })],
     });
-    app = await buildApp({ ...services, baseUrl: 'http://localhost', maxUploadBytes: 1 });
+    app = await buildApp({ ...services, baseUrl: 'http://localhost', maxUploadBytes: 1 }, createTestServer());
   });
   afterAll(async () => {
     await app?.close();

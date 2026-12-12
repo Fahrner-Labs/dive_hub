@@ -16,6 +16,7 @@ import type { BlobStore } from '../src/storage/blob-store.js';
 import type { ClientVersionRegistry } from '../src/version/min-client-versions.js';
 import { clientRequestSerializer } from '../src/version/request-log.js';
 import { compareSemanticVersions, parseAndroidUserAgent, parseSemanticVersion } from '../src/version/user-agent.js';
+import { createTestServer } from './support.js';
 
 /** The services as health.test.ts builds them: none of these routes touches the database. */
 const services = () => createServices({
@@ -25,7 +26,7 @@ const services = () => createServices({
 
 const appWith = (clientVersions?: ClientVersionRegistry) => buildApp({
   ...services(), baseUrl: 'http://localhost', maxUploadBytes: 1, ...(clientVersions && { clientVersions }),
-});
+}, createTestServer());
 
 const version = (text: string) => {
   const parsed = parseSemanticVersion(text);
