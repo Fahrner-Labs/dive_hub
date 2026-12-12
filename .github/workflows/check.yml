@@ -5,7 +5,7 @@
 #   - the full check (`pnpm check:full`) runs nightly on `main`, on demand (dispatch, or the `full-check` label on a
 #     pull request), and in the release workflow on the exact tag commit.
 # The jobs themselves live in check-jobs.yml, so `release.yml` runs the same full gate before it publishes.
-name: check
+name: CI
 
 on:
   pull_request:
