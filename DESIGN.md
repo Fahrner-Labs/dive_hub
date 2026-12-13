@@ -261,6 +261,9 @@ stack to three then "+N". New live arrivals get a 2.4 s `accent-soft` overlay (o
 
 ## Do's and Don'ts
 
+> Inventory of today's app, **not rules**. Where an item contradicts the [Direction](#direction) (all-caps labels,
+> shadows, the depth gradient, the typeface), the Direction wins. The same holds for the Overview and Components above.
+
 ### Do:
 - **Do** use semantic tokens only, in both schemes, and check new pairs against WCAG 2.2 AA.
 - **Do** keep one primary action per panel; secondary actions go in an `ActionMenu`.
@@ -279,7 +282,8 @@ stack to three then "+N". New live arrivals get a 2.4 s `accent-soft` overlay (o
 ## Direction
 
 **Status: the owner's direction of 2026-12-13 (relayed on [FAH-657](/FAH/issues/FAH-657)), written down by the Design
-Consultant. The signature move is proposed and not yet approved.** Everything above this section describes today's
+Consultant. Direction and signature move are provisional: the owner decides on the mockups in
+[docs/design/](docs/design/README.md), not on this text.** Everything above this section describes today's
 code, not a rule: tokens, typeface, surface model, components and screens are **open** and may be replaced, up to a
 full rewrite of the UI. Reuse what holds up, but reuse never closes a decision. Mockups come before implementation, in
 light and dark, dark checked first (the owner uses dark). Only ADRs stay owner-only; a change that contradicts one
@@ -295,7 +299,8 @@ needs a new ADR from the owner.
    value). Loud means warning or danger, never category or brand. Everything else stays calm.
 4. Weight steps: big number, medium title, small light label. Not everything bold.
 5. Borders and pills only for things you tap, not for displays.
-6. Navigation is fixed at the bottom edge: it does not float and overlays nothing.
+6. Navigation on phone and Android is fixed at the bottom edge: it does not float and overlays nothing. Web desktop
+   (today a sidebar from 64 rem) is **open**; the owner has not ruled on it.
 7. No advertising or upgrade banners in content. Empty states name the next action.
 8. Images only when they carry information, and behind a readable surface.
 9. Settings in groups with a heading: one card per group, rows with icon, title, subtitle, chevron.
@@ -347,10 +352,11 @@ This file records status and link; **ADRs change only through the owner**. The o
 |---|---|---|---|
 | Surface model: tiles with soft shadows (Oceanic+) or the framed sheet | **open** | One white sheet on a tinted frame, hairline sections. The owner wants both shown in mockups and decides. | [ADR 0064](docs/decisions/0064-ui-overhaul.md), [ADR 0019](docs/decisions/0019-tonal-surfaces.md) |
 | Tokens and palette (accent, status and category colours, both schemes) | **open** | Ink primary, water-blue accent, Material-like status tokens. Direction: one accent for actions only, muted categories, red only for danger. | `apps/web/src/design/tokens.css`, [design system](docs/spec/design-system.md) |
-| Typeface | **open** | Poppins, bundled. | [ADR 0014](docs/decisions/0014-design-system-and-localization.md) |
+| Typeface | **open** | Poppins, bundled. Render tests decide: real `tnum` on the shipped Poppins build, and one dive page plus one table in a narrower UI face, at the same widths. | [ADR 0014](docs/decisions/0014-design-system-and-localization.md) |
 | Logbook row and density | **open** | One comfortable density, hairline row list. | [ADR 0040](docs/decisions/0040-logbook-rows-and-filters.md) |
 | Light and dark equal, following the system | **fixed** (owner direction) | Both exist; mockups in both, dark first. | owner, FAH-657 |
-| Navigation fixed at the bottom edge, not floating | **fixed** (owner direction) | Web phone uses a bottom bar; Android has `DiveHubBottomBar`. | rule 6 |
+| Navigation fixed at the bottom edge, not floating (phone, Android) | **fixed** (owner direction) | Web phone uses a bottom bar; Android has `DiveHubBottomBar`. | rule 6 |
+| Navigation on web desktop | **open** | Sidebar from 64 rem. The owner has not ruled on it. | `apps/web/src/ui/Shell.tsx` |
 | One navigation set across web phone and Android | **reopened** | Web: six destinations plus Settings in the user menu. Android: Logbook, Tools, Settings. At most five destinations rules out six tabs; needs a brief with a mockup. | `apps/web/src/ui/Shell.tsx`, `DiveHubBottomBar.kt` |
 | Touch targets on coarse pointers | **reopened** | No `pointer: coarse` rule; chips and small buttons 32 px. Proposed: 44 px (web), 48 dp (Android). | [design system, Touch](docs/spec/design-system.md#type-space-shape), [Android rule 5](docs/spec/design-system-android.md#rules-every-android-screen-follows) |
 | First-class warning notice for safety-relevant output | **reopened** | `Notice` has info, success, danger; limits can land in the info style. Proposed: info, warning, danger; safety-relevant output is never info, and warning or danger is the screen's one loud element. | [design system, Notice](docs/spec/design-system.md#components), [ADR 0032](docs/decisions/0032-mod-and-no-decompression-limits.md), [ADR 0033](docs/decisions/0033-gas-plans-rules-and-groups.md), [ADR 0036](docs/decisions/0036-dive-assessment.md) |
