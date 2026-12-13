@@ -20,7 +20,7 @@ const browser = await chromium.launch();
 for (const [name, p] of sheets) {
   const cell = (theme, surface) =>
     `<figure><figcaption>${theme} · ${surface === 'tiles' ? 'tiles with soft shadows' : 'framed sheet'}</figcaption>` +
-    `<iframe src="${mock}?${new URLSearchParams({ ...p, theme, surface })}" width="390" height="844"></iframe></figure>`;
+    `<iframe src="${mock}?${new URLSearchParams({ ...p, theme, surface, bare: '1' })}" width="390" height="844"></iframe></figure>`;
   const html = `<style>body{margin:0;padding:20px;background:#777;font:14px sans-serif;display:grid;grid-template-columns:390px 390px;gap:24px 24px}
    figure{margin:0;color:#fff}figcaption{margin-bottom:6px}iframe{border:0;display:block;overflow:hidden}</style>
    ${cell('dark', 'tiles')}${cell('dark', 'sheet')}${cell('light', 'tiles')}${cell('light', 'sheet')}`;

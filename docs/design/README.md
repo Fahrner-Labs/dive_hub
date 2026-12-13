@@ -14,3 +14,10 @@ still open. The screenshots are attached to FAH-657.
 
 - Signature move: sheet 02 (dive profile as hero) against 03 (four-figure summary card), same dive and data.
 - Surface model: tiles with soft shadows against the framed sheet, on every sheet.
+
+## Open it without cloning
+
+`node docs/design/bundle.mjs` writes `out/dive-hub-mockups.html`: one self-contained file (Poppins inlined), opened by
+double click. Four toggle rows above the phone switch screen, theme (dark/light), surface (tiles with shadow / framed
+sheet) and, on the dive screen, the hero (profile / summary card). `mockup.html` is the same file with the font
+linked from `apps/web/node_modules`; `?bare=1` hides the toggles (used by `render.mjs`).

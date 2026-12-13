@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dive Hub mockup</title>
-<!-- Mockup source for FAH-657. Query: ?screen=start|dive|logbook|settings&theme=dark|light&surface=tiles|sheet&sig=profile|summary -->
+<!-- Mockup source for FAH-657. Query: ?screen=start|dive|logbook|settings&theme=dark|light&surface=tiles|sheet&sig=profile|summary&bare=1 (bare = phone only, for render.mjs); without bare there are toggle buttons -->
 <style>
 @font-face{font-family:Poppins;font-weight:400;src:url(../../apps/web/node_modules/@fontsource/poppins/files/poppins-latin-400-normal.woff2)}
 @font-face{font-family:Poppins;font-weight:500;src:url(../../apps/web/node_modules/@fontsource/poppins/files/poppins-latin-500-normal.woff2)}
@@ -31,10 +31,20 @@
   --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 28px rgba(0,0,0,.4);
 }
 *{box-sizing:border-box;margin:0}
-html,body{width:390px;min-height:844px;background:var(--bg);color:var(--text);font:400 14px/1.45 var(--font);-webkit-font-smoothing:antialiased}
-body{padding-bottom:84px}
-[data-surface=sheet] body{background:var(--frame);padding:10px 10px 94px}
-[data-surface=tiles] body{padding:12px 14px 96px}
+html,body{margin:0}
+#phone{width:390px;height:844px;overflow:auto;position:relative;transform:translateZ(0);background:var(--bg);color:var(--text);font:400 14px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+[data-surface=sheet] #phone{background:var(--frame);padding:10px 10px 94px}
+[data-surface=tiles] #phone{padding:12px 14px 96px}
+#phone::-webkit-scrollbar{display:none}
+/* viewer controls (hidden with ?bare=1) */
+body:not(.bare){background:#6b7178;min-height:100vh;display:grid;justify-content:center;align-content:start;gap:14px;padding:16px;font:14px/1.4 Poppins,system-ui,sans-serif}
+.bare #controls{display:none}
+#controls{display:grid;gap:8px;color:#fff;width:390px}
+#controls .g{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#controls b{width:70px;font-weight:500;font-size:12px;opacity:.85}
+#controls button{border:1px solid #fff8;background:transparent;color:#fff;border-radius:999px;padding:4px 12px;font:inherit;cursor:pointer}
+#controls button[aria-pressed=true]{background:#fff;color:#222}
+.bare{display:block}
 .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
 /* surface model */
 [data-surface=tiles] .sheet{display:grid;gap:14px}
@@ -108,11 +118,12 @@ nav a[aria-current] svg{stroke-width:2.25}
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 15c3-3 6 3 9 0s6 3 9 0"/></symbol>
 </defs></svg>
-<div id="app"></div>
+<div id="controls"></div>
+<div id="phone"><div id="app"></div></div>
 <script>
 const q=new URLSearchParams(location.search);
-const screen=q.get('screen')||'start', theme=q.get('theme')||'dark', surface=q.get('surface')||'tiles', sig=q.get('sig')||'profile';
-document.documentElement.dataset.theme=theme; document.documentElement.dataset.surface=surface;
+if(q.get('bare'))document.body.classList.add('bare');
+let screen=q.get('screen')||'start', theme=q.get('theme')||'dark', surface=q.get('surface')||'tiles', sig=q.get('sig')||'profile';
 const ic=(n,cls='')=>`<svg class="${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const nav=(cur)=>`<nav aria-label="Main">${[['home','Home'],['book','Logbook'],['tools','Tools'],['gear','Gear'],['settings','Settings']].map(([i,t])=>`<a ${t===cur?'aria-current="page"':''}>${ic(i)}<span>${t}</span></a>`).join('')}</nav>`;
 const fig=(l,v,u,cls='big')=>`<div><div class="label">${l}</div><div class="${cls} num">${v}<span class="unit">${u||''}</span></div></div>`;
@@ -187,7 +198,17 @@ const settings=()=>{
  ${wrap('Safety',[['shield','Dive limits','Depth 40 m, ppO₂ 1.4'],['warn','Warnings','Shown on every dive plan']])}
  ${wrap('Data',[['down','Export logbook','CSV or UDDF']])}${sh[1]}${nav('Settings')}`;
 };
-document.getElementById('app').innerHTML={start,dive,logbook,settings}[screen]();
+const OPTS={screen:['start','dive','logbook','settings'],theme:['dark','light'],surface:['tiles','sheet'],sig:['profile','summary']};
+const NAMES={screen:'Screen',theme:'Theme',surface:'Surface',sig:'Dive hero'};
+const LABEL={profile:'profile hero',summary:'summary card',tiles:'tiles + shadow',sheet:'framed sheet'};
+function render(){
+  document.documentElement.dataset.theme=theme; document.documentElement.dataset.surface=surface;
+  const st={screen,theme,surface,sig};
+  document.getElementById('app').innerHTML={start,dive,logbook,settings}[screen]();
+  document.getElementById('controls').innerHTML=Object.keys(OPTS).map(k=>`<div class="g"><b>${NAMES[k]}</b>${OPTS[k].filter(v=>k!=='sig'||screen==='dive').map(v=>`<button data-k="${k}" data-v="${v}" aria-pressed="${st[k]===v}">${LABEL[v]||v}</button>`).join('')}</div>`).join('');
+}
+document.getElementById('controls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;({screen:v=>screen=v,theme:v=>theme=v,surface:v=>surface=v,sig:v=>sig=v})[b.dataset.k](b.dataset.v);render();});
+render();
 </script>
 </body>
 </html>
