@@ -112,8 +112,8 @@ values it needs for the contrast pairs); the CSS stays the source of truth.
 
 ## Overview
 
-**Creative North Star: "The Wet-Notes Slate"** *(drafted from the existing Direction in the design system; the owner
-confirms it in [Direction](#direction))*
+**Today's North Star: "The Wet-Notes Slate"** *(describes the code as scanned; superseded by the owner's
+[Direction](#direction), which wins)*
 
 A logbook is read, kept and trusted. The app is one white sheet (16 px radius) on a pale cool frame; the logbook and
 the dive page stand on it and everything else is calm. Sections are parts of the sheet divided by hairlines, not
@@ -278,42 +278,81 @@ stack to three then "+N". New live arrivals get a 2.4 s `accent-soft` overlay (o
 
 ## Direction
 
-**Status: proposed by the Design Consultant (2026-12-13). The owner decides; until then this section is not binding.**
-It sharpens the Direction already in the design system (a logbook, one sheet, the profile as the signature); it does
-not reopen palette, typeface or surfaces.
+**Status: the owner's direction of 2026-12-13 (relayed on [FAH-657](/FAH/issues/FAH-657)), written down by the Design
+Consultant. The signature move is proposed and not yet approved.** Everything above this section describes today's
+code, not a rule: tokens, typeface, surface model, components and screens are **open** and may be replaced, up to a
+full rewrite of the UI. Reuse what holds up, but reuse never closes a decision. Mockups come before implementation, in
+light and dark, dark checked first (the owner uses dark). Only ADRs stay owner-only; a change that contradicts one
+needs a new ADR from the owner.
 
-**Reference apps** (what to take, and what not):
+**Tone:** calm, clear, modern, trustworthy. Colour only for meaning. Light and dark are equal and follow the system.
+
+### Rules
+
+1. One background per screen; no gradient or background change.
+2. One accent colour, only for actions. Category colours are muted, on icon and title only. Red only for danger.
+3. At most one loud element per screen: what the user needs in that moment (a limit that is near, an out-of-range
+   value). Loud means warning or danger, never category or brand. Everything else stays calm.
+4. Weight steps: big number, medium title, small light label. Not everything bold.
+5. Borders and pills only for things you tap, not for displays.
+6. Navigation is fixed at the bottom edge: it does not float and overlays nothing.
+7. No advertising or upgrade banners in content. Empty states name the next action.
+8. Images only when they carry information, and behind a readable surface.
+9. Settings in groups with a heading: one card per group, rows with icon, title, subtitle, chevron.
+10. Charts with axes and a reference line. A change shows the old value struck through next to the new one.
+11. A short summary on top: three to four key figures in one card, one small caps label each.
+
+Where these rules contradict a "Don't" above (all-caps labels, shadows), the rules win; the Do's and Don'ts are
+today's state.
+
+### References (what to take)
 
 | App | Take | Leave |
 |---|---|---|
-| **Linear** | Restraint on a dense tool: one ink primary, one accent, hairlines instead of cards, quiet counts in the navigation, keyboard first. | Its dark-first mood; the app is a day-light logbook first. |
-| **Strava** (activity page) | The activity's graph is the hero and the numbers wrap around it in a clear order: headline facts, profile, details. Rows that read as a list of efforts. | Social feed, kudos, competition. |
-| **Apple Health** (detail and Trends) | Large, plain figures with a unit; a status that is text plus a shape; plain-language explanation of a value ("what this means"). | Bright category colours; Dive Hub keeps one accent. |
+| **Oceanic+** (same genre) | Tiles with one big number and a small label; tidy dive data (profile curve with a value on a crosshair, segment switch, four-figure grid); soft rounded corners; muted palette; a modern look. | The background change from light to dark inside the dive screen. |
+| **Strava** | Map on top with a pull-up sheet; two-column figure grid (small label, big number); one orange accent for actions plus a second colour for meaning (green better, gold record); chart with grid, axis labels and a dashed average line; outline icons, one stroke weight. | The big upsell button and the locked section. |
+| **Apple Health** | White cards with large radii on a light grey ground; coloured icon and title per card, surface stays white; big number with small unit and a mini chart; simplicity and hierarchy. | Saturated colours (a bit harsh); floating pill navigation; colourful gradient header. |
+| **byAir** | The profile summary card (four figures, small caps labels) as the model for the start-page summary; grouped settings cards; colour that means something (green good, one accent for actions); a photo behind a dark readable surface as atmosphere. | Floating pill navigation; ads at the top of the profile; the loud yellow block as a general style (justified only where it is the one thing needed at that moment). |
 
-**Three adjectives:** *calm*, *exact*, *deep*. Calm: nothing decorates. Exact: figures, units and thresholds are shown
-and sourced. Deep: depth is the only drama; it shows in the profile and in the tonal layers.
+### Anti-references (what not to be)
 
-**Signature move:** the depth profile fills darkening from surface to deepest point, like the water column; the same
-ramp is the only gradient anywhere. Spend the boldness there and nowhere else.
+- **SSI:** red as brand, category and status at once; hard black and white; a start page as poster wall with photos and
+  advertising; a floating bar over content.
+- **Country Tracker:** everything equally bold; every element in a border or pill; the accent on arrows, icons and
+  navigation; settings without groups; a permanent promo banner; an empty state without an action.
+- The floating pill navigation in any app.
 
-**Impeccable mode:** Operate for every app screen (the tool disappears into the task); Read for long text; Persuade
-only for a marketing page, of which there is none.
+### Signature move (proposed, for the owner to approve)
+
+**The profile is the one place the dive speaks.** On every dive, the depth profile is the hero: a single data tone
+(not the accent), a flat low-opacity fill under the curve (no gradient, so rule 1 holds), axes and a dashed reference
+line (average depth or the limit), and a crosshair that reads out depth and time in the big-number style. When a limit
+is near, the reference line and the readout take the warning level, and that is the screen's one loud element (rule 3).
+The same curve shrinks to a mini chart on summary and list cards. Spend the character there and nowhere else.
+
+*Alternative if the owner prefers it:* **the four-figure summary card** (max depth, bottom time, gas, deco status; small
+caps labels) as the first thing on every dive, trip and diver page, the byAir and Oceanic+ model.
+
+**Impeccable mode:** Operate for every app screen; Read for long text; Persuade only for a marketing page, of which
+there is none.
 
 ## Decisions
 
-Statuses from the owner's answers of 2026-12-13 ([FAH-644, plan D2](/FAH/issues/FAH-644#document-plan)). **fixed**:
-critique against it, do not reopen. **reopened**: the owner has asked for a new decision; a review treats today's
-state as a finding. **open**: not decided; needs a brief. This file records the status and the link; **ADRs change
-only through the owner**. The owner confirms the statuses on [FAH-657](/FAH/issues/FAH-657) before the pull request is final.
+Statuses follow the owner's direction of 2026-12-13. **fixed**: critique against it, do not reopen. **reopened**: the
+owner asked for a new decision; today's state is a finding. **open**: undecided; compare options in mockups first.
+This file records status and link; **ADRs change only through the owner**. The owner confirms the statuses on
+[FAH-657](/FAH/issues/FAH-657) before the pull request is final.
 
 | Decision | Status | Today | Source |
 |---|---|---|---|
-| Touch targets on coarse pointers | **reopened** | No `pointer: coarse` rule in any stylesheet. Quiet and `small` buttons and chips are 32 px (`.btn-small`, `.chip`), checkbox, radio and switch 40 px, shell links 36 px. The design system's floor is 24 px (WCAG 2.5.8); Android is already 48 dp. Proposed rule: at least 44 px under `@media (pointer: coarse)` (web), 48 dp (Android). | [design system, Touch](docs/spec/design-system.md#type-space-shape), [Android rule 5](docs/spec/design-system-android.md#rules-every-android-screen-follows), `apps/web/src/ui/ui.css` |
-| First-class warning notice for safety-relevant output | **reopened** | `Notice` has `info`, `success`, `danger`. Limits and out-of-range values from the planning tools (MOD, NDL, gas) and assessment findings have no level of their own and can end up in the info style. Proposed: three distinct levels, info, warning, danger; safety-relevant output is never info. Needs a status colour and thresholds named here. | [design system, Notice](docs/spec/design-system.md#components), [ADR 0032](docs/decisions/0032-mod-and-no-decompression-limits.md), [ADR 0033](docs/decisions/0033-gas-plans-rules-and-groups.md), [ADR 0036](docs/decisions/0036-dive-assessment.md) |
-| One navigation set across web phone and Android | **reopened** | Web: six destinations (Logbook, Divers, Equipment, Dive sites, Dive centres, Tools) plus Settings in the user menu on a phone. Android: Logbook, Tools, Settings. At most five destinations on every platform rules out the six web tabs. Owner decision; needs a brief with a mockup. | `apps/web/src/ui/Shell.tsx`, `DiveHubBottomBar.kt`, [ADR 0064](docs/decisions/0064-ui-overhaul.md) |
-| Typeface | **fixed** | Poppins, one family, bundled. | [ADR 0014](docs/decisions/0014-design-system-and-localization.md) |
-| Surface model, denser logbook row | **fixed** | One white sheet on a tinted frame, sections divided by hairlines, one comfortable density, the logbook as a row list. The Android Settings, Tools and gas screens are to be aligned to this model as bug tickets. | [ADR 0064](docs/decisions/0064-ui-overhaul.md), [ADR 0019](docs/decisions/0019-tonal-surfaces.md), [ADR 0040](docs/decisions/0040-logbook-rows-and-filters.md) |
-
-Also fixed by the design system and not reopened here: palette and dark mode ([ADR 0064](docs/decisions/0064-ui-overhaul.md)),
-icons and motion ([ADR 0018](docs/decisions/0018-icons-and-motion.md)), the Android stack
-([ADR 0073](docs/decisions/0073-android-app-in-monorepo-kotlin-compose.md)). Open (no decision yet): the Direction above.
+| Surface model: tiles with soft shadows (Oceanic+) or the framed sheet | **open** | One white sheet on a tinted frame, hairline sections. The owner wants both shown in mockups and decides. | [ADR 0064](docs/decisions/0064-ui-overhaul.md), [ADR 0019](docs/decisions/0019-tonal-surfaces.md) |
+| Tokens and palette (accent, status and category colours, both schemes) | **open** | Ink primary, water-blue accent, Material-like status tokens. Direction: one accent for actions only, muted categories, red only for danger. | `apps/web/src/design/tokens.css`, [design system](docs/spec/design-system.md) |
+| Typeface | **open** | Poppins, bundled. | [ADR 0014](docs/decisions/0014-design-system-and-localization.md) |
+| Logbook row and density | **open** | One comfortable density, hairline row list. | [ADR 0040](docs/decisions/0040-logbook-rows-and-filters.md) |
+| Light and dark equal, following the system | **fixed** (owner direction) | Both exist; mockups in both, dark first. | owner, FAH-657 |
+| Navigation fixed at the bottom edge, not floating | **fixed** (owner direction) | Web phone uses a bottom bar; Android has `DiveHubBottomBar`. | rule 6 |
+| One navigation set across web phone and Android | **reopened** | Web: six destinations plus Settings in the user menu. Android: Logbook, Tools, Settings. At most five destinations rules out six tabs; needs a brief with a mockup. | `apps/web/src/ui/Shell.tsx`, `DiveHubBottomBar.kt` |
+| Touch targets on coarse pointers | **reopened** | No `pointer: coarse` rule; chips and small buttons 32 px. Proposed: 44 px (web), 48 dp (Android). | [design system, Touch](docs/spec/design-system.md#type-space-shape), [Android rule 5](docs/spec/design-system-android.md#rules-every-android-screen-follows) |
+| First-class warning notice for safety-relevant output | **reopened** | `Notice` has info, success, danger; limits can land in the info style. Proposed: info, warning, danger; safety-relevant output is never info, and warning or danger is the screen's one loud element. | [design system, Notice](docs/spec/design-system.md#components), [ADR 0032](docs/decisions/0032-mod-and-no-decompression-limits.md), [ADR 0033](docs/decisions/0033-gas-plans-rules-and-groups.md), [ADR 0036](docs/decisions/0036-dive-assessment.md) |
+| Icons and motion | **open** | Outline icons, short entry motion. Direction: one stroke weight. | [ADR 0018](docs/decisions/0018-icons-and-motion.md) |
+| Android stack (Compose) | **fixed** | Not a design question. | [ADR 0073](docs/decisions/0073-android-app-in-monorepo-kotlin-compose.md) |

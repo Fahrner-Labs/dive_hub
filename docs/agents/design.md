@@ -24,8 +24,10 @@ Read these first; they are the project's design record, and the rest of this pag
 
 - [DESIGN.md](../../DESIGN.md) (Decisions) first, then the [design system](../spec/design-system.md), its page rules and
   the [Android design system](../spec/design-system-android.md), with [ADR 0019](../decisions/0019-tonal-surfaces.md)
-  and [ADR 0064](../decisions/0064-ui-overhaul.md). Palette, typeface (Poppins) and tokens (`design/tokens.css`) are
-  fixed; a review critiques against them, it does not reopen them.
+  and [ADR 0064](../decisions/0064-ui-overhaul.md). The DESIGN.md **Direction** (the owner's rules, references and
+  anti-references) comes before them. Palette, typeface, tokens and the surface model are **open**: a review
+  critiques a plan against the Direction and may propose a replacement, shown as a mockup in light and dark (dark
+  first); only a decision marked **fixed** is not reopened.
 - The overrides in [docs/skills.md](../skills.md#overrides) for `frontend-design` and `accessibility` (WCAG 2.2 AA, React
   Aria components in `apps/web/src/ui/`).
 
