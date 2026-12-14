@@ -409,11 +409,16 @@ beyond it, never a decompression schedule.
 | Oxygen exposure (CNS) | 80 % or more | 100 % | ADR 0036 thresholds, mapping a **proposal** |
 | Gas reserve | under 50 bar | under 35 bar | ADR 0036 thresholds, mapping a **proposal** |
 
-**On a logged dive's page** the limits a user set (depth 40 m, ppO₂ 1.4 in Settings, Dive limits) can be near or
-exceeded by what the dive measured. That is a fact about the user's own setting, not an assessment finding, so the
-**Limits** figure shows warning when near and danger when exceeded. **This is a proposal that goes beyond ADR 0036's
-"no alarm red"**; if the owner wants logged-dive limits never red, the exceeded state is a strong warning instead, and
-only the planner reaches danger. Nothing here is safety logic: it is presentation of thresholds the ADRs already set.
+**A limit the user set that is exceeded is danger, everywhere it appears, also on the page of a logged dive. Decided by the
+owner (2026-12-14); needs ADR.** Exceeding a limit is the highest escalation, so it is danger wherever it shows. The limits a
+user set (depth 40 m, ppO₂ 1.4 in Settings, Dive limits) can be near or exceeded by what the dive measured: the **Limits**
+figure shows warning when near and danger when exceeded. This is a fact about the user's own setting, **not an assessment
+finding**. The findings stay as ADR 0036 says: `info`, `note` and `caution` are never danger; `note` and `caution` are
+warning, with the "Caution" tag on the stronger one. The ascent-speed bands stay a warm chart scale.
+
+This goes beyond the wording of ADR 0036 ("no alarm red"). Only the owner changes ADRs: until the owner adopts the
+amendment ([draft](docs/design/adr-draft-limit-exceeded-danger.md)), the decision is recorded as decided by the owner and
+marked **needs ADR**. Nothing here is safety logic: it is presentation of thresholds the ADRs already set.
 
 ### Contrast and touch targets
 
@@ -445,7 +450,7 @@ supersedes an ADR in practice, a new ADR is needed from the owner (draft:
 | Working palette (accent blue for actions, data teal, warning amber, muted category tints, both schemes) | **fixed as the working palette** | Approved as in the mockups (`docs/design/mockup.html`, `:root` and `[data-theme=dark]`). Exact token values and contrast checks (WCAG 2.2 AA) are part of the web redesign. | [docs/design](docs/design/README.md) |
 | Typeface | **open** | Poppins today. Render tests first, not yet run: real `tnum` on the shipped Poppins build, and one dive page plus one table in a narrower UI face, at the same widths (phone 390, tablet 820, desktop 1280). Proposed: run them in the first follow-up after this PR merges. | [ADR 0014](docs/decisions/0014-design-system-and-localization.md) |
 | Touch targets: 44 px (web, `pointer: coarse`), 48 dp (Android) | **proposed** | Applied in the mockups and measured on all screens and devices (446 measurements, all pass; [touch-targets.md](docs/design/touch-targets.md)). Today's web chips and small buttons are 32 px, so the web redesign must change them. | [design system, Touch](docs/spec/design-system.md#type-space-shape), [Android rule 5](docs/spec/design-system-android.md#rules-every-android-screen-follows) |
-| Notice levels and status colours: info, good, warning, danger with icon, text and colour; ARIA `status` and `alert` | **proposed** | Levels, tokens, thresholds and contrast in [Status colours and notices](#status-colours-and-notices-proposed). Needs the owner on the logged-dive danger case (beyond ADR 0036's "no alarm red"). | [design system, Notice](docs/spec/design-system.md#components), [ADR 0032](docs/decisions/0032-mod-and-no-decompression-limits.md), [ADR 0033](docs/decisions/0033-gas-plans-rules-and-groups.md), [ADR 0036](docs/decisions/0036-dive-assessment.md) |
+| Notice levels and status colours: info, good, warning, danger with icon, text and colour; ARIA `status` and `alert` | **proposed** | Levels, tokens, thresholds and contrast in [Status colours and notices](#status-colours-and-notices-proposed). The logged-dive danger case (a user-set limit exceeded) is decided by the owner and **needs ADR** ([draft](docs/design/adr-draft-limit-exceeded-danger.md)). | [design system, Notice](docs/spec/design-system.md#components), [ADR 0032](docs/decisions/0032-mod-and-no-decompression-limits.md), [ADR 0033](docs/decisions/0033-gas-plans-rules-and-groups.md), [ADR 0036](docs/decisions/0036-dive-assessment.md) |
 | Android stack (Compose) | **fixed** | Not a design question. | [ADR 0073](docs/decisions/0073-android-app-in-monorepo-kotlin-compose.md) |
 
 Tokens beyond the working palette, components and the remaining screens (Gear, Plan, forms) stay **open** for the

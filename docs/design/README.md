@@ -20,6 +20,7 @@ Not product code. The owner approved the direction on these on 2026-12-14; statu
 - `node docs/design/contrast.mjs` writes [contrast.md](contrast.md) from the tokens; fails below 4.5:1 (text) or 3:1 (non-text).
 - `node docs/design/touch.mjs` writes [touch-targets.md](touch-targets.md); fails below 44 px (web) or 48 dp (Android).
 - [adr-draft-surface-model.md](adr-draft-surface-model.md): draft ADR text for the owner (tiles, one surface model).
+- [adr-draft-limit-exceeded-danger.md](adr-draft-limit-exceeded-danger.md): draft amendment to ADR 0036 (an exceeded user-set limit is danger; findings unchanged).
 
 Typeface in the mockups is today's Poppins, which is still open. Navigation: five destinations (Home, Logbook, Plan,
 Places, Gear); Divers is a segment in Logbook; Settings and the account are in the avatar menu (phone) or the sidebar foot.
