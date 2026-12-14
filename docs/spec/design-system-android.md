@@ -1,16 +1,27 @@
 ---
 title: Android design system
 summary: The web design system translated to the native Android client: 4 dp spacing, a Poppins type scale, one comfortable density, surfaces, components, dark theme and touch rules.
-status: living
-date: 2026-11-21
+status: superseded in part by ADR 0093, ADR 0094 and DESIGN.md
+date: 2026-12-14
 ---
 
 # Android design system
 
+> **Partly superseded.** Where this file contradicts the **Direction** and **Decisions** in
+> [DESIGN.md](../../DESIGN.md), or [ADR 0093](../decisions/0093-one-surface-model-tiles.md) (one surface model,
+> tiles with soft shadow) and [ADR 0094](../decisions/0094-exceeded-limit-is-danger.md) (an exceeded user-set limit
+> is danger), those win. Until the Android redesign replaces them, these sections are superseded: surface and
+> elevation, colour palette and status colours, shapes/radii, navigation, notice levels and touch targets. Current
+> rules and mockups: [DESIGN.md](../../DESIGN.md), [docs/design/](../design/README.md) (mockup,
+> [contrast](../design/contrast.md) and [touch-target](../design/touch-targets.md) reports).
+
 The Android client is the same product and the same visual identity as the web client, on a phone. This brief
 translates [the web design system](design-system.md) into Android and Compose terms; it is binding for every Android
-screen. [ADR 0064](../decisions/0064-ui-overhaul.md) fixes the look (framed sheet, ink button, water blue only for
-links, focus and data) and [ADR 0073](../decisions/0073-android-app-in-monorepo-kotlin-compose.md) fixes the stack
+screen. [ADR 0064](../decisions/0064-ui-overhaul.md) fixed the look (framed sheet, ink button, water blue only for
+links, focus and data), partly superseded by
+[ADR 0093](../decisions/0093-one-surface-model-tiles.md) (one surface model, tiles with soft shadow);
+[ADR 0094](../decisions/0094-exceeded-limit-is-danger.md) makes an exceeded user-set limit danger; and
+[ADR 0073](../decisions/0073-android-app-in-monorepo-kotlin-compose.md) fixes the stack
 (Kotlin, Jetpack Compose, Material 3). Material 3 is the base, not the look: the rules below replace its default
 colour, type, shape and density.
 
@@ -27,6 +38,9 @@ records: dense numbers, profiles, lists.
 the frame is the background behind the top and bottom bars and the system bars. Sections are parts of the sheet, not
 cards. The depth profile is the one bold element. The diver-down flag is the brand mark. The primary button is ink
 (near-black, inverted in the dark); the accent colour means only "link, focus or data". One typeface, Poppins.
+
+> **Superseded by [ADR 0093](../decisions/0093-one-surface-model-tiles.md):** the framed sheet is rejected; see
+> [DESIGN.md](../../DESIGN.md) for the one surface model (tiles with soft shadow).
 
 Checked against generic defaults: no Material purple, no default pill-shaped buttons, no identical elevated cards,
 no gradients as decoration (only the depth profile), no monospace for data (Poppins figures, right-aligned), no
@@ -122,6 +136,9 @@ Rules:
 No 12 dp, 14 dp or 20 dp radii. Material's fully rounded button is replaced with `Radius.control`; a chip stays a
 pill because it is a chip.
 
+> **Superseded by [ADR 0093](../decisions/0093-one-surface-model-tiles.md):** tiles use a large radius; shapes are
+> part of the redesign, see [DESIGN.md](../../DESIGN.md).
+
 ### Surfaces
 
 Adapted from the web's "one sheet, panels as sections divided by hairlines":
@@ -140,11 +157,17 @@ Adapted from the web's "one sheet, panels as sections divided by hairlines":
 - A hairline is 1 dp of `border` and is decorative. Anything that marks a control's boundary uses `border-strong`.
   Never use `border` for a control outline.
 
+> **Superseded by [ADR 0093](../decisions/0093-one-surface-model-tiles.md):** sections are tiles with a soft shadow,
+> not hairlines; the framed sheet and "no shadows" no longer hold; see [DESIGN.md](../../DESIGN.md).
+
 ## Colour and dark theme
 
 The palette is fixed by ADR 0064; this section only maps it to Android roles. The full semantic token list is the
 web's `tokens.css`; `DiveHubColors` mirrors every token the app uses. Dark mode follows the system and is a
 near-neutral with a faint cool tint, not navy.
+
+> **Superseded:** the working palette and status colours are in [DESIGN.md](../../DESIGN.md) (ADR 0094: an
+> exceeded user-set limit is danger); the table below maps today's code until the Android redesign.
 
 | Role | Light | Dark | Web token |
 |---|---|---|---|
@@ -212,7 +235,7 @@ heading or empty state. The table maps each one to the web component it translat
 
 | Android component | Web counterpart | Rules |
 |---|---|---|
-| `Section` | `Panel` | A titled section of the sheet: heading, optional action, content. A hairline with `s5` above separates it from the section before. No card, outline or elevation. `attention` paints it with `accent-soft` for something waiting for the User; a single form uses the same section with a narrow content width. An action ends on the column's outer edge while it shares the heading's line, and starts the line below once it wraps; the heading's measured width and the action's 48 dp target decide it. |
+| `Section` | `Panel` | A titled section of the sheet: heading, optional action, content. A hairline with `s5` above separates it from the section before. No card, outline or elevation. `attention` paints it with `accent-soft` for something waiting for the User; a single form uses the same section with a narrow content width. An action ends on the column's outer edge while it shares the heading's line, and starts the line below once it wraps; the heading's measured width and the action's 48 dp target decide it. *(Superseded by [ADR 0093](../decisions/0093-one-surface-model-tiles.md): sections are tiles with a soft shadow; see [DESIGN.md](../../DESIGN.md).)* |
 | `FactRow` | facts in `PageHeader`, table rows | A label–value line: label in `label` and muted, value in `body` and end-aligned. An edited mark and a note sit under the value in `meta`. Vertical padding `s3`. At 150 % and above the value starts under the label, so neither column has to break inside a word. |
 | `DiveRow` | `DiveList` | The logbook's row: title in `bodyStrong`, aligned depth, duration and facts, participant avatars. The whole row is the target; month headings sit above the rows. |
 | `EmptyState` | the empty and not-found rule | Says why it is empty and offers the way on. No dead end. The action is a `Button` or a quiet `TextButton`. |
@@ -226,11 +249,11 @@ heading or empty state. The table maps each one to the web component it translat
 | `FilterChip` | `ToggleChip` | A pill with its count, pressed with a check mark and `selected`, never colour alone. The group wraps; a zero count is not offered unless pressed. |
 | `Badge` | `Badge` | A short state: neutral, success or danger. States never use the accent colour. |
 | `Avatar` | `Avatar` | Initials in one of three tones that tell people apart and mean nothing. Decorative: the name stands beside it as text. |
-| `Notice` | `Notice` | What just happened: info, success or danger, announced once. One line and an action. |
+| `Notice` | `Notice` | What just happened: info, success or danger, announced once. One line and an action. *(Superseded: [DESIGN.md](../../DESIGN.md) defines levels info, good, warning and danger with icon, text and colour; [ADR 0094](../decisions/0094-exceeded-limit-is-danger.md) makes an exceeded user-set limit danger.)* |
 | `Dialog` | `Dialog`, `ConfirmDialog` | `Radius.sheet`, a scrim, focus kept inside, a close button with a name. A destructive action asks first and says what will happen. |
 | `BottomSheet` | `ActionMenu` on a phone | Secondary actions in a sheet: 16 dp top corners, 48 dp rows, a hairline, a drag handle. The panel keeps only its main action. The logbook's filter panel is the other use: a heading with wrapped `FilterChip`s, padded `s5`, scrolling when the content is taller than the sheet, with no rows or hairline. |
 | `TopAppBar` | the web shell's top bar | Frame tone, flat, no shadow. Title in `section` (20 sp); a screen without a top bar uses `title` (28 sp). Navigation icons on the start; the main action does not live here, except the Dive page's edit pencil as a trailing action (ADR 0018, 2026-11-25 amendment). The Dive page keeps its title stable between the back arrow and the neighbour chevrons (ADR 0018, 2026-11-20 amendment): the pencil's slot is reserved whether or not the server takes writes, and while the page loads, so writability never moves the title. A long title such as the German "Tauchgang 42" is clamped toward the leading side of that band rather than staying on the screen's centre; at 150 % and above the title stacks under the icons, left-aligned to the gutter (ADR 0018, 2026-11-21 amendment). A stacked title reserves two lines and sits centred in them, so the one line it does not use reads as padding: a Dive with no number is titled by its start date, which wraps on a phone, and the bar must not change height when the title arrives. An empty state without a title (loading is not one: it keeps the slot for its skeleton) has no title row at all, so an error or offline bar ends at its icon row. |
-| `BottomBar` | the web shell's bottom bar | The signed-in top-level places (Logbook, Tools, Settings today), frame tone, flat, labels always visible. |
+| `BottomBar` | the web shell's bottom bar | The signed-in top-level places (Logbook, Tools, Settings today), frame tone, flat, labels always visible. *(Superseded: five destinations (Home, Logbook, Plan, Places, Gear), the same set on web phone and Android; see [DESIGN.md](../../DESIGN.md).)* |
 | `Skeleton` | `Skeleton` | Flat bars in the final layout, shown after 150 ms. No "Loading…". A hidden label and a busy state for TalkBack; content fades in over the bars. |
 | `ProfileChart` | the depth profile | The one bold element: depth ramp, ascent colours, a text summary and a "profile as a table" view. Scrubbable, with the scrub readout as text. |
 | `SyncLine` | the web's live-arrivals and sync rules | A quiet `meta` line for syncing, offline or cached. No badge, connection dot or toast. |
@@ -247,14 +270,17 @@ screen's `title`, and a table becomes `FactRow`/`DiveRow` lines or a card per ro
 1. **One title per screen.** It is the top app bar's title or the one `Section` heading that names the screen. It
    is marked as a heading for TalkBack. Headings inside a section go one level down.
 2. **One sheet, sections not cards.** Sections are separated by hairlines and `s5`; no `Card`, no outline, no
-   elevation. A box is one tone step and never nests.
+   elevation. A box is one tone step and never nests. *(Superseded by
+   [ADR 0093](../decisions/0093-one-surface-model-tiles.md): sections are tiles with a soft shadow; see
+   [DESIGN.md](../../DESIGN.md).)*
 3. **Tokens only.** Spacing from `Spacing`, type from `DiveHubText`, colour from `DiveHubColors` (or the Material
    role that carries it). No literal `.dp` for spacing, no `TextStyle` left at a Material default, no `Color(0x…)`.
 4. **One comfortable density.** Rows keep `s3`; no compact mode and no tightening to fit. Page, scroll or split.
 5. **Touch targets are 48 × 48 dp.** A control may look smaller but keeps a 48 dp target; adjacent targets keep
    `s2` (8 dp) between them; a whole row that opens a detail is one target. The top app bar's back and
    previous/next pair are platform navigation and sit flush; any other action placed beside them, such as the Dive
-   page's edit pencil, keeps the `s2`.
+   page's edit pencil, keeps the `s2`. *(Touch targets confirmed in [DESIGN.md](../../DESIGN.md): 44 px web,
+   48 dp Android; see [touch targets](../design/touch-targets.md).)*
 6. **One main action per section.** The rest go behind an overflow menu or a bottom sheet. A destructive action is
    never the primary action of a section.
 7. **States are designed.** A screen that loads data shows skeleton bars in the final layout, not a centred
@@ -347,3 +373,7 @@ This is a specification, not a big-bang rewrite. The Android code moves onto it 
   `primary` remap.
 - No new UI library, no change to the palette or the brand, and no ADR: ADR 0064 and ADR 0073 already govern this
   work.
+
+> **Partly superseded:** [ADR 0093](../decisions/0093-one-surface-model-tiles.md),
+> [ADR 0094](../decisions/0094-exceeded-limit-is-danger.md) and [DESIGN.md](../../DESIGN.md) now govern the surface
+> model, status colours and notices; the palette and brand stay fixed.
