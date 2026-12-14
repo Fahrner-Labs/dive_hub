@@ -9,7 +9,8 @@ date: 2026-10-04
 
 ## Status
 Accepted – 2026-10-04. Amends [ADR 0014](0014-design-system-and-localization.md). Partly superseded by
-[ADR 0064](0064-ui-overhaul.md) (2026-11-02): one white sheet in a tinted frame, sections set apart by space and rules.
+[ADR 0064](0064-ui-overhaul.md) (2026-11-02): one white sheet in a tinted frame, sections set apart by space and rules; and by
+[ADR 0093](0093-one-surface-model-tiles.md) (2026-12-14): one surface model, tiles with a soft shadow (the "no shadows" rule goes).
 
 ## Context
 The project owner asked for a "clean and modern" look ([visual refresh](../research/2026-10-03-visual-refresh.md)).

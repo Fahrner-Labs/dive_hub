@@ -7,8 +7,8 @@ date: 2026-12-14
 
 # Design mockups
 
-Not product code. The owner approved the direction on these on 2026-12-14; status colours and notices are a proposal
-(DESIGN.md, "Status colours and notices").
+Not product code. The owner approved the direction on these on 2026-12-14.
+The owner confirmed status colours, notice levels and touch targets on 2026-12-14 (DESIGN.md, "Status colours and notices").
 
 - `mockup.html`: one file. Toggles above the device: Device (phone 390, android 390, tablet 820, desktop 1280), Screen
   (start, dive, logbook, places, settings, limits, text, notices), Theme (dark, light), Surface (tiles; the framed sheet
@@ -19,8 +19,7 @@ Not product code. The owner approved the direction on these on 2026-12-14; statu
 - `node docs/design/render.mjs` writes the contact sheets to `out/` (Playwright Chromium; dark first, then light).
 - `node docs/design/contrast.mjs` writes [contrast.md](contrast.md) from the tokens; fails below 4.5:1 (text) or 3:1 (non-text).
 - `node docs/design/touch.mjs` writes [touch-targets.md](touch-targets.md); fails below 44 px (web) or 48 dp (Android).
-- [adr-draft-surface-model.md](adr-draft-surface-model.md): draft ADR text for the owner (tiles, one surface model).
-- [adr-draft-limit-exceeded-danger.md](adr-draft-limit-exceeded-danger.md): draft amendment to ADR 0036 (an exceeded user-set limit is danger; findings unchanged).
+- The two ADRs these mockups led to: [ADR 0093](../decisions/0093-one-surface-model-tiles.md) and [ADR 0094](../decisions/0094-exceeded-limit-is-danger.md).
 
 Typeface in the mockups is today's Poppins, which is still open. Navigation: five destinations (Home, Logbook, Plan,
 Places, Gear); Divers is a segment in Logbook; Settings and the account are in the avatar menu (phone) or the sidebar foot.

@@ -349,9 +349,9 @@ card pattern leads the start page and other summary screens (rule 11).
 **Impeccable mode:** Operate for every app screen; Read for long text; Persuade only for a marketing page, of which
 there is none.
 
-## Status colours and notices (proposed)
+## Status colours and notices
 
-**Status: proposal for the owner to confirm after he has seen the mockups** (screens `notices`, `dive` with its three
+**Status: fixed (confirmed by the owner, 2026-12-14).** Drawn in the mockups (screens `notices`, `dive` with its three
 states, the squint sheet, and the generated [contrast](docs/design/contrast.md) and [touch targets](docs/design/touch-targets.md)
 reports in [docs/design](docs/design/README.md)).
 
@@ -394,7 +394,7 @@ alarm red**.
 **Ascent-speed colours.** The profile is coloured by three ascent bands (above 4, 9 and 18 m/min, ADR 0036), warm and
 never danger red. That stays: the bands are a **chart scale** (`asc-1`, `asc-2`, `asc-3`, amber to deep orange), not a
 status level; the finding next to it is a warning notice. The scale never uses the `danger` token. Facts from the
-ADR; the exact band colours are a proposal.
+ADR; the exact band colours are in the mockups.
 
 **B. Planning tools and the user's own limits (live results): warning and danger.** From
 [ADR 0032](docs/decisions/0032-mod-and-no-decompression-limits.md): working ppO₂ 1.4 and contingency 1.6 (both
@@ -403,22 +403,20 @@ beyond it, never a decompression schedule.
 
 | Value | warning | danger | Source |
 |---|---|---|---|
-| ppO₂ at the planned depth | above the working limit (1.4 by default), up to the contingency limit | above the contingency limit (1.6 by default); a hypoxic mix | ADR 0032 for the limits; the mapping to the levels is a **proposal** |
-| Depth | within a margin of the planned or set limit | deeper than the limit; deeper than 40 m ("outside recreational limits") | ADR 0032 for 40 m; the margin (2 m in the mockup) and a settable maximum depth are **proposals** |
-| No-decompression time | 5 min or less (ADR 0036's note threshold) | no value: outside the limits | threshold from ADR 0036, mapping a **proposal** |
-| Oxygen exposure (CNS) | 80 % or more | 100 % | ADR 0036 thresholds, mapping a **proposal** |
-| Gas reserve | under 50 bar | under 35 bar | ADR 0036 thresholds, mapping a **proposal** |
+| ppO₂ at the planned depth | above the working limit (1.4 by default), up to the contingency limit | above the contingency limit (1.6 by default); a hypoxic mix | ADR 0032 for the limits; the mapping to the levels confirmed with the notice levels |
+| Depth | within a margin of the planned or set limit | deeper than the limit; deeper than 40 m ("outside recreational limits") | ADR 0032 for 40 m; the margin (2 m in the mockup) and a settable maximum depth are details the web redesign settles (**open**) |
+| No-decompression time | 5 min or less (ADR 0036's note threshold) | no value: outside the limits | threshold from ADR 0036, mapping confirmed with the notice levels |
+| Oxygen exposure (CNS) | 80 % or more | 100 % | ADR 0036 thresholds, mapping confirmed with the notice levels |
+| Gas reserve | under 50 bar | under 35 bar | ADR 0036 thresholds, mapping confirmed with the notice levels |
 
 **A limit the user set that is exceeded is danger, everywhere it appears, also on the page of a logged dive. Decided by the
-owner (2026-12-14); needs ADR.** Exceeding a limit is the highest escalation, so it is danger wherever it shows. The limits a
-user set (depth 40 m, ppO₂ 1.4 in Settings, Dive limits) can be near or exceeded by what the dive measured: the **Limits**
-figure shows warning when near and danger when exceeded. This is a fact about the user's own setting, **not an assessment
-finding**. The findings stay as ADR 0036 says: `info`, `note` and `caution` are never danger; `note` and `caution` are
-warning, with the "Caution" tag on the stronger one. The ascent-speed bands stay a warm chart scale.
-
-This goes beyond the wording of ADR 0036 ("no alarm red"). Only the owner changes ADRs: until the owner adopts the
-amendment ([draft](docs/design/adr-draft-limit-exceeded-danger.md)), the decision is recorded as decided by the owner and
-marked **needs ADR**. Nothing here is safety logic: it is presentation of thresholds the ADRs already set.
+owner (2026-12-14), recorded in [ADR 0094](docs/decisions/0094-exceeded-limit-is-danger.md).** Exceeding a limit is the highest
+escalation, so it is danger wherever it shows. The limits a user set (depth 40 m, ppO₂ 1.4 in Settings, Dive limits) can be
+near or exceeded by what the dive measured: the **Limits** figure shows warning when near and danger when exceeded. This is a
+fact about the user's own setting, **not an assessment finding**. The findings stay as [ADR 0036](docs/decisions/0036-dive-assessment.md)
+says: `info`, `note` and `caution` are never danger; `note` and `caution` are warning, with the "Caution" tag on the stronger
+one. The ascent-speed bands stay a warm chart scale. Nothing here is safety logic: it is presentation of thresholds the ADRs
+already set.
 
 ### Contrast and touch targets
 
@@ -433,13 +431,14 @@ and device: all pass. Before this round, chips, buttons and segments were 32 to 
 
 Statuses follow the owner's decisions of 2026-12-13 and 2026-12-14 on [FAH-657](/FAH/issues/FAH-657). **fixed**:
 critique against it, do not reopen. **reopened**: the owner asked for a new decision; today's state is a finding.
-**open**: undecided; compare options in mockups first. **proposed**: drawn and measured in the mockups, for the owner to confirm. **ADRs change only through the owner**: where a fixed decision
-supersedes an ADR in practice, a new ADR is needed from the owner (draft:
-[docs/design/adr-draft-surface-model.md](docs/design/adr-draft-surface-model.md)); the ADRs below are not edited here.
+**open**: undecided; compare options in mockups first. **ADRs change only through the owner**: the owner adopts
+[ADR 0093](docs/decisions/0093-one-surface-model-tiles.md) (one surface model; partly supersedes ADR 0064 and 0019) and
+[ADR 0094](docs/decisions/0094-exceeded-limit-is-danger.md) (an exceeded user-set limit is danger; amends ADR 0036) by merging
+the pull request of FAH-657.
 
 | Decision | Status | Detail | Source |
 |---|---|---|---|
-| Surface model: one model, tiles with soft shadow; framed sheet rejected | **fixed** | One background per screen; content in tiles (large radius, soft shadow); long text in a single tile at reading width (about 680 px). Supersedes the framed sheet in practice. **A new ADR from the owner is needed** (draft linked above). | [ADR 0064](docs/decisions/0064-ui-overhaul.md), [ADR 0019](docs/decisions/0019-tonal-surfaces.md) (superseded in practice) |
+| Surface model: one model, tiles with soft shadow; framed sheet rejected | **fixed** | One background per screen; content in tiles (large radius, soft shadow); long text in a single tile at reading width (about 680 px). Supersedes the framed sheet in practice. Recorded in [ADR 0093](docs/decisions/0093-one-surface-model-tiles.md). | [ADR 0093](docs/decisions/0093-one-surface-model-tiles.md) (partly supersedes [ADR 0064](docs/decisions/0064-ui-overhaul.md) and [ADR 0019](docs/decisions/0019-tonal-surfaces.md)) |
 | Dive page lead and signature move: summary card first | **fixed** | See [Signature move](#signature-move-approved-by-the-owner-2026-12-14). Profile chart stays under the card with axes, dashed reference line and crosshair readout. | owner, FAH-657 |
 | Navigation: five destinations (Home, Logbook, Plan, Places, Gear); bottom bar on phone and Android, icon rail on tablet, sidebar on desktop | **fixed** | As in the mockups. Divers is a segment in Logbook, Dive sites and Dive centres a segment in Places, Settings and the account in the avatar menu (phone) or the sidebar foot (wide). One set across web phone and Android. | `apps/web/src/ui/Shell.tsx`, `DiveHubBottomBar.kt`, [docs/design](docs/design/README.md) |
 | Back arrow and rule 12 | **fixed** | Top left on detail and sub-screens; Android top app bar; breadcrumb on wide web. | rule 12 |
@@ -449,8 +448,8 @@ supersedes an ADR in practice, a new ADR is needed from the owner (draft:
 | Settings icon: gear | **fixed** | Lucide's cog (ISC licence, attribution kept in the licence list). Outline, one stroke weight. | [lucide.dev](https://lucide.dev), [ADR 0018](docs/decisions/0018-icons-and-motion.md) |
 | Working palette (accent blue for actions, data teal, warning amber, muted category tints, both schemes) | **fixed as the working palette** | Approved as in the mockups (`docs/design/mockup.html`, `:root` and `[data-theme=dark]`). Exact token values and contrast checks (WCAG 2.2 AA) are part of the web redesign. | [docs/design](docs/design/README.md) |
 | Typeface | **open** | Poppins today. Render tests first, not yet run: real `tnum` on the shipped Poppins build, and one dive page plus one table in a narrower UI face, at the same widths (phone 390, tablet 820, desktop 1280). Proposed: run them in the first follow-up after this PR merges. | [ADR 0014](docs/decisions/0014-design-system-and-localization.md) |
-| Touch targets: 44 px (web, `pointer: coarse`), 48 dp (Android) | **proposed** | Applied in the mockups and measured on all screens and devices (446 measurements, all pass; [touch-targets.md](docs/design/touch-targets.md)). Today's web chips and small buttons are 32 px, so the web redesign must change them. | [design system, Touch](docs/spec/design-system.md#type-space-shape), [Android rule 5](docs/spec/design-system-android.md#rules-every-android-screen-follows) |
-| Notice levels and status colours: info, good, warning, danger with icon, text and colour; ARIA `status` and `alert` | **proposed** | Levels, tokens, thresholds and contrast in [Status colours and notices](#status-colours-and-notices-proposed). The logged-dive danger case (a user-set limit exceeded) is decided by the owner and **needs ADR** ([draft](docs/design/adr-draft-limit-exceeded-danger.md)). | [design system, Notice](docs/spec/design-system.md#components), [ADR 0032](docs/decisions/0032-mod-and-no-decompression-limits.md), [ADR 0033](docs/decisions/0033-gas-plans-rules-and-groups.md), [ADR 0036](docs/decisions/0036-dive-assessment.md) |
+| Touch targets: 44 px (web, `pointer: coarse`), 48 dp (Android) | **fixed** | Confirmed by the owner (2026-12-14). Applied in the mockups and measured on all screens and devices (446 measurements, all pass; [touch-targets.md](docs/design/touch-targets.md)). Today's web chips and small buttons are 32 px, so the web redesign must change them. | [design system, Touch](docs/spec/design-system.md#type-space-shape), [Android rule 5](docs/spec/design-system-android.md#rules-every-android-screen-follows) |
+| Notice levels and status colours: info, good, warning, danger with icon, text and colour; ARIA `status` and `alert` | **fixed** | Levels, tokens, thresholds and contrast in [Status colours and notices](#status-colours-and-notices). Confirmed by the owner (2026-12-14). An exceeded user-set limit is danger everywhere, also on a logged dive: [ADR 0094](docs/decisions/0094-exceeded-limit-is-danger.md). | [design system, Notice](docs/spec/design-system.md#components), [ADR 0032](docs/decisions/0032-mod-and-no-decompression-limits.md), [ADR 0033](docs/decisions/0033-gas-plans-rules-and-groups.md), [ADR 0036](docs/decisions/0036-dive-assessment.md), [ADR 0094](docs/decisions/0094-exceeded-limit-is-danger.md) |
 | Android stack (Compose) | **fixed** | Not a design question. | [ADR 0073](docs/decisions/0073-android-app-in-monorepo-kotlin-compose.md) |
 
 Tokens beyond the working palette, components and the remaining screens (Gear, Plan, forms) stay **open** for the
