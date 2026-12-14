@@ -282,8 +282,9 @@ stack to three then "+N". New live arrivals get a 2.4 s `accent-soft` overlay (o
 ## Direction
 
 **Status: the owner's direction of 2026-12-13 (relayed on [FAH-657](/FAH/issues/FAH-657)), written down by the Design
-Consultant. Direction and signature move are provisional: the owner decides on the mockups in
-[docs/design/](docs/design/README.md), not on this text.** Everything above this section describes today's
+Consultant. The owner reviewed and approved the mockups in
+[docs/design/](docs/design/README.md) on 2026-12-14 (phone, tablet, desktop, Android top bar, light and dark); where
+this text and the mockups differ, say so on the issue.** Everything above this section describes today's
 code, not a rule: tokens, typeface, surface model, components and screens are **open** and may be replaced, up to a
 full rewrite of the UI. Reuse what holds up, but reuse never closes a decision. Mockups come before implementation, in
 light and dark, dark checked first (the owner uses dark). Only ADRs stay owner-only; a change that contradicts one
@@ -329,41 +330,42 @@ today's state.
   navigation; settings without groups; a permanent promo banner; an empty state without an action.
 - The floating pill navigation in any app.
 
-### Signature move (open; the owner leans to the summary card)
+### Signature move (approved by the owner, 2026-12-14)
 
-Two candidates, mocked up on the same dive. **Leading option (owner, 2026-12-14): the four-figure summary card first**
-on the dive page (max depth, bottom time, gas used, deco status; small caps labels), on tiles with soft shadow. The
-deco status is the screen's one loud element when a limit is near (rule 3); the profile follows as a calm chart.
-**Alternative: the dive profile as hero** (single data tone, flat fill, axes, dashed limit line, crosshair readout, the
-line and readout go to warning near the limit), with the summary card beside it on desktop. The status stays **open**
-until the owner has seen the desktop and tablet mockups.
+**The four-figure summary card first.** The first thing on every dive page is one card with four key figures (max depth,
+bottom time, gas used, deco status), one small caps label each, on tiles with soft shadow. When a limit is near, the
+deco status is the screen's one loud element (rule 3, warning level: icon and text, never colour alone). The depth
+profile follows as a calm chart under the card, with these rules: a single data tone (not the accent), a flat
+low-opacity fill (no gradient), axes, a dashed reference line (the limit or the average) and a crosshair readout of
+depth and time in the big-number style. The profile is not the hero; the profile-hero variant is dropped. The same
+card pattern leads the start page and other summary screens (rule 11).
 
 **Impeccable mode:** Operate for every app screen; Read for long text; Persuade only for a marketing page, of which
 there is none.
 
 ## Decisions
 
-Statuses follow the owner's direction of 2026-12-13. **fixed**: critique against it, do not reopen. **reopened**: the
-owner asked for a new decision; today's state is a finding. **open**: undecided; compare options in mockups first.
-This file records status and link; **ADRs change only through the owner**. The owner confirms the statuses on
-[FAH-657](/FAH/issues/FAH-657) before the pull request is final.
+Statuses follow the owner's decisions of 2026-12-13 and 2026-12-14 on [FAH-657](/FAH/issues/FAH-657). **fixed**:
+critique against it, do not reopen. **reopened**: the owner asked for a new decision; today's state is a finding.
+**open**: undecided; compare options in mockups first. **ADRs change only through the owner**: where a fixed decision
+supersedes an ADR in practice, a new ADR is needed from the owner (draft:
+[docs/design/adr-draft-surface-model.md](docs/design/adr-draft-surface-model.md)); the ADRs below are not edited here.
 
-| Decision | Status | Today | Source |
+| Decision | Status | Detail | Source |
 |---|---|---|---|
-| Surface model: tiles with soft shadows (Oceanic+) or the framed sheet | **open** | One white sheet on a tinted frame, hairline sections. The owner wants both shown in mockups and decides. | [ADR 0064](docs/decisions/0064-ui-overhaul.md), [ADR 0019](docs/decisions/0019-tonal-surfaces.md) |
-| Tokens and palette (accent, status and category colours, both schemes) | **open** | Ink primary, water-blue accent, Material-like status tokens. Direction: one accent for actions only, muted categories, red only for danger. | `apps/web/src/design/tokens.css`, [design system](docs/spec/design-system.md) |
-| Typeface | **open** | Poppins, bundled. Render tests decide: real `tnum` on the shipped Poppins build, and one dive page plus one table in a narrower UI face, at the same widths. | [ADR 0014](docs/decisions/0014-design-system-and-localization.md) |
-| Logbook row and density | **open** | One comfortable density, hairline row list. | [ADR 0040](docs/decisions/0040-logbook-rows-and-filters.md) |
-| Light and dark equal, following the system | **fixed** (owner direction) | Both exist; mockups in both, dark first. | owner, FAH-657 |
-| Navigation fixed at the bottom edge, not floating (phone, Android) | **fixed** (owner direction) | Web phone uses a bottom bar; Android has `DiveHubBottomBar`. | rule 6 |
-| Navigation on web desktop and tablet | **open** | Sidebar from 64 rem, six destinations. **Proposal in the mockups** ([docs/design](docs/design/README.md)): a fixed left sidebar (240 px desktop, an 88 px icon rail on tablet), nothing floating or overlaid; the same five destinations as the phone bar. The owner has not seen it ruled on. | `apps/web/src/ui/Shell.tsx` |
-| One navigation set across web phone and Android | **reopened** | Proposal in the mockups: five destinations everywhere: Home, Logbook, Plan (today's Tools), Places (Dive sites and Dive centres as a segment), Gear (Equipment). Divers becomes a segment in Logbook; Settings and the account sit in the avatar menu (phone) or the sidebar foot (wide). Web: six destinations plus Settings in the user menu. Android: Logbook, Tools, Settings. At most five destinations rules out six tabs; needs a brief with a mockup. | `apps/web/src/ui/Shell.tsx`, `DiveHubBottomBar.kt` |
-| Touch targets on coarse pointers | **reopened** | No `pointer: coarse` rule; chips and small buttons 32 px. Proposed: 44 px (web), 48 dp (Android). | [design system, Touch](docs/spec/design-system.md#type-space-shape), [Android rule 5](docs/spec/design-system-android.md#rules-every-android-screen-follows) |
-| First-class warning notice for safety-relevant output | **reopened** | `Notice` has info, success, danger; limits can land in the info style. Proposed: info, warning, danger; safety-relevant output is never info, and warning or danger is the screen's one loud element. | [design system, Notice](docs/spec/design-system.md#components), [ADR 0032](docs/decisions/0032-mod-and-no-decompression-limits.md), [ADR 0033](docs/decisions/0033-gas-plans-rules-and-groups.md), [ADR 0036](docs/decisions/0036-dive-assessment.md) |
-| Android colour: fixed palette, no dynamic colour (Material You) | **fixed** (owner, 2026-12-14) | `Theme.kt` uses fixed token objects. The palette itself (hues, tokens) stays open. | [Android design system](docs/spec/design-system-android.md) |
-| Dive page hero: summary card (leading) or profile | **open** | Leading: summary card first on tiles. Alternative: profile hero. Open until the owner has seen desktop and tablet. | [Signature move](#signature-move-open-the-owner-leans-to-the-summary-card), mockups in [docs/design](docs/design/README.md) |
-| Settings and logbook screens as mocked up | **leading** (owner likes them) | Grouped settings cards, month-grouped logbook list and, on wide screens, a table. Base for the next round; not yet a rule. | [docs/design](docs/design/README.md) |
-| Framed sheet as a secondary surface (long text) | **open**, recommendation: no | One surface model per product (the Android audit found two models a problem). The long-text mockup shows almost no gain on phone; a single tile with a reading measure of about 680 px does the same job. | [docs/design](docs/design/README.md) |
-| Settings icon | **open** | The mockup's old icon read as a sun. Replaced by a gear in the same outline style and stroke (Lucide's cog, ISC, as the closest fit). The icon set otherwise stays. | [ADR 0018](docs/decisions/0018-icons-and-motion.md) |
-| Icons and motion | **open** | Outline icons, short entry motion. Direction: one stroke weight. | [ADR 0018](docs/decisions/0018-icons-and-motion.md) |
+| Surface model: one model, tiles with soft shadow; framed sheet rejected | **fixed** | One background per screen; content in tiles (large radius, soft shadow); long text in a single tile at reading width (about 680 px). Supersedes the framed sheet in practice. **A new ADR from the owner is needed** (draft linked above). | [ADR 0064](docs/decisions/0064-ui-overhaul.md), [ADR 0019](docs/decisions/0019-tonal-surfaces.md) (superseded in practice) |
+| Dive page lead and signature move: summary card first | **fixed** | See [Signature move](#signature-move-approved-by-the-owner-2026-12-14). Profile chart stays under the card with axes, dashed reference line and crosshair readout. | owner, FAH-657 |
+| Navigation: five destinations (Home, Logbook, Plan, Places, Gear); bottom bar on phone and Android, icon rail on tablet, sidebar on desktop | **fixed** | As in the mockups. Divers is a segment in Logbook, Dive sites and Dive centres a segment in Places, Settings and the account in the avatar menu (phone) or the sidebar foot (wide). One set across web phone and Android. | `apps/web/src/ui/Shell.tsx`, `DiveHubBottomBar.kt`, [docs/design](docs/design/README.md) |
+| Back arrow and rule 12 | **fixed** | Top left on detail and sub-screens; Android top app bar; breadcrumb on wide web. | rule 12 |
+| Light and dark equal, following the system | **fixed** | Mockups in both, dark first. | owner, FAH-657 |
+| Android: fixed palette, no dynamic colour (Material You) | **fixed** | `Theme.kt` keeps fixed token objects. | [Android design system](docs/spec/design-system-android.md) |
+| Settings and logbook screens as mocked up | **fixed** | Grouped settings cards (icon, title, subtitle, chevron); month-grouped logbook list, a table on wide screens. | [docs/design](docs/design/README.md) |
+| Settings icon: gear | **fixed** | Lucide's cog (ISC licence, attribution kept in the licence list). Outline, one stroke weight. | [lucide.dev](https://lucide.dev), [ADR 0018](docs/decisions/0018-icons-and-motion.md) |
+| Working palette (accent blue for actions, data teal, warning amber, muted category tints, both schemes) | **fixed as the working palette** | Approved as in the mockups (`docs/design/mockup.html`, `:root` and `[data-theme=dark]`). Exact token values and contrast checks (WCAG 2.2 AA) are part of the web redesign. | [docs/design](docs/design/README.md) |
+| Typeface | **open** | Poppins today. Render tests first, not yet run: real `tnum` on the shipped Poppins build, and one dive page plus one table in a narrower UI face, at the same widths (phone 390, tablet 820, desktop 1280). Proposed: run them in the first follow-up after this PR merges. | [ADR 0014](docs/decisions/0014-design-system-and-localization.md) |
+| Touch targets on coarse pointers | **reopened** | No `pointer: coarse` rule today; chips and small buttons 32 px. Proposed: 44 px (web), 48 dp (Android). The mockups do not yet apply 44 px everywhere. | [design system, Touch](docs/spec/design-system.md#type-space-shape), [Android rule 5](docs/spec/design-system-android.md#rules-every-android-screen-follows) |
+| First-class warning notice for safety-relevant output | **reopened** | `Notice` has info, success, danger; limits can land in the info style. Proposed: info, warning, danger, with icon and text; safety-relevant output is never info; warning or danger is the screen's one loud element. | [design system, Notice](docs/spec/design-system.md#components), [ADR 0032](docs/decisions/0032-mod-and-no-decompression-limits.md), [ADR 0033](docs/decisions/0033-gas-plans-rules-and-groups.md), [ADR 0036](docs/decisions/0036-dive-assessment.md) |
 | Android stack (Compose) | **fixed** | Not a design question. | [ADR 0073](docs/decisions/0073-android-app-in-monorepo-kotlin-compose.md) |
+
+Tokens beyond the working palette, components and the remaining screens (Gear, Plan, forms) stay **open** for the
+redesign issues; reuse of today's code does not close them.
