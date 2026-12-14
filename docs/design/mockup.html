@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dive Hub mockup</title>
+<!-- Mockup source for FAH-657. Query: ?screen=start|dive|logbook|settings&theme=dark|light&surface=tiles|sheet&sig=profile|summary&device=phone|tablet|desktop&bare=1 (bare = phone only, for render.mjs); without bare there are toggle buttons -->
+<style>
+@font-face{font-family:Poppins;font-weight:400;src:url(../../apps/web/node_modules/@fontsource/poppins/files/poppins-latin-400-normal.woff2)}
+@font-face{font-family:Poppins;font-weight:500;src:url(../../apps/web/node_modules/@fontsource/poppins/files/poppins-latin-500-normal.woff2)}
+@font-face{font-family:Poppins;font-weight:600;src:url(../../apps/web/node_modules/@fontsource/poppins/files/poppins-latin-600-normal.woff2)}
+:root{
+  --font:Poppins,system-ui,sans-serif;
+  --accent:#1f78b4; --on-accent:#fff;
+  --data:#2a8f86;
+  --info:#3f5a70; --info-bg:#eaeff3;
+  --warn:#8a5300; --warn-bg:#fff1d6; --warn-bg-loud:#ffd98a;
+  --danger:#b3122b; --danger-bg:#fdeaed; --danger-bg-loud:#f9c3cb;
+  --good:#1f7a4a; --good-bg:#e4f4eb;
+  --border-strong:#6e8497;
+  --asc-1:#ab7f10; --asc-2:#d9741a; --asc-3:#b8480f;
+  --cat-dive:#3b6e96; --cat-gas:#8c6210; --cat-gear:#44785a;
+  --bg:#f2f4f6; --card:#fff; --text:#141a1f; --muted:#5d6b76; --line:#e3e8ec; --frame:#e9edf0;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.07);
+}
+[data-theme=dark]{
+  --accent:#5eaee0; --on-accent:#08141d;
+  --data:#4fbdb2;
+  --info:#aebdc9; --info-bg:#252f38;
+  --warn:#f2b44a; --warn-bg:#3a2b10; --warn-bg-loud:#5e4207;
+  --danger:#ff8a97; --danger-bg:#3d151c; --danger-bg-loud:#661a26;
+  --good:#5fc58a; --good-bg:#14301f;
+  --border-strong:#7d8e9c;
+  --asc-1:#e3b94f; --asc-2:#ee8a3a; --asc-3:#f2733a;
+  --cat-dive:#7fa9cc; --cat-gas:#d3a54f; --cat-gear:#86b592;
+  --bg:#12171b; --card:#1b2229; --text:#eaeff2; --muted:#9aa8b3; --line:#2a333b; --frame:#0c1013;
+  --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 28px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box;margin:0}
+html,body{margin:0}
+#phone{width:390px;height:844px;overflow:auto;position:relative;transform:translateZ(0);background:var(--bg);color:var(--text);font:400 14px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+[data-surface=sheet] #phone{background:var(--frame);padding:10px 10px 94px}
+[data-surface=tiles] #phone{padding:12px 14px 96px}
+#phone::-webkit-scrollbar{display:none}
+/* viewer controls (hidden with ?bare=1) */
+body:not(.bare){background:#6b7178;min-height:100vh;display:grid;justify-content:center;align-content:start;gap:14px;padding:16px;font:14px/1.4 Poppins,system-ui,sans-serif}
+.bare #controls{display:none}
+#controls{display:grid;gap:8px;color:#fff;width:390px}
+#controls .g{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#controls b{width:70px;font-weight:500;font-size:12px;opacity:.85}
+#controls button{border:1px solid #fff8;background:transparent;color:#fff;border-radius:999px;padding:4px 12px;font:inherit;cursor:pointer}
+#controls button[aria-pressed=true]{background:#fff;color:#222}
+.bare{display:block}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+/* surface model */
+[data-surface=tiles] .sheet{display:grid;gap:14px}
+[data-surface=tiles] .card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px}
+[data-surface=sheet] .sheet{background:var(--card);border-radius:16px;overflow:hidden}
+[data-surface=sheet] .card{padding:16px;border-top:1px solid var(--line)}
+[data-surface=sheet] .card:first-child{border-top:0}
+/* type steps: big number, medium title, small light label */
+h1{font:600 22px/1.25 var(--font)} h2{font:500 15px/1.3 var(--font)}
+.label{font:400 11px/1.2 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.big{font:600 30px/1.1 var(--font)} .mid{font:500 20px/1.15 var(--font)}
+.unit{font:400 13px var(--font);color:var(--muted);margin-left:2px}
+.muted{color:var(--muted)} .small{font-size:12px}
+.top{padding:8px 4px 14px} .top .muted{margin-top:2px}
+.cardhead{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.cardhead svg{width:20px;height:20px}
+.fig4{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px}
+.fig4>div>.label{margin-bottom:6px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:999px;padding:8px 14px;font:500 13px var(--font)}
+.btn.solid{background:var(--accent);color:var(--on-accent)}
+.row{display:flex;align-items:center;gap:12px}
+.grow{flex:1;min-width:0}
+svg{display:block;width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+/* bottom nav: fixed at the bottom edge, not floating */
+nav{position:fixed;left:0;right:0;bottom:0;height:72px;display:flex;background:var(--card);border-top:1px solid var(--line);padding:8px 4px 10px}
+nav a{flex:1;display:grid;justify-items:center;align-content:center;gap:3px;font-size:11px;color:var(--muted)}
+nav a svg{width:22px;height:22px}
+nav a[aria-current]{color:var(--text);font-weight:500}
+nav a[aria-current] svg{stroke-width:2.25}
+/* lists */
+.mrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.mrow:first-of-type{border-top:0}
+.mrow .r{text-align:right}
+.mhead{padding:6px 4px 8px}
+[data-surface=tiles] .tilerow{display:flex;align-items:center;gap:12px}
+.chips{display:flex;gap:8px;margin-bottom:12px;overflow:hidden}
+.chip{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--muted);white-space:nowrap}
+.chip.on{border-color:var(--accent);color:var(--accent)}
+.setrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.setrow:first-of-type{border-top:0}
+.setrow>svg:first-child{width:22px;height:22px;color:var(--muted)}
+.setrow .chev{width:18px;height:18px;color:var(--muted)}
+[data-surface=sheet] .group-h,[data-surface=tiles] .group-h{padding:14px 4px 6px}
+/* warning (the one loud element) */
+.warn{color:var(--warn)} .loud{background:var(--warn-bg);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start}
+.loud svg{width:20px;height:20px;color:var(--warn);flex:none;margin-top:1px}
+.loud b{font-weight:600;color:var(--warn)}
+.chart{width:100%;height:auto}.chart text{stroke:none;font:400 10px var(--font);fill:var(--muted)}
+.struck{text-decoration:line-through;color:var(--muted);margin-right:6px}
+/* top bar and avatar */
+.top{display:flex;justify-content:space-between;align-items:flex-start}
+.avatar{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);font:500 12px var(--font);color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin-bottom:12px}
+.seg span{padding:5px 14px;border-radius:999px;font-size:13px;color:var(--muted)}
+.seg span.on{background:var(--accent);color:var(--on-accent)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.cols.split{grid-template-columns:3fr 2fr;align-items:start}
+[data-surface=sheet] .cols{gap:0}
+[data-surface=sheet] .cols>.card+.card{border-left:1px solid var(--line)}
+.fig4.row4{grid-template-columns:repeat(4,1fr)} .fig4.row6{grid-template-columns:repeat(6,1fr)} .fig4.row3{grid-template-columns:repeat(3,1fr)}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font:400 11px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+.tbl td{padding:12px 8px;border-bottom:1px solid var(--line)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .n{text-align:right} .tbl .mh td{font:400 11px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:16px}
+.tbl .chevcell{width:28px}
+.setgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}
+.setgrid2{display:grid;grid-template-columns:1fr 1fr}
+[data-surface=sheet] .setgrid2>.card{border-top:0}
+[data-surface=sheet] .setgrid2>.card:nth-child(even){border-left:1px solid var(--line)}
+[data-surface=sheet] .setgrid2>.card:nth-child(n+3){border-top:1px solid var(--line)}
+.chart{width:100%;height:auto}
+/* wide: sidebar, fixed to the left edge; nothing floats or overlays */
+[data-device=tablet] #phone,[data-device=desktop] #phone{padding:0!important;display:grid;overflow:hidden;background:var(--bg)}
+[data-device=tablet] #phone{width:820px;height:1100px;grid-template-columns:88px 1fr}
+[data-device=desktop] #phone{width:1280px;height:800px;grid-template-columns:240px 1fr}
+[data-device=desktop][data-surface=sheet] #phone,[data-device=tablet][data-surface=sheet] #phone{background:var(--frame)}
+.side{display:flex;flex-direction:column;gap:4px;padding:16px 12px;background:var(--card);border-right:1px solid var(--line);overflow:hidden}
+[data-surface=sheet] .side{background:transparent;border-right:0}
+.side nav{position:static;display:grid;gap:2px;height:auto;background:none;border:0;padding:0;margin-top:8px}
+.side a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:var(--muted);font-size:14px}
+.side a[aria-current]{background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text);font-weight:500}
+.side .brand{display:flex;align-items:center;gap:10px;padding:6px 12px 10px;font-weight:600;font-size:15px}
+.side .acct{margin-top:auto;display:grid;gap:2px;border-top:1px solid var(--line);padding-top:10px}
+.side .who{font-size:14px}
+.side .acct .avatar{width:26px;height:26px;font-size:10px}
+.main{overflow:auto;padding:24px 32px 40px;min-width:0}
+.page{max-width:1000px;margin:0 auto}
+.main .top h1{font-size:26px}
+[data-device=tablet] .main{padding:20px 24px 32px}
+[data-device=tablet] .side{padding:14px 8px}
+[data-device=tablet] .side a{flex-direction:column;gap:3px;font-size:11px;padding:8px 2px;text-align:center}
+[data-device=tablet] .side .brand span,[data-device=tablet] .side .who{display:none}
+[data-device=tablet] .side .brand{justify-content:center;padding:6px 0 10px}
+[data-device=tablet] .side .acct a:last-child{display:grid;justify-items:center}
+[data-device=tablet] .side .acct .avatar{width:30px;height:30px}
+.brand svg{color:#c8102e;width:22px;height:22px}
+[data-device=desktop][data-surface=tiles] .sheet,[data-device=tablet][data-surface=tiles] .sheet{gap:14px}
+[data-device=tablet] #app,[data-device=desktop] #app{display:contents}
+#controls{width:auto!important;max-width:1280px}
+#phone{justify-self:center}
+/* back, android top bar, switch, prose */
+.tl{display:flex;align-items:flex-start;gap:6px}
+.back{display:inline-grid;place-items:center;width:44px;height:44px;margin:-8px 0 0 -12px;color:var(--text)}
+.back svg{width:24px;height:24px}
+.crumb{display:inline-flex;align-items:center;gap:2px;color:var(--accent);font-size:13px;margin-bottom:6px}
+.crumb svg{width:16px;height:16px}
+.status{display:flex;justify-content:space-between;padding:4px 6px 2px;font:500 12px var(--font);color:var(--text)}
+.appbar{display:flex;align-items:center;gap:4px;height:56px;margin:0 -6px 6px}
+.appbar h1{flex:1;font:500 20px/1.2 var(--font);margin:0}
+.appbar .back{margin:0}
+.appbar .more{width:44px;height:44px;display:grid;place-items:center;color:var(--muted)}
+.sub{padding:0 2px 10px}
+.switch{width:44px;height:26px;border-radius:999px;background:var(--accent);position:relative;flex:none}
+.switch::after{content:"";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--on-accent)}
+.val{color:var(--muted);font-size:13px}
+.prose{max-width:680px}
+.prose h2{margin:20px 0 6px;font:500 16px/1.3 var(--font)} .prose h2:first-child{margin-top:4px}
+.prose p{margin:0 0 10px;color:var(--text);opacity:.88;line-height:1.6}
+[data-device=desktop] .prose,[data-device=tablet] .prose{padding:28px 32px}
+/* touch targets: 44 px on the web, 48 dp on Android (mockup px = dp) */
+:root{--tap:44px}
+[data-device=android]{--tap:48px}
+.chip{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 16px}
+.btn{min-height:var(--tap);padding:0 18px}
+.seg span{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 18px}
+.avatar{width:var(--tap);height:var(--tap)}
+.back,.appbar .back,.appbar .more{width:var(--tap);height:var(--tap)}
+.crumb{min-height:var(--tap)}
+.side a{min-height:var(--tap)}
+.side .acct .avatar{width:28px;height:28px}
+/* notices: level colour + icon shape + text, never colour alone */
+.notice{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--L-bg);color:var(--text)}
+.notice>svg{width:22px;height:22px;flex:none;color:var(--L);margin-top:1px}
+.notice .nt{font-weight:600;color:var(--L);font-size:14px;line-height:1.35}
+.notice .nb{font-size:13px;color:var(--text);margin-top:2px}
+.notice.info{--L:var(--info);--L-bg:var(--info-bg)} .notice.good{--L:var(--good);--L-bg:var(--good-bg)}
+.notice.warn{--L:var(--warn);--L-bg:var(--warn-bg);--LL:var(--warn-bg-loud)} .notice.danger{--L:var(--danger);--L-bg:var(--danger-bg);--LL:var(--danger-bg-loud)}
+.notice.loud{background:var(--LL);padding:10px 14px}.notice.loud>svg{width:26px;height:26px}.notice.loud .nt{font-size:18px}
+.tag{font:600 10px var(--font);letter-spacing:.06em;text-transform:uppercase;margin-right:6px;padding:1px 6px;border-radius:6px;background:var(--L);color:var(--L-bg)}
+.role{font:400 11px/1.2 ui-monospace,Menlo,monospace;color:var(--muted);margin:4px 2px 12px}
+.field{margin-bottom:4px}
+.field label{display:block;font-size:13px;font-weight:500;margin-bottom:6px}
+.input{display:flex;align-items:center;min-height:var(--tap);border:1.5px solid var(--border-strong);border-radius:12px;padding:0 14px;background:transparent}
+.input.err{border-color:var(--danger)}
+.ferr{display:flex;gap:6px;align-items:flex-start;margin-top:6px;color:var(--danger);font-size:13px}
+.ferr svg{width:18px;height:18px;flex:none;margin-top:1px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0 2px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:22px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.sw{display:flex;gap:8px}.sw div{flex:1;border-radius:10px;padding:10px 8px;font:500 12px var(--font);text-align:center}
+[data-tall] #phone{height:auto!important;min-height:844px;overflow:visible}
+[data-blur] #phone{filter:blur(5px)}
+.status-ok{display:inline-flex;align-items:center;gap:6px;color:var(--good);font:500 18px var(--font)}
+.status-ok svg{width:22px;height:22px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></symbol>
+<symbol id="i-tools" viewBox="0 0 24 24"><path d="M14 6a4 4 0 0 0 5 5l-9 9a2.1 2.1 0 0 1-3-3l9-9z"/><path d="M14 6l2-2"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="3"/><path d="M10 3V1.5h4V3"/><path d="M8 9h8"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="i-depth" viewBox="0 0 24 24"><path d="M12 4v16M8 16l4 4 4-4"/><path d="M5 4h14"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
+<symbol id="i-temp" viewBox="0 0 24 24"><path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/></symbol>
+<symbol id="i-ruler" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="1"/><path d="M7 8v3M11 8v4M15 8v3M19 8v4"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h12l-2.5 4L18 13H6"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.1"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+<symbol id="i-octagon" viewBox="0 0 24 24"><path d="M8.5 3h7L21 8.5v7L15.5 21h-7L3 15.5v-7z"/><path d="M12 7.5v5.5M12 16.2v.1"/></symbol>
+<symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 15c3-3 6 3 9 0s6 3 9 0"/></symbol>
+</defs></svg>
+<div id="controls"></div>
+<div id="phone"><div id="app"></div></div>
+<script>
+const q=new URLSearchParams(location.search);
+if(q.get('bare'))document.body.classList.add('bare');
+const STATE=q.get('state')||'near';
+if(q.get('tall'))document.documentElement.dataset.tall='1';
+if(q.get('blur'))document.documentElement.dataset.blur='1';
+let state=STATE, screen=q.get('screen')||'start', theme=q.get('theme')||'dark', surface=q.get('surface')||'tiles', sig=q.get('sig')||'summary', device=q.get('device')||'phone';
+const ic=(n,cls='')=>`<svg class="${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const wide=()=>device==='tablet'||device==='desktop';
+const droid=()=>device==='android';
+/* Main navigation: five destinations. Divers sits in Logbook (segment); Settings is in the account menu. */
+const NAV=[['home','Home'],['book','Logbook'],['tools','Plan'],['pin','Places'],['gear','Gear']];
+const CUR={notices:null,start:'Home',dive:'Logbook',logbook:'Logbook',places:'Places',settings:null,limits:null,text:null};
+const nav=cur=>`<nav aria-label="Main">${NAV.map(([i,t])=>`<a ${t===cur?'aria-current="page"':''}>${ic(i)}<span>${t}</span></a>`).join('')}</nav>`;
+const side=cur=>`<aside class="side"><div class="brand">${ic('flag')}<span>Dive Hub</span></div><nav aria-label="Main">${NAV.map(([i,t])=>`<a ${t===cur?'aria-current="page"':''}>${ic(i)}<span>${t}</span></a>`).join('')}</nav><div class="acct"><a ${cur===null?'aria-current="page"':''}>${ic('settings')}<span>Settings</span></a><a><span class="avatar">DM</span><span class="who">Account</span></a></div></aside>`;
+const fig=(l,v,u,cls='big')=>`<div><div class="label">${l}</div><div class="${cls} num">${v}<span class="unit">${u||''}</span></div></div>`;
+
+/* The one dive used in every mockup: 52 min, max 38.2 m, avg 24.6 m, limit 40 m. */
+const pts=[[0,0],[2,12],[5,28],[8,38.2],[12,37],[16,36.2],[20,30],[24,26],[28,28],[32,22],[36,18],[40,14],[43,9],[45,5],[48,5],[50,4],[52,0]];
+function profile(h,{big=true,warn=true,W=330,k=1}={}){
+  const H=h,L=30,R=8,T=8,B=22,pw=W-L-R,ph=H-T-B,maxd=44,maxt=52;
+  const x=t=>L+t/maxt*pw,y=d=>T+d/maxd*ph;
+  const path=pts.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[1]*k).toFixed(1)).join(' ');
+  const area=path+` L${x(52)} ${y(0)} L${x(0)} ${y(0)}Z`;
+  const grid=[0,10,20,30,40].map(d=>`<line x1="${L}" x2="${W-R}" y1="${y(d)}" y2="${y(d)}" stroke="var(--line)"/><text x="${L-6}" y="${y(d)+3}" text-anchor="end">${d}</text>`).join('');
+  const xt=[0,10,20,30,40,50].map(t=>`<text x="${x(t)}" y="${H-6}" text-anchor="middle">${t}</text>`).join('');
+  const lim=y(40), cx=x(8), cy=y(38.2*k), c=warn?'var(--warn)':'var(--data)';
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Depth profile, max 38.2 m at minute 8, limit 40 m" style="fill:none">
+  ${grid}${xt}
+  <path d="${area}" fill="var(--data)" fill-opacity=".14" stroke="none"/>
+  <path d="${path}" stroke="var(--data)" stroke-width="2.25"/>
+  ${big?`<line x1="${L}" x2="${W-R}" y1="${lim}" y2="${lim}" stroke="${warn?'var(--warn)':'var(--muted)'}" stroke-dasharray="5 4" stroke-width="1.5"/>
+  <text x="${W-R}" y="${lim-4}" text-anchor="end" style="fill:${warn?'var(--warn)':'var(--muted)'}">Limit 40 m</text>
+  <line x1="${cx}" x2="${cx}" y1="${T}" y2="${H-B}" stroke="${c}" stroke-width="1"/>
+  <circle cx="${cx}" cy="${cy}" r="5" fill="var(--card)" stroke="${c}" stroke-width="2.25"/>`:''}
+  </svg>`;
+}
+const BACKTO={dive:'Logbook',limits:'Settings',text:'Settings',notices:'Settings'};
+const pagetop=(label,title,extra='')=>{
+ const back=BACKTO[screen];
+ if(droid()) return `<div class="status"><span>9:41</span><span>5G ▮▮▮</span></div><div class="appbar">${back?`<a class="back" aria-label="Back to ${back}">${ic('back')}</a>`:''}<h1>${title}</h1><span class="more">${ic('more')}</span></div>${label?`<div class="label sub">${label}</div>`:''}${extra}`;
+ const crumb=back&&wide()?`<a class="crumb">${ic('back')}${back}</a>`:'';
+ const bk=back&&!wide()?`<a class="back" aria-label="Back to ${back}">${ic('back')}</a>`:'';
+ return `<div class="top"><div class="tl">${bk}<div>${crumb}${label?`<div class="label">${label}</div>`:''}<h1>${title}</h1>${extra}</div></div>${wide()||back?'':'<span class="avatar" aria-label="Account">DM</span>'}</div>`;
+};
+const recent=[['Blue Hole, Dahab','12 Dec','38.2','52'],['Canyon, Dahab','11 Dec','27.4','48'],['Lighthouse','9 Dec','18.9','61']];
+
+const start=()=>{
+ const sum=`<section class="card"><div class="fig4 ${wide()?'row4':''}">${fig('Dives','142')}${fig('Bottom time','96','h')}${fig('Max depth','41.2','m')}${fig('Last dive','3','days ago')}</div></section>`;
+ const next=`<section class="card"><div class="cardhead" style="color:var(--cat-gas)">${ic('gear')}<h2>Next step</h2></div><p class="muted" style="margin-bottom:12px">Your tank service is due in 12 days. Add the service so the dive plan stays valid.</p><span class="btn">${ic('plus')}Add service</span></section>`;
+ const rec=`<section class="card"><div class="cardhead" style="color:var(--cat-dive)">${ic('wave')}<h2>Recent dives</h2></div>${recent.slice(0,wide()?3:2).map(r=>`<div class="mrow"><div class="grow"><div style="font-weight:500">${r[0]}</div><div class="small muted">${r[1]}</div></div><div class="r num"><div class="mid">${r[2]}<span class="unit">m</span></div><div class="small muted">${r[3]} min</div></div></div>`).join('')}</section>`;
+ return pagetop('Tuesday 14 December','Logbook')+`<div class="sheet">${sum}${wide()?`<div class="cols">${rec}${next}</div>`:next+rec}</div>`;
+};
+
+const DIVE={ok:{max:'31.4',k:31.4/38.2},near:{max:'38.2',k:1},over:{max:'41.2',k:41.2/38.2}};
+const limitFig=()=>{
+ const d=DIVE[state];
+ if(state==='ok') return `<div><div class="label">Limits</div><div class="status-ok" role="img" aria-label="Within limits">${ic('check')}Within limits</div></div>`;
+ const lv=state==='near'?['warn','warn','Near limit','38.2 of 40 m']:['danger','octagon','Over limit','41.2 of 40 m'];
+ return `<div><div class="label">Limits</div><div class="notice loud ${lv[0]}" style="display:inline-flex;margin-top:2px">${ic(lv[1])}<div><div class="nt">${lv[2]}</div><div class="nb">${lv[3]}</div></div></div></div>`;
+};
+const dive=()=>{
+ const d=DIVE[state];
+ const W=device==='desktop'?940:640;
+ const grid=`<section class="card"><div class="fig4 ${device==='desktop'?'row6':device==='tablet'?'row3':''}">${fig('Average depth','24.6','m','mid')}${fig('Duration','52','min','mid')}${fig('Water','27','°C','mid')}${fig('Gas','EAN32','','mid')}${fig('SAC','14.8','l/min','mid')}${fig('Ascent rate','8','m/min','mid')}</div></section>`;
+ const head=pagetop('12 Dec · 09:41','Blue Hole, Dahab');
+ const sum=`<section class="card"><div class="fig4 ${wide()?'row4':''}">${fig('Max depth',d.max,'m')}${fig('Bottom time','52','min')}${fig('Gas used','112','bar')}${limitFig()}</div></section>`;
+ const calm=`<section class="card"><div class="label" style="margin-bottom:6px">Profile</div>${profile(wide()?220:150,{big:true,warn:false,W:wide()?W:330,k:d.k})}</section>`;
+ return head+`<div class="sheet">${sum}${calm}${grid}</div>`;
+};
+
+const nt=(lv,icon,title,body,role,tag)=>`<div class="notice ${lv}"${role&&role!=='none'?` role="${role}"`:''}>${ic(icon)}<div><div class="nt">${tag?`<span class="tag">${tag}</span>`:''}${title}</div><div class="nb">${body}</div></div></div><div class="role">${role&&role!=='none'?`role="${role}"`:'static: no live role'}</div>`;
+const notices=()=>{
+ const card=(h,inner)=>`<section class="card"><div class="label" style="margin-bottom:10px">${h}</div>${inner}</section>`;
+ const planner=card('Planning tools (MOD, no-decompression limit, gas)',
+  nt('warn','warn','No-decompression time is short','At 30 m on EAN32 the limit is 4 min. Under 5 min leaves little margin.','status')+
+  nt('warn','warn','ppO₂ above the working limit','1.5 bar at 38 m on EAN32. Working limit 1.4 bar, contingency 1.6 bar.','status')+
+  nt('danger','octagon','Beyond the contingency limit','ppO₂ 1.7 bar at 42 m on EAN32. Choose a leaner mix or a shallower depth.','alert')+
+  nt('danger','octagon','Outside recreational limits','Deeper than 40 m: no bottom time is given, and never a decompression schedule.','alert'));
+ const asses=card('Dive assessment (findings, never red)',
+  nt('info','info','A quick pop to the surface','At minute 31 the depth went to 0.6 m for 8 s. Information only; it does not mark the dive.','none')+
+  nt('warn','warn','Fast ascent','11.2 m/min for 12 s between 24 and 18 m. Guidance: 9 to 10 m/min.','none','Note')+
+  nt('warn','warn','Ceiling broken for 42 s','The computer showed a stop at 6 m and the dive stayed shallower.','none','Caution')+
+  `<div class="label" style="margin-top:4px">Profile colouring by ascent speed (a scale, not a status)</div><div class="legend"><span><i style="background:var(--asc-1)"></i>4 to 9 m/min</span><span><i style="background:var(--asc-2)"></i>9 to 18</span><span><i style="background:var(--asc-3)"></i>above 18</span></div>`);
+ const good=card('Good', nt('good','check','Within all limits','Max depth 31.4 m of 40 m, ppO₂ 1.2 bar, gas left 78 bar.','status'));
+ const forms=card('Form error', `<div class="field"><label for="depth">Planned depth</label><div class="input err" id="depth" aria-invalid="true" aria-describedby="e1">52 <span class="unit">m</span></div><div class="ferr" id="e1" role="alert">${ic('octagon')}<span>Enter a depth between 0 and 40 m.</span></div></div><div class="role">role="alert" on the message; the field has aria-invalid and aria-describedby</div>`);
+ const infoN=card('Information', nt('info','info','Dive Hub does not replace a dive computer','Limits and times come from published models and the values you enter.','none'));
+ const sw=card('Tokens',`<div class="sw"><div style="background:var(--info-bg);color:var(--info)">info</div><div style="background:var(--good-bg);color:var(--good)">good</div><div style="background:var(--warn-bg);color:var(--warn)">warning</div><div style="background:var(--danger-bg);color:var(--danger)">danger</div></div>`);
+ const hd=pagetop('Settings','Notices');
+ if(wide()) return hd+`<div class="sheet"><div class="cols">${planner}${asses}</div><div class="cols">${good+forms}${infoN+sw}</div></div>`;
+ return hd+`<div class="sheet">${planner}${asses}${good}${forms}${infoN}${sw}</div>`;
+};
+
+const logbook=()=>{
+ const rows=[['Dec 2025'],['Blue Hole, Dahab','12 Dec','38.2','52','EAN32','27','14.8'],['Canyon, Dahab','11 Dec','27.4','48','Air','26','15.2'],['Lighthouse','9 Dec','18.9','61','Air','26','13.9'],['Nov 2025'],['Ras Mohammed','28 Nov','31.0','45','EAN32','27','16.1'],['Thistlegorm','27 Nov','29.6','39','EAN32','25','15.7'],['Shark Reef','26 Nov','22.1','55','Air','26','14.2']];
+ const seg=`<div class="seg"><span class="on">Dives</span><span>Divers</span></div>`;
+ const chips=`<div class="chips"><span class="chip on">All</span><span class="chip">2025</span><span class="chip">Dahab</span><span class="chip">EAN32</span></div>`;
+ const r=a=>`<div class="mrow"><div class="grow"><div style="font-weight:500">${a[0]}</div><div class="small muted">${a[1]} · ${a[4]}</div></div><div class="r num"><div class="mid">${a[2]}<span class="unit">m</span></div><div class="small muted">${a[3]} min</div></div></div>`;
+ let out=pagetop('', 'Logbook',`<div class="muted small">142 dives</div>`)+seg+chips;
+ if(wide()){
+  const cols=device==='desktop'?7:5;
+  const th=`<tr><th>Site</th><th>Date</th><th class="n">Depth</th><th class="n">Time</th><th>Gas</th>${cols>5?'<th class="n">Water</th><th class="n">SAC</th>':''}<th></th></tr>`;
+  const body=rows.map(a=>a.length===1?`<tr class="mh"><td colspan="${cols+1}">${a[0]}</td></tr>`:`<tr><td style="font-weight:500">${a[0]}</td><td class="muted">${a[1]}</td><td class="n num">${a[2]} <span class="unit">m</span></td><td class="n num">${a[3]} <span class="unit">min</span></td><td>${a[4]}</td>${cols>5?`<td class="n num">${a[5]} <span class="unit">°C</span></td><td class="n num">${a[6]} <span class="unit">l/min</span></td>`:''}<td class="chevcell">${ic('chev','chev')}</td></tr>`).join('');
+  return out+`<div class="sheet"><section class="card" style="padding-top:6px"><table class="tbl"><thead>${th}</thead><tbody>${body}</tbody></table></section></div>`;
+ }
+ if(surface==='sheet'){
+  out+='<div class="sheet"><section class="card" style="padding-top:4px;padding-bottom:4px">';
+  rows.forEach(a=>{out+=a.length===1?`<div class="label" style="padding:14px 0 4px">${a[0]}</div>`:r(a)});
+  out+='</section></div>';
+ } else {
+  out+='<div class="sheet">'; let open=false;
+  rows.forEach(a=>{ if(a.length===1){ if(open)out+='</section>'; out+=`<div class="label" style="padding:2px 4px 0">${a[0]}</div><section class="card" style="padding-top:4px;padding-bottom:4px">`;open=true;} else out+=r(a)});
+  out+='</section></div>';
+ }
+ return out;
+};
+
+const places=()=>{
+ const seg=`<div class="seg"><span class="on">Dive sites</span><span>Dive centres</span></div>`;
+ const items=[['Blue Hole','Dahab, Egypt','31 dives'],['Canyon','Dahab, Egypt','24 dives'],['Ras Mohammed','Sinai, Egypt','12 dives'],['Thistlegorm','Red Sea','6 dives'],['Shark Reef','Ras Mohammed','9 dives']];
+ const list=`<section class="card" style="padding-top:4px;padding-bottom:4px">${items.map(a=>`<div class="setrow">${ic('pin')}<div class="grow"><div style="font-weight:500">${a[0]}</div><div class="small muted">${a[1]}</div></div><div class="small muted num">${a[2]}</div>${ic('chev','chev')}</div>`).join('')}</section>`;
+ return pagetop('','Places',`<div class="muted small">Dive sites and dive centres</div>`)+seg+`<div class="sheet">${list}</div>`;
+};
+
+const settings=()=>{
+ const rows=items=>items.map(([i,t,s])=>`<div class="setrow">${ic(i)}<div class="grow"><div style="font-weight:500">${t}</div><div class="small muted">${s}</div></div>${ic('chev','chev')}</div>`).join('');
+ const G=[['Account',[['user','Profile','Name, certification level'],['bell','Notifications','Service reminders, new dives']]],['Display',[['moon','Appearance','Follows your system'],['ruler','Units','Metric, bar, °C'],['globe','Language','English']]],['Safety',[['shield','Dive limits','Depth 40 m, ppO₂ 1.4'],['warn','Warnings and notices','How limits are shown']]],['Data',[['down','Export logbook','CSV or UDDF'],['book','Privacy and legal','Data use, notices, licences']]]];
+ const tiles=([h,items])=>`<div><div class="group-h label">${h}</div><section class="card" style="padding-top:4px;padding-bottom:4px">${rows(items)}</section></div>`;
+ const sec=([h,items])=>`<section class="card" style="padding-top:12px;padding-bottom:4px"><div class="label" style="margin-bottom:2px">${h}</div>${rows(items)}</section>`;
+ let body;
+ if(surface==='tiles') body=`<div class="${wide()?'setgrid':''}">${wide()?`<div>${tiles(G[0])}${tiles(G[1])}</div><div>${tiles(G[2])}${tiles(G[3])}</div>`:G.map(tiles).join('')}</div>`;
+ else body=`<div class="sheet ${wide()?'setgrid2':''}">${G.map(sec).join('')}</div>`;
+ return pagetop('','Settings')+body;
+};
+
+const limits=()=>{
+ const sw=`<span class="switch" role="switch" aria-checked="true"></span>`;
+ const row=(t,s2,r)=>`<div class="setrow"><div class="grow"><div style="font-weight:500">${t}</div><div class="small muted">${s2}</div></div>${r}</div>`;
+ const card=(h,items)=>`<div><div class="group-h label">${h}</div><section class="card" style="padding-top:4px;padding-bottom:4px">${items}</section></div>`;
+ const c1=card('Limits',row('Maximum depth','Planner and warnings',`<span class="val num">40 m</span>${ic('chev','chev')}`)+row('ppO₂ limit','Per gas',`<span class="val num">1.4 bar</span>${ic('chev','chev')}`)+row('Warn when within','Of any limit',`<span class="val num">2 m</span>${ic('chev','chev')}`));
+ const c2=card('Warnings',row('Show warnings on every dive plan','Icon and text, never colour alone',sw)+row('Warn about ascent rate','Above 9 m/min',sw));
+ const body=surface==='sheet'?`<div class="sheet"><section class="card" style="padding-top:12px;padding-bottom:4px"><div class="label" style="margin-bottom:2px">Limits</div>${row('Maximum depth','Planner and warnings',`<span class="val num">40 m</span>${ic('chev','chev')}`)+row('ppO₂ limit','Per gas',`<span class="val num">1.4 bar</span>${ic('chev','chev')}`)+row('Warn when within','Of any limit',`<span class="val num">2 m</span>${ic('chev','chev')}`)}</section><section class="card" style="padding-top:12px;padding-bottom:4px"><div class="label" style="margin-bottom:2px">Warnings</div>${row('Show warnings on every dive plan','Icon and text, never colour alone',sw)+row('Warn about ascent rate','Above 9 m/min',sw)}</section></div>`:c1+c2;
+ return pagetop('Settings','Dive limits')+body;
+};
+const text=()=>`${pagetop('Settings','Privacy and legal')}<div class="sheet"><section class="card prose">
+ <h2>What Dive Hub stores</h2><p>Your dives, equipment and the places you add are stored on the server you connect to. Dive Hub does not send them anywhere else, and it shows no advertising.</p>
+ <h2>Dive planning is a tool, not a guarantee</h2><p>Limits, no-decompression times and gas plans are calculated from the values you enter and from published models. They do not replace training, a dive computer, or your own judgement at depth.</p>
+ <h2>Your data, your copy</h2><p>You can export the whole logbook as CSV or UDDF at any time under Settings, Data. Deleting your account removes the logbook from the server.</p>
+ <h2>Licences</h2><p>Dive Hub is source-available. The licence text and the list of third-party components are linked below.</p>
+ </section></div>`;
+const OPTS={device:['phone','android','tablet','desktop'],screen:['start','dive','logbook','places','settings','limits','text','notices'],theme:['dark','light'],surface:['tiles','sheet'],state:['ok','near','over']};
+const NAMES={device:'Device',screen:'Screen',theme:'Theme',surface:'Surface',state:'Dive state'};
+const LABEL={profile:'profile hero (alternative)',summary:'summary card (leading)',tiles:'tiles + shadow',sheet:'framed sheet (rejected)',ok:'within limits',near:'limit near',over:'limit exceeded',tablet:'tablet 820',desktop:'desktop 1280',phone:'phone 390 (web)',android:'android 390'};
+function render(){
+  const de=document.documentElement;
+  de.dataset.theme=theme; de.dataset.surface=surface; de.dataset.device=device;
+  const body={start,dive,logbook,places,settings,limits,text,notices}[screen]();
+  document.getElementById('app').innerHTML=wide()?side(CUR[screen])+`<main class="main"><div class="page">${body}</div></main>`:body+nav(CUR[screen]);
+  const st={device,screen,theme,surface,state};
+  document.getElementById('controls').innerHTML=Object.keys(OPTS).filter(k=>k!=='state'||screen==='dive').map(k=>`<div class="g"><b>${NAMES[k]}</b>${OPTS[k].map(v=>`<button data-k="${k}" data-v="${v}" aria-pressed="${st[k]===v}">${LABEL[v]||v}</button>`).join('')}</div>`).join('');
+}
+document.getElementById('controls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;({device:v=>device=v,screen:v=>screen=v,theme:v=>theme=v,surface:v=>surface=v,state:v=>state=v})[b.dataset.k](b.dataset.v);render();});
+render();
+</script>
+</body>
+</html>

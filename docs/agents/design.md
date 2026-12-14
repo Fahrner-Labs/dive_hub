@@ -2,7 +2,7 @@
 title: Design review
 summary: What the Design Consultant reviews Dive Hub's UI against and which material it uses - design rules, web review capture, Android goldens.
 status: living
-date: 2026-12-09
+date: 2026-12-13
 ---
 
 # Design review
@@ -11,11 +11,23 @@ Project rules for a design review of Dive Hub, plan or branch. The review method
 (`impeccable-design`: `critique` for a plan or screen, `audit` for web UI, `audit.native` for the Android app); this
 page says what it checks against and where the material comes from.
 
+## The design contract
+
+Read these first; they are the project's design record, and the rest of this page only adds review rules.
+
+- [PRODUCT.md](../../PRODUCT.md): who the users are, what the product is for, constraints, principles. No aesthetics.
+- [DESIGN.md](../../DESIGN.md): tokens, shapes, components, the **Direction** (references, adjectives, signature move)
+  and the **Decisions** with their status. A **fixed** decision is critiqued against, never reopened; a **reopened**
+  one makes today's state a finding; an **open** one needs a brief first. Only the owner changes an ADR.
+
 ## What it checks against
 
-- The [design system](../spec/design-system.md) and its page rules, with [ADR 0019](../decisions/0019-tonal-surfaces.md)
-  and [ADR 0064](../decisions/0064-ui-overhaul.md). Palette, typeface (Poppins) and tokens (`design/tokens.css`) are
-  decided; a review critiques against them, it does not reopen them.
+- [DESIGN.md](../../DESIGN.md) (Decisions) first, then the [design system](../spec/design-system.md), its page rules and
+  the [Android design system](../spec/design-system-android.md), with [ADR 0019](../decisions/0019-tonal-surfaces.md)
+  and [ADR 0064](../decisions/0064-ui-overhaul.md). The DESIGN.md **Direction** (the owner's rules, references and
+  anti-references) comes before them. Palette, typeface, tokens and the surface model are **open**: a review
+  critiques a plan against the Direction and may propose a replacement, shown as a mockup in light and dark (dark
+  first); only a decision marked **fixed** is not reopened.
 - The overrides in [docs/skills.md](../skills.md#overrides) for `frontend-design` and `accessibility` (WCAG 2.2 AA, React
   Aria components in `apps/web/src/ui/`).
 

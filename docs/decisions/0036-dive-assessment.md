@@ -11,7 +11,9 @@ date: 2026-10-06
 Accepted – 2026-10-06. Built as slice 18 on 2026-10-06 with engine version 1; what the build settled or changed is in the
 [amendment](#amendment-2026-10-06-as-built-slice-18-engine-version-1); how the web client shows it since the UI redesign is in the
 [second amendment](#amendment-2026-10-07-compact-presentation-ui-redesign-slice-a); the per-client mark is in the
-[third amendment](#amendment-2026-11-21-the-logbooks-mark-is-optional-fah-339). Designed in [Dive assessment](../research/2026-10-06-dive-assessment.md). Moves the
+[third amendment](#amendment-2026-11-21-the-logbooks-mark-is-optional-fah-339); an exceeded limit the user set is danger,
+findings stay neutral, in the [fourth amendment](#amendment-2026-12-14-an-exceeded-user-set-limit-is-danger-findings-unchanged)
+([ADR 0094](0094-exceeded-limit-is-danger.md)). Designed in [Dive assessment](../research/2026-10-06-dive-assessment.md). Moves the
 planned slices of ADR 0031–0034 once more (to 19–23).
 
 ## Context
@@ -205,3 +207,12 @@ logbook rows, and the `with-findings` filter ([ADR 0040](0040-logbook-rows-and-f
 there until its Dive page shows assessments. The owner accepts that Android has no per-row at-a-glance signal: the
 2026-10-06 rejected option's "no way to see at a glance" is now a deliberate trade-off for that client, not a reason
 to keep the mark everywhere.
+
+## Amendment 2026-12-14: an exceeded user-set limit is danger, findings unchanged
+
+The owner decided ([FAH-657](/FAH/issues/FAH-657), [ADR 0094](0094-exceeded-limit-is-danger.md)) that a limit the user set
+(depth, ppO₂ in Settings, Dive limits) that is exceeded uses the danger level wherever it appears, including a logged
+dive's page; near a limit is warning. This is a fact about the user's own setting, not a finding. **Unchanged:** the
+findings (`info`, `note`, `caution`) are never danger ("no alarm red" holds for them; `note` and `caution` are warning,
+`caution` with its tag), the thresholds, and the ascent bands, which stay a warm chart scale and never use the danger
+colour.

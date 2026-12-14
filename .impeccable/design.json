@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-13T00:00:00Z",
+  "title": "Design System: Dive Hub",
+  "extensions": {
+    "shadows": [
+      { "name": "overlay", "value": "0 12px 32px rgb(14 26 35 / 0.2)", "purpose": "Dialogs, popovers and bottom sheets; the only elevation." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Entries that explain where something came from." },
+      { "name": "duration-hover", "value": "120ms", "purpose": "Hover colour changes." },
+      { "name": "duration-popover", "value": "150ms", "purpose": "Menus and selects grow from their trigger." },
+      { "name": "duration-normal", "value": "200ms", "purpose": "Dialogs and notices; disclosure by height." },
+      { "name": "duration-arrival", "value": "2400ms", "purpose": "Tint on a live-arrived logbook row (opacity only)." }
+    ],
+    "breakpoints": [
+      { "name": "list-row-stacked", "value": "38rem (container)" },
+      { "name": "table-stacked", "value": "40rem (container)" },
+      { "name": "table-cards", "value": "48rem (container)" },
+      { "name": "shell-sidebar", "value": "64rem" },
+      { "name": "settings-list-beside-view", "value": "90rem" }
+    ]
+  },
+  "components": [],
+  "narrative": {
+    "northStar": "The Wet-Notes Slate (proposed, owner to confirm)",
+    "overview": "One white sheet on a pale cool frame; ink primary, water-blue accent only for link, focus or data; the depth profile is the one bold element.",
+    "keyCharacteristics": ["One typeface (Poppins)", "Tonal layers, no shadows except overlays", "One comfortable density", "Semantic tokens only"],
+    "rules": [],
+    "dos": [],
+    "donts": []
+  }
+}

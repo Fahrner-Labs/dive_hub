@@ -11,7 +11,9 @@ date: 2026-11-02
 Accepted – 2026-11-02 (owner). Built on the `ui-overhaul` branch. Designed in
 [UI overhaul](../superpowers/specs/2026-11-02-ui-overhaul-design.md). Partly supersedes
 [ADR 0014](0014-design-system-and-localization.md) (palette and direction),
-[ADR 0018](0018-icons-and-motion.md) (motion) and [ADR 0019](0019-tonal-surfaces.md) (surfaces).
+[ADR 0018](0018-icons-and-motion.md) (motion) and [ADR 0019](0019-tonal-surfaces.md) (surfaces). Partly superseded by
+[ADR 0093](0093-one-surface-model-tiles.md) (2026-12-14): the framed sheet and its hairline sections give way to one surface
+model, tiles with a soft shadow; the rest of this ADR stands until a later decision replaces it.
 
 ## Context
 The owner asked on 2026-11-02 for a redesign with "the wow effect", less at first glance, skeletons and subtle
