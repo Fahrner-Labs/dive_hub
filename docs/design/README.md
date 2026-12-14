@@ -7,9 +7,10 @@ date: 2026-12-14
 
 # Design mockups
 
-Not product code. `mockup.html` takes `?screen=start|dive|logbook|settings&theme=dark|light&surface=tiles|sheet&sig=profile|summary`;
-`render.mjs` renders five contact sheets (dark row first, light second; tiles left, framed sheet right) to `out/`
-(`node docs/design/render.mjs`, Playwright Chromium, phone width 390 px). Typeface is today's Poppins, which is
+Not product code. `mockup.html` takes `?screen=start|dive|logbook|places|settings&theme=dark|light&surface=tiles|sheet&sig=profile|summary`;
+`render.mjs` renders contact sheets to `out/`: phone 390 px (dark row first; tiles left, framed sheet right), tablet
+820 px and desktop 1280 px (dark and light tiles, plus one framed-sheet desktop dive page)
+(`node docs/design/render.mjs`, Playwright Chromium). Typeface is today's Poppins, which is
 still open. The screenshots are attached to FAH-657.
 
 - Signature move: sheet 02 (dive profile as hero) against 03 (four-figure summary card), same dive and data.
@@ -21,3 +22,10 @@ still open. The screenshots are attached to FAH-657.
 double click. Four toggle rows above the phone switch screen, theme (dark/light), surface (tiles with shadow / framed
 sheet) and, on the dive screen, the hero (profile / summary card). `mockup.html` is the same file with the font
 linked from `apps/web/node_modules`; `?bare=1` hides the toggles (used by `render.mjs`).
+
+## Navigation proposal (status: open)
+
+Five destinations on every device: Home, Logbook, Plan, Places, Gear. Phone and Android: fixed bottom bar. Tablet: icon rail
+(88 px). Desktop: fixed sidebar (240 px). Divers is a segment in Logbook, Dive sites and Dive centres a segment in Places,
+Tools is Plan, Equipment is Gear; Settings and the account are in the avatar menu (phone) or the sidebar foot (wide).
+The dive page uses the width: profile and summary card side by side on desktop.
