@@ -295,15 +295,21 @@ needs a new ADR from the owner.
 ### Rules
 
 1. One background per screen; no gradient or background change.
-2. One accent colour, only for actions. Category colours are muted, on icon and title only. Red only for danger.
-3. At most one loud element per screen: what the user needs in that moment (a limit that is near, an out-of-range
-   value). Loud means warning or danger, never category or brand. Everything else stays calm.
+2. One accent colour, only for actions. Category colours are muted, on icon and title only. Red only for danger. Green
+   only for good (a state that is within limits), never for brand or category.
+3. At most one loud element per screen, and it is what the user needs in that moment: a limit that is near or exceeded,
+   an out-of-range value. Everything else stays calm. This rule is about **signal colour**: warning, danger, and the
+   figure the user needs now. Loud means warning or danger, never category or brand. Content imagery (rule 8) is not
+   signal colour and is not counted here, but it is bound by the test in rule 8.
 4. Weight steps: big number, medium title, small light label. Not everything bold.
 5. Borders and pills only for things you tap, not for displays.
 6. Navigation on phone and Android is fixed at the bottom edge: it does not float and overlays nothing. Web desktop
    (today a sidebar from 64 rem) is **open**; the owner has not ruled on it.
 7. No advertising or upgrade banners in content. Empty states name the next action.
-8. Images only when they carry information, and behind a readable surface.
+8. Images only when they carry information, and behind a readable surface. **Content imagery** (an image that identifies
+   something, such as a dive-site photo) may use colour, but it must never outweigh the loud element: if on any screen
+   the loud element is no longer the first thing seen (squint test on the mockup: blur it until text is unreadable and
+   see what stands out), the imagery is reduced to its neutral variant on that screen.
 9. Settings in groups with a heading: one card per group, rows with icon, title, subtitle, chevron.
 10. Charts with axes and a reference line. A change shows the old value struck through next to the new one.
 11. A short summary on top: three to four key figures in one card, one small caps label each.
@@ -343,11 +349,86 @@ card pattern leads the start page and other summary screens (rule 11).
 **Impeccable mode:** Operate for every app screen; Read for long text; Persuade only for a marketing page, of which
 there is none.
 
+## Status colours and notices (proposed)
+
+**Status: proposal for the owner to confirm after he has seen the mockups** (screens `notices`, `dive` with its three
+states, the squint sheet, and the generated [contrast](docs/design/contrast.md) and [touch targets](docs/design/touch-targets.md)
+reports in [docs/design](docs/design/README.md)).
+
+### Levels
+
+Every notice carries **icon shape + text + colour, never colour alone**; the shape differs per level.
+
+| Level | Icon | Tokens (light / dark) | ARIA when it appears after a user action or a data change | Used for |
+|---|---|---|---|---|
+| **info** | circle with "i" | `info` #3f5a70 / #aebdc9 on `info-bg` #eaeff3 / #252f38 (neutral, no hue) | `role="status"` | Information, tips, the "not a dive computer" note, assessment findings of severity `info` |
+| **good** (success) | check in a circle | `good` #1f7a4a / #5fc58a on `good-bg` #e4f4eb / #14301f | `role="status"` | Within all limits; a saved dive. Calm, not loud |
+| **warning** | triangle | `warn` #8a5300 / #f2b44a on `warn-bg` #fff1d6 / #3a2b10 (loud fill `warn-bg-loud` #ffd98a / #5e4207) | `role="status"` | A limit is near; assessment findings `note` and `caution`; planner results above a working limit |
+| **danger** | octagon with "!" | `danger` #b3122b / #ff8a97 on `danger-bg` #fdeaed / #3d151c (loud fill `danger-bg-loud` #f9c3cb / #661a26) | `role="alert"` | A limit is exceeded; a planner result outside hard limits; form errors; destructive actions |
+
+On a page that loads with a notice already in it, no live role is added; the live roles apply to notices that appear
+or change while the user is on the page (planner results, form errors). A form error is a `role="alert"` message tied
+to its field by `aria-describedby`, with `aria-invalid` on the field. The **loud element** is the warning or danger
+notice (or figure) in its stronger fill; on a screen with none, nothing is loud. The squint test passed in dark and
+light for the near and the exceeded dive page after the loud fill was added (the first version, in the plain tint, lost
+to the white figures in dark).
+
+### Thresholds: where info becomes warning and warning becomes danger
+
+Two contexts, because [ADR 0036](docs/decisions/0036-dive-assessment.md) says findings use neutral wording and **no
+alarm red**.
+
+**A. Assessment findings on a logged dive (retrospective): never danger.** Severity maps `info` to info, `note` and
+`caution` to warning (`caution` carries a "Caution" tag; the level is the same). All thresholds are ADR 0036's:
+
+| Value | note (warning) | caution (warning, tagged) | Source |
+|---|---|---|---|
+| Ascent speed | above 10 m/min sustained 5 s in a 15 s window | above 18 m/min | ADR 0036 |
+| Lowest NDL | 5 min or less | entered decompression (NDL reached zero) | ADR 0036 |
+| Ceiling | | broken for more than 30 s | ADR 0036 |
+| ppO₂ | above 1.4 for more than a minute | above 1.6 (5 s in all) | ADR 0036 |
+| CNS | 80 % or more | 100 % | ADR 0036 |
+| Gas at the end | under 50 bar | under 35 bar | ADR 0036 |
+| Surfacing GF (ZHL-16C 100/100) | above 80 % | above 90 % | ADR 0036 (its own thresholds, said so) |
+
+**Ascent-speed colours.** The profile is coloured by three ascent bands (above 4, 9 and 18 m/min, ADR 0036), warm and
+never danger red. That stays: the bands are a **chart scale** (`asc-1`, `asc-2`, `asc-3`, amber to deep orange), not a
+status level; the finding next to it is a warning notice. The scale never uses the `danger` token. Facts from the
+ADR; the exact band colours are a proposal.
+
+**B. Planning tools and the user's own limits (live results): warning and danger.** From
+[ADR 0032](docs/decisions/0032-mod-and-no-decompression-limits.md): working ppO₂ 1.4 and contingency 1.6 (both
+editable), hypoxic below 0.18 at the surface, no-stop to 40 m only, "outside recreational limits" instead of a number
+beyond it, never a decompression schedule.
+
+| Value | warning | danger | Source |
+|---|---|---|---|
+| ppO₂ at the planned depth | above the working limit (1.4 by default), up to the contingency limit | above the contingency limit (1.6 by default); a hypoxic mix | ADR 0032 for the limits; the mapping to the levels is a **proposal** |
+| Depth | within a margin of the planned or set limit | deeper than the limit; deeper than 40 m ("outside recreational limits") | ADR 0032 for 40 m; the margin (2 m in the mockup) and a settable maximum depth are **proposals** |
+| No-decompression time | 5 min or less (ADR 0036's note threshold) | no value: outside the limits | threshold from ADR 0036, mapping a **proposal** |
+| Oxygen exposure (CNS) | 80 % or more | 100 % | ADR 0036 thresholds, mapping a **proposal** |
+| Gas reserve | under 50 bar | under 35 bar | ADR 0036 thresholds, mapping a **proposal** |
+
+**On a logged dive's page** the limits a user set (depth 40 m, ppO₂ 1.4 in Settings, Dive limits) can be near or
+exceeded by what the dive measured. That is a fact about the user's own setting, not an assessment finding, so the
+**Limits** figure shows warning when near and danger when exceeded. **This is a proposal that goes beyond ADR 0036's
+"no alarm red"**; if the owner wants logged-dive limits never red, the exceeded state is a strong warning instead, and
+only the planner reaches danger. Nothing here is safety logic: it is presentation of thresholds the ADRs already set.
+
+### Contrast and touch targets
+
+Every pair in both themes is listed in [docs/design/contrast.md](docs/design/contrast.md) (generated; text at least 4.5:1,
+non-text at least 3:1). Pairs that failed in the first draft and were fixed: category titles `cat-dive`, `cat-gas` and
+`cat-gear` in light (4.30, 3.98, 3.73 before; darkened), and the ascent band `asc-1` in light (2.58; darkened). All pass
+now. Touch targets: [docs/design/touch-targets.md](docs/design/touch-targets.md) measures every tappable element (chips,
+buttons, segments, avatar, back, breadcrumb, navigation, rows) at 44 px on the web and 48 dp on Android, on every screen
+and device: all pass. Before this round, chips, buttons and segments were 32 to 40 px in the mockups.
+
 ## Decisions
 
 Statuses follow the owner's decisions of 2026-12-13 and 2026-12-14 on [FAH-657](/FAH/issues/FAH-657). **fixed**:
 critique against it, do not reopen. **reopened**: the owner asked for a new decision; today's state is a finding.
-**open**: undecided; compare options in mockups first. **ADRs change only through the owner**: where a fixed decision
+**open**: undecided; compare options in mockups first. **proposed**: drawn and measured in the mockups, for the owner to confirm. **ADRs change only through the owner**: where a fixed decision
 supersedes an ADR in practice, a new ADR is needed from the owner (draft:
 [docs/design/adr-draft-surface-model.md](docs/design/adr-draft-surface-model.md)); the ADRs below are not edited here.
 
@@ -363,8 +444,8 @@ supersedes an ADR in practice, a new ADR is needed from the owner (draft:
 | Settings icon: gear | **fixed** | Lucide's cog (ISC licence, attribution kept in the licence list). Outline, one stroke weight. | [lucide.dev](https://lucide.dev), [ADR 0018](docs/decisions/0018-icons-and-motion.md) |
 | Working palette (accent blue for actions, data teal, warning amber, muted category tints, both schemes) | **fixed as the working palette** | Approved as in the mockups (`docs/design/mockup.html`, `:root` and `[data-theme=dark]`). Exact token values and contrast checks (WCAG 2.2 AA) are part of the web redesign. | [docs/design](docs/design/README.md) |
 | Typeface | **open** | Poppins today. Render tests first, not yet run: real `tnum` on the shipped Poppins build, and one dive page plus one table in a narrower UI face, at the same widths (phone 390, tablet 820, desktop 1280). Proposed: run them in the first follow-up after this PR merges. | [ADR 0014](docs/decisions/0014-design-system-and-localization.md) |
-| Touch targets on coarse pointers | **reopened** | No `pointer: coarse` rule today; chips and small buttons 32 px. Proposed: 44 px (web), 48 dp (Android). The mockups do not yet apply 44 px everywhere. | [design system, Touch](docs/spec/design-system.md#type-space-shape), [Android rule 5](docs/spec/design-system-android.md#rules-every-android-screen-follows) |
-| First-class warning notice for safety-relevant output | **reopened** | `Notice` has info, success, danger; limits can land in the info style. Proposed: info, warning, danger, with icon and text; safety-relevant output is never info; warning or danger is the screen's one loud element. | [design system, Notice](docs/spec/design-system.md#components), [ADR 0032](docs/decisions/0032-mod-and-no-decompression-limits.md), [ADR 0033](docs/decisions/0033-gas-plans-rules-and-groups.md), [ADR 0036](docs/decisions/0036-dive-assessment.md) |
+| Touch targets: 44 px (web, `pointer: coarse`), 48 dp (Android) | **proposed** | Applied in the mockups and measured on all screens and devices (446 measurements, all pass; [touch-targets.md](docs/design/touch-targets.md)). Today's web chips and small buttons are 32 px, so the web redesign must change them. | [design system, Touch](docs/spec/design-system.md#type-space-shape), [Android rule 5](docs/spec/design-system-android.md#rules-every-android-screen-follows) |
+| Notice levels and status colours: info, good, warning, danger with icon, text and colour; ARIA `status` and `alert` | **proposed** | Levels, tokens, thresholds and contrast in [Status colours and notices](#status-colours-and-notices-proposed). Needs the owner on the logged-dive danger case (beyond ADR 0036's "no alarm red"). | [design system, Notice](docs/spec/design-system.md#components), [ADR 0032](docs/decisions/0032-mod-and-no-decompression-limits.md), [ADR 0033](docs/decisions/0033-gas-plans-rules-and-groups.md), [ADR 0036](docs/decisions/0036-dive-assessment.md) |
 | Android stack (Compose) | **fixed** | Not a design question. | [ADR 0073](docs/decisions/0073-android-app-in-monorepo-kotlin-compose.md) |
 
 Tokens beyond the working palette, components and the remaining screens (Gear, Plan, forms) stay **open** for the

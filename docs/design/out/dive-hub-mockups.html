@@ -13,19 +13,25 @@
   --font:Poppins,system-ui,sans-serif;
   --accent:#1f78b4; --on-accent:#fff;
   --data:#2a8f86;
-  --warn:#b86e00; --warn-bg:#fff1d6;
-  --danger:#b3122b;
-  --good:#2b8a57;
-  --cat-dive:#4b7fa6; --cat-gas:#a8761c; --cat-gear:#5f8f6b;
+  --info:#3f5a70; --info-bg:#eaeff3;
+  --warn:#8a5300; --warn-bg:#fff1d6; --warn-bg-loud:#ffd98a;
+  --danger:#b3122b; --danger-bg:#fdeaed; --danger-bg-loud:#f9c3cb;
+  --good:#1f7a4a; --good-bg:#e4f4eb;
+  --border-strong:#6e8497;
+  --asc-1:#ab7f10; --asc-2:#d9741a; --asc-3:#b8480f;
+  --cat-dive:#3b6e96; --cat-gas:#8c6210; --cat-gear:#44785a;
   --bg:#f2f4f6; --card:#fff; --text:#141a1f; --muted:#5d6b76; --line:#e3e8ec; --frame:#e9edf0;
   --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.07);
 }
 [data-theme=dark]{
   --accent:#5eaee0; --on-accent:#08141d;
   --data:#4fbdb2;
-  --warn:#f2b44a; --warn-bg:#3a2b10;
-  --danger:#ff7b8a;
-  --good:#5fc58a;
+  --info:#aebdc9; --info-bg:#252f38;
+  --warn:#f2b44a; --warn-bg:#3a2b10; --warn-bg-loud:#5e4207;
+  --danger:#ff8a97; --danger-bg:#3d151c; --danger-bg-loud:#661a26;
+  --good:#5fc58a; --good-bg:#14301f;
+  --border-strong:#7d8e9c;
+  --asc-1:#e3b94f; --asc-2:#ee8a3a; --asc-3:#f2733a;
   --cat-dive:#7fa9cc; --cat-gas:#d3a54f; --cat-gear:#86b592;
   --bg:#12171b; --card:#1b2229; --text:#eaeff2; --muted:#9aa8b3; --line:#2a333b; --frame:#0c1013;
   --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 28px rgba(0,0,0,.4);
@@ -165,6 +171,40 @@ nav a[aria-current] svg{stroke-width:2.25}
 .prose h2{margin:20px 0 6px;font:500 16px/1.3 var(--font)} .prose h2:first-child{margin-top:4px}
 .prose p{margin:0 0 10px;color:var(--text);opacity:.88;line-height:1.6}
 [data-device=desktop] .prose,[data-device=tablet] .prose{padding:28px 32px}
+/* touch targets: 44 px on the web, 48 dp on Android (mockup px = dp) */
+:root{--tap:44px}
+[data-device=android]{--tap:48px}
+.chip{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 16px}
+.btn{min-height:var(--tap);padding:0 18px}
+.seg span{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 18px}
+.avatar{width:var(--tap);height:var(--tap)}
+.back,.appbar .back,.appbar .more{width:var(--tap);height:var(--tap)}
+.crumb{min-height:var(--tap)}
+.side a{min-height:var(--tap)}
+.side .acct .avatar{width:28px;height:28px}
+/* notices: level colour + icon shape + text, never colour alone */
+.notice{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--L-bg);color:var(--text)}
+.notice>svg{width:22px;height:22px;flex:none;color:var(--L);margin-top:1px}
+.notice .nt{font-weight:600;color:var(--L);font-size:14px;line-height:1.35}
+.notice .nb{font-size:13px;color:var(--text);margin-top:2px}
+.notice.info{--L:var(--info);--L-bg:var(--info-bg)} .notice.good{--L:var(--good);--L-bg:var(--good-bg)}
+.notice.warn{--L:var(--warn);--L-bg:var(--warn-bg);--LL:var(--warn-bg-loud)} .notice.danger{--L:var(--danger);--L-bg:var(--danger-bg);--LL:var(--danger-bg-loud)}
+.notice.loud{background:var(--LL);padding:10px 14px}.notice.loud>svg{width:26px;height:26px}.notice.loud .nt{font-size:18px}
+.tag{font:600 10px var(--font);letter-spacing:.06em;text-transform:uppercase;margin-right:6px;padding:1px 6px;border-radius:6px;background:var(--L);color:var(--L-bg)}
+.role{font:400 11px/1.2 ui-monospace,Menlo,monospace;color:var(--muted);margin:4px 2px 12px}
+.field{margin-bottom:4px}
+.field label{display:block;font-size:13px;font-weight:500;margin-bottom:6px}
+.input{display:flex;align-items:center;min-height:var(--tap);border:1.5px solid var(--border-strong);border-radius:12px;padding:0 14px;background:transparent}
+.input.err{border-color:var(--danger)}
+.ferr{display:flex;gap:6px;align-items:flex-start;margin-top:6px;color:var(--danger);font-size:13px}
+.ferr svg{width:18px;height:18px;flex:none;margin-top:1px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0 2px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:22px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.sw{display:flex;gap:8px}.sw div{flex:1;border-radius:10px;padding:10px 8px;font:500 12px var(--font);text-align:center}
+[data-tall] #phone{height:auto!important;min-height:844px;overflow:visible}
+[data-blur] #phone{filter:blur(5px)}
+.status-ok{display:inline-flex;align-items:center;gap:6px;color:var(--good);font:500 18px var(--font)}
+.status-ok svg{width:22px;height:22px}
 </style>
 </head>
 <body>
@@ -191,6 +231,9 @@ nav a[aria-current] svg{stroke-width:2.25}
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
 <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h12l-2.5 4L18 13H6"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.1"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+<symbol id="i-octagon" viewBox="0 0 24 24"><path d="M8.5 3h7L21 8.5v7L15.5 21h-7L3 15.5v-7z"/><path d="M12 7.5v5.5M12 16.2v.1"/></symbol>
 <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 15c3-3 6 3 9 0s6 3 9 0"/></symbol>
 </defs></svg>
 <div id="controls"></div>
@@ -198,27 +241,30 @@ nav a[aria-current] svg{stroke-width:2.25}
 <script>
 const q=new URLSearchParams(location.search);
 if(q.get('bare'))document.body.classList.add('bare');
-let screen=q.get('screen')||'start', theme=q.get('theme')||'dark', surface=q.get('surface')||'tiles', sig=q.get('sig')||'summary', device=q.get('device')||'phone';
+const STATE=q.get('state')||'near';
+if(q.get('tall'))document.documentElement.dataset.tall='1';
+if(q.get('blur'))document.documentElement.dataset.blur='1';
+let state=STATE, screen=q.get('screen')||'start', theme=q.get('theme')||'dark', surface=q.get('surface')||'tiles', sig=q.get('sig')||'summary', device=q.get('device')||'phone';
 const ic=(n,cls='')=>`<svg class="${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const wide=()=>device==='tablet'||device==='desktop';
 const droid=()=>device==='android';
 /* Main navigation: five destinations. Divers sits in Logbook (segment); Settings is in the account menu. */
 const NAV=[['home','Home'],['book','Logbook'],['tools','Plan'],['pin','Places'],['gear','Gear']];
-const CUR={start:'Home',dive:'Logbook',logbook:'Logbook',places:'Places',settings:null,limits:null,text:null};
+const CUR={notices:null,start:'Home',dive:'Logbook',logbook:'Logbook',places:'Places',settings:null,limits:null,text:null};
 const nav=cur=>`<nav aria-label="Main">${NAV.map(([i,t])=>`<a ${t===cur?'aria-current="page"':''}>${ic(i)}<span>${t}</span></a>`).join('')}</nav>`;
 const side=cur=>`<aside class="side"><div class="brand">${ic('flag')}<span>Dive Hub</span></div><nav aria-label="Main">${NAV.map(([i,t])=>`<a ${t===cur?'aria-current="page"':''}>${ic(i)}<span>${t}</span></a>`).join('')}</nav><div class="acct"><a ${cur===null?'aria-current="page"':''}>${ic('settings')}<span>Settings</span></a><a><span class="avatar">DM</span><span class="who">Account</span></a></div></aside>`;
 const fig=(l,v,u,cls='big')=>`<div><div class="label">${l}</div><div class="${cls} num">${v}<span class="unit">${u||''}</span></div></div>`;
 
 /* The one dive used in every mockup: 52 min, max 38.2 m, avg 24.6 m, limit 40 m. */
 const pts=[[0,0],[2,12],[5,28],[8,38.2],[12,37],[16,36.2],[20,30],[24,26],[28,28],[32,22],[36,18],[40,14],[43,9],[45,5],[48,5],[50,4],[52,0]];
-function profile(h,{big=true,warn=true,W=330}={}){
+function profile(h,{big=true,warn=true,W=330,k=1}={}){
   const H=h,L=30,R=8,T=8,B=22,pw=W-L-R,ph=H-T-B,maxd=44,maxt=52;
   const x=t=>L+t/maxt*pw,y=d=>T+d/maxd*ph;
-  const path=pts.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[1]).toFixed(1)).join(' ');
+  const path=pts.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[1]*k).toFixed(1)).join(' ');
   const area=path+` L${x(52)} ${y(0)} L${x(0)} ${y(0)}Z`;
   const grid=[0,10,20,30,40].map(d=>`<line x1="${L}" x2="${W-R}" y1="${y(d)}" y2="${y(d)}" stroke="var(--line)"/><text x="${L-6}" y="${y(d)+3}" text-anchor="end">${d}</text>`).join('');
   const xt=[0,10,20,30,40,50].map(t=>`<text x="${x(t)}" y="${H-6}" text-anchor="middle">${t}</text>`).join('');
-  const lim=y(40), cx=x(8), cy=y(38.2), c=warn?'var(--warn)':'var(--data)';
+  const lim=y(40), cx=x(8), cy=y(38.2*k), c=warn?'var(--warn)':'var(--data)';
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Depth profile, max 38.2 m at minute 8, limit 40 m" style="fill:none">
   ${grid}${xt}
   <path d="${area}" fill="var(--data)" fill-opacity=".14" stroke="none"/>
@@ -229,7 +275,7 @@ function profile(h,{big=true,warn=true,W=330}={}){
   <circle cx="${cx}" cy="${cy}" r="5" fill="var(--card)" stroke="${c}" stroke-width="2.25"/>`:''}
   </svg>`;
 }
-const BACKTO={dive:'Logbook',limits:'Settings',text:'Settings'};
+const BACKTO={dive:'Logbook',limits:'Settings',text:'Settings',notices:'Settings'};
 const pagetop=(label,title,extra='')=>{
  const back=BACKTO[screen];
  if(droid()) return `<div class="status"><span>9:41</span><span>5G ▮▮▮</span></div><div class="appbar">${back?`<a class="back" aria-label="Back to ${back}">${ic('back')}</a>`:''}<h1>${title}</h1><span class="more">${ic('more')}</span></div>${label?`<div class="label sub">${label}</div>`:''}${extra}`;
@@ -246,22 +292,43 @@ const start=()=>{
  return pagetop('Tuesday 14 December','Logbook')+`<div class="sheet">${sum}${wide()?`<div class="cols">${rec}${next}</div>`:next+rec}</div>`;
 };
 
+const DIVE={ok:{max:'31.4',k:31.4/38.2},near:{max:'38.2',k:1},over:{max:'41.2',k:41.2/38.2}};
+const limitFig=()=>{
+ const d=DIVE[state];
+ if(state==='ok') return `<div><div class="label">Limits</div><div class="status-ok" role="img" aria-label="Within limits">${ic('check')}Within limits</div></div>`;
+ const lv=state==='near'?['warn','warn','Near limit','38.2 of 40 m']:['danger','octagon','Over limit','41.2 of 40 m'];
+ return `<div><div class="label">Limits</div><div class="notice loud ${lv[0]}" style="display:inline-flex;margin-top:2px">${ic(lv[1])}<div><div class="nt">${lv[2]}</div><div class="nb">${lv[3]}</div></div></div></div>`;
+};
 const dive=()=>{
- const W=device==='desktop'?{hero:600,full:940}:{hero:640,full:640};
+ const d=DIVE[state];
+ const W=device==='desktop'?940:640;
  const grid=`<section class="card"><div class="fig4 ${device==='desktop'?'row6':device==='tablet'?'row3':''}">${fig('Average depth','24.6','m','mid')}${fig('Duration','52','min','mid')}${fig('Water','27','°C','mid')}${fig('Gas','EAN32','','mid')}${fig('SAC','14.8','l/min','mid')}${fig('Ascent rate','8','m/min','mid')}</div></section>`;
  const head=pagetop('12 Dec · 09:41','Blue Hole, Dahab');
- const hero=`<section class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><div><div class="label">Depth at 8 min</div><div class="big num warn">38.2<span class="unit">m</span></div></div><div style="text-align:right"><div class="label">Limit</div><div class="mid num">40<span class="unit">m</span></div></div></div>
-   ${profile(wide()?230:190,{W:wide()?W.hero:330})}<p class="small muted" style="margin-top:8px">38.2 m is within 2 m of the planned 40 m limit.</p><div class="chips" style="margin:10px 0 0"><span class="chip on">Depth</span><span class="chip">Gas</span><span class="chip">Temp</span></div></section>`;
- const sumPlain=`<section class="card"><div class="fig4">${fig('Max depth','38.2','m')}${fig('Bottom time','52','min')}${fig('Gas used','112','bar')}${fig('Deco status','None','')}</div></section>`;
- const sumLoud=`<section class="card"><div class="fig4 ${wide()?'row4':''}">${fig('Max depth','38.2','m')}${fig('Bottom time','52','min')}${fig('Gas used','112','bar')}
-   <div><div class="label">Deco status</div><div class="loud" style="padding:6px 10px;margin-top:2px;display:inline-flex">${ic('warn')}<div><b class="mid" style="font-size:18px">Near limit</b><div class="small">38.2 of 40 m</div></div></div></div></div></section>`;
- const calm=`<section class="card"><div class="label" style="margin-bottom:6px">Profile</div>${profile(wide()?220:150,{big:false,warn:false,W:wide()?W.full:330})}</section>`;
- if(sig==='profile'){
-  if(device==='desktop') return head+`<div class="sheet"><div class="cols split">${hero}${sumPlain}</div>${grid}</div>`;
-  if(device==='tablet') return head+`<div class="sheet">${hero}${sumPlain}${grid}</div>`;
-  return head+`<div class="sheet">${hero}${grid}</div>`;
- }
- return head+`<div class="sheet">${sumLoud}${calm}${grid}</div>`;
+ const sum=`<section class="card"><div class="fig4 ${wide()?'row4':''}">${fig('Max depth',d.max,'m')}${fig('Bottom time','52','min')}${fig('Gas used','112','bar')}${limitFig()}</div></section>`;
+ const calm=`<section class="card"><div class="label" style="margin-bottom:6px">Profile</div>${profile(wide()?220:150,{big:true,warn:false,W:wide()?W:330,k:d.k})}</section>`;
+ return head+`<div class="sheet">${sum}${calm}${grid}</div>`;
+};
+
+const nt=(lv,icon,title,body,role,tag)=>`<div class="notice ${lv}"${role&&role!=='none'?` role="${role}"`:''}>${ic(icon)}<div><div class="nt">${tag?`<span class="tag">${tag}</span>`:''}${title}</div><div class="nb">${body}</div></div></div><div class="role">${role&&role!=='none'?`role="${role}"`:'static: no live role'}</div>`;
+const notices=()=>{
+ const card=(h,inner)=>`<section class="card"><div class="label" style="margin-bottom:10px">${h}</div>${inner}</section>`;
+ const planner=card('Planning tools (MOD, no-decompression limit, gas)',
+  nt('warn','warn','No-decompression time is short','At 30 m on EAN32 the limit is 4 min. Under 5 min leaves little margin.','status')+
+  nt('warn','warn','ppO₂ above the working limit','1.5 bar at 38 m on EAN32. Working limit 1.4 bar, contingency 1.6 bar.','status')+
+  nt('danger','octagon','Beyond the contingency limit','ppO₂ 1.7 bar at 42 m on EAN32. Choose a leaner mix or a shallower depth.','alert')+
+  nt('danger','octagon','Outside recreational limits','Deeper than 40 m: no bottom time is given, and never a decompression schedule.','alert'));
+ const asses=card('Dive assessment (findings, never red)',
+  nt('info','info','A quick pop to the surface','At minute 31 the depth went to 0.6 m for 8 s. Information only; it does not mark the dive.','none')+
+  nt('warn','warn','Fast ascent','11.2 m/min for 12 s between 24 and 18 m. Guidance: 9 to 10 m/min.','none','Note')+
+  nt('warn','warn','Ceiling broken for 42 s','The computer showed a stop at 6 m and the dive stayed shallower.','none','Caution')+
+  `<div class="label" style="margin-top:4px">Profile colouring by ascent speed (a scale, not a status)</div><div class="legend"><span><i style="background:var(--asc-1)"></i>4 to 9 m/min</span><span><i style="background:var(--asc-2)"></i>9 to 18</span><span><i style="background:var(--asc-3)"></i>above 18</span></div>`);
+ const good=card('Good', nt('good','check','Within all limits','Max depth 31.4 m of 40 m, ppO₂ 1.2 bar, gas left 78 bar.','status'));
+ const forms=card('Form error', `<div class="field"><label for="depth">Planned depth</label><div class="input err" id="depth" aria-invalid="true" aria-describedby="e1">52 <span class="unit">m</span></div><div class="ferr" id="e1" role="alert">${ic('octagon')}<span>Enter a depth between 0 and 40 m.</span></div></div><div class="role">role="alert" on the message; the field has aria-invalid and aria-describedby</div>`);
+ const infoN=card('Information', nt('info','info','Dive Hub does not replace a dive computer','Limits and times come from published models and the values you enter.','none'));
+ const sw=card('Tokens',`<div class="sw"><div style="background:var(--info-bg);color:var(--info)">info</div><div style="background:var(--good-bg);color:var(--good)">good</div><div style="background:var(--warn-bg);color:var(--warn)">warning</div><div style="background:var(--danger-bg);color:var(--danger)">danger</div></div>`);
+ const hd=pagetop('Settings','Notices');
+ if(wide()) return hd+`<div class="sheet"><div class="cols">${planner}${asses}</div><div class="cols">${good+forms}${infoN+sw}</div></div>`;
+ return hd+`<div class="sheet">${planner}${asses}${good}${forms}${infoN}${sw}</div>`;
 };
 
 const logbook=()=>{
@@ -297,7 +364,7 @@ const places=()=>{
 
 const settings=()=>{
  const rows=items=>items.map(([i,t,s])=>`<div class="setrow">${ic(i)}<div class="grow"><div style="font-weight:500">${t}</div><div class="small muted">${s}</div></div>${ic('chev','chev')}</div>`).join('');
- const G=[['Account',[['user','Profile','Name, certification level'],['bell','Notifications','Service reminders, new dives']]],['Display',[['moon','Appearance','Follows your system'],['ruler','Units','Metric, bar, °C'],['globe','Language','English']]],['Safety',[['shield','Dive limits','Depth 40 m, ppO₂ 1.4'],['warn','Warnings','Shown on every dive plan']]],['Data',[['down','Export logbook','CSV or UDDF'],['book','Privacy and legal','Data use, notices, licences']]]];
+ const G=[['Account',[['user','Profile','Name, certification level'],['bell','Notifications','Service reminders, new dives']]],['Display',[['moon','Appearance','Follows your system'],['ruler','Units','Metric, bar, °C'],['globe','Language','English']]],['Safety',[['shield','Dive limits','Depth 40 m, ppO₂ 1.4'],['warn','Warnings and notices','How limits are shown']]],['Data',[['down','Export logbook','CSV or UDDF'],['book','Privacy and legal','Data use, notices, licences']]]];
  const tiles=([h,items])=>`<div><div class="group-h label">${h}</div><section class="card" style="padding-top:4px;padding-bottom:4px">${rows(items)}</section></div>`;
  const sec=([h,items])=>`<section class="card" style="padding-top:12px;padding-bottom:4px"><div class="label" style="margin-bottom:2px">${h}</div>${rows(items)}</section>`;
  let body;
@@ -321,18 +388,18 @@ const text=()=>`${pagetop('Settings','Privacy and legal')}<div class="sheet"><se
  <h2>Your data, your copy</h2><p>You can export the whole logbook as CSV or UDDF at any time under Settings, Data. Deleting your account removes the logbook from the server.</p>
  <h2>Licences</h2><p>Dive Hub is source-available. The licence text and the list of third-party components are linked below.</p>
  </section></div>`;
-const OPTS={device:['phone','android','tablet','desktop'],screen:['start','dive','logbook','places','settings','limits','text'],theme:['dark','light'],surface:['tiles','sheet'],sig:['profile','summary']};
-const NAMES={device:'Device',screen:'Screen',theme:'Theme',surface:'Surface',sig:'Dive hero'};
-const LABEL={profile:'profile hero (alternative)',summary:'summary card (leading)',tiles:'tiles + shadow',sheet:'framed sheet',tablet:'tablet 820',desktop:'desktop 1280',phone:'phone 390 (web)',android:'android 390'};
+const OPTS={device:['phone','android','tablet','desktop'],screen:['start','dive','logbook','places','settings','limits','text','notices'],theme:['dark','light'],surface:['tiles','sheet'],state:['ok','near','over']};
+const NAMES={device:'Device',screen:'Screen',theme:'Theme',surface:'Surface',state:'Dive state'};
+const LABEL={profile:'profile hero (alternative)',summary:'summary card (leading)',tiles:'tiles + shadow',sheet:'framed sheet (rejected)',ok:'within limits',near:'limit near',over:'limit exceeded',tablet:'tablet 820',desktop:'desktop 1280',phone:'phone 390 (web)',android:'android 390'};
 function render(){
   const de=document.documentElement;
   de.dataset.theme=theme; de.dataset.surface=surface; de.dataset.device=device;
-  const body={start,dive,logbook,places,settings,limits,text}[screen]();
+  const body={start,dive,logbook,places,settings,limits,text,notices}[screen]();
   document.getElementById('app').innerHTML=wide()?side(CUR[screen])+`<main class="main"><div class="page">${body}</div></main>`:body+nav(CUR[screen]);
-  const st={device,screen,theme,surface,sig};
-  document.getElementById('controls').innerHTML=Object.keys(OPTS).filter(k=>k!=='sig'||screen==='dive').map(k=>`<div class="g"><b>${NAMES[k]}</b>${OPTS[k].filter(v=>k!=='sig'||screen==='dive').map(v=>`<button data-k="${k}" data-v="${v}" aria-pressed="${st[k]===v}">${LABEL[v]||v}</button>`).join('')}</div>`).join('');
+  const st={device,screen,theme,surface,state};
+  document.getElementById('controls').innerHTML=Object.keys(OPTS).filter(k=>k!=='state'||screen==='dive').map(k=>`<div class="g"><b>${NAMES[k]}</b>${OPTS[k].map(v=>`<button data-k="${k}" data-v="${v}" aria-pressed="${st[k]===v}">${LABEL[v]||v}</button>`).join('')}</div>`).join('');
 }
-document.getElementById('controls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;({device:v=>device=v,screen:v=>screen=v,theme:v=>theme=v,surface:v=>surface=v,sig:v=>sig=v})[b.dataset.k](b.dataset.v);render();});
+document.getElementById('controls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;({device:v=>device=v,screen:v=>screen=v,theme:v=>theme=v,surface:v=>surface=v,state:v=>state=v})[b.dataset.k](b.dataset.v);render();});
 render();
 </script>
 </body>
