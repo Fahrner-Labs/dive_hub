@@ -1,7 +1,7 @@
 // Renders docs/design/mockup.html to contact sheets in docs/design/out/.
 //  phone:   dark row, then light row; tiles left, framed sheet right (390 px).
 //  tablet:  dark tiles left, light tiles right (820 px).
-//  desktop: dark tiles over light tiles (1280 px), plus one framed-sheet comparison on the dive page.
+//  desktop: dark tiles over light tiles (1280 px), plus framed-sheet comparisons (dive page, long text); web phone vs Android top bar.
 // Run: node docs/design/render.mjs   (needs the Playwright Chromium)
 import { chromium } from '../../apps/web/node_modules/playwright-core/index.mjs';
 import { mkdirSync, writeFileSync, readdirSync, unlinkSync } from 'node:fs';
@@ -13,10 +13,10 @@ const out = join(here, 'out');
 mkdirSync(out, { recursive: true });
 for (const f of readdirSync(out)) if (/\.(png|html)$/.test(f) && f !== 'dive-hub-mockups.html') unlinkSync(join(out, f));
 const mock = pathToFileURL(join(here, 'mockup.html')).href;
-const SIZE = { phone: [390, 844], tablet: [820, 1100], desktop: [1280, 800] };
+const SIZE = { phone: [390, 844], android: [390, 844], tablet: [820, 1100], desktop: [1280, 800] };
 const SCREENS = [
-  ['start', {}], ['dive-a-profile-hero', { screen: 'dive', sig: 'profile' }], ['dive-b-summary-card', { screen: 'dive', sig: 'summary' }],
-  ['logbook', {}], ['places', {}], ['settings', {}],
+  ['start', {}], ['dive-leading-summary-card', { screen: 'dive', sig: 'summary' }], ['dive-alt-profile-hero', { screen: 'dive', sig: 'profile' }],
+  ['logbook', {}], ['places', {}], ['settings', {}], ['limits', {}], ['text', {}],
 ].map(([name, p]) => [name, { screen: name.split('-')[0], ...p }]);
 const browser = await chromium.launch();
 async function sheet(name, cells, cols, width) {
@@ -40,11 +40,17 @@ const n = () => String(i++).padStart(2, '0');
 for (const [name, p] of SCREENS) {
   await sheet(`${n()}-phone-${name}`, [cell('phone', 'dark', 'tiles', p), cell('phone', 'dark', 'sheet', p), cell('phone', 'light', 'tiles', p), cell('phone', 'light', 'sheet', p)], 2, 860);
 }
-for (const [name, p] of SCREENS) {
+for (const [name, p] of SCREENS.slice(0, 6)) {
   await sheet(`${n()}-tablet-${name}`, [cell('tablet', 'dark', 'tiles', p), cell('tablet', 'light', 'tiles', p)], 2, 1720);
 }
 for (const [name, p] of SCREENS) {
   await sheet(`${n()}-desktop-${name}`, [cell('desktop', 'dark', 'tiles', p), cell('desktop', 'light', 'tiles', p)], 1, 1320);
 }
-await sheet(`${n()}-desktop-dive-framed-sheet`, [cell('desktop', 'dark', 'sheet', { screen: 'dive' }), cell('desktop', 'light', 'sheet', { screen: 'dive' })], 1, 1320);
+for (const s of ['dive', 'text']) {
+  await sheet(`${n()}-desktop-${s}-framed-sheet`, [cell('desktop', 'dark', 'sheet', { screen: s }), cell('desktop', 'light', 'sheet', { screen: s })], 1, 1320);
+}
+// web phone next to the Android-style top bar, tiles
+for (const s of ['dive', 'limits']) {
+  await sheet(`${n()}-web-vs-android-${s}`, [cell('phone', 'dark', 'tiles', { screen: s }), cell('android', 'dark', 'tiles', { screen: s }), cell('phone', 'light', 'tiles', { screen: s }), cell('android', 'light', 'tiles', { screen: s })], 2, 860);
+}
 await browser.close();

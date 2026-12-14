@@ -146,6 +146,25 @@ nav a[aria-current] svg{stroke-width:2.25}
 [data-device=tablet] #app,[data-device=desktop] #app{display:contents}
 #controls{width:auto!important;max-width:1280px}
 #phone{justify-self:center}
+/* back, android top bar, switch, prose */
+.tl{display:flex;align-items:flex-start;gap:6px}
+.back{display:inline-grid;place-items:center;width:44px;height:44px;margin:-8px 0 0 -12px;color:var(--text)}
+.back svg{width:24px;height:24px}
+.crumb{display:inline-flex;align-items:center;gap:2px;color:var(--accent);font-size:13px;margin-bottom:6px}
+.crumb svg{width:16px;height:16px}
+.status{display:flex;justify-content:space-between;padding:4px 6px 2px;font:500 12px var(--font);color:var(--text)}
+.appbar{display:flex;align-items:center;gap:4px;height:56px;margin:0 -6px 6px}
+.appbar h1{flex:1;font:500 20px/1.2 var(--font);margin:0}
+.appbar .back{margin:0}
+.appbar .more{width:44px;height:44px;display:grid;place-items:center;color:var(--muted)}
+.sub{padding:0 2px 10px}
+.switch{width:44px;height:26px;border-radius:999px;background:var(--accent);position:relative;flex:none}
+.switch::after{content:"";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--on-accent)}
+.val{color:var(--muted);font-size:13px}
+.prose{max-width:680px}
+.prose h2{margin:20px 0 6px;font:500 16px/1.3 var(--font)} .prose h2:first-child{margin-top:4px}
+.prose p{margin:0 0 10px;color:var(--text);opacity:.88;line-height:1.6}
+[data-device=desktop] .prose,[data-device=tablet] .prose{padding:28px 32px}
 </style>
 </head>
 <body>
@@ -154,7 +173,9 @@ nav a[aria-current] svg{stroke-width:2.25}
 <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></symbol>
 <symbol id="i-tools" viewBox="0 0 24 24"><path d="M14 6a4 4 0 0 0 5 5l-9 9a2.1 2.1 0 0 1-3-3l9-9z"/><path d="M14 6l2-2"/></symbol>
 <symbol id="i-gear" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="3"/><path d="M10 3V1.5h4V3"/><path d="M8 9h8"/></symbol>
-<symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
 <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
 <symbol id="i-depth" viewBox="0 0 24 24"><path d="M12 4v16M8 16l4 4 4-4"/><path d="M5 4h14"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
@@ -177,12 +198,13 @@ nav a[aria-current] svg{stroke-width:2.25}
 <script>
 const q=new URLSearchParams(location.search);
 if(q.get('bare'))document.body.classList.add('bare');
-let screen=q.get('screen')||'start', theme=q.get('theme')||'dark', surface=q.get('surface')||'tiles', sig=q.get('sig')||'profile', device=q.get('device')||'phone';
+let screen=q.get('screen')||'start', theme=q.get('theme')||'dark', surface=q.get('surface')||'tiles', sig=q.get('sig')||'summary', device=q.get('device')||'phone';
 const ic=(n,cls='')=>`<svg class="${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const wide=()=>device!=='phone';
+const wide=()=>device==='tablet'||device==='desktop';
+const droid=()=>device==='android';
 /* Main navigation: five destinations. Divers sits in Logbook (segment); Settings is in the account menu. */
 const NAV=[['home','Home'],['book','Logbook'],['tools','Plan'],['pin','Places'],['gear','Gear']];
-const CUR={start:'Home',dive:'Logbook',logbook:'Logbook',places:'Places',settings:null};
+const CUR={start:'Home',dive:'Logbook',logbook:'Logbook',places:'Places',settings:null,limits:null,text:null};
 const nav=cur=>`<nav aria-label="Main">${NAV.map(([i,t])=>`<a ${t===cur?'aria-current="page"':''}>${ic(i)}<span>${t}</span></a>`).join('')}</nav>`;
 const side=cur=>`<aside class="side"><div class="brand">${ic('flag')}<span>Dive Hub</span></div><nav aria-label="Main">${NAV.map(([i,t])=>`<a ${t===cur?'aria-current="page"':''}>${ic(i)}<span>${t}</span></a>`).join('')}</nav><div class="acct"><a ${cur===null?'aria-current="page"':''}>${ic('settings')}<span>Settings</span></a><a><span class="avatar">DM</span><span class="who">Account</span></a></div></aside>`;
 const fig=(l,v,u,cls='big')=>`<div><div class="label">${l}</div><div class="${cls} num">${v}<span class="unit">${u||''}</span></div></div>`;
@@ -207,7 +229,14 @@ function profile(h,{big=true,warn=true,W=330}={}){
   <circle cx="${cx}" cy="${cy}" r="5" fill="var(--card)" stroke="${c}" stroke-width="2.25"/>`:''}
   </svg>`;
 }
-const pagetop=(label,title,extra='')=>`<div class="top"><div>${label?`<div class="label">${label}</div>`:''}<h1>${title}</h1>${extra}</div>${wide()?'':'<span class="avatar" aria-label="Account">DM</span>'}</div>`;
+const BACKTO={dive:'Logbook',limits:'Settings',text:'Settings'};
+const pagetop=(label,title,extra='')=>{
+ const back=BACKTO[screen];
+ if(droid()) return `<div class="status"><span>9:41</span><span>5G ▮▮▮</span></div><div class="appbar">${back?`<a class="back" aria-label="Back to ${back}">${ic('back')}</a>`:''}<h1>${title}</h1><span class="more">${ic('more')}</span></div>${label?`<div class="label sub">${label}</div>`:''}${extra}`;
+ const crumb=back&&wide()?`<a class="crumb">${ic('back')}${back}</a>`:'';
+ const bk=back&&!wide()?`<a class="back" aria-label="Back to ${back}">${ic('back')}</a>`:'';
+ return `<div class="top"><div class="tl">${bk}<div>${crumb}${label?`<div class="label">${label}</div>`:''}<h1>${title}</h1>${extra}</div></div>${wide()||back?'':'<span class="avatar" aria-label="Account">DM</span>'}</div>`;
+};
 const recent=[['Blue Hole, Dahab','12 Dec','38.2','52'],['Canyon, Dahab','11 Dec','27.4','48'],['Lighthouse','9 Dec','18.9','61']];
 
 const start=()=>{
@@ -268,7 +297,7 @@ const places=()=>{
 
 const settings=()=>{
  const rows=items=>items.map(([i,t,s])=>`<div class="setrow">${ic(i)}<div class="grow"><div style="font-weight:500">${t}</div><div class="small muted">${s}</div></div>${ic('chev','chev')}</div>`).join('');
- const G=[['Account',[['user','Profile','Name, certification level'],['bell','Notifications','Service reminders, new dives']]],['Display',[['moon','Appearance','Follows your system'],['ruler','Units','Metric, bar, °C'],['globe','Language','English']]],['Safety',[['shield','Dive limits','Depth 40 m, ppO₂ 1.4'],['warn','Warnings','Shown on every dive plan']]],['Data',[['down','Export logbook','CSV or UDDF']]]];
+ const G=[['Account',[['user','Profile','Name, certification level'],['bell','Notifications','Service reminders, new dives']]],['Display',[['moon','Appearance','Follows your system'],['ruler','Units','Metric, bar, °C'],['globe','Language','English']]],['Safety',[['shield','Dive limits','Depth 40 m, ppO₂ 1.4'],['warn','Warnings','Shown on every dive plan']]],['Data',[['down','Export logbook','CSV or UDDF'],['book','Privacy and legal','Data use, notices, licences']]]];
  const tiles=([h,items])=>`<div><div class="group-h label">${h}</div><section class="card" style="padding-top:4px;padding-bottom:4px">${rows(items)}</section></div>`;
  const sec=([h,items])=>`<section class="card" style="padding-top:12px;padding-bottom:4px"><div class="label" style="margin-bottom:2px">${h}</div>${rows(items)}</section>`;
  let body;
@@ -277,13 +306,28 @@ const settings=()=>{
  return pagetop('','Settings')+body;
 };
 
-const OPTS={device:['phone','tablet','desktop'],screen:['start','dive','logbook','places','settings'],theme:['dark','light'],surface:['tiles','sheet'],sig:['profile','summary']};
+const limits=()=>{
+ const sw=`<span class="switch" role="switch" aria-checked="true"></span>`;
+ const row=(t,s2,r)=>`<div class="setrow"><div class="grow"><div style="font-weight:500">${t}</div><div class="small muted">${s2}</div></div>${r}</div>`;
+ const card=(h,items)=>`<div><div class="group-h label">${h}</div><section class="card" style="padding-top:4px;padding-bottom:4px">${items}</section></div>`;
+ const c1=card('Limits',row('Maximum depth','Planner and warnings',`<span class="val num">40 m</span>${ic('chev','chev')}`)+row('ppO₂ limit','Per gas',`<span class="val num">1.4 bar</span>${ic('chev','chev')}`)+row('Warn when within','Of any limit',`<span class="val num">2 m</span>${ic('chev','chev')}`));
+ const c2=card('Warnings',row('Show warnings on every dive plan','Icon and text, never colour alone',sw)+row('Warn about ascent rate','Above 9 m/min',sw));
+ const body=surface==='sheet'?`<div class="sheet"><section class="card" style="padding-top:12px;padding-bottom:4px"><div class="label" style="margin-bottom:2px">Limits</div>${row('Maximum depth','Planner and warnings',`<span class="val num">40 m</span>${ic('chev','chev')}`)+row('ppO₂ limit','Per gas',`<span class="val num">1.4 bar</span>${ic('chev','chev')}`)+row('Warn when within','Of any limit',`<span class="val num">2 m</span>${ic('chev','chev')}`)}</section><section class="card" style="padding-top:12px;padding-bottom:4px"><div class="label" style="margin-bottom:2px">Warnings</div>${row('Show warnings on every dive plan','Icon and text, never colour alone',sw)+row('Warn about ascent rate','Above 9 m/min',sw)}</section></div>`:c1+c2;
+ return pagetop('Settings','Dive limits')+body;
+};
+const text=()=>`${pagetop('Settings','Privacy and legal')}<div class="sheet"><section class="card prose">
+ <h2>What Dive Hub stores</h2><p>Your dives, equipment and the places you add are stored on the server you connect to. Dive Hub does not send them anywhere else, and it shows no advertising.</p>
+ <h2>Dive planning is a tool, not a guarantee</h2><p>Limits, no-decompression times and gas plans are calculated from the values you enter and from published models. They do not replace training, a dive computer, or your own judgement at depth.</p>
+ <h2>Your data, your copy</h2><p>You can export the whole logbook as CSV or UDDF at any time under Settings, Data. Deleting your account removes the logbook from the server.</p>
+ <h2>Licences</h2><p>Dive Hub is source-available. The licence text and the list of third-party components are linked below.</p>
+ </section></div>`;
+const OPTS={device:['phone','android','tablet','desktop'],screen:['start','dive','logbook','places','settings','limits','text'],theme:['dark','light'],surface:['tiles','sheet'],sig:['profile','summary']};
 const NAMES={device:'Device',screen:'Screen',theme:'Theme',surface:'Surface',sig:'Dive hero'};
-const LABEL={profile:'profile hero',summary:'summary card',tiles:'tiles + shadow',sheet:'framed sheet',tablet:'tablet 820',desktop:'desktop 1280',phone:'phone 390'};
+const LABEL={profile:'profile hero (alternative)',summary:'summary card (leading)',tiles:'tiles + shadow',sheet:'framed sheet',tablet:'tablet 820',desktop:'desktop 1280',phone:'phone 390 (web)',android:'android 390'};
 function render(){
   const de=document.documentElement;
   de.dataset.theme=theme; de.dataset.surface=surface; de.dataset.device=device;
-  const body={start,dive,logbook,places,settings}[screen]();
+  const body={start,dive,logbook,places,settings,limits,text}[screen]();
   document.getElementById('app').innerHTML=wide()?side(CUR[screen])+`<main class="main"><div class="page">${body}</div></main>`:body+nav(CUR[screen]);
   const st={device,screen,theme,surface,sig};
   document.getElementById('controls').innerHTML=Object.keys(OPTS).filter(k=>k!=='sig'||screen==='dive').map(k=>`<div class="g"><b>${NAMES[k]}</b>${OPTS[k].filter(v=>k!=='sig'||screen==='dive').map(v=>`<button data-k="${k}" data-v="${v}" aria-pressed="${st[k]===v}">${LABEL[v]||v}</button>`).join('')}</div>`).join('');

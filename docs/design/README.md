@@ -13,7 +13,8 @@ Not product code. `mockup.html` takes `?screen=start|dive|logbook|places|setting
 (`node docs/design/render.mjs`, Playwright Chromium). Typeface is today's Poppins, which is
 still open. The screenshots are attached to FAH-657.
 
-- Signature move: sheet 02 (dive profile as hero) against 03 (four-figure summary card), same dive and data.
+- Signature move: `dive-leading-summary-card` (owner's lean) against `dive-alt-profile-hero`, same dive and data.
+- Back arrow and Android top bar: `web-vs-android-*`; screens `limits` (settings sub-screen) and `text` (long text, tiles against framed sheet).
 - Surface model: tiles with soft shadows against the framed sheet, on every sheet.
 
 ## Open it without cloning

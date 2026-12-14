@@ -306,6 +306,8 @@ needs a new ADR from the owner.
 9. Settings in groups with a heading: one card per group, rows with icon, title, subtitle, chevron.
 10. Charts with axes and a reference line. A change shows the old value struck through next to the new one.
 11. A short summary on top: three to four key figures in one card, one small caps label each.
+12. Detail and settings sub-screens have a back arrow at the top left (44 px target; on Android a top app bar with a back
+    arrow and the screen title; on wide web screens a breadcrumb link above the title). Top-level screens have none.
 
 Where these rules contradict a "Don't" above (all-caps labels, shadows), the rules win; the Do's and Don'ts are
 today's state.
@@ -327,16 +329,14 @@ today's state.
   navigation; settings without groups; a permanent promo banner; an empty state without an action.
 - The floating pill navigation in any app.
 
-### Signature move (proposed, for the owner to approve)
+### Signature move (open; the owner leans to the summary card)
 
-**The profile is the one place the dive speaks.** On every dive, the depth profile is the hero: a single data tone
-(not the accent), a flat low-opacity fill under the curve (no gradient, so rule 1 holds), axes and a dashed reference
-line (average depth or the limit), and a crosshair that reads out depth and time in the big-number style. When a limit
-is near, the reference line and the readout take the warning level, and that is the screen's one loud element (rule 3).
-The same curve shrinks to a mini chart on summary and list cards. Spend the character there and nowhere else.
-
-*Alternative if the owner prefers it:* **the four-figure summary card** (max depth, bottom time, gas, deco status; small
-caps labels) as the first thing on every dive, trip and diver page, the byAir and Oceanic+ model.
+Two candidates, mocked up on the same dive. **Leading option (owner, 2026-12-14): the four-figure summary card first**
+on the dive page (max depth, bottom time, gas used, deco status; small caps labels), on tiles with soft shadow. The
+deco status is the screen's one loud element when a limit is near (rule 3); the profile follows as a calm chart.
+**Alternative: the dive profile as hero** (single data tone, flat fill, axes, dashed limit line, crosshair readout, the
+line and readout go to warning near the limit), with the summary card beside it on desktop. The status stays **open**
+until the owner has seen the desktop and tablet mockups.
 
 **Impeccable mode:** Operate for every app screen; Read for long text; Persuade only for a marketing page, of which
 there is none.
@@ -360,5 +360,10 @@ This file records status and link; **ADRs change only through the owner**. The o
 | One navigation set across web phone and Android | **reopened** | Proposal in the mockups: five destinations everywhere: Home, Logbook, Plan (today's Tools), Places (Dive sites and Dive centres as a segment), Gear (Equipment). Divers becomes a segment in Logbook; Settings and the account sit in the avatar menu (phone) or the sidebar foot (wide). Web: six destinations plus Settings in the user menu. Android: Logbook, Tools, Settings. At most five destinations rules out six tabs; needs a brief with a mockup. | `apps/web/src/ui/Shell.tsx`, `DiveHubBottomBar.kt` |
 | Touch targets on coarse pointers | **reopened** | No `pointer: coarse` rule; chips and small buttons 32 px. Proposed: 44 px (web), 48 dp (Android). | [design system, Touch](docs/spec/design-system.md#type-space-shape), [Android rule 5](docs/spec/design-system-android.md#rules-every-android-screen-follows) |
 | First-class warning notice for safety-relevant output | **reopened** | `Notice` has info, success, danger; limits can land in the info style. Proposed: info, warning, danger; safety-relevant output is never info, and warning or danger is the screen's one loud element. | [design system, Notice](docs/spec/design-system.md#components), [ADR 0032](docs/decisions/0032-mod-and-no-decompression-limits.md), [ADR 0033](docs/decisions/0033-gas-plans-rules-and-groups.md), [ADR 0036](docs/decisions/0036-dive-assessment.md) |
+| Android colour: fixed palette, no dynamic colour (Material You) | **fixed** (owner, 2026-12-14) | `Theme.kt` uses fixed token objects. The palette itself (hues, tokens) stays open. | [Android design system](docs/spec/design-system-android.md) |
+| Dive page hero: summary card (leading) or profile | **open** | Leading: summary card first on tiles. Alternative: profile hero. Open until the owner has seen desktop and tablet. | [Signature move](#signature-move-open-the-owner-leans-to-the-summary-card), mockups in [docs/design](docs/design/README.md) |
+| Settings and logbook screens as mocked up | **leading** (owner likes them) | Grouped settings cards, month-grouped logbook list and, on wide screens, a table. Base for the next round; not yet a rule. | [docs/design](docs/design/README.md) |
+| Framed sheet as a secondary surface (long text) | **open**, recommendation: no | One surface model per product (the Android audit found two models a problem). The long-text mockup shows almost no gain on phone; a single tile with a reading measure of about 680 px does the same job. | [docs/design](docs/design/README.md) |
+| Settings icon | **open** | The mockup's old icon read as a sun. Replaced by a gear in the same outline style and stroke (Lucide's cog, ISC, as the closest fit). The icon set otherwise stays. | [ADR 0018](docs/decisions/0018-icons-and-motion.md) |
 | Icons and motion | **open** | Outline icons, short entry motion. Direction: one stroke weight. | [ADR 0018](docs/decisions/0018-icons-and-motion.md) |
 | Android stack (Compose) | **fixed** | Not a design question. | [ADR 0073](docs/decisions/0073-android-app-in-monorepo-kotlin-compose.md) |
