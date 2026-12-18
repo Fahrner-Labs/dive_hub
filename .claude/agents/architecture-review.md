@@ -20,7 +20,7 @@ where the diff alone doesn't show what it does.
    in the commit message and should not be a shortcut past a service or a seam; `apps/web/src/ui/` imports no page; no new cycle,
    not even through a type import. Run `node scripts/check-lint.mjs <changed files>` for the mechanical part, then
    judge what it can't see: logic in the wrong layer, a new module that should have been part of an existing
-   one, a seam with only one adapter, a shallow module (codebase-design vocabulary).
+   one, a seam with only one adapter, a shallow module.
 2. **Baselines may only shrink**: `eslint-suppressions.json` and `.dependency-cruiser-known-violations.json`
    gain no entry; a threshold in `eslint.config.mjs` or a rule in `.dependency-cruiser.cjs` is not loosened;
    no new `eslint-disable` comment without a reason after `--`.

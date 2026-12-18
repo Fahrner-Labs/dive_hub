@@ -2,7 +2,7 @@
 title: Design review
 summary: What the Design Consultant reviews Dive Hub's UI against and which material it uses - design rules, web review capture, Android goldens.
 status: living
-date: 2026-12-13
+date: 2026-12-18
 ---
 
 # Design review

@@ -1,14 +1,14 @@
 ---
 title: Domain docs
-summary: Where agent skills find Dive Hub's glossary and ADRs, their format and who decides them; replaces the defaults in Matt Pocock's skills.
+summary: Where agents find Dive Hub's glossary and ADRs, their format and who decides them.
 status: living
-date: 2026-12-09
+date: 2026-12-18
 ---
 
 # Domain docs
 
-How the engineering skills (`domain-modeling`, `codebase-design` and the skills that use them) use Dive Hub's domain
-documentation. Replaces their defaults (`GLOSSARY.md` at the root, ADRs in `docs/adr/`, their own ADR format).
+How engineering work uses Dive Hub's domain documentation. The usual defaults (`GLOSSARY.md` at the root, ADRs in
+`docs/adr/`, a skill's own ADR format) do not apply here.
 
 ## Where they are
 
@@ -26,7 +26,7 @@ the area you work in. Find the ADRs that touch that area through [docs/index.md]
 ## Use the glossary's vocabulary
 
 Name domain concepts (issue titles, proposals, hypotheses, test names, interfaces) with the glossary's terms. A
-concept missing from it is either invented language (reconsider) or a real gap (note it for `domain-modeling`).
+concept missing from it is either invented language (reconsider) or a real gap (note it as a glossary gap).
 
 ## Flag ADR conflicts
 
