@@ -221,7 +221,7 @@ may compact.
 
 ## Accessibility baseline
 
-WCAG 2.2 AA (accessibility skill): visible focus on everything interactive, keyboard-operable
+WCAG 2.2 AA: visible focus on everything interactive, keyboard-operable
 controls (React Aria), labels on every field, errors announced, tables with headers and a label,
 contrast as measured above, `prefers-reduced-motion` respected, a "skip to content" link, `lang`
 on the document and on the language names in the picker.

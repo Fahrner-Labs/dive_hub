@@ -28,8 +28,8 @@ Read these first; they are the project's design record, and the rest of this pag
   anti-references) comes before them. Palette, typeface, tokens and the surface model are **open**: a review
   critiques a plan against the Direction and may propose a replacement, shown as a mockup in light and dark (dark
   first); only a decision marked **fixed** is not reopened.
-- The overrides in [docs/skills.md](../skills.md#overrides) for `frontend-design` and `accessibility` (WCAG 2.2 AA, React
-  Aria components in `apps/web/src/ui/`).
+- The override in [docs/skills.md](../skills.md#overrides) for `frontend-design`, and WCAG 2.2 AA with the React
+  Aria components in `apps/web/src/ui/` ([accessibility baseline](../spec/design-system.md#accessibility-baseline)).
 
 ## Material
 
