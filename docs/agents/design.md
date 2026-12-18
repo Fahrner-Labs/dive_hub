@@ -2,7 +2,7 @@
 title: Design review
 summary: What the Design Consultant reviews Dive Hub's UI against and which material it uses - design rules, web review capture, Android goldens.
 status: living
-date: 2026-12-13
+date: 2026-12-18
 ---
 
 # Design review
@@ -11,7 +11,7 @@ Project rules for a design review of Dive Hub, plan or branch. The review method
 (`impeccable-design`: `critique` for a plan or screen, `audit` for web UI, `audit.native` for the Android app); this
 page says what it checks against and where the material comes from.
 
-## The design contract
+## Design sources
 
 Read these first; they are the project's design record, and the rest of this page only adds review rules.
 
@@ -19,6 +19,15 @@ Read these first; they are the project's design record, and the rest of this pag
 - [DESIGN.md](../../DESIGN.md): tokens, shapes, components, the **Direction** (references, adjectives, signature move)
   and the **Decisions** with their status. A **fixed** decision is critiqued against, never reopened; a **reopened**
   one makes today's state a finding; an **open** one needs a brief first. Only the owner changes an ADR.
+
+## Design contract
+
+- Screen register: `none yet`.
+- Kit (shared components, names as in code): `none yet` as a written register; the shared components are
+  `apps/web/src/ui/` (web, exported from `ui/index.ts`) and
+  `apps/android/app/src/main/kotlin/dev/divehub/android/ui/components/` (Android). The gate check that fails on raw
+  platform components in screens: `none yet`.
+- Mappings from mockup to code: `none yet`.
 
 ## What it checks against
 
@@ -40,6 +49,9 @@ Read these first; they are the project's design record, and the rest of this pag
   recorded on the JVM; a review never asks for them to be re-recorded, and never takes them from the device.
 - **Real hardware** (fonts, density, dark mode, edge-to-edge, keyboard): device screenshots from the QA Engineer
   ([qa.md](qa.md)).
+- **Fidelity captures** (of the running app; goldens and previews back details only): on the web,
+  `pnpm --filter @dive-hub/web review:capture` with `REVIEW_AREAS` as above; on Android, the QA Engineer's device pass
+  on the test phone ([qa.md](qa.md)). Both must include a scrolled state of every top-level screen.
 
 ## When a design review is required
 

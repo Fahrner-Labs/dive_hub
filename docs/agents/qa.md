@@ -2,7 +2,7 @@
 title: QA
 summary: How Dive Hub is tested by hand and on the device - browser test setup, review capture, the Android app on the test phone.
 status: living
-date: 2026-12-09
+date: 2026-12-18
 ---
 
 # QA
@@ -17,6 +17,8 @@ Project rules for verifying Dive Hub in the browser and on the Android test devi
 - Review material: `pnpm --filter @dive-hub/web review:capture` with `REVIEW_AREAS` for the affected areas.
 - Test data and test accounts only: the seeded e2e User and Dive, or accounts created for the test. Never real
   accounts, credentials or cookies from a real browser.
+- **Older restore or import formats:** none. Dive Hub has no older restore or import format: `.divehub-backup` is
+  version 1 only (other versions are refused), and file imports (FIT, Suunto JSON/FIT, UDDF) have no older version.
 
 ## Android app on the device
 

@@ -2,7 +2,7 @@
 title: Issue tracker
 summary: Where agent skills find and publish work for Dive Hub - Paperclip, not GitHub Issues - and its conventions for specs, tickets and labels.
 status: living
-date: 2026-12-09
+date: 2026-12-18
 ---
 
 # Issue tracker: Paperclip
@@ -18,6 +18,7 @@ GitHub Issues.
   one branch = one pull request.
 - Each ticket is a vertical slice: once merged, a person can use what it adds, or it stays hidden until the ticket
   that completes it. Its tests, browser test included, are part of the same ticket (tests first).
+- When one issue builds a shared component, every other issue that uses it names that issue and component.
 - Language: English for everything written in the work, from the grilling questions and notes, spec and tickets to
   comments, question cards, commits and pull requests. German lives only in the product's German texts.
 - Labels describe the kind of work, nothing else: `ui` (changes what a person sees: web screens, components,
