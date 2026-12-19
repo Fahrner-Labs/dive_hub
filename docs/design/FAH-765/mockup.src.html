@@ -218,16 +218,16 @@ nav.bar a.pressed::after{content:"";position:absolute;inset:4px 8px;border-radiu
 .host{position:relative;display:flex;flex-direction:column;min-height:760px;--s:1}
 .host .body{padding:4px 14px 16px;display:flex;flex-direction:column;gap:12px;flex:1}
 .host nav.bar{margin-top:auto}
-.menu{position:absolute;right:10px;top:52px;width:min(300px,calc(100% - 20px));z-index:2}
-.menu .mi{position:relative;gap:12px;padding-top:6px;padding-bottom:6px}
-.menu .mi .grow{flex:1;min-width:0}
-.menu .mi.pressed::after{content:"";position:absolute;inset:2px 6px;border-radius:8px;background:var(--press)}
-.menu .mi.focus{outline:2px solid var(--focus);outline-offset:-3px;border-radius:10px}
-.menu .mi .sub{display:block;font-size:calc(12px*var(--s));color:var(--muted);line-height:1.35}
-.menu .who b{display:block;font-weight:500;font-size:calc(14px*var(--s));overflow-wrap:anywhere}
-.menu .who span{display:block;font-size:calc(12px*var(--s));color:var(--muted);overflow-wrap:anywhere}
-.menu .who{display:flex;gap:12px;align-items:center}
-.menu .who .avatar{flex:none}
+.sheetb.acct{z-index:3;padding:8px 24px 16px}
+.host .scrim{z-index:2}
+.sheetb.acct .item{position:relative;gap:16px;padding:6px 0}
+.sheetb.acct .item .grow{flex:1;min-width:0}
+.sheetb.acct .item.pressed::after{content:"";position:absolute;inset:2px -12px;border-radius:12px;background:var(--press)}
+.sheetb.acct .item .sub{display:block;font-size:calc(12px*var(--s));color:var(--muted);line-height:1.35}
+.sheetb.acct .who{display:flex;gap:14px;align-items:center;padding:6px 0 12px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.sheetb.acct .who .avatar{flex:none}
+.sheetb.acct .who b{display:block;font-weight:500;font-size:calc(15px*var(--s));overflow-wrap:anywhere}
+.sheetb.acct .who span{display:block;font-size:calc(12px*var(--s));color:var(--muted);overflow-wrap:anywhere}
 .hrow{display:flex;align-items:center;gap:8px;min-height:56px}
 .hrow h1{flex:1;min-width:0;font:500 calc(20px*var(--s))/1.2 var(--font)}
 .hostrow{display:flex;gap:12px;align-items:center;min-height:48px;padding:10px 0;border-top:1px solid var(--line);color:var(--muted)}
@@ -357,11 +357,12 @@ const MOCK={
       const t=v.t, I=v.icon, s=v.variant==='2.0x'?2:1, st=v.state, lng=st==='long', open=st!=='closed';
       const nm=lng?t.whoLong:t.who, em=lng?t.emailLong:t.email;
       const bar=[['house',t.h],['book',t.l],['wrench',t.pl],['map-pin',t.pt],['backpack',t.g]];
-      const menu=`<div class="menu" role="menu"><div class="mi who" role="presentation" style="min-height:0"><span class="avatar">MT</span><div style="min-width:0"><b>${nm}</b><span>${em}</span><span>${t.host}</span></div></div>
-        <div class="mi ${st==='pressed'?'pressed':''}" role="menuitem">${I('settings')}<span class="grow">${t.mSettings}</span></div>
-        <div class="mi ${st==='pending'?'':''}" role="menuitem">${I('log-out')}<span class="grow">${t.signOut}${st==='pending'?`<span class="sub">${t.mPending}</span>`:''}</span></div></div>`;
+      const menu=`<div class="scrim" aria-hidden="true"></div><div class="sheetb acct" role="dialog" aria-modal="true" aria-label="${t.more}"><div class="handle"></div>
+        <div class="who" role="presentation"><span class="avatar">MT</span><div style="min-width:0"><b>${nm}</b><span>${em}</span><span>${t.host}</span></div></div>
+        <div class="item ${st==='pressed'?'pressed':''}" role="button">${I('settings')}<span class="grow">${t.mSettings}</span></div>
+        <div class="item" role="button">${I('log-out')}<span class="grow">${t.signOut}${st==='pending'?`<span class="sub">${t.mPending}</span>`:''}</span></div></div>`;
       return `<div class="host" style="--s:${s}"><div class="hrow" style="padding:0 4px 0 14px"><h1>${t.logbook}</h1>
-        <span class="avb ${st==='closed'?'':'pressed'}" role="button" aria-haspopup="menu" aria-expanded="${open}" aria-label="${t.more}"><span class="avatar">MT</span></span></div>
+        <span class="avb" role="button" aria-haspopup="dialog" aria-expanded="${open}" aria-label="${t.more}"><span class="avatar">MT</span></span></div>
         <div class="body"><div class="tile" style="padding:6px 16px">${[['r1','r1m'],['r2','r2m'],['r3','r3m']].map(([a,b])=>`<div class="hostrow"><div style="flex:1;min-width:0"><div style="color:var(--text);font-weight:500">${t[a]}</div><div class="note">${t[b]}</div></div></div>`).join('')}</div></div>
         ${open?menu:''}
         <nav class="bar A" aria-label="Main">${bar.map(([ic,l],i)=>`<a ${i===1?'aria-current="page"':''} role="link" href="#">${I(ic)}<span>${l}</span></a>`).join('')}</nav></div>`;
