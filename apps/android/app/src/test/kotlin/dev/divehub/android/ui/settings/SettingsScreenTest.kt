@@ -212,11 +212,12 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun `the licenses entry shows the bundled Poppins licence`() {
+    fun `the licenses entry shows the bundled font and library licences`() {
         render()
 
         compose.onNodeWithText("Open-source licenses").performClick()
         compose.onNodeWithText("Poppins (SIL Open Font License 1.1)", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("IBM Plex Sans (SIL Open Font License 1.1)", substring = true).assertIsDisplayed()
         compose.onNodeWithText("ZXing (Apache License 2.0)", substring = true).assertIsDisplayed()
         compose.onNodeWithText("SIL OPEN FONT LICENSE", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Close").performClick()

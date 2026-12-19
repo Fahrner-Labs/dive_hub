@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dive Hub Android frames F1: Logbook and Dive detail (FAH-764)</title>
+<!--
+  Frames F1 (FAH-764): A-11, A-11a to A-11e, A-12 (Logbook, filter sheet) and A-13, A-13a to A-13e (Dive detail), drawn from the approved kit sheet K0
+  (CSS below is the kit's, unchanged unless the kit check says so). Source file: build.mjs inlines Poppins, IBM Plex Sans (figures only) and the Lucide icons.
+  URL: ?screen=logbook|filters|dive &state=<state of the screen> &theme=dark|light &lang=en|de &variant=1.0x|2.0x (font scale) &squint=1 &bare=1
+  All data is invented.
+-->
+<style>
+/*FONTS*/
+@font-face{font-family:"IBM Plex Sans";font-weight:100 700;src:url(data:font/woff2;base64,/*PLEX*/) format("woff2")}
+/* ===== TOKENS: values of docs/design/mockup.html (owner-approved, Q4), plus the tokens the kit sheet adds (marked NEW). Dark first. ===== */
+:root[data-theme=dark]{
+  --font:Poppins,system-ui,sans-serif; --font-fig:"IBM Plex Sans",Poppins,system-ui,sans-serif;
+  --accent:#5eaee0; --on-accent:#08141d; --data:#4fbdb2;
+  --info:#aebdc9; --info-bg:#252f38; --warn:#f2b44a; --warn-bg:#3a2b10; --warn-bg-loud:#5e4207;
+  --danger:#ff8a97; --danger-bg:#3d151c; --danger-bg-loud:#661a26; --good:#5fc58a; --good-bg:#14301f;
+  --border-strong:#7d8e9c; --bg:#12171b; --card:#1b2229; --text:#eaeff2; --muted:#9aa8b3; --line:#2a333b;
+  --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 28px rgba(0,0,0,.4);
+  --skeleton:#2c363f; --scrim:rgba(0,0,0,.6);
+  /* NEW in K0 */ --dis-bg:#242c33; --dis-fg:#9aa8b3; --on-danger:#3d151c; --press:rgba(255,255,255,.12); --focus:#5eaee0; --on-ink:#12171b;
+}
+:root[data-theme=light]{
+  --font:Poppins,system-ui,sans-serif; --font-fig:"IBM Plex Sans",Poppins,system-ui,sans-serif;
+  --accent:#1b6fa8; /* K0 proposal: mockup #1f78b4 is 4.32:1 on --bg, below 4.5:1 for text */ --on-accent:#fff; --data:#2a8f86;
+  --info:#3f5a70; --info-bg:#eaeff3; --warn:#8a5300; --warn-bg:#fff1d6; --warn-bg-loud:#ffd98a;
+  --danger:#b3122b; --danger-bg:#fdeaed; --danger-bg-loud:#f9c3cb; --good:#1f7a4a; --good-bg:#e4f4eb;
+  --border-strong:#6e8497; --bg:#f2f4f6; --card:#fff; --text:#141a1f; --muted:#5d6b76; --line:#e3e8ec;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.07);
+  --skeleton:#e3e8ec; --scrim:rgba(10,16,22,.5);
+  /* NEW in K0 */ --dis-bg:#e9edf0; --dis-fg:#5d6b76; --on-danger:#fff; --press:rgba(0,0,0,.10); --focus:#1f78b4; --on-ink:#fff;
+}
+
+/* ===== Shell (from the template) ===== */
+*{box-sizing:border-box} html,body{margin:0}
+body{font:15px/1.4 var(--font);background:#0000;color:var(--text)}
+html:not(.bare) body{background:#888 linear-gradient(45deg,#8a8a8a 25%,#0000 25% 75%,#8a8a8a 75%) 0 0/24px 24px;min-height:100vh}
+#bar{position:sticky;top:0;z-index:9;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;background:#1d1d1f;color:#f2f2f2;font:13px/1.2 system-ui,sans-serif}
+#bar label{display:flex;gap:4px;align-items:center} #bar select{font:inherit}
+#bar .note{margin-left:auto;background:#ffd54a;color:#222;padding:2px 8px;border-radius:4px;font-weight:600}
+#stage{padding:24px;display:flex;flex-direction:column;align-items:center;gap:8px}
+#frame{background:var(--bg);color:var(--text);container:frame/inline-size;overflow:auto;position:relative;display:flex;flex-direction:column;box-shadow:0 2px 24px #0006;border-radius:12px}
+#frame>*{flex:1 0 auto}
+#caption{font:12px system-ui,sans-serif;color:#111;background:#fffc;padding:2px 8px;border-radius:4px}
+html.bare #bar,html.bare #caption{display:none} html.bare #stage{padding:0}
+html.bare #frame{box-shadow:none;border-radius:0;height:auto!important;min-height:100vh;overflow:visible}
+html.squint #frame{filter:blur(6px)}
+[data-device=android] :is(button,a,select,input,[role=button],[role=tab],[role=switch],[role=checkbox],[role=radio]):not([data-target-exempt]){min-height:48px;min-width:48px}
+.sk{display:inline-block;height:.9em;border-radius:6px;background:var(--skeleton);vertical-align:middle;animation:sk 1.6s ease-in-out infinite}
+@keyframes sk{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ===== SCREEN CSS: the kit. Sizes in dp (= CSS px here); type in sp = dp x font scale (--s). ===== */
+.kit{--s:1;padding:12px 14px 20px;display:flex;flex-direction:column;gap:14px;font:400 calc(14px*var(--s))/1.4 var(--font)}
+svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h1{margin:0;font:600 calc(20px*var(--s))/1.25 var(--font)}
+h2{margin:0;font:500 calc(15px*var(--s))/1.3 var(--font)}
+.sec{font:600 calc(12px*var(--s))/1.3 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:6px 2px 0}
+.note{font:400 calc(12px*var(--s))/1.4 var(--font);color:var(--muted)}
+.role{font:400 11px/1.3 ui-monospace,Menlo,monospace;color:var(--muted)}
+.tile{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px}
+.grid{display:grid;gap:10px 12px}
+.g2{grid-template-columns:1fr 1fr} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+.lab{font:400 calc(11px*var(--s))/1.2 var(--font);color:var(--muted);margin-bottom:4px;display:block}
+.cell{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.stateline{display:flex;flex-direction:column;gap:2px}
+/* icons */
+.ic{display:flex;flex-direction:column;align-items:center;gap:4px;font:400 10px/1.2 var(--font);color:var(--muted);text-align:center;min-width:0;overflow-wrap:anywhere}
+.ic svg{width:24px;height:24px;color:var(--text)}
+/* Button (kit row 2): 12 dp rectangle, label 14 sp / 500, 48 dp target */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:12px;border:1px solid transparent;
+  font:500 calc(14px*var(--s))/1.25 var(--font);color:var(--text);background:transparent;position:relative;text-align:center}
+.btn svg{width:20px;height:20px}
+.btn.primary{background:var(--text);color:var(--on-ink)}
+.btn.primary.accent{background:var(--accent);color:var(--on-accent)}
+.btn.secondary{border-color:var(--border-strong);color:var(--text);background:transparent}
+.btn.quiet{color:var(--accent);padding:10px 12px}
+.btn.danger{background:var(--danger);color:var(--on-danger)}
+.btn.small{padding:10px 12px;font-size:calc(13px*var(--s))}
+.btn.pressed{transform:scale(.97)} .btn.pressed::after,.row.pressed::after,.chip.pressed::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--press)}
+.focus,.btn.focus,.chip.focus,.switch.focus,.cb.focus,.field .input.focus,.row.focus,.ib.focus{outline:2px solid var(--focus);outline-offset:2px}
+.btn.disabled{background:var(--dis-bg);color:var(--dis-fg);border-color:transparent}
+.btn.secondary.disabled{background:transparent;border-color:var(--dis-fg)}
+.btn.quiet.disabled{background:transparent}
+.btn.loading{pointer-events:none}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;flex:none}
+@media (prefers-reduced-motion:no-preference){.spin{animation:rot .9s linear infinite}} @keyframes rot{to{transform:rotate(360deg)}}
+.why{font:400 calc(12px*var(--s))/1.35 var(--font);color:var(--muted);margin-top:4px}
+/* Chip, Segment (row 11) */
+.chip{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:0 16px;border:1px solid var(--line);border-radius:999px;font-size:calc(13px*var(--s));color:var(--muted);background:var(--card)}
+.chip.on{border-color:var(--accent);color:var(--accent)} .chip svg{width:16px;height:16px}
+.chip.disabled{color:var(--dis-fg);background:var(--dis-bg);border-color:transparent}
+.seg{display:inline-flex;max-width:100%;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--card)}
+.seg span{display:inline-flex;align-items:center;min-height:48px;padding:0 14px;min-width:0;border-radius:999px;font-size:calc(13px*var(--s));color:var(--muted)}
+.seg span.on{background:var(--accent);color:var(--on-accent)}
+/* Switch (13) */
+.swrow{display:flex;align-items:center;gap:12px;min-height:48px;width:100%}
+.swrow .tx{flex:1;min-width:0}
+.switch{width:52px;height:48px;position:relative;flex:none;display:block}
+.switch::before{content:"";position:absolute;left:4px;top:11px;width:44px;height:26px;border-radius:999px;border:2px solid var(--border-strong);background:transparent}
+.switch::after{content:"";position:absolute;left:9px;top:16px;width:16px;height:16px;border-radius:50%;background:var(--border-strong)}
+.switch.on::before{background:var(--accent);border-color:var(--accent)} .switch.on::after{left:25px;top:14px;width:20px;height:20px;background:var(--on-accent)}
+.switch.pressed::after{outline:8px solid var(--press)}
+.switch.disabled::before{border-color:var(--dis-fg);background:transparent} .switch.disabled::after{background:var(--dis-fg)}
+.switch.on.disabled::before{background:var(--dis-bg);border-color:var(--dis-fg)}
+.switch.focus{outline-offset:-2px}
+/* Checkbox, radio */
+.cbrow{display:flex;align-items:center;gap:12px;min-height:48px}
+.cb{width:22px;height:22px;border:2px solid var(--border-strong);border-radius:6px;display:grid;place-items:center;flex:none;color:var(--on-accent)}
+.cb svg{width:16px;height:16px;stroke-width:3} .cb.on{background:var(--accent);border-color:var(--accent)}
+.cb.radio{border-radius:50%} .cb.radio.on{background:transparent;border-color:var(--accent)} .cb.radio.on::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.cb.disabled{border-color:var(--dis-fg);background:var(--dis-bg)} .cb.on.disabled{background:var(--dis-fg);color:var(--dis-bg)}
+.cb.err{border-color:var(--danger)}
+.cb.pressed{box-shadow:0 0 0 10px var(--press)}
+.dis-t{color:var(--dis-fg)}
+/* Fields (7): the mockup's .input, radius 12 */
+.field label{display:block;font:500 calc(13px*var(--s))/1.3 var(--font);margin-bottom:6px}
+.input{display:flex;align-items:center;gap:8px;min-height:48px;border:1.5px solid var(--border-strong);border-radius:12px;padding:0 14px;background:transparent;font:400 calc(16px*var(--s))/1.3 var(--font);color:var(--text)}
+.input .ph{color:var(--muted)} .input .sfx{margin-left:auto;color:var(--muted);font-size:calc(14px*var(--s))}
+.input svg{width:20px;height:20px;color:var(--muted)}
+.input.focus{border-color:var(--focus);outline-offset:1px}
+.input.err{border-color:var(--danger)}
+.input.disabled{background:var(--dis-bg);border-color:transparent;color:var(--dis-fg)}
+.ferr{display:flex;gap:6px;align-items:flex-start;margin-top:6px;color:var(--danger);font:400 calc(13px*var(--s))/1.35 var(--font)}
+.ferr svg{width:18px;height:18px;margin-top:1px}
+.help{margin-top:6px;color:var(--muted);font:400 calc(12px*var(--s))/1.35 var(--font)}
+.ib{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:var(--muted);position:relative;flex:none}
+.ib.pressed::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--press)}
+/* Dialog (8), Bottom sheet (9) on a scrim */
+.stage{position:relative;height:330px;border-radius:16px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}
+.stage.tall{height:400px}
+.ghost{position:absolute;inset:0;padding:16px;display:flex;flex-direction:column;gap:10px}
+.ghost i{display:block;height:46px;border-radius:14px;background:var(--card)}
+.scrim{position:absolute;inset:0;background:var(--scrim)}
+.dialog{position:absolute;left:14px;right:14px;top:50%;transform:translateY(-50%);background:var(--card);border-radius:16px;padding:24px;box-shadow:0 12px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:12px}
+.dialog h3{margin:0;font:500 calc(18px*var(--s))/1.3 var(--font)}
+.dialog p{margin:0;font:400 calc(14px*var(--s))/1.5 var(--font);color:var(--muted)}
+.dialog .acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:4px}
+.sheetb{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:16px 16px 0 0;padding:8px 24px 20px;box-shadow:0 -8px 30px rgba(0,0,0,.3)}
+.handle{width:36px;height:4px;border-radius:2px;background:var(--border-strong);margin:0 auto 10px}
+.sheetb .item{display:flex;align-items:center;gap:14px;min-height:48px;font:400 calc(15px*var(--s))/1.3 var(--font)}
+.sheetb .item svg{width:22px;height:22px;color:var(--muted)}
+/* Top bar (3), bottom bar (4) */
+.appbar{display:flex;align-items:center;gap:4px;min-height:56px;background:transparent}
+.appbar h1{flex:1;font:500 calc(20px*var(--s))/1.2 var(--font);min-width:0}
+.appbar .ib{color:var(--text)} .appbar .ib.more{color:var(--muted)}
+.barwrap{overflow:hidden;border-top:1px solid var(--line);background:var(--bg)}
+.fullbars{margin:0 -14px}
+.fullbars nav.bar{border-top:0}
+nav.bar{display:flex;min-height:72px;background:var(--card);border-top:1px solid var(--line);padding:8px 4px 10px}
+nav.bar a{flex:1;display:grid;justify-items:center;align-content:center;gap:3px;font-size:calc(11px*min(var(--s),1.2));color:var(--muted);min-width:0;position:relative;padding:0 2px}
+nav.bar a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav.bar a svg{width:22px;height:22px}
+nav.bar a[aria-current]{color:var(--text);font-weight:600}
+nav.bar.B a[aria-current]{font-weight:400} nav.bar.B a[aria-current] svg{stroke-width:2.5}
+nav.bar a.focus{outline:2px solid var(--focus);outline-offset:-6px;border-radius:12px}
+nav.bar a.pressed::after{content:"";position:absolute;inset:4px 8px;border-radius:12px;background:var(--press)}
+/* Summary card (6), list rows (12) */
+.label{font:400 calc(12px*var(--s))/1.2 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.fig4{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px}
+.big{font:600 calc(30px*var(--s))/1.1 var(--font)} .unit{font:400 calc(13px*var(--s)) var(--font);color:var(--muted);margin-left:2px}
+.fig4>div>.label{margin-bottom:6px}
+.row{position:relative;display:flex;align-items:center;gap:12px;min-height:48px;padding:12px 0;border-top:1px solid var(--line);font:400 calc(14px*var(--s))/1.3 var(--font)}
+.row:first-child{border-top:0}
+.row .grow{flex:1;min-width:0} .row .meta{font-size:calc(12px*var(--s));color:var(--muted)} .row .r{text-align:right}
+.row .lead{width:22px;height:22px;color:var(--muted)} .row .chev{width:18px;height:18px;color:var(--muted)}
+.row b{font-weight:500}
+.row.disabled .grow>b,.row.disabled .lead{color:var(--dis-fg)}
+.row.pressed::after{border-radius:12px;inset:2px -6px}
+.row.focus{outline-offset:-2px;border-radius:12px}
+/* Notice (10) */
+.notice{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--L-bg);color:var(--text)}
+.notice>svg{width:20px;height:20px;color:var(--L);margin-top:1px}
+.notice .nt{font:600 calc(14px*var(--s))/1.35 var(--font);color:var(--L)} .notice .nb{font:400 calc(13px*var(--s))/1.4 var(--font);margin-top:2px}
+.notice.info{--L:var(--info);--L-bg:var(--info-bg)} .notice.good{--L:var(--good);--L-bg:var(--good-bg)}
+.notice.warn{--L:var(--warn);--L-bg:var(--warn-bg)} .notice.danger{--L:var(--danger);--L-bg:var(--danger-bg)}
+.notice.loud.warn{--L-bg:var(--warn-bg-loud)} .notice.loud.danger{--L-bg:var(--danger-bg-loud)}
+.notice.loud>svg{width:26px;height:26px} .notice.loud .nt{font-size:calc(17px*var(--s))}
+/* Badge, avatar (14), menu */
+.avatar{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);font:500 calc(12px*var(--s)) var(--font);color:var(--muted);background:var(--card)}
+.avtarget{display:inline-grid;place-items:center;width:48px;height:48px}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);font:500 calc(11px*var(--s))/1.5 var(--font);color:var(--muted)}
+.badge svg{width:12px;height:12px}
+.menu{background:var(--card);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.28);padding:6px 0;min-width:200px;border:1px solid var(--line)}
+.menu .mi{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 16px;font:400 calc(14px*var(--s))/1.3 var(--font)}
+.menu .mi svg{width:20px;height:20px;color:var(--muted)} .menu .who{padding:10px 16px;border-bottom:1px solid var(--line)}
+/* Sync line, empty state, brand, chart */
+.sync{display:flex;align-items:center;gap:8px;font:400 calc(12px*var(--s))/1.35 var(--font);color:var(--muted)} .sync svg{width:16px;height:16px}
+.empty{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.empty h3{margin:0;font:500 calc(17px*var(--s))/1.3 var(--font)} .empty p{margin:0;color:var(--muted);font:400 calc(14px*var(--s))/1.5 var(--font)}
+.brand{display:flex;align-items:center;gap:10px;font:600 calc(15px*var(--s)) var(--font)} .brand svg{color:#c8102e;width:22px;height:22px;fill:#c8102e;stroke:none}
+.chart{width:100%;height:auto} .chart text{stroke:none;font:400 10px var(--font);fill:var(--muted)}
+.read{font:600 calc(22px*var(--s))/1.1 var(--font)}
+.sq{display:flex;flex-direction:column;gap:10px}
+
+/* ===== F1 SCREEN CSS: only layout of the screens; every component keeps the kit's values above. ===== */
+.scr{--s:1;position:relative;display:flex;flex-direction:column;min-height:100vh;font:400 calc(14px*var(--s))/1.4 var(--font)}
+.scr .body{flex:1;display:flex;flex-direction:column;gap:14px;padding:0 14px 20px}
+.scr .appbar{padding:0 6px 0 6px;margin-bottom:-2px}
+.scr .scrbar{margin-top:auto}
+.sec2{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin:6px 2px -4px}
+.sec2 h2{font:500 calc(15px*var(--s))/1.3 var(--font)} .sec2 .meta,.meta{font:400 calc(12px*var(--s))/1.35 var(--font);color:var(--muted)}
+.tile>h2{font:500 calc(15px*var(--s))/1.3 var(--font)}
+.num{font-variant-numeric:tabular-nums}
+.fig{font-family:var(--font-fig);font-variant-numeric:tabular-nums} /* option C: figures in the profile table and the scrub readout only */
+.bdg{position:absolute;top:5px;right:3px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--text);color:var(--bg);font:600 calc(11px*min(var(--s),1.3))/18px var(--font);text-align:center}
+.ib.act{color:var(--text)}
+/* summary card (signature) */
+.sumcard .fig4{grid-template-columns:repeat(auto-fit,minmax(calc(150px*var(--s)),1fr))} .sumcard .fig4>div{min-width:0} .sumcard .big{overflow-wrap:anywhere}
+.sumcard .loudrow{grid-column:1/-1}
+.sumcard .good{display:flex;gap:8px;align-items:center;font:500 calc(14px*var(--s))/1.3 var(--font);color:var(--good);margin-top:4px}
+.sumcard .good svg{width:20px;height:20px}
+.sumcard .ld{height:1.1em}
+/* dive row (kit row 12, DiveRow) */
+.drows{display:flex;flex-direction:column;padding:4px 16px}
+.drow{position:relative;display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:1px solid var(--line);min-height:48px;color:inherit;text-decoration:none}
+.drow:first-child{border-top:0}
+.drow .l1{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 12px}
+.drow .no{min-width:calc(2ch*var(--s));text-align:right;font:400 calc(12px*var(--s))/1.6 var(--font);color:var(--muted);flex:none}
+.drow .grow{flex:1 1 9em;min-width:0} .drow .t{font:500 calc(15px*var(--s))/1.3 var(--font);overflow-wrap:anywhere}
+.drow .facts{font:400 calc(12px*var(--s))/1.4 var(--font);color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.drow .r{text-align:right;flex:none;margin-left:auto} .drow .r .d{font:500 calc(17px*var(--s))/1.2 var(--font)} .drow .r .d .unit{font-size:calc(12px*var(--s))}
+.drow .r .du{font:400 calc(12px*var(--s))/1.4 var(--font);color:var(--muted)}
+.drow .l2{display:flex;align-items:center;gap:12px;padding-left:calc(12px + 2ch*var(--s))}
+.skp{flex:1;height:26px;min-width:0} .skp path{vector-effect:non-scaling-stroke}
+.ppl{display:flex;flex:none} .ppl .avatar{width:26px;height:26px;font-size:calc(10px*min(var(--s),1.4));margin-left:-8px;background:var(--card)} .ppl .avatar:first-child{margin-left:0}
+.drow.pressed::after{content:"";position:absolute;inset:2px -8px;border-radius:12px;background:var(--press)}
+.drow .skline{display:block;margin-top:6px}
+.rng{font:400 calc(12px*var(--s))/1.35 var(--font);color:var(--muted);text-align:center}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pager .btn{flex:1}
+.filt{display:flex;flex-wrap:wrap;gap:8px}
+.prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden} .prog i{display:block;height:100%;background:var(--text);border-radius:3px}
+/* detail rows (kit row 12, FactRow) */
+.fr{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line);min-height:48px}
+.fr:first-of-type{border-top:0}
+.fr .k{flex:1 1 40%;min-width:0;color:var(--muted);font:400 calc(14px*var(--s))/1.35 var(--font)}
+.fr .v{flex:1 1 55%;min-width:0;text-align:right;font:500 calc(14px*var(--s))/1.35 var(--font);overflow-wrap:anywhere}
+.fr .v .meta{font-weight:400;display:block;margin-top:2px}
+.fr .lead{width:22px;height:22px;color:var(--muted);margin-top:1px}
+.fr.left .v{text-align:left}
+.pv{display:flex;gap:12px;align-items:center;min-height:48px;padding:6px 0;border-top:1px solid var(--line)} .pv:first-of-type{border-top:0}
+.pv .avatar{width:34px;height:34px}
+.notes{font:400 calc(14px*var(--s))/1.5 var(--font);margin:0;white-space:pre-line}
+/* profile */
+.chart text{font-size:calc(11px*min(var(--s),1.6))}
+.rdo{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 12px;margin-top:2px}
+.rdo .lab{margin-bottom:2px}
+.rdo .read{font:600 calc(22px*var(--s))/1.1 var(--font-fig);font-variant-numeric:tabular-nums} .rdo .unit{font-family:var(--font)}
+.tbl{width:100%;border-collapse:collapse;font:400 calc(14px*var(--s))/1.3 var(--font-fig);font-variant-numeric:tabular-nums}
+.tbl th{font:500 calc(12px*var(--s))/1.3 var(--font);color:var(--muted);text-align:right;padding:8px 0;border-bottom:1px solid var(--line)}
+.tbl td{text-align:right;padding:8px 0;border-top:1px solid var(--line)} .tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl tr:first-child td{border-top:0}
+.skbox{height:150px;border-radius:12px;background:var(--skeleton);animation:sk 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.skbox{animation:none}}
+.scrimall{position:absolute;inset:0;background:var(--scrim);z-index:3}
+.scr .sheetb{z-index:4;padding-bottom:28px;display:flex;flex-direction:column;gap:12px}
+.scr .sheetb h3{margin:0;font:500 calc(18px*var(--s))/1.3 var(--font)}
+.scr .menu{position:absolute;right:10px;top:58px;z-index:4}
+.scr .menu .mi.dis{color:var(--dis-fg)} .scr .menu .mi.dis svg{color:var(--dis-fg)}
+.scr .menu .mi .rs{display:block;font:400 calc(12px*var(--s))/1.3 var(--font);color:var(--muted)}
+.empty .btn{margin-top:8px}
+.ll{display:flex;flex-direction:column;gap:8px}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="stage"><div id="frame"></div><div id="caption"></div></div>
+<script>
+/*ICONS*/
+/* ===== Helpers ===== */
+const q=new URLSearchParams(location.search);
+const S={screen:q.get('screen')||'logbook',device:q.get('device')||'android',theme:q.get('theme')||'dark',lang:q.get('lang')||'en',
+  state:q.get('state')||'default',variant:q.get('variant')||'1.0x',squint:q.get('squint')==='1'};
+const T=(en,de)=>S.lang==='de'?de:en;
+const N=x=>S.lang==='de'?String(x).replace('.',','):String(x);
+const icon=(n,size=24)=>`<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${ICONS[n]||''}</svg>`;
+const I=icon;
+const btn=(cls,label,ic)=>`<button class="btn ${cls}">${ic?I(ic):''}${label}</button>`;
+const chip=(label,{on=false,count,dis=false}={})=>`<button class="chip ${on?'on':''} ${dis?'disabled':''}" ${dis?'aria-disabled="true"':''}>${on?I('check'):''}<span>${label}${count!==undefined?` <span class="meta" style="color:inherit;opacity:.85">${count}</span>`:''}</span></button>`;
+const ab=({back=true,title,actions=[],busy=false})=>`<div class="appbar" ${busy?'aria-busy="true"':''}>${back?`<span class="ib act" role="button" aria-label="${T('Back','Zurück')}">${I('chevron-left')}</span>`:'<span style="width:10px"></span>'}<h1>${title}</h1>${actions.map(a=>`<span class="ib ${a.cls||'act'}" role="button" aria-label="${a.label}">${I(a.ic)}${a.badge?`<span class="bdg" aria-hidden="true">${a.badge}</span>`:''}</span>`).join('')}</div>`;
+const bottom=()=>`<div class="scrbar"><nav class="bar" aria-label="${T('Main','Hauptnavigation')}">${[['book',T('Logbook','Logbuch'),1],['wrench',T('Plan','Planen')],['settings',T('Settings','Einstellungen')]].map(([ic,l,cur])=>`<a ${cur?'aria-current="page"':''}>${I(ic)}<span>${l}</span></a>`).join('')}</nav></div>`;
+const fig=(label,val,unit)=>`<div><div class="label">${label}</div><span class="big">${val}</span>${unit?`<span class="unit">${unit}</span>`:''}</div>`;
+const figLd=label=>`<div><div class="label">${label}</div><span class="sk ld" style="width:5ch"></span></div>`;
+const sync=(ic,text,role='status')=>`<div class="sync" role="${role}">${I(ic)}<span>${text}</span></div>`;
+const notice=(lv,ic,title,body,{role='status',action=''}={})=>`<div class="notice ${lv}" role="${role}">${I(ic)}<div style="flex:1;min-width:0"><div class="nt">${title}</div>${body?`<div class="nb">${body}</div>`:''}${action}</div></div>`;
+const emptyTile=(title,msg,action)=>`<div class="tile"><div class="empty"><h2 style="font:500 calc(17px*var(--s))/1.3 var(--font)">${title}</h2><p>${msg}</p>${action||''}</div></div>`;
+const ld=()=>`<span class="vh" role="status">${T('Loading','Lädt')}</span>`;
+const scr=(v,inner,extra='')=>`<div class="scr" style="--s:${v.variant==='2.0x'?2:1}" ${extra}>${inner}</div>`;
+
+/* ===== Logbook data (invented) ===== */
+const MON=[{h:T('December 2026','Dezember 2026'),f:T('3 dives · 2 h 41 min','3 Tauchgänge · 2 h 41 min'),rows:[
+  {n:46,site:'Blue Hole',day:T('Sat 12 Dec, 09:41','Sa. 12. Dez., 09:41'),d:'38.2',du:'52 min',gas:T('EAN32','EAN32'),ppl:['MT','JK'],k:1,t:52},
+  {n:45,site:'Canyon',day:T('Fri 11 Dec, 10:12','Fr. 11. Dez., 10:12'),d:'27.4',du:'48 min',gas:T('Air','Luft'),si:T('2 h 05 min after the dive before','2 h 05 min nach dem Tauchgang davor'),ppl:['MT'],k:.72,t:48},
+  {n:44,site:null,day:T('Wed 9 Dec, 14:30','Mi. 9. Dez., 14:30'),d:'18.9',du:'61 min',gas:T('Air','Luft'),rec:0,from:'Subsurface',k:.5,t:61,ppl:[]}]},
+ {h:T('November 2026','November 2026'),f:T('3 dives · 2 h 03 min','3 Tauchgänge · 2 h 03 min'),rows:[
+  {n:43,site:'Ras Mohammed',day:T('Sat 28 Nov, 08:55','Sa. 28. Nov., 08:55'),d:'31.0',du:'45 min',gas:T('EAN32','EAN32'),pend:1,k:.82,t:45,ppl:['MT','JK','AL','BS']},
+  {n:42,site:'Thistlegorm',day:T('Fri 27 Nov, 11:20','Fr. 27. Nov., 11:20'),d:'29.6',du:'39 min',gas:T('EAN32','EAN32'),ppl:['JK'],k:.78,t:39},
+  {n:41,site:'Shark Reef',day:T('Thu 26 Nov, 09:05','Do. 26. Nov., 09:05'),d:'22.1',du:'55 min',gas:T('Air','Luft'),ppl:[],k:.58,t:55}]}];
+const LONG={n:40,site:T('Sha’ab Abu Nuhas, wreck of the Carnatic, north wall','Sha’ab Abu Nuhas, Wrack der Carnatic, Nordwand'),day:T('Wed 25 Nov, 13:40','Mi. 25. Nov., 13:40'),d:'34.8',du:'1 h 12 min',gas:T('Trimix 21/35','Trimix 21/35'),rec:0,from:T('Subsurface export','Subsurface-Export'),si:T('1 h 55 min after the dive before','1 h 55 min nach dem Tauchgang davor'),pend:0,k:.9,t:72,ppl:['MT','JK','AL','BS','CD']};
+const sketch=(k,t,pend,has=true)=>{
+  if(!has) return `<svg class="skp" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 1H100" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="3 3"/></svg>`;
+  const pts=[[0,0],[.05,.5],[.12,1],[.3,.95],[.55,.7],[.75,.45],[.9,.15],[1,0]], W=Math.max(30,t/72*100);
+  const p=pts.map(([x,y],i)=>(i?'L':'M')+(x*W).toFixed(1)+' '+(1+y*k*23).toFixed(1)).join('');
+  return `<svg class="skp" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><path d="${p}L${W} 1L0 1Z" fill="var(--data)" fill-opacity=".14" stroke="none"/><path d="${p}" fill="none" stroke="var(--data)" stroke-width="1.5"/></svg>`;
+};
+const people=(l)=>!l.length?'':`<span class="ppl" aria-hidden="true">${l.slice(0,3).map(x=>`<span class="avatar">${x}</span>`).join('')}${l.length>3?`<span class="avatar">+${l.length-3}</span>`:''}</span>`;
+const drow=(r,{pressed=false}={})=>{
+  const facts=[r.site?r.day:T('No dive site','Kein Tauchplatz'),r.gas];
+  if(r.rec===0){facts.push(T('No recording','Keine Aufzeichnung'));if(r.from)facts.push(T('from '+r.from,'von '+r.from));}
+  if(r.si)facts.push(r.si); if(r.pend)facts.push(T('Profile syncing','Profil wird synchronisiert'));
+  return `<a class="drow ${pressed?'pressed':''}" role="link"><div class="l1"><span class="no num">${r.n}</span><div class="grow"><div class="t">${r.site||r.day}</div><div class="facts">${facts.join(' · ')}</div></div>
+    <div class="r"><div class="d num">${N(r.d)}<span class="unit"> m</span></div><div class="du">${r.du}</div></div></div>
+    <div class="l2">${sketch(r.k,r.t,r.pend,r.rec!==0&&!r.pend)}${people(r.ppl||[])}</div></a>`;
+};
+const drowSk=(i)=>`<div class="drow" aria-hidden="true"><div class="l1"><span class="no"><span class="sk" style="width:2ch"></span></span><div class="grow"><span class="sk" style="width:${[55,45,60][i%3]}%;height:1.1em"></span><span class="sk skline" style="width:${[70,80,65][i%3]}%"></span></div><div class="r"><span class="sk" style="width:4ch;height:1.1em"></span></div></div></div>`;
+const monthHead=(m)=>`<div class="sec2"><h2>${m.h}</h2><span class="meta">${m.f}</span></div>`;
+const summaryCard=(ldg=false)=>`<section class="tile sumcard" ${ldg?'aria-busy="true"':''}><div class="fig4">${ldg?[T('Dives','Tauchgänge'),T('Under water','Unter Wasser'),T('Deepest','Tiefster'),T('Last dive','Letzter')].map(figLd).join('')+ld()
+ :fig(T('Dives','Tauchgänge'),'142')+fig(T('Under water','Unter Wasser'),'96','h')+fig(T('Deepest','Tiefster'),N('41.2'),'m')+fig(T('Last dive','Letzter'),T('12 Dec','12. Dez.'))}</div></section>`;
+const FLT=[[T('No recording','Keine Aufzeichnung'),3],[T('No dive site','Kein Tauchplatz'),1],[T('With findings','Mit Befunden'),12],[T('Not in Subsurface','Nicht in Subsurface'),5]];
+const applied=()=>`<div class="filt" role="group" aria-label="${T('Applied filters','Angewendete Filter')}">${chip(FLT[0][0],{on:1,count:3})}${chip(FLT[2][0],{on:1,count:12})}</div>`;
+const pagerBlock=(page=2)=>`<div class="rng" role="status">${T('21–40 of 142 dives','21–40 von 142 Tauchgängen')}</div><div class="pager">${btn('secondary small',T('Previous page','Vorherige Seite'),'chevron-left')}<span class="meta">${T('Page '+page+' of 8','Seite '+page+' von 8')}</span>${btn('secondary small',T('Next page','Nächste Seite'),'chevron-right')}</div>`;
+
+function logbookBody(v,st){
+  const mon=MON.map(m=>monthHead(m)+`<section class="tile drows" style="padding:4px 16px">${m.rows.map(r=>drow(r)).join('')}</section>`).join('');
+  const bar=(badge)=>ab({back:false,title:T('Logbook','Logbuch'),actions:[{ic:'funnel',label:badge?T('Filters, '+badge+' selected',badge+' Filter gewählt'):T('Filters','Filter'),badge}]});
+  const wrap=(b,top)=>bar(top)+`<div class="body">${b}</div>`+bottom();
+  switch(st){
+    case 'loading': return wrap(`${summaryCard(true)}<div class="sec2" aria-hidden="true"><span class="sk" style="width:9ch;height:1.1em"></span></div><section class="tile drows" aria-busy="true">${[0,1,2,3,4].map(drowSk).join('')}${ld()}</section>`);
+    case 'syncing': return wrap(`<section class="tile" aria-busy="true"><div class="ll"><div style="font:500 calc(15px*var(--s))/1.3 var(--font)">${T('Syncing your dives… 40 of 142','Deine Tauchgänge werden synchronisiert… 40 von 142')}</div><div class="prog" role="progressbar" aria-valuenow="40" aria-valuemin="0" aria-valuemax="142"><i style="width:28%"></i></div><div class="meta">${T('You can leave this screen; the sync continues.','Du kannst diesen Bildschirm verlassen; die Synchronisierung läuft weiter.')}</div></div></section><section class="tile drows" aria-busy="true">${[0,1,2].map(drowSk).join('')}${ld()}</section>`);
+    case 'offline-cached': return wrap(`${sync('cloud-off',T('No connection. Showing dives synced as of 14:02.','Keine Verbindung. Gezeigt werden Tauchgänge mit Stand 14:02.'))}${summaryCard()}${mon}`);
+    case 'offline-empty': return wrap(emptyTile(T('No connection','Keine Verbindung'),T('Check your connection and try again.','Prüfe deine Verbindung und versuche es erneut.'),btn('primary',T('Try again','Erneut versuchen'),'refresh-cw')));
+    case 'error': return wrap(emptyTile(T('Something went wrong','Etwas ist schiefgelaufen'),T('The instance had a problem. Try again later.','Die Instanz hatte ein Problem. Versuche es später erneut.'),btn('primary',T('Try again','Erneut versuchen'),'refresh-cw')));
+    case 'refresh-error': return wrap(`${notice('warn','triangle-alert',T('The list could not be refreshed.','Die Liste konnte nicht aktualisiert werden.'),T('Showing the dives from the last sync.','Gezeigt werden die Tauchgänge der letzten Synchronisierung.'),{action:`<div style="margin-top:6px">${btn('quiet small',T('Try again','Erneut versuchen'))}</div>`})}${summaryCard()}${mon}`);
+    case 'empty': return wrap(emptyTile(T('No dives yet','Noch keine Tauchgänge'),T('Dives appear here after the first sync.','Tauchgänge erscheinen hier nach der ersten Synchronisierung.'),btn('secondary',T('Refresh','Aktualisieren'),'refresh-cw')));
+    case 'filtered': return wrap(`${applied()}${summaryCard()}<div class="rng" role="status">${T('3 of 142 dives','3 von 142 Tauchgängen')}</div><section class="tile drows">${MON[1].rows.slice(0,3).map(r=>drow(r)).join('')}</section>`,2);
+    case 'no-match': return wrap(`${applied()}${emptyTile(T('No dives match these filters','Keine Tauchgänge passen zu diesen Filtern'),T('No dives match these filters: No recording, With findings.','Keine Tauchgänge passen zu diesen Filtern: Keine Aufzeichnung, Mit Befunden.'),btn('primary',T('Show all dives','Alle Tauchgänge zeigen')))}`,2);
+    case 'paged': return wrap(`${summaryCard()}${monthHead(MON[0])}<section class="tile drows">${MON[0].rows.map(r=>drow(r)).join('')}</section>${monthHead(MON[1])}<section class="tile drows">${MON[1].rows.map(r=>drow(r)).join('')}</section>${pagerBlock()}`);
+    case 'profile-pending': return wrap(`${summaryCard()}${monthHead(MON[1])}<section class="tile drows">${[{...MON[1].rows[0],pend:1},{...MON[1].rows[1],pend:1},{...MON[1].rows[2]}].map(r=>drow(r)).join('')}</section>`);
+    case 'long': return wrap(`${summaryCard()}${monthHead(MON[1])}<section class="tile drows">${drow(LONG)}${drow({...MON[1].rows[0],pend:1,si:LONG.si})}</section>${pagerBlock(1)}`);
+    default: return wrap(`${summaryCard()}${mon}`);
+  }
+}
+const logbook=v=>scr(v,logbookBody(v,S.state));
+
+/* ===== Filter sheet (A-12), on the logbook behind a scrim ===== */
+const filters=v=>{
+  const st=S.state, off=st==='offline', ap=st==='applied';
+  const rows=FLT.map(([l,c],i)=>chip(l,{on:ap&&(i===0||i===2),count:c,dis:off&&i===3}));
+  const n=ap?'3':'142';
+  return scr(v,`${logbookBody(v,ap?'filtered':'default')}<div class="scrimall"></div><div class="sheetb" role="dialog" aria-modal="true" aria-labelledby="fs"><div class="handle"></div>
+    <h3 id="fs">${T('Show only','Nur zeigen')}</h3>
+    ${off?`<div class="why" role="status" style="margin:0">${T('This filter needs a connection. Showing the dives synced on this device.','Dieser Filter braucht eine Verbindung. Gezeigt werden die auf diesem Gerät synchronisierten Tauchgänge.')}</div>`:''}
+    <div class="filt">${rows.join('')}</div>
+    <div class="rng" role="status" style="text-align:left">${ap?T('3 of 142 dives','3 von 142 Tauchgängen'):T('All 142 dives','Alle 142 Tauchgänge')}</div>
+    <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap">${ap?btn('quiet',T('Clear all','Alle löschen')):'<span></span>'}${btn('primary',ap?T('Show 3 dives','3 Tauchgänge zeigen'):T('Show all dives','Alle Tauchgänge zeigen'))}</div></div>`);
+};
+
+/* ===== Dive detail ===== */
+const PTS=[[0,0],[2,12],[5,28],[8,38.2],[12,37],[16,36.2],[20,30],[24,26],[28,28],[32,22],[36,18],[40,14],[43,9],[45,5],[48,5],[50,4],[52,0]];
+const PTS_SB=[[0,0],[2,12],[5,28],[8,38.2],[12,37],[16,36.2],[20,30],[24,26],[26,12],[27,0],[30,0],[31,10],[33,24],[36,18],[40,14],[43,9],[45,5],[48,5],[50,4],[52,0]];
+function chart(st,{ref=null,refLv='muted',scrub=false}={}){
+  const W=350,H=190,L=34,R=8,T0=10,B=26,pw=W-L-R,ph=H-T0-B,maxd=44,maxt=52,pts=st==='surface-breaks'?PTS_SB:PTS;
+  const x=t=>L+t/maxt*pw,y=d=>T0+d/maxd*ph;
+  const path=pts.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[1]).toFixed(1)).join(' ');
+  const grid=[0,10,20,30,40].map(d=>`<line x1="${L}" x2="${W-R}" y1="${y(d)}" y2="${y(d)}" stroke="var(--line)"/><text x="${L-6}" y="${y(d)+4}" text-anchor="end">${d}</text>`).join('');
+  const xt=[0,10,20,30,40,50].map(t=>`<text x="${x(t)}" y="${H-6}" text-anchor="middle">${t}</text>`).join('');
+  const col={muted:'var(--muted)',warn:'var(--warn)',danger:'var(--danger)'}[refLv];
+  const rf=ref?`<line x1="${L}" x2="${W-R}" y1="${y(ref[0])}" y2="${y(ref[0])}" stroke="${col}" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${W-R}" y="${y(ref[0])-5}" text-anchor="end" style="fill:${col}">${ref[1]}</text>`:'';
+  const cx=scrub?x(18.33):x(8), cy=scrub?y(31.4):y(38.2), cc=scrub?'var(--text)':'var(--data)';
+  const sb=st==='surface-breaks'?`<rect x="${x(27)}" y="${T0}" width="${x(30)-x(27)}" height="${ph}" fill="var(--muted)" fill-opacity=".14"/>`:'';
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${T('Depth profile, max 38.2 m at minute 8','Tiefenprofil, max. 38,2 m bei Minute 8')}" style="fill:none">${grid}${xt}${sb}<path d="${path} L${x(52)} ${y(0)} L${x(0)} ${y(0)}Z" fill="var(--data)" fill-opacity=".14" stroke="none"/><path d="${path}" stroke="var(--data)" stroke-width="2.25"/>${rf}<line x1="${cx}" x2="${cx}" y1="${T0}" y2="${H-B}" stroke="${cc}" stroke-width="1"/><circle cx="${cx}" cy="${cy}" r="5" fill="var(--card)" stroke="${cc}" stroke-width="2.25"/></svg>`;
+}
+const fr=(k,v,meta,extra='')=>`<div class="fr ${extra}"><div class="k">${k}</div><div class="v">${v}${meta?`<span class="meta">${meta}</span>`:''}</div></div>`;
+const frLd=(k)=>`<div class="fr"><div class="k">${k}</div><div class="v"><span class="sk" style="width:60%"></span></div></div>`;
+const tableRows=[[0,'0.0','27'],[5,'28.0','27'],[10,'37.6','26'],[15,'36.4','26'],[20,'30.0','26'],[25,'26.2','26'],[30,'25.0','26'],[35,'19.2','27'],[40,'14.0','27'],[45,'5.0','27'],[50,'4.0','27']];
+function profileTile(st,lim){
+  const sum=T('Deepest point 38.2 m after 8 min; 52 min in total.','Tiefster Punkt 38,2 m nach 8 min; insgesamt 52 min.');
+  const refv=lim==='near'||lim==='over'||lim==='ok'?[40,T('Limit 40 m','Limit 40 m')]:[24.6,T('Average 24.6 m','Mittel 24,6 m')];
+  const refLv=lim==='near'?'warn':lim==='over'?'danger':'muted';
+  const head=`<h2>${T('Depth profile','Tiefenprofil')}</h2>`;
+  if(st==='profile-pending') return `<section class="tile" aria-busy="true">${head}<div class="skbox" aria-hidden="true"></div>${ld()}${notice('info','info',T('The depth profile is still syncing; it appears when the sync finishes.','Das Tiefenprofil wird noch synchronisiert; es erscheint, sobald die Synchronisierung fertig ist.'),'')}</section>`;
+  if(st==='profile-failed') return `<section class="tile">${head}${notice('warn','triangle-alert',T('The depth profile couldn’t be drawn.','Das Tiefenprofil konnte nicht gezeichnet werden.'),T('The values above are not affected.','Die Werte oben sind nicht betroffen.'),{role:'alert'})}</section>`;
+  if(st==='loading') return `<section class="tile" aria-busy="true">${head}<div class="skbox" aria-hidden="true"></div></section>`;
+  const scrub=st==='scrub', tbl=st==='table';
+  const rd=scrub?`<div class="rdo" role="status" aria-live="polite"><div><span class="lab">${T('Time','Zeit')}</span><span class="read">18:20<span class="unit"> min</span></span></div><div><span class="lab">${T('Depth','Tiefe')}</span><span class="read">${N('31.4')}<span class="unit"> m</span></span></div><div><span class="lab">${T('Temperature','Temperatur')}</span><span class="read">26<span class="unit"> °C</span></span></div><div><span class="lab">${T('Tank pressure','Flaschendruck')}</span><span class="read">148<span class="unit"> bar</span></span></div></div>`
+    :`<div class="rdo"><div><span class="lab">${T('Deepest point','Tiefster Punkt')}</span><span class="read">${N('38.2')}<span class="unit"> m</span></span></div><div><span class="lab">${T('after','nach')}</span><span class="read">8<span class="unit"> min</span></span></div></div>`;
+  const sb=st==='surface-breaks'?`<div class="meta" style="margin-top:2px">${I('waves-horizontal')}</div>`:'';
+  const sbl=st==='surface-breaks'?`<div class="fr"><div class="k">${T('Surface break','Oberflächenpause')}</div><div class="v">${T('3 min','3 min')}<span class="meta">${T('at minute 27','bei Minute 27')}</span></div></div>`:'';
+  return `<section class="tile">${head}${chart(st,{ref:refv,refLv,scrub})}${rd}<div class="meta">${sum} ${T('Water 26–27 °C.','Wasser 26–27 °C.')}</div>${sbl}
+    ${tbl?`<table class="tbl"><thead><tr><th>${T('Time (min)','Zeit (min)')}</th><th>${T('Depth (m)','Tiefe (m)')}</th><th>${T('Temp. (°C)','Temp. (°C)')}</th></tr></thead><tbody>${tableRows.map(r=>`<tr><td>${r[0]}</td><td>${N(r[1])}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table>`:''}
+    ${btn('quiet small',tbl?T('Hide the table','Tabelle ausblenden'):T('Profile as a table','Profil als Tabelle'),tbl?'chevron-up':'table')}</section>`;
+}
+function diveBody(v,st){
+  const lim=st==='limits-ok'?'ok':st==='limits-near'?'near':st==='limits-over'?'over':null;
+  const long=st==='long', title=long?T('Sha’ab Abu Nuhas, wreck of the Carnatic, north wall','Sha’ab Abu Nuhas, Wrack der Carnatic, Nordwand'):'Blue Hole';
+  const sub=T('Sat 12 Dec 2026, 09:41','Sa. 12. Dez. 2026, 09:41');
+  const tz=st==='tz-note'?`<div class="meta">${T('Time zone unknown: the time is shown as it was logged','Zeitzone unbekannt: Die Zeit wird so gezeigt, wie sie erfasst wurde')}</div>`:`<div class="meta">${sub} (UTC+2)</div>`;
+  const barBase=(busy)=>ab({title:busy?`<span class="sk" style="width:40%"></span>${ld()}`:T('Dive 46','Tauchgang 46'),busy,actions:busy?[]:[{ic:'pencil',label:T('Edit','Bearbeiten')},{ic:'ellipsis-vertical',label:T('More actions','Weitere Aktionen'),cls:'more'+(st==='menu'?' focus':'')}]});
+  const bar2=ab({title:T('Dive 46','Tauchgang 46')});
+  const wrapE=(b)=>bar2+`<div class="body">${b}</div>`;
+  if(st==='error') return wrapE(emptyTile(T('Something went wrong','Etwas ist schiefgelaufen'),T('The instance had a problem. Try again later.','Die Instanz hatte ein Problem. Versuche es später erneut.'),btn('primary',T('Try again','Erneut versuchen'),'refresh-cw')));
+  if(st==='not-found') return wrapE(emptyTile(T('Dive not found','Tauchgang nicht gefunden'),T('This dive doesn’t exist or isn’t yours.','Diesen Tauchgang gibt es nicht, oder er gehört dir nicht.'),btn('primary',T('Back to the logbook','Zurück zum Logbuch'),'chevron-left')));
+  if(st==='offline-empty') return wrapE(emptyTile(T('No connection','Keine Verbindung'),T('Check your connection and try again.','Prüfe deine Verbindung und versuche es erneut.'),btn('primary',T('Try again','Erneut versuchen'),'refresh-cw')));
+  if(st==='loading') return barBase(true)+`<div class="body" aria-busy="true"><div><span class="sk" style="width:60%;height:1.3em"></span><div style="height:6px"></div><span class="sk" style="width:45%"></span></div>
+    <section class="tile sumcard"><div class="fig4">${[T('Max depth','Max. Tiefe'),T('Duration','Dauer'),T('Gas used','Gasverbrauch'),T('Average depth','Mittlere Tiefe')].map(figLd).join('')}</div></section>${profileTile('loading')}
+    <section class="tile"><h2>${T('Details','Details')}</h2>${[T('Start','Beginn'),T('Dive site','Tauchplatz'),T('Water temperature','Wassertemperatur'),T('Water type','Wasserart')].map(frLd).join('')}${ld()}</section></div>`;
+  // summary card
+  let fourth, loud='';
+  if(lim==='ok') fourth=`<div><div class="label">${T('Limits','Limits')}</div><div class="good" role="img" aria-label="${T('Within limits','Innerhalb der Limits')}">${I('circle-check')}${T('Within limits','Innerhalb der Limits')}</div></div>`;
+  else if(lim){fourth=fig(T('Average depth','Mittlere Tiefe'),N('24.6'),'m');
+    loud=lim==='near'?`<div class="loudrow">${notice('warn loud','triangle-alert',T('Limit near','Limit nah'),T('38.2 of your 40 m depth limit (95 %).','38,2 von deinen 40 m Tiefenlimit (95 %).'))}</div>`
+      :`<div class="loudrow">${notice('danger loud','octagon-alert',T('Limit exceeded','Limit überschritten'),T('41.2 m is deeper than your 40 m limit.','41,2 m ist tiefer als dein Limit von 40 m.'),{role:'alert'})}</div>`;}
+  else fourth=fig(T('Average depth','Mittlere Tiefe'),N('24.6'),'m');
+  const maxd=lim==='over'?'41.2':'38.2';
+  const noRec=st==='no-recording';
+  const summary=`<section class="tile sumcard"><div class="fig4">${fig(T('Max depth','Max. Tiefe'),N(maxd),'m')}${fig(T('Duration','Dauer'),'52','min')}${noRec?fig(T('Gas used','Gasverbrauch'),'–'):fig(T('Gas used','Gasverbrauch'),'112','bar')}${fourth}${loud}</div></section>`;
+  const water=st==='water-mismatch'?notice('warn','triangle-alert',T('Water type differs from the site','Wasserart weicht vom Tauchplatz ab'),T('Your computer was set to fresh water; this site is salt water. Its depths read about 3 % shallow.','Dein Computer war auf Süßwasser eingestellt; dieser Tauchplatz hat Salzwasser. Seine Tiefen werden etwa 3 % zu flach angezeigt.')):'';
+  const sacRow=st==='sac-missing'?fr('SAC',T('Not known','Nicht bekannt'),T('The dive is shorter than 15 minutes.','Der Tauchgang ist kürzer als 15 Minuten.')):fr('SAC',T('14.8 L/min','14,8 l/min'));
+  const details=`<section class="tile"><h2>${T('Details','Details')}</h2>${fr(T('Start','Beginn'),sub+(st==='tz-note'?'':' (UTC+2)'),st==='tz-note'?T('Time zone unknown: the time is shown as it was logged','Zeitzone unbekannt: Die Zeit wird so gezeigt, wie sie erfasst wurde'):T('Time zone from the dive’s position','Zeitzone aus der Position des Tauchgangs'))}
+    ${fr(T('Dive site','Tauchplatz'),long?title:'Blue Hole, Dahab')}${fr(T('Average depth','Mittlere Tiefe'),N('24.6')+' m')}${fr(T('Water temperature','Wassertemperatur'),'27 °C')}${fr(T('Water type','Wasserart'),T('Salt water','Salzwasser'),T('Comes from the dive site','Kommt vom Tauchplatz'))}${noRec?'':sacRow}</section>`;
+  const cyl=`<section class="tile"><h2>${T('Cylinders','Flaschen')}</h2>${fr(T('Cylinder 1','Flasche 1'),T('12 L, EAN32','12 l, EAN32'),T('200 → 88 bar (112 bar used)','200 → 88 bar (112 bar verbraucht)'))}</section>`;
+  const wt=`<section class="tile"><h2>${T('Weighting','Bleiung')}</h2>${fr(T('Suit','Anzug'),T('5 mm, with hood, light undergarment','5 mm, mit Haube, leichter Unteranzug'))}${fr(T('Lead','Blei'),T('6 kg on a belt','6 kg am Gurt'))}${fr(T('Felt','Gefühl'),T('Felt right','Passte'))}</section>`;
+  const recs=noRec?`<section class="tile"><h2>${T('Recordings','Aufzeichnungen')}</h2>${notice('info','info',T('This dive has no recording.','Dieser Tauchgang hat keine Aufzeichnung.'),T('No recording yet: this dive comes from your Subsurface logbook, typed in by hand. When you import the dive computer’s file, its recording is added, and its values replace these.','Noch keine Aufzeichnung: Dieser Tauchgang stammt aus deinem Subsurface-Logbuch und wurde von Hand eingetragen. Wenn du die Datei des Tauchcomputers importierst, wird seine Aufzeichnung ergänzt und seine Werte ersetzen diese.'))}</section>`
+    :`<section class="tile"><h2>${T('Recordings','Aufzeichnungen')}</h2><div class="fr"><span class="lead">${I('cpu')}</span><div class="k" style="color:var(--text)"><b style="font-weight:500">${T('Recording 1','Aufzeichnung 1')}</b> · ${T('Primary','Primär')}<div class="meta">Shearwater Perdix · 52 min · ${N('38.2')} m</div></div></div></section>`;
+  const notes=`<section class="tile"><h2>${T('Notes','Notizen')}</h2><p class="notes">${long?T('Strong current on the north wall, so we turned at 15 minutes and drifted back along the wreck. Visibility about 25 m, thermocline at 18 m. The engine room was empty of divers, which made the penetration much calmer than last year. Next time bring the bigger torch for the cargo holds and plan a longer surface interval before the second dive.','Starke Strömung an der Nordwand, deshalb sind wir nach 15 Minuten umgekehrt und am Wrack entlang zurückgetrieben. Sicht etwa 25 m, Sprungschicht bei 18 m. Im Maschinenraum waren keine anderen Taucher, das machte das Eindringen viel ruhiger als letztes Jahr. Beim nächsten Mal die größere Lampe für die Laderäume mitnehmen und vor dem zweiten Tauchgang eine längere Oberflächenpause einplanen.'):T('Good visibility, a turtle at 12 m on the way up.','Gute Sicht, auf dem Weg nach oben eine Schildkröte bei 12 m.')}</p></section>`;
+  const part=`<section class="tile"><h2>${T('Participants','Teilnehmer')}</h2><div class="pv"><span class="avatar">MT</span><div>Mira Tester<div class="meta">${T('Buddy','Buddy')}</div></div></div><div class="pv"><span class="avatar">JK</span><div>Jonas Keller<div class="meta">${T('Guide','Guide')}</div></div></div>${long?`<div class="pv"><span class="avatar">AL</span><div>Amira Lindqvist<div class="meta">${T('Instructor','Instructor')}</div></div></div><div class="pv"><span class="avatar">BS</span><div>Benedikt Schneider-Wallenstein<div class="meta">${T('Buddy','Buddy')}</div></div></div>`:''}</section>`;
+  const pos=`<section class="tile"><h2>${T('Position','Position')}</h2><div class="fr"><span class="lead">${I('map-pin')}</span><div class="k" style="color:var(--text)">${N('28.57')}° N, ${N('34.54')}° E</div></div></section>`;
+  const head=`<div><h1 style="font:600 calc(20px*var(--s))/1.25 var(--font);overflow-wrap:anywhere">${title}</h1>${tz}</div>`;
+  const off=st==='offline-cached'?sync('cloud-off',T('No connection. Showing this dive synced as of 14:02.','Keine Verbindung. Gezeigt wird dieser Tauchgang mit Stand 14:02.')):'';
+  const pst=['profile-pending','profile-failed','scrub','table','surface-breaks'].includes(st)?st:'default';
+  const menu=st==='menu'?`<div class="scrimall" style="background:transparent"></div><div class="menu" role="menu"><div class="mi" role="menuitem">${I('chevron-up')}<span>${T('Previous dive (45)','Vorheriger Tauchgang (45)')}</span></div><div class="mi dis" role="menuitem" aria-disabled="true">${I('chevron-down')}<span>${T('Next dive','Nächster Tauchgang')}<span class="rs">${T('This is your newest dive.','Das ist dein neuester Tauchgang.')}</span></span></div></div>`:'';
+  return barBase(false)+`<div class="body">${off}${head}${summary}${profileTile(pst,lim)}${water}${details}${noRec?'':cyl}${wt}${recs}${notes}${part}${pos}</div>${menu}`;
+}
+const dive=v=>scr(v,diveBody(v,S.state));
+
+/* ===== MOCK ===== */
+const SRC=(f)=>'exists: '+f;
+const LB='ui/logbook/LogbookScreen.kt', DD='ui/dive/DiveDetailScreen.kt';
+const MOCK={
+  ticket:'FAH-764', sampleNote:'Sample data, invented', devices:['android'], themes:['dark','light'], langs:['en','de'], longestLang:'de', variants:['1.0x','2.0x'],
+  screens:{logbook,filters,dive},
+  screenStates:{
+    logbook:['default','loading','syncing','offline-cached','offline-empty','error','refresh-error','empty','filtered','no-match','paged','profile-pending','long'],
+    filters:['default','applied','offline'],
+    dive:['default','limits-ok','limits-near','limits-over','loading','error','not-found','offline-cached','offline-empty','no-recording','sac-missing','water-mismatch','tz-note','surface-breaks','profile-pending','profile-failed','scrub','table','menu','long']},
+  stateSources:{
+    'logbook:default':SRC(LB+' LogbookList, MonthHead, LogbookDiveRow'),'logbook:loading':SRC(LB+' Loading, SkeletonDiveRow'),'logbook:syncing':SRC(LB+' Loading (SyncProgress)'),
+    'logbook:offline-cached':SRC(LB+' Offline with a cached list'),'logbook:offline-empty':SRC(LB+' Offline'),'logbook:error':SRC(LB+' Error'),'logbook:refresh-error':SRC(LB+' RefreshError'),
+    'logbook:empty':SRC(LB+' NoContent'),'logbook:filtered':SRC(LB+' Filters, FilterAction, Range'),'logbook:no-match':SRC(LB+' NoContent (logbook_no_match_filters)'),
+    'logbook:paged':SRC(LB+' Pager, Range'),'logbook:profile-pending':SRC(LB+' LogbookDiveRow (profilePending)'),'logbook:long':SRC(LB+' LogbookDiveRow'),
+    'filters:default':SRC(LB+' FilterSheet'),'filters:applied':SRC(LB+' FilterSheet, Filters'),'filters:offline':SRC(LB+' FilterSheet (unavailable)'),
+    'dive:default':SRC(DD+' DiveContent, Facts'),'dive:limits-ok':'new','dive:limits-near':'new','dive:limits-over':'new',
+    'dive:loading':SRC(DD+' Loading, SkeletonFactRow'),'dive:error':SRC(DD+' NoContent'),'dive:not-found':SRC(DD+' NoContent (dive_not_found)'),
+    'dive:offline-cached':SRC(DD+' (dive_offline_cached)'),'dive:offline-empty':SRC(DD+' NoContent (offline)'),'dive:no-recording':SRC(DD+' Recordings (dive_no_recording)'),
+    'dive:sac-missing':SRC(DD+' Cylinders (sacMissingText)'),'dive:water-mismatch':SRC(DD+' Water'),'dive:tz-note':SRC(DD+' Facts (dive_time_zone_unknown)'),
+    'dive:surface-breaks':SRC(DD+' ProfileChart (dive_surface_break)'),'dive:profile-pending':SRC(DD+' Profile (dive_profile_pending)'),'dive:profile-failed':SRC(DD+' Profile (dive_profile_failed)'),
+    'dive:scrub':SRC(DD+' ScrubReadout'),'dive:table':SRC(DD+' ProfileTable'),'dive:menu':'new','dive:long':SRC(DD+' DiveContent')},
+  kit:{'.btn':{'border-radius':'12px'},'.tile':{'border-radius':'20px'},'.notice':{'border-radius':'12px'},'svg':{'stroke-width':'2px'},
+    '.appbar':{'height':'56px'},'nav.bar':{'height':'72px'},'.avatar':{'width':'34px'},'.sheetb':{'border-top-left-radius':'16px'},'.chip':{'border-radius':'999px'},'.input':{'border-radius':'12px'}},
+  kitChanges:{
+    '.avatar width':'34px to 26px in the stack on a logbook row (up to three overlapping circles plus +N, as the app draws them today), because 34 dp circles would crowd the row; the kit avatar (34 dp) is used in the participants list. Decorative, not a target',
+    '.appbar height':'56px is the minimum: the bar grows to fit a title that wraps at font scale 2.0 (kit rule: stacked title at 150 % and more)'},
+  pairs:[['--text','--bg','text'],['--text','--card','text'],['--muted','--card','text'],['--muted','--bg','text'],['--accent','--card','text'],['--accent','--bg','text'],
+    ['--on-accent','--accent','text'],['--on-ink','--text','text'],['--bg','--text','text'],['--on-danger','--danger','text'],['--dis-fg','--dis-bg','text'],
+    ['--text','--warn-bg-loud','text'],['--warn','--warn-bg-loud','text'],['--danger','--danger-bg-loud','text'],['--text','--danger-bg-loud','text'],
+    ['--warn','--warn-bg','text'],['--warn','--card','text'],['--danger','--danger-bg','text'],['--danger','--card','text'],['--good','--card','text'],['--good','--good-bg','text'],
+    ['--info','--info-bg','text'],['--text','--info-bg','text'],['--text','--warn-bg','text'],['--text','--danger-bg','text'],
+    ['--border-strong','--card','non-text'],['--border-strong','--bg','non-text'],['--focus','--bg','non-text'],['--data','--card','non-text'],['--warn','--card','non-text'],['--danger','--card','non-text'],['--muted','--card','non-text'],['--text','--card','non-text']]
+};
+Object.defineProperty(MOCK,'states',{get(){return [...new Set(Object.values(MOCK.screenStates).flat())]}});
+const DEVICES={android:[412,915,'coarse']};
+
+/* ===== Shell ===== */
+if(q.get('bare')==='1')document.documentElement.classList.add('bare');
+function draw(){
+  const de=document.documentElement, f=document.getElementById('frame'), [w,h,pointer]=DEVICES[S.device];
+  if(!MOCK.screenStates[S.screen].includes(S.state)) S.state='default';
+  de.dataset.theme=S.theme; de.lang=S.lang; de.classList.toggle('squint',S.squint);
+  Object.assign(f.style,{width:w+'px',height:h+'px'}); f.dataset.device=S.device; f.dataset.pointer=pointer;
+  f.innerHTML=MOCK.screens[S.screen](S);
+  f.firstElementChild.style.setProperty('--s',S.variant==='2.0x'?2:1);
+  document.getElementById('caption').textContent=[MOCK.sampleNote,MOCK.ticket,S.screen,S.state,S.theme,S.lang,S.variant].join(' · ');
+  try{history.replaceState(null,'','?'+new URLSearchParams({...S,squint:S.squint?'1':'0'}))}catch(e){}
+}
+function bar(){
+  const sel=(k,opts)=>`<label>${k} <select data-k="${k}">${opts.map(o=>`<option ${o===S[k]?'selected':''}>${o}</option>`).join('')}</select></label>`;
+  const b=document.getElementById('bar');
+  const st=MOCK.screenStates[S.screen].map(o=>{const why=MOCK.stateSources[S.screen+':'+o]||'source missing';return `<option value="${o}" title="${why}" ${o===S.state?'selected':''}>${o} (${why.split(':')[0]})</option>`}).join('');
+  b.innerHTML=sel('screen',Object.keys(MOCK.screens))+sel('theme',MOCK.themes)+sel('lang',MOCK.langs)+`<label>state <select data-k="state">${st}</select></label>`+sel('variant',MOCK.variants)
+    +`<label><input type="checkbox" data-k="squint" ${S.squint?'checked':''}> squint</label><span class="note">${MOCK.sampleNote}</span>`;
+  b.onchange=e=>{const k=e.target.dataset.k; S[k]=k==='squint'?e.target.checked:e.target.value; if(k==='screen')S.state='default'; draw(); bar()};
+}
+window.MOCK=MOCK; window.DEVICES=DEVICES;
+bar(); draw();
+</script>
+</body>
+</html>

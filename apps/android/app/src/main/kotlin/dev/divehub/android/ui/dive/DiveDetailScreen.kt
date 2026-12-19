@@ -1193,7 +1193,7 @@ private fun tankLabel(
 private fun Readout(label: String, value: String) {
     Column {
         Text(label, style = DiveHubText.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = DiveHubText.bodyStrong)
+        Text(value, style = DiveHubText.figureStrong)
     }
 }
 
@@ -1403,7 +1403,7 @@ private fun TableHead(text: String, modifier: Modifier) {
 
 @Composable
 private fun TableCell(text: String, modifier: Modifier) {
-    Text(text, modifier = modifier, style = DiveHubText.meta)
+    Text(text, modifier = modifier, style = DiveHubText.figure)
 }
 
 @Composable
