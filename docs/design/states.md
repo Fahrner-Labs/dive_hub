@@ -55,3 +55,11 @@ badge, avatar, avatar menu (14); profile chart default, loading, error (15). **R
 The seven screen states of the brief rules (loading, empty, little data, error, offline or stale, partial, success, plus
 good / warning / danger) are listed per screen in the [register](screens.md) rows with the suffix `a`, `b`, … and drawn
 per group in the screen briefs. This page covers components only.
+
+## Drawn in the F2 frames (FAH-765)
+
+Row 12 `ListRow` disabled: `Sync now` is dimmed with the reason as text ("Needs a connection."), offline and never-synced status lines
+use `cloud-off` plus text (info level, not danger). Row 7 `NumberField`: focus, error (text plus icon below), read-only while saving or offline (disabled tone,
+reason as text). Row 8 `Dialog`: confirm pending (spinner, quiet cancel inert) and error (danger notice inside the dialog) for change instance and sign out;
+the polling dialog applies at once (no pending). Row 14 `Avatar` as menu anchor: open shows the avatar pressed. Row 16: Dive limits loading shows grey value
+blocks, real labels, no number, Save disabled with the reason. All are in [FAH-765/mockup.html](FAH-765/mockup.html).

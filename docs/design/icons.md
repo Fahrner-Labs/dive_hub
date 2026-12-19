@@ -66,6 +66,11 @@ none is**. Before = what Android shows today.
 | warn | Warning notice (triangle) | `triangle-alert` | close | none (Notice has no icon) | `ic_triangle_alert.xml` | notice icons are fixed shapes per level |
 | plus | Add | `plus` | close | none | `ic_plus.xml` | |
 | pin | Places | `map-pin` | close | none | `ic_map_pin.xml` | |
+| qr | Scan a code (Settings) | `qr-code` | drawn on the F2 sheet ([FAH-765/mockup.html](FAH-765/mockup.html)), not compared with a mockup symbol | `Icons.Filled.*` none | `ic_qr_code.xml` | new in F2 |
+| file | Open-source licences | `file-text` | drawn on the F2 sheet | none | `ic_file_text.xml` | new in F2 |
+| bug | Debug | `bug` | drawn on the F2 sheet | none | `ic_bug.xml` | new in F2 |
+| refresh | Sync now, Try again | `refresh-cw` | drawn on the F2 sheet | none | `ic_refresh_cw.xml` | new in F2 |
+| cloud-off | Offline status | `cloud-off` | drawn on the F2 sheet | none | `ic_cloud_off.xml` | new in F2 |
 | flag | Brand lockup | `flag` | different (Lucide waving) | `ic_launcher_foreground` | keep brand mark | the diver-down flag is the brand mark, not a Lucide icon: **no mapping**, keep the mark |
 | info | Info notice | `info` | close | none | `ic_info.xml` | |
 | check | Good notice | `circle-check` | close | none | `ic_circle_check.xml` | |

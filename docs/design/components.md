@@ -65,7 +65,13 @@ of 2026-12-19, relayed by Iris from chat and confirmed by the owner on the appro
 Not changed (the owner's answers do not touch them; the open questions keep the plan's recommendation): tile radius 20 dp and
 notice radius 12 dp (Q3), palette values (Q4), small caps label (Q5), skeleton delay (Q6), disabled contrast (Q7).
 
-## Typeface token
+## Used by the F2 frames (FAH-765)
+
+[FAH-765/mockup.html](FAH-765/mockup.html) draws rows 3, 4, 7, 8, 10, 12, 14 and 16 in Settings, the account menu, its dialogs and Dive limits.
+No kit value changed. Additions that are not new components: `SettingsRow` group headings are sentence case 13 sp / 500 `muted` above each tile
+(not the uppercase label, which stays on the summary card); `Avatar` is the target of the account menu (48 dp target around the 34 dp circle, initials at most 1.2x font scale);
+the account menu is a Material dropdown (`DropdownMenu`) styled as a 12 dp `card` surface with a 48 dp row target; `NumberField` carries its unit as a suffix.
+
 
 No kit component names a font. `fontFamily` / `FontFamily(` occur only in `ui/Type.kt` today (definition `PoppinsFamily`, one use in
 `DiveHubText.style`; 0 `TextStyle(` elsewhere). On the web the literal is only in `design/tokens.css:46` (`--font-sans`). The rule

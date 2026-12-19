@@ -50,7 +50,7 @@ Golden names are files in `apps/android/app/src/test/screenshots/`.
 | A-06 | Dialog: pending changes on sign-in | none | unknown | exists: `ui/PendingWarningDialog.kt` | no golden found. |
 | A-07 | Bottom bar (all signed-in top-level screens) | `start` and all (bar) | old | exists: `ui/navigation/DiveHubBottomBar.kt` | **3 destinations (Logbook, Tools, Settings) against 5 fixed (Home, Logbook, Plan, Places, Gear)**; Material `NavigationBar` with pill indicator and filled icons; mockup bar is flat, 72 dp, card tone, 11 sp labels, no pill. Goldens `bottom_bar_*`. Edge component. **Seen on device** (Logbook and Dive detail, scrolled, dark): Material pill indicator on the current item, filled Material icons, blue-tinted bar tone; content scrolls under the bar without clipping (QA). |
 | A-08 | Top bar (all screens) | `settings`, `logbook` (android top bar) | old | exists: `ui/DiveHubTopBar.kt` | frame tone, flat, Material icons; mockup: 56 dp, title 500, ⋮ menu. Edge component. **Seen on device:** back arrow, title and edit pencil are Material filled icons; no clipping (QA). |
-| A-09 | Account menu (avatar/⋮: Settings, account, sign out) | `settings` (⋮ in top bar) | old | new | Fixed decision: Settings and the account sit in the avatar menu on a phone. Android has Settings as a tab today. Frame shows the ⋮ only, not the opened menu: frame work. |
+| A-09 | Account menu (avatar/⋮: Settings, account, sign out) | `menu` in FAH-765 (closed, open, pressed item, pending changes, long name) | old | new | Fixed decision: Settings and the account sit in the avatar menu on a phone. Android has Settings as a tab today. Frame shows the ⋮ only, not the opened menu: frame work. |
 
 ## Top-level destinations
 
@@ -88,13 +88,13 @@ Golden names are files in `apps/android/app/src/test/screenshots/`.
 
 | id | Screen | Mockup frame | Status | Source | Notes |
 |---|---|---|---|---|---|
-| A-22 | Settings (grouped cards: icon, title, subtitle, chevron) | `settings` | old | exists: `ui/settings/SettingsScreen.kt` | **Seen on device** (dark 1.0×) and golden `settings_en_dark`: sections with **accent-coloured headings** (breaks "accent means click"), no icons, no cards, no chevrons except some rows. |
-| A-22a | Settings: polling interval picker (dialog) | none | old | exists: `SettingsScreen.kt` | goldens `settings_polling_*`. |
-| A-22b | Dialog: change instance | none | unknown | exists: `SettingsScreen.kt` (`AlertDialog`) | no golden found. |
-| A-22c | Dialog: sign out | none | unknown | exists: `SettingsScreen.kt` (`AlertDialog`) | no golden found. |
-| A-22d | Dialog: open-source licences (long text) | `text` | unknown | exists: `SettingsScreen.kt` (`AlertDialog`, licences list incl. Poppins OFL) | mockup `text` is a reading page; the app shows a dialog. If the typeface changes, the licence list changes. |
-| A-22e | Settings: offline / connection status | none | old | exists: `SettingsScreen.kt` `ConnectionStatus` | goldens `settings_offline_en_light`. |
-| A-23 | Settings: Dive limits (depth, ppO₂) | `limits` | old | new | No Android screen. Depends on the client duty for user limits. |
+| A-22 | Settings (grouped cards: icon, title, subtitle, chevron) | `settings` in FAH-765 | old | exists: `ui/settings/SettingsScreen.kt` | **Seen on device** (dark 1.0×) and golden `settings_en_dark`: sections with **accent-coloured headings** (breaks "accent means click"), no icons, no cards, no chevrons except some rows. |
+| A-22a | Settings: polling interval picker (dialog) | `dialogs` in FAH-765 | old | exists: `SettingsScreen.kt` | goldens `settings_polling_*`. |
+| A-22b | Dialog: change instance | `dialogs` in FAH-765 (pending, error) | unknown | exists: `SettingsScreen.kt` (`AlertDialog`) | no golden found. |
+| A-22c | Dialog: sign out | `dialogs` in FAH-765 (pending, error) | unknown | exists: `SettingsScreen.kt` (`AlertDialog`) | no golden found. |
+| A-22d | Dialog: open-source licences (long text) | `dialogs` in FAH-765 (scrolling list) | unknown | exists: `SettingsScreen.kt` (`AlertDialog`, licences list incl. Poppins OFL) | mockup `text` is a reading page; the app shows a dialog. If the typeface changes, the licence list changes. |
+| A-22e | Settings: offline / connection status | `settings` in FAH-765 (offline, never synced) | old | exists: `SettingsScreen.kt` `ConnectionStatus` | goldens `settings_offline_en_light`. |
+| A-23 | Settings: Dive limits (depth, ppO₂) | `limits` in FAH-765 (frame only; build in FAH-800) | old | new | No Android screen. Depends on the client duty for user limits. |
 | A-24 | Settings: Debug (diagnostics, queue, push) | none | old | exists: `ui/settings/SettingsDebugScreen.kt` | goldens `settings_debug_*`. Low priority; can follow the kit without its own frame if the owner agrees (open). |
 | A-25 | Conflicts: device vs hub decision | none | old | exists: `ui/writes/ConflictsScreen.kt` | goldens `conflicts_*`, `writes_*`. Notice levels apply. Frame work. |
 | A-26 | Scan (QR): live camera, candidates, refused, outcomes | none | old | exists: `ui/scan/ScanScreen.kt`, `CameraScanner.kt` | goldens `scan_*` (15). Camera chrome is a fixed dark scene (`CameraChrome`); light/dark equal does not apply to the viewfinder. Frame work. |

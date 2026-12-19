@@ -36,3 +36,9 @@ Places, Gear); Divers is a segment in Logbook; Settings and the account are in t
 [FAH-751/mockup.html](FAH-751/mockup.html) is the kit sheet: `node docs/design/FAH-751/build.mjs` inlines Poppins and the Lucide icons into it from
 `mockup.src.html`; `node docs/design/FAH-751/render.mjs docs/design/FAH-751/mockup.html <out-dir>` writes the sheets and `report.md` (contrast,
 touch targets, kit check). Sheets and report are attached to FAH-751, not committed. URL: `?screen=actions|fields|bars|feedback&theme=&lang=&variant=1.0x|2.0x&squint=1`.
+
+## Frames F2 (FAH-765): Settings, account menu, Dive limits
+
+[FAH-765/mockup.html](FAH-765/mockup.html): `node docs/design/FAH-765/build.mjs` builds it from `mockup.src.html`; `node docs/design/FAH-765/render.mjs docs/design/FAH-765/mockup.html <out-dir>`
+writes sheets and `report.md` (attached to FAH-765, not committed). URL: `?screen=settings|menu|dialogs|limits&theme=&lang=&state=&variant=1.0x|2.0x&squint=1`.
+`MOCK.screenStates` lists the states each screen draws (the render script reads it).
