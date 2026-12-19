@@ -38,6 +38,11 @@ follows later with the same kit decisions. This plan **builds nothing**. It is d
 | **Buttons (Q1): 12 dp rectangle**, as in NomadTrack (no deliberate difference between the two apps); not the mockup's pill and not the older spec's 8 dp; **one loud button per screen**. The mockup's buttons are redrawn in the kit sheet (K0) as a recorded deviation ([components.md](components.md#changed-from-the-mockup-docsdesignmockuphtml)) | owner, relayed by Iris from chat; **owner confirms on the approval card** | 2026-12-19 | comment on FAH-746 |
 | **Icons (Q2): Lucide, stroke 2.0**, as in NomadTrack; ADR 0018 as written, **no ADR change**; tank stays `backpack` as on the web (checked in `Icon.tsx`) | owner, relayed by Iris; **owner confirms on the card** | 2026-12-19 | comment on FAH-746 |
 | **Rule: the typeface sits behind one token** so a later change is one edit (details below, "Typeface token rule"). The token does **not** hide width and wrap changes: another face changes line wraps and widths, so every golden and device capture must be retaken. The typeface decision (Q8) is therefore made **before K1**, not after the first screens | owner, relayed by Iris | 2026-12-19 | comment on FAH-746 |
+| **Approval of this plan at revision 187a2f10** (register, kit and states, icon mapping, typeface choice, breakdown; scope as listed on the card) | owner | 2026-12-19 | approval card, FAH-746 |
+| Q1 and Q2 confirmed as relayed (12 dp buttons, one loud button; Lucide stroke 2, `backpack`) | owner | 2026-12-19 | approval card |
+| Q3 tile 20 dp and notice 12 dp (as the mockup); Q4 the mockup's palette values for the Android tokens, re-measured for contrast in K1; Q5 uppercase letter-spaced 12 sp label on the summary card only; Q6 skeleton 150 ms delay plus 400 ms minimum, confirmed on device; Q7 disabled = muted at 4.5:1 plus a reason as text where not obvious | owner | 2026-12-19 | approval card |
+| **Q8 typeface: option C**, Poppins everywhere, IBM Plex Sans figures only in the profile table and the scrub readout; behind one token (figure role separate); no ADR needed while Poppins stays the UI face; decided before K1 | owner | 2026-12-19 | approval card |
+| Q9 data screens get their own frames, system-like screens share one combined frame sheet; Q10 the bar is built for today's destinations and goes to five when screens are approved (no empty destination ships) | owner | 2026-12-19 | approval card |
 | Compose is the Android stack | owner | 2026-10 | [ADR 0073](../decisions/0073-android-app-in-monorepo-kotlin-compose.md) |
 | The approved mockup is `docs/design/mockup.html` | owner | 2026-12-14 | [README](README.md) |
 | Android first, web later with the same kit; this issue plans only, one docs pull request, no app code, schema or ADR change | owner | 2026-12-19 | FAH-746 description |
@@ -47,7 +52,7 @@ follows later with the same kit decisions. This plan **builds nothing**. It is d
 
 ### Open
 
-All open questions are in the next section and on the approval card, nowhere else. Open items without a question: the
+Q1 to Q10 were answered on the approval card (2026-12-19) and are decided above; the next section keeps them for the record. Open items without a question: the
 final palette hex values (Q4) and the screens' own frames (register, "frame work").
 
 ## Findings that shape the plan
@@ -66,7 +71,7 @@ final palette hex values (Q4) and the screens' own frames (register, "frame work
 
 ## Open questions and requests
 
-Questions are choice lists, recommendation first. They are the same ones as on the approval card.
+Questions are choice lists, recommendation first. **All answered on the approval card, 2026-12-19: the owner took every recommendation and confirmed Q1 and Q2; Q8 = option C.**
 
 **Q1. Buttons: answered** (owner, relayed 2026-12-19; confirmed on the card): 12 dp rectangle as in NomadTrack, one loud button per
 screen; the mockup's pill is a recorded deviation. Still open inside it, for the kit sheet (K0): whether the primary fill is accent
