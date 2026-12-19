@@ -33,8 +33,8 @@ although DESIGN.md calls it "Lucide's cog".
 4. Icon-only use stays an exception (names in the spec); decorative icons are hidden from TalkBack.
 
 **Changed from the mockup** (deliberate; reason: same family and the ADR as written): icon drawings (mockup hand-drawn → Lucide)
-and stroke (1.75 → 2.0). Settled on the kit sheet (K0, proposal until the owner approves it): the selected bottom-bar item is marked by **label weight 600 and `text` colour, icon stays
-at stroke 2.0** (option B, stroke 2.5, is drawn beside it; rejected because it breaks "one stroke weight"). Sheet: [FAH-751/mockup.html](FAH-751/mockup.html), icons drawn there come from the installed Lucide 1.51.0 at stroke 2.
+and stroke (1.75 → 2.0). Settled on the kit sheet (K0; decided (owner), card confirmation pending, owner via chat 2026-12-19): the selected bottom-bar item is marked by **label weight 600 and `text` colour, icon stays
+at stroke 2.0** (option B, stroke 2.5, is drawn beside it and rejected because it breaks "one stroke weight"). Sheet: [FAH-751/mockup.html](FAH-751/mockup.html), icons drawn there come from the installed Lucide 1.51.0 at stroke 2.
 
 ## Mapping
 
