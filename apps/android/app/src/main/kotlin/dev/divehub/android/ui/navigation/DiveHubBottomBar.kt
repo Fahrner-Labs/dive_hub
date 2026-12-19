@@ -2,14 +2,74 @@ package dev.divehub.android.ui.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.divehub.android.R
+import dev.divehub.android.ui.DiveHubColors
+import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.components.DiveHubIcon
+import dev.divehub.android.ui.components.Radius
+
+/** The bar's fixed height, including its top hairline (components.md row 4: 72 dp). */
+private val BottomBarHeight = 72.dp
+private val BottomBarLine = 1.dp
+private val BottomBarTopPadding = 8.dp
+private val BottomBarBottomPadding = 10.dp
+private val BottomBarSidePadding = 4.dp
+private val BottomBarItemSidePadding = 2.dp
+private val BottomBarIconLabelGap = 3.dp
+private val BottomBarIconSize = 22.dp
+private val BottomBarFocusInset = 6.dp
+private val BottomBarFocusWidth = 2.dp
+private const val BottomBarLabelMaxScale = 1.2f
+
+/** The bar's 11 sp label; the system font scales it only up to 1.2× so a long name never breaks the bar. */
+private val BottomBarLabel = DiveHubText.meta.copy(
+    fontSize = 11.sp,
+    lineHeight = 14.sp,
+    fontWeight = FontWeight.Normal,
+)
+
+private val BottomBarLabelSelected = BottomBarLabel.copy(fontWeight = FontWeight.SemiBold)
 
 /** The signed-in shell's bottom-bar places (ADR 0079 D2); dive detail is not one of them. */
 internal enum class AppTab(
@@ -21,20 +81,122 @@ internal enum class AppTab(
     Settings(R.string.settings_title, R.drawable.ic_settings),
 }
 
-/** The M3 bottom bar for the three top-level signed-in places; the shell decides when it is visible. */
+/** One destination in [DiveHubBottomBar]; the bar is built for five and ships only the places that exist (Q10). */
+internal data class BottomBarItem(
+    @param:DrawableRes val icon: Int,
+    val label: String,
+    val selected: Boolean,
+    val onClick: () -> Unit,
+)
+
+/**
+ * The custom bottom bar for the signed-in top-level places (components.md row 4): flat at the bottom edge on `card`
+ * with a 1 dp `line` on top, no pill. The current item carries `text` and weight 600; the others `muted`. It pads for
+ * the system navigation bars itself so the app draws edge-to-edge.
+ */
 @Composable
 internal fun DiveHubBottomBar(
     selected: AppTab,
     onSelect: (AppTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    NavigationBar(modifier = modifier) {
-        AppTab.entries.forEach { tab ->
-            NavigationBarItem(
-                selected = tab == selected,
-                onClick = { onSelect(tab) },
-                icon = { DiveHubIcon(tab.icon) },
-                label = { Text(stringResource(tab.title)) },
+    val items = AppTab.entries.map { tab ->
+        BottomBarItem(
+            icon = tab.icon,
+            label = stringResource(tab.title),
+            selected = tab == selected,
+            onClick = { onSelect(tab) },
+        )
+    }
+    DiveHubBottomBar(items = items, modifier = modifier)
+}
+
+@Composable
+internal fun DiveHubBottomBar(
+    items: List<BottomBarItem>,
+    modifier: Modifier = Modifier,
+) {
+    val labelScale = LocalDensity.current.fontScale.coerceAtMost(BottomBarLabelMaxScale)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .navigationBarsPadding(),
+    ) {
+        HorizontalDivider(thickness = BottomBarLine, color = DiveHubColors.border)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(BottomBarHeight - BottomBarLine)
+                .padding(
+                    start = BottomBarSidePadding,
+                    end = BottomBarSidePadding,
+                    top = BottomBarTopPadding,
+                    bottom = BottomBarBottomPadding,
+                ),
+        ) {
+            items.forEach { item ->
+                BottomBarDestination(item = item, labelScale = labelScale)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.BottomBarDestination(item: BottomBarItem, labelScale: Float) {
+    val contentColor = if (item.selected) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val focusColor = DiveHubColors.focus
+    val shape = RoundedCornerShape(Radius.control)
+    var focused by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .clip(shape)
+            .onFocusChanged { focused = it.isFocused }
+            .selectable(
+                selected = item.selected,
+                role = Role.Tab,
+                onClick = item.onClick,
+            )
+            .drawBehind {
+                if (focused) {
+                    val inset = BottomBarFocusInset.toPx()
+                    val stroke = BottomBarFocusWidth.toPx()
+                    drawRoundRect(
+                        color = focusColor,
+                        topLeft = Offset(inset, inset),
+                        size = Size(size.width - inset * 2, size.height - inset * 2),
+                        cornerRadius = CornerRadius(Radius.control.toPx()),
+                        style = Stroke(width = stroke),
+                    )
+                }
+            }
+            .padding(horizontal = BottomBarItemSidePadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        DiveHubIcon(
+            icon = item.icon,
+            modifier = Modifier.size(BottomBarIconSize),
+            tint = contentColor,
+        )
+        Spacer(Modifier.height(BottomBarIconLabelGap))
+        CompositionLocalProvider(LocalDensity provides Density(density.density, labelScale)) {
+            Text(
+                text = item.label,
+                style = if (item.selected) BottomBarLabelSelected else BottomBarLabel,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
