@@ -26,8 +26,8 @@ sheet is approved.
 
 | # | Name in code | Values | Today (Android) | Web counterpart | Source of the values |
 |---|---|---|---|---|---|
-| 1 | `DiveHubIcon` (+ icon set, [icons.md](icons.md)) | 24 dp box; outline, round caps and joins; stroke **1.75** (mockup) with 2.25 for the selected bar item; `currentColor`; decorative → hidden from TalkBack | none: Material filled vector drawables (`res/drawable/ic_*.xml`) and `Icons.Filled.*` (6 uses) | `Icon.tsx` (Lucide, names by meaning) | mockup CSS `svg{stroke-width:1.75}`; ADR 0018 says 2 px: [Q2](ANDROID-PLAN.md#open-questions-and-requests) |
-| 2 | `Button` (`Primary`, `Secondary`, `Quiet`, `Danger`; `small`) | **Mockup:** pill (radius 999), 13 sp / 500, padding 8 × 14, primary = solid `accent` + `on-accent`, secondary = 1 px `accent` outline + `accent` text, icon 20 dp at start. **Spec:** radius 8 dp, label 14 / 500, primary ink, secondary sheet tone + `border-strong`. Both: 48 dp target, 40 dp look allowed | `InkButton`, `SecondaryButton`, `FieldButton`, `DangerButton`, `QuietButton` (`components/Button.kt`); also `PrimaryButton` in `DiveHubApp.kt:684` | `Button.tsx` | mockup vs spec conflict: [Q1](ANDROID-PLAN.md#open-questions-and-requests) |
+| 1 | `DiveHubIcon` (+ icon set, [icons.md](icons.md)) | 24 dp box; outline, round caps and joins; Lucide, stroke **2.0** (ADR 0018; owner 2026-12-19; the mockup drew 1.75, see "Changed from the mockup"); `currentColor`; decorative → hidden from TalkBack | none: Material filled vector drawables (`res/drawable/ic_*.xml`) and `Icons.Filled.*` (6 uses) | `Icon.tsx` (Lucide, names by meaning) | owner decision 2026-12-19 (Lucide, stroke 2, as in NomadTrack); [icons.md](icons.md) |
+| 2 | `Button` (`Primary`, `Secondary`, `Quiet`, `Danger`; `small`) | **12 dp rectangle** (owner 2026-12-19, as in NomadTrack; not the mockup's pill, not the older spec's 8 dp); label 14 sp / 500 (`label`); **one loud button per screen** (the primary; secondary and quiet are not loud); 48 dp target, 40 dp look allowed; icon 20 dp at start. Colours: primary `accent` fill + `on-accent` text as drawn in the mockup, secondary 1 px outline, danger for destructive confirmation only. The primary's fill (accent or ink) is **not decided**: K0 draws it | `InkButton`, `SecondaryButton`, `FieldButton`, `DangerButton`, `QuietButton` (`components/Button.kt`); also `PrimaryButton` in `DiveHubApp.kt:684` | `Button.tsx` | owner answer to Q1; mockup `.btn` (pill) is **changed**, see below |
 | 3 | `DiveHubTopBar` (header) | Height **56 dp**; transparent on the screen background (no second sheet); title **500** 20 sp (mockup) vs 600 / `section` (spec); back arrow top left, target 48 dp (mockup draws 44 → 48 on Android); trailing ⋮ action menu 48 dp, `muted`; no shadow. Stacked title at ≥150 % font scale (spec) | `DiveHubTopBar.kt` (216 lines) | `Shell.tsx` top bar, `BackLink` | mockup `.appbar`; spec |
 | 4 | `DiveHubBottomBar` | **72 dp**, fixed at the edge, not floating; tile tone `card` + 1 px `line` on top; 5 items, icon 22 dp, label 11 sp always visible; current = `text` colour, weight 500, icon stroke 2.25, **no pill indicator**; others `muted`. Item target ≥ 48 dp. Inset-aware (edge-to-edge) | `DiveHubBottomBar.kt`: Material `NavigationBar`, 3 tabs, indicator pill, filled icons | `Shell.tsx` (bottom bar below 64 rem) | mockup `nav` |
 | 5 | `Tile` (surface) | Radius **20 dp**, padding 16 dp, `card` tone, soft shadow `0 1 2 rgba(16,24,40,.06), 0 8 24 rgba(16,24,40,.07)` (dark: inset 1 px white 4 % + `0 10 28 rgba(0,0,0,.4)`), 14 dp between tiles, screen padding 12–14 dp; no nesting; rows inside divided by a 1 px `line` | `Section` (flat, hairline; **not** a tile); ToolsScreen `Card` (12 dp radius, sunken) | `Panel` | mockup `[data-surface=tiles] .card`; ADR 0093. Radius 20 vs `Radius.sheet` 16 and "no 20 dp radii" in the old spec: [Q3](ANDROID-PLAN.md#open-questions-and-requests) |
@@ -45,6 +45,21 @@ sheet is approved.
 | 17 | `EmptyState` | Says why, names the next action; title `title`, message `body`, one `Button` | `EmptyState.kt` | `Layout.tsx` `NotFoundPage` and empty rule | spec |
 | 18 | `SyncLine` | Quiet `meta` line: syncing, offline, cached; no badge or toast | `SyncLine.kt` | live-arrivals rule | spec |
 | 19 | `BrandMark` | The diver-down flag `#c8102e`, 22 dp in the mockup's brand lockup; mark only | `ic_launcher_foreground`, `ic_splash_mark` (no composable named `BrandMark`) | `BrandMark` | mockup `.brand` |
+
+## Changed from the mockup (`docs/design/mockup.html`)
+
+Each deviation from the approved mockup, with the reason, to be carried as `kitChanges` in the kit sheet (K0). Owner decisions
+of 2026-12-19, relayed by Iris from chat and confirmed by the owner on the approval card.
+
+| Kit value | Mockup | Kit | Because |
+|---|---|---|---|
+| Button radius | 999 dp (pill) | 12 dp rectangle | the two apps (Dive Hub, NomadTrack) share one product family and one button decision; the older spec's 8 dp is also replaced |
+| Loud buttons | solid and outline accent buttons side by side | one loud button per screen | same decision as NomadTrack |
+| Icon drawings | 26 hand-drawn symbols | Lucide | ADR 0018; the mockup's symbols are not a library ([icons.md](icons.md)) |
+| Icon stroke | 1.75 (selected bar item 2.25) | 2.0 | ADR 0018 as written, no ADR change; selected-item marking open for K0 |
+
+Not changed (the owner's answers do not touch them; the open questions keep the plan's recommendation): tile radius 20 dp and
+notice radius 12 dp (Q3), palette values (Q4), small caps label (Q5), skeleton delay (Q6), disabled contrast (Q7).
 
 ## Raw platform components the gate would flag
 

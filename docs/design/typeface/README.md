@@ -12,7 +12,7 @@ This page runs them on the Android widths and recommends; **the app's font is no
 (a change of typeface also needs a new ADR, because [ADR 0014](../../decisions/0014-design-system-and-localization.md) names Poppins).
 
 Material: [`compare.mjs`](compare.mjs) (Playwright Chromium, fonts embedded), sheets `type-<theme>-<width>.png` (6 sheets:
-dark and light at 320, 360 and 412 dp; each shows all three faces side by side) and `metrics.json`, attached to the issue.
+dark and light at 320, 360 and 412 dp; each shows four columns side by side: **A** Poppins only, **C** Poppins with a tabular face for figures in tables and the scrub readout, **B** Plex only, Roboto) and `metrics.json`, attached to the issue.
 All figures on the sheets are **invented sample data** and say so on every sheet.
 
 ## Faces compared
@@ -51,12 +51,12 @@ dive rows with end-aligned figures and a profile table. Measured at 16 px, 400 w
 | `41:41 38.2 104.0 118 bar` (figures) | 169 | 193 (+14 %) | 173 (+2 %) |
 | `38.2 m` at 32 px / 600 | 107 | 103 | 99 |
 
-Height of the same screen content with one line height for all three faces (1.4, or the explicit height of a style; the app
-sets line height per style in `Type.kt`, so a face does not change line boxes): at 360 dp **911 / 864 / 851 px**, at 412 dp
-**892 / 864 / 851**, at 320 dp **911 / 883 / 870** (Poppins / Plex / Roboto), that is 3 to 7 % less in the narrower faces,
-all of it from fewer wrapped lines (the German line, long names). An earlier run with each face's own default line height
-showed 10 to 14 %; that was a line-box artefact and is **not** claimed. Wider figures in Plex are the price of tabular
-digits; they do not cause a wrap on any sheet.
+Height of the same screen content (the sheets now include the scrub readout tile) with one line height for all faces (1.4, or the
+explicit height of a style; the app sets line height per style in `Type.kt`, so a face does not change line boxes): at 360 dp
+**A 1196 / C 1192 / B 1131 / Roboto 1113 px**, at 412 dp **1154 / 1150 / 1131 / 1113**, at 320 dp **1356 / 1347 / 1306 / 1155**.
+The narrower faces save 2 to 5 % (Roboto up to 15 % at 320 dp), all of it from fewer wrapped lines (the German line, long names).
+An earlier run with each face's own default line height showed 10 to 14 %; that was a line-box artefact and is **not** claimed.
+Wider figures in Plex are the price of tabular digits; they do not cause a wrap on any sheet.
 
 ## Seen on the sheets
 
@@ -70,18 +70,69 @@ digits; they do not cause a wrap on any sheet.
 No contrast pair is new: the sheets use the mockup's tokens (already measured in [contrast.md](../contrast.md)), so no
 new contrast check applies. Touch targets are not part of this comparison (no interactive element is drawn).
 
-## Recommendation (for the owner to choose)
+## Where tabular figures matter in this app
 
-1. **Recommended: IBM Plex Sans** (variable, 400 / 500 / 600), because the signature of the product is figures: a four-figure
-   card, a dive table and a scrubbed readout that must not jitter, which Poppins cannot do on Android (no `tnum`), and it
-   saves ~9 % width on German compounds (3 to 5 % page height). Costs: a new ADR (owner), one variable font in the APK (OFL,
-   licence list update, `minSdk` 26 supports variable fonts), the web switches too when it follows (one face on both),
-   and the look is cooler than Poppins.
-2. **Alternative: keep Poppins** with end-aligned figures only (today's rule). Zero migration, strongest brand
-   continuity, but ragged table columns and the taller layout stay. Choose this if identity outweighs figure quality.
-3. **Roboto** only if "no extra font, feels native" outranks identity. Not recommended: nothing distinctive.
+*Judged* from the code (`apps/android/.../ui/`) and the mockup; there is no live timer in the Android app today (searched).
 
-Not decided here; listed as [Q8](../ANDROID-PLAN.md#open-questions-and-requests).
+**They matter** (several figures stacked in a column, or one figure that changes in place):
+
+1. The **profile table** (`DiveDetailScreen.kt` `ProfileTable`): time, depth, temperature and pressure columns, 5 to hundreds of rows.
+2. The **scrubbed crosshair readout** (`ScrubReadout`: time, depth, temperature, pressure of the sample under the finger, changing on every move).
+3. **Dive-row columns** in the logbook (`LogbookDiveRow`: depth and duration end-aligned over many rows) and the wide-screen logbook table.
+4. **Stacked fact lists** such as cylinder pressures and the tools' result lists (`Cylinders`, `LimitRow`, gas plan) when the eye compares lines.
+5. The **four-figure card**, only when two dives or an old and a new value are compared (rule 10: old value struck through next to the new one).
+
+**They matter little or not at all:** a single figure in running text or a label (dates such as "Thu 2 Apr 2026, 11:00", "9 dives",
+notes), headings, version strings, a value typed into a field (end-aligned, not animated), a static figure that is not
+compared with another.
+
+## How far end-aligned Poppins gets for the scrubbed readout (measured)
+
+Method: step the readout through depth 0.0 to 40.0 m in 0.1 steps (401 values) and time 0:00 to 52:59 in 1 s steps (3 180
+values); right-align it; for every step measure how far each digit that keeps its place counted from the right edge moves
+(canvas `measureText` on the text to the right of the digit; the last digit never moves when end-aligned). 0 px = steady.
+
+| Readout | Poppins A / C-text | IBM Plex Sans (tnum) | Roboto |
+|---|---|---|---|
+| depth, 28 px / 600: largest digit shift per step | **8 px** (mean 2.7 px) | 0 | 0 |
+| time m:ss, 28 px / 600: largest digit shift per step | **10 px** (mean 2.7 px) | 0 | 0 |
+| depth, 16 px / 500: largest digit shift per step | **5 px** (mean 1.25 px) | 0 | 0 |
+| total width range of the depth readout, 28 px | 35 px | 17 px | 16 px |
+
+So end-alignment keeps the **right edge** and the unit still, but every digit to its left jumps by up to 8 to 10 px at 28 px
+(about one third of a digit) each time the last digits change, because Poppins "1" is 5 px and "0" is 11 px at 16 px. Seen on
+the sheets ("Scrub readout"): in A the middle digits shimmer; in C, B and Roboto they stay in their columns. A reserved
+minimum width (as the sheet does with `min-width: 4.6em`) stops the neighbours moving but not this shimmer.
+For the table the effect is smaller: with every column end-aligned and the same number of decimals, the decimal points line up;
+only the tens and hundreds digits stack raggedly (`1:11` against `11:11` in A).
+
+## Three options, on the same sheets
+
+| | A: Poppins only | C: Poppins, tabular face only for figures in tables and live readouts | B: IBM Plex Sans only |
+|---|---|---|---|
+| Figures steady in table and scrub | no (measured above) | yes (Plex figures there) | yes |
+| Look | the owner's preferred look everywhere | Poppins everywhere except the table cells and the readout, where the figures are Plex | one face, cooler |
+| Faces in the app | 1 (3 TTFs) | **2** (Poppins 3 TTFs + Plex variable) | 1 (variable) |
+| Cost | none | licence list gets IBM Plex Sans (OFL); one more font file (APK size, not measured); a rule for where each face applies; the web must mirror it later | new ADR (names Poppins); web follows |
+| Downside seen on the sheets | ragged table digits, shimmering readout | the mix: Plex figures are squarer and a little colder than the Poppins labels beside them, and the unit ("m") stays Poppins next to a Plex number; the boundary between the two (card figures Poppins, table figures Plex) can look inconsistent | no Poppins character anywhere |
+| ADR | none | none if Poppins stays the UI face (judged: a second face only for data needs no ADR; the owner confirms) | new ADR |
+| Sheet column | A | C (the card and rows stay Poppins; the profile table and readout use Plex figures) | B |
+
+## Recommendation (for the owner to choose; not decided)
+
+The owner prefers the look of Poppins, and IBM Plex Sans is acceptable. Tabular figures **do** matter here, but in two places
+only: the profile table and the scrubbed readout (measured shift of 8 to 10 px per step at 28 px). Everywhere else single
+figures are fine in Poppins.
+
+1. **Recommended: C, Poppins plus Plex figures in the profile table and the scrub readout only.** It keeps the look the owner
+   prefers on every screen, fixes the two places where it is measurably wrong, and needs no ADR if Poppins stays the UI face.
+   Costs: two faces, a clear rule for the exception (tables and live readouts only), the licence list, and the visible seam
+   in those two places. Confirm the look of the seam on the test phone before building.
+2. **If one face matters more than the seam: B, IBM Plex Sans only** (new ADR). Cleanest result, loses the Poppins look.
+3. **If neither exception nor change is wanted: A.** Keep Poppins, accept ragged table digits and the shimmering readout.
+   Roboto is not recommended: nothing distinctive.
+
+Not decided here; the card asks it as [Q8](../ANDROID-PLAN.md#open-questions-and-requests).
 
 ## Limits of this test
 

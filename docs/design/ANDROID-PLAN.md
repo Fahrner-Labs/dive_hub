@@ -35,6 +35,8 @@ follows later with the same kit decisions. This plan **builds nothing**. It is d
 | Working palette fixed **as a working palette** (exact token values still to settle) | owner | 2026-12-14 | DESIGN.md Decisions |
 | Touch targets: 44 px web, 48 dp Android | owner | 2026-12-14 | DESIGN.md Decisions |
 | Notice levels info / good / warning / danger and status colours; exceeded user-set limit is danger | owner | 2026-12-14 | DESIGN.md, [ADR 0094](../decisions/0094-exceeded-limit-is-danger.md) |
+| **Buttons (Q1): 12 dp rectangle**, as in NomadTrack (no deliberate difference between the two apps); not the mockup's pill and not the older spec's 8 dp; **one loud button per screen**. The mockup's buttons are redrawn in the kit sheet (K0) as a recorded deviation ([components.md](components.md#changed-from-the-mockup-docsdesignmockuphtml)) | owner, relayed by Iris from chat; **owner confirms on the approval card** | 2026-12-19 | comment on FAH-746 |
+| **Icons (Q2): Lucide, stroke 2.0**, as in NomadTrack; ADR 0018 as written, **no ADR change**; tank stays `backpack` as on the web (checked in `Icon.tsx`) | owner, relayed by Iris; **owner confirms on the card** | 2026-12-19 | comment on FAH-746 |
 | Compose is the Android stack | owner | 2026-10 | [ADR 0073](../decisions/0073-android-app-in-monorepo-kotlin-compose.md) |
 | The approved mockup is `docs/design/mockup.html` | owner | 2026-12-14 | [README](README.md) |
 | Android first, web later with the same kit; this issue plans only, one docs pull request, no app code, schema or ADR change | owner | 2026-12-19 | FAH-746 description |
@@ -54,7 +56,7 @@ final palette hex values (Q4) and the screens' own frames (register, "frame work
    (neither the mockup nor ADR 0018), the notice has one level, and no screen has a limit state. On goldens, 0 of 49 rows
    follow the mockup ([register](screens.md#how-a-status-was-determined)). No device capture exists for this; see the QA request below.
 2. **The mockup and the older spec disagree in places** (buttons, radii, label size, stroke weight, palette values). The
-   mockup is newer and owner-approved, the spec is not; the rows are Q1 to Q5.
+   mockup is newer and owner-approved, the spec is not; Q1 and Q2 are answered; Q3 to Q5 are open.
 3. **The mockup draws no field, dialog, sheet, skeleton or button states.** A kit sheet has to draw them before the kit is built
    (ticket K0), otherwise the kit repeats the NomadTrack rework.
 4. **Poppins on Android has no `tnum`** and no kerning; see the [typeface report](typeface/README.md).
@@ -65,15 +67,13 @@ final palette hex values (Q4) and the screens' own frames (register, "frame work
 
 Questions are choice lists, recommendation first. They are the same ones as on the approval card.
 
-**Q1. Button shape and colour.** The mockup draws pill buttons: solid accent for the primary, accent outline for the secondary.
-DESIGN.md ("today", [Android spec](../spec/design-system-android.md)) says 8 dp radius, ink primary, "no pill".
-- (a) **Follow the approved mockup**: pill, accent solid / outline. *Recommended: it is the approved drawing, matches Direction rule 2 (one accent, for actions) and rule 5 (pills for things you tap).*
-- (b) Keep the spec: 8 dp, ink primary. The mockup is then redrawn.
+**Q1. Buttons: answered** (owner, relayed 2026-12-19; confirmed on the card): 12 dp rectangle as in NomadTrack, one loud button per
+screen; the mockup's pill is a recorded deviation. Still open inside it, for the kit sheet (K0): whether the primary fill is accent
+(as the mockup draws) or ink; the card does not ask it.
 
-**Q2. Icons.** Family and stroke ([icons.md](icons.md)).
-- (a) **Lucide on Android, stroke 1.75 as drawn in the mockup, tank → `backpack` as on the web.** *Recommended: one set on both surfaces; the mockup's own drawings are not a library.* ADR 0018 says 2 px: the owner amends it or picks (b).
-- (b) Lucide at 2 px (ADR 0018 as written); the mockup is redrawn.
-- (c) The mockup's own 26 drawings as the canonical set, converted by hand.
+**Q2. Icons: answered** (owner, relayed 2026-12-19; confirmed on the card): Lucide at stroke 2.0 (ADR 0018 as written), tank =
+`backpack`. The icon sheet is redrawn at stroke 2 ([icons.md](icons.md)). Open for K0 only: how the selected bar item is marked
+(stroke 2.5 or label weight and colour).
 
 **Q3. Radii.** Mockup tiles are 20 dp, notices 12 dp; the spec has `Radius.sheet` 16, `Radius.box` 10 and "no 12/20 dp".
 - (a) **Follow the mockup: tile 20, notice 12, controls per Q1.** *Recommended: approved drawing, ADR 0093 says "large radius".*
@@ -98,10 +98,13 @@ DESIGN.md ("today", [Android spec](../spec/design-system-android.md)) says 8 dp 
 - (a) **Disabled = muted colour at 4.5:1 plus a stated reason as text where the reason is not obvious.** *Recommended.*
 - (b) Keep Material's 38 %.
 
-**Q8. Typeface** ([report](typeface/README.md)). The font in the app is not changed by this plan.
-- (a) **IBM Plex Sans (variable 400/500/600), via a new ADR.** *Recommended: real tabular figures, ~9 % narrower German compounds.*
-- (b) Keep Poppins, figures end-aligned only.
-- (c) Roboto (platform default).
+**Q8. Typeface** ([report](typeface/README.md)). The font in the app is not changed by this plan. The owner prefers Poppins' look,
+accepts IBM Plex Sans, and asked whether missing tabular figures matter: yes, in the profile table and the scrub readout (digits to
+the left of the last one shift up to 8 to 10 px per step at 28 px, measured); elsewhere no.
+- (c) **C: Poppins everywhere, IBM Plex Sans figures only in the profile table and the live scrub readout.** *Recommended: keeps the look the owner prefers, fixes the two measured problems, needs no ADR if Poppins stays the UI face. Costs: two faces, a rule for the exception, a visible seam in those two places.*
+- (b) **B: IBM Plex Sans only** (new ADR; cleanest, loses the Poppins look).
+- (a) **A: Poppins only**, figures end-aligned (ragged table digits, shimmering readout).
+- (d) Roboto (platform default; not recommended).
 
 **Q9. Which `none` rows need their own frame?** 33 rows have no frame ([register](screens.md)). The groups (a) screens with data (A-14 Dive edit, A-15 to A-19 tools, A-21 Gear, A-25 conflicts) always get frames; (b) system-like rows (A-01 loading, A-02 update required, A-05/A-06 pending dialogs, A-24 debug) could be built from the kit with a small side-by-side check instead.
 - (a) **(b)-group builds from the kit with one combined frame sheet ("system screens"); (a)-group gets frames in the screen groups.** *Recommended.*
@@ -117,9 +120,11 @@ screen, edge components with real content under and over them. Until it is done 
 
 ## Typeface decision (summary)
 
-The shipped Poppins has no `tnum` (measured on the three TTFs and by rendering); tested against IBM Plex Sans and Roboto
-on 320, 360 and 412 dp in light and dark with a dive page and a table. Recommendation: **IBM Plex Sans**, alternative
-keep Poppins. Details, numbers and limits: [typeface/README.md](typeface/README.md). Not switched in the app; a change needs a new ADR.
+The shipped Poppins has no `tnum` (measured on the three TTFs and by rendering). Tested on 320, 360 and 412 dp, light and dark, in four
+columns: A Poppins only, C Poppins with Plex figures in tables and the scrub readout, B IBM Plex Sans only, Roboto. Tabular figures
+matter in the profile table and the scrub readout (end-aligned Poppins still shifts digits by up to 8 to 10 px per step at 28 px,
+measured) and little elsewhere. Recommendation: **C**; B if one face matters more than the seam; A if neither. Details, numbers,
+downsides and limits: [typeface/README.md](typeface/README.md). Not switched in the app.
 
 ## Foundation breakdown (proposal for the Product Manager to cut; not created here)
 
@@ -131,14 +136,14 @@ Order is kit first, screens after, every screen with an approved frame, a device
 | # | Ticket | Who | Blocked by | Done when |
 |---|---|---|---|---|
 | D0 | Approve this plan (card), answer Q1 to Q10 | Owner | this PR | card answered |
-| K0 | **Kit sheet**: one mockup of every kit component in all states (default, pressed, focus, disabled, loading, error), light and dark, English and German, 1.0× and 2.0× font scale, with the contrast and touch-target report; fills the "not drawn" rows | DC | D0 | owner approves the kit sheet |
+| K0 | **Kit sheet**: one mockup, with the 12 dp buttons and Lucide stroke-2 icons as recorded changes from the approved mockup (`kitChanges`) and the primary fill and selected-bar marking decided, of every kit component in all states (default, pressed, focus, disabled, loading, error), light and dark, English and German, 1.0× and 2.0× font scale, with the contrast and touch-target report; fills the "not drawn" rows | DC | D0 | owner approves the kit sheet |
 
 ### Phase 1 – kit (each ticket updates `components.md` rows and the register; nothing ships a screen)
 
 | # | Ticket | Who | Blocked by | Done when |
 |---|---|---|---|---|
 | K1 | **Tokens**: `Theme.kt` colour values per Q4, new tokens (data tone, notice backgrounds, tile shadow), radii per Q3, type roles (label) per Q5, contrast unit test for every pair in both themes | SE | K0 | pair test green; no `Color(0x` outside `Theme.kt` |
-| K2 | **Icons**: Lucide vector drawables, `DiveHubIcon`, remove Material icons and `Icons.Filled.*`; side-by-side render per row | SE | K0, Q2 | icons.md rows `exact` against the approved drawing |
+| K2 | **Icons**: Lucide (stroke 2) vector drawables, `DiveHubIcon`, remove Material icons and `Icons.Filled.*`; side-by-side render per row | SE | K0 | icons.md rows `exact` against the approved drawing |
 | K3 | **Buttons**: `Button` variants with pending state, focus ring, disabled per Q7; replace `PrimaryButton`, raw `TextButton`/`Button` | SE | K1, K2 | states.md row 2 complete |
 | K4 | **Header**: `DiveHubTopBar` per kit row 3 incl. ⋮ menu slot | SE | K1, K2 | capture with content under it **and scrolled** |
 | K5 | **Bottom bar**: custom `DiveHubBottomBar` (5-item capable, flat, no pill) used with today's destinations (Q10) | SE | K1, K2 | capture with content under it, scrolled, 1.0× and 2.0× |
@@ -194,14 +199,14 @@ Approving the card covers **exactly**:
 
 1. The **register**: the 49 rows, their statuses and frames in [screens.md](screens.md), and the list of 33 rows that are frame work.
 2. The **component kit**: the 19 components in [components.md](components.md) and the states in [states.md](states.md), with
-   the answers given to Q1 to Q7.
-3. The **icon mapping** in [icons.md](icons.md) with the answer to Q2.
+   the answers given to Q1 to Q7 (Q1 as relayed: 12 dp rectangle, one loud button per screen).
+3. The **icon mapping** in [icons.md](icons.md): Lucide at stroke 2, `backpack` for Gear (Q2 as relayed).
 4. The **typeface choice** (Q8).
 5. The **foundation breakdown**: order, blockers and the gate proposal (Q9, Q10) as the input for the Product Manager.
 
 **Not covered, stays unapproved:** any screen's own frame; the kit sheet (K0); exact palette hex values beyond Q4; states drawn
-only as `spec` or `new` in `states.md`; the web; any ADR (only the owner changes those: Q2 asks about an ADR 0018 amendment and
-Q8 needs a new ADR).
+only as `spec` or `new` in `states.md`; the web; any ADR (only the owner changes those: Q2 needs none and
+Q8 needs a new ADR only if the UI face changes, option B).
 
 ## Skills used and coverage
 

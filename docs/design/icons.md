@@ -21,22 +21,25 @@ So the Android app matches neither the mockup nor ADR 0018 today: it is a third 
 drawings are close to Lucide in style but are not Lucide, and the mockup's cog differs from Lucide's current `settings`
 although DESIGN.md calls it "Lucide's cog".
 
-## Proposal (not decided; [Q2](ANDROID-PLAN.md#open-questions-and-requests))
+## Decided (owner, relayed 2026-12-19; the owner confirms on the approval card)
 
 1. **Family: Lucide**, the same set as the web, converted to Android `VectorDrawable` (outline: `strokeWidth`, round cap and
-   join, `strokeColor` as tint) in `res/drawable/`, one file per icon, ISC attribution added to the licence list. One set
-   on web and Android keeps names by meaning in one place. The mockup's own drawings are not a library and cannot be
-   updated; the 26 mockup icons would be maintained by hand otherwise.
-2. **Stroke 1.75**, as drawn in the approved mockup, and 2.25 on the selected bottom-bar item. This differs from ADR 0018's
-   2 px; only the owner changes an ADR, so Q2 asks whether the ADR gets an amendment or the mockup's stroke changes to 2.
-3. **Gear (tank)**: Lucide has no scuba tank. The mockup draws one; the web uses `Backpack` for Equipment. Options: `backpack`
-   (consistent with the web, recommended) or one custom tank drawing kept in the kit.
+   join, tint from the content colour) in `res/drawable/`, one file per icon, ISC attribution added to the licence list.
+   Same as NomadTrack. One set on web and Android keeps names by meaning in one place.
+2. **Stroke 2.0**, which is [ADR 0018](../decisions/0018-icons-and-motion.md) as written: **no ADR change**. The mockup's own
+   drawings (stroke 1.75) are not a library and are not used; the icon sheet below is redrawn at stroke 2.
+3. **Gear (tank): `backpack`**, as on the web (checked: `apps/web/src/ui/Icon.tsx`, `equipment: Backpack`). Lucide has no scuba
+   tank.
 4. Icon-only use stays an exception (names in the spec); decorative icons are hidden from TalkBack.
+
+**Changed from the mockup** (deliberate; reason: same family and the ADR as written): icon drawings (mockup hand-drawn → Lucide)
+and stroke (1.75 → 2.0). Still open for the kit sheet (K0): how the selected bottom-bar item is marked now that the base
+stroke is 2 (the mockup raised 1.75 to 2.25; options: stroke 2.5, or label weight and colour only).
 
 ## Mapping
 
-"Compared with": the mockup symbol and the Lucide 1.51.0 icon were rendered side by side at 48 px, stroke 1.75
-(sheet: `icons-light.png`, `icons-dark.png`, attached to the issue). *Seen* = on that sheet. Verdict `close` = same
+"Compared with": the mockup symbol (as drawn, stroke 1.75) and the Lucide 1.51.0 icon at **stroke 2** were rendered side by side at 48 px
+(sheet: `FAH-746-icons-light.png`, `FAH-746-icons-dark.png`, attached to the issue; redrawn 2026-12-19 at stroke 2). *Seen* = on that sheet. Verdict `close` = same
 meaning and nearly the same silhouette; `different` = same meaning, visibly different drawing; **`exact` would mean path-equal;
 none is**. Before = what Android shows today.
 
@@ -45,7 +48,7 @@ none is**. Before = what Android shows today.
 | home | Home destination | `house` | close (Lucide adds a door) | none | `ic_house.xml` | new |
 | book | Logbook destination | `book` | close (Lucide taller, same cover/spine idea) | `ic_bottom_bar_logbook` (Material list) | `ic_book.xml` | web uses `BookOpen` for logbook: keep web or switch? Align both in the kit ticket |
 | tools | Plan destination | `wrench` | different (Lucide wrench is larger, open jaw) | `ic_bottom_bar_tools` (Material build, filled) | `ic_wrench.xml` | the Plan destination has a wrench in web too |
-| gear | Gear destination | `backpack` (or custom tank) | different (tank ≠ backpack) | none | `ic_backpack.xml` | see proposal 3 |
+| gear | Gear destination | `backpack` | different (tank ≠ backpack) | none | `ic_backpack.xml` | tank → backpack decided (web parity) |
 | settings | Settings (row, avatar menu) | `settings` | close (same cog, different tooth count) | `ic_bottom_bar_settings` (Material tune sliders) | `ic_settings.xml` | DESIGN.md says "Lucide's cog": satisfied by Lucide |
 | back | Back arrow, detail screens | `chevron-left` | close | `ic_arrow_back` (Material arrow with shaft) | `ic_chevron_left.xml` | rule 12 says "back arrow"; mockup and web draw a chevron. Chevron proposed |
 | more | Overflow menu | `ellipsis-vertical` | close | none (text actions) | `ic_ellipsis_vertical.xml` | |
@@ -85,4 +88,4 @@ Icons the Android app has that the mockup does not draw (no frame; compared with
 
 The icon ticket produces, for each row, the converted drawable and a **side-by-side render** (mockup symbol | Lucide icon |
 converted `VectorDrawable` as Android draws it) in light and dark. A row is `exact` only when the converted drawable
-equals the **approved** drawing (whichever the owner picks in Q2); until then it is `close`.
+equals the **approved** drawing (here: Lucide at stroke 2 rather than the mockup's hand-drawn symbol, which is a deliberate change); until then it is `close`.
