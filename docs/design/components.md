@@ -1,0 +1,82 @@
+---
+title: Android component kit
+summary: The shared components for the Android app with name in code, values, today's Android composable and the web counterpart (FAH-746, proposal for approval).
+status: draft
+date: 2026-12-19
+---
+
+# Android component kit
+
+Proposal for the kit that every Android screen uses ([plan](ANDROID-PLAN.md), [states](states.md), [icons](icons.md),
+[register](screens.md)). Values come from the approved mockup ([`mockup.html`](mockup.html), CSS read on 2026-12-19:
+*measured*) where it draws the component, and from [design-system-android.md](../spec/design-system-android.md) where it
+does not (*spec*). Where the two differ the row says so and the difference is a [question](ANDROID-PLAN.md#open-questions-and-requests);
+the mockup is the owner-approved source, the spec is older (2026-11-21).
+
+**Naming.** "Name in code" is the proposed Kotlin name in `ui/components/` (package `dev.divehub.android.ui.components`).
+"Today" is the existing composable, or `none`. Web counterparts are in `apps/web/src/ui/`. Colour tokens use the
+`DiveHubColors` / `MaterialTheme.colorScheme` names that exist today; a token the mockup needs and the app lacks is marked `new token`.
+Touch targets are 48 × 48 dp everywhere (fixed decision); adjacent targets keep 8 dp.
+
+**What the mockup does not draw** (kit sheet needed first, ticket K0 in the plan): text field, dialog, bottom sheet, checkbox
+and radio, skeleton, badge, avatar menu, button states. Their values below are *spec* and stay unapproved until the kit
+sheet is approved.
+
+## Components
+
+| # | Name in code | Values | Today (Android) | Web counterpart | Source of the values |
+|---|---|---|---|---|---|
+| 1 | `DiveHubIcon` (+ icon set, [icons.md](icons.md)) | 24 dp box; outline, round caps and joins; Lucide, stroke **2.0** (ADR 0018; owner 2026-12-19; the mockup drew 1.75, see "Changed from the mockup"); `currentColor`; decorative → hidden from TalkBack | none: Material filled vector drawables (`res/drawable/ic_*.xml`) and `Icons.Filled.*` (6 uses) | `Icon.tsx` (Lucide, names by meaning) | owner decision 2026-12-19 (Lucide, stroke 2, as in NomadTrack); [icons.md](icons.md) |
+| 2 | `Button` (`Primary`, `Secondary`, `Quiet`, `Danger`; `small`) | **12 dp rectangle** (owner 2026-12-19, as in NomadTrack; not the mockup's pill, not the older spec's 8 dp); label 14 sp / 500 (`label`); **one loud button per screen** (the primary; secondary and quiet are not loud); 48 dp target, 40 dp look allowed; icon 20 dp at start. Colours: primary `accent` fill + `on-accent` text as drawn in the mockup, secondary 1 px outline, danger for destructive confirmation only. The primary's fill (accent or ink) is **not decided**: K0 draws it | `InkButton`, `SecondaryButton`, `FieldButton`, `DangerButton`, `QuietButton` (`components/Button.kt`); also `PrimaryButton` in `DiveHubApp.kt:684` | `Button.tsx` | owner answer to Q1; mockup `.btn` (pill) is **changed**, see below |
+| 3 | `DiveHubTopBar` (header) | Height **56 dp**; transparent on the screen background (no second sheet); title **500** 20 sp (mockup) vs 600 / `section` (spec); back arrow top left, target 48 dp (mockup draws 44 → 48 on Android); trailing ⋮ action menu 48 dp, `muted`; no shadow. Stacked title at ≥150 % font scale (spec) | `DiveHubTopBar.kt` (216 lines) | `Shell.tsx` top bar, `BackLink` | mockup `.appbar`; spec |
+| 4 | `DiveHubBottomBar` | **72 dp**, fixed at the edge, not floating; tile tone `card` + 1 px `line` on top; 5 items, icon 22 dp, label 11 sp always visible; current = `text` colour, weight 500, icon stroke 2.25, **no pill indicator**; others `muted`. Item target ≥ 48 dp. Inset-aware (edge-to-edge) | `DiveHubBottomBar.kt`: Material `NavigationBar`, 3 tabs, indicator pill, filled icons | `Shell.tsx` (bottom bar below 64 rem) | mockup `nav` |
+| 5 | `Tile` (surface) | Radius **20 dp**, padding 16 dp, `card` tone, soft shadow `0 1 2 rgba(16,24,40,.06), 0 8 24 rgba(16,24,40,.07)` (dark: inset 1 px white 4 % + `0 10 28 rgba(0,0,0,.4)`), 14 dp between tiles, screen padding 12–14 dp; no nesting; rows inside divided by a 1 px `line` | `Section` (flat, hairline; **not** a tile); ToolsScreen `Card` (12 dp radius, sunken) | `Panel` | mockup `[data-surface=tiles] .card`; ADR 0093. Radius 20 vs `Radius.sheet` 16 and "no 20 dp radii" in the old spec: [Q3](ANDROID-PLAN.md#open-questions-and-requests) |
+| 6 | `SummaryCard` (four figures, signature) | One tile; 4 figures in a 2 × 2 grid; label = **small caps**: 11 sp, uppercase, letter-spacing 0.06 em, `muted`; value `hero`-like big number with `unit` small; deco status is the loud element when near | none | facts in `PageHeader` | mockup `.fig4`, `.label`. 11 sp is below the spec's 12 sp floor and uppercase conflicts with "no all-caps": Direction rule 11 wins, 12 sp proposed: [Q5](ANDROID-PLAN.md#open-questions-and-requests) |
+| 7 | `TextField`, `NumberField`, `PasswordField`, `SearchField` | **Not drawn in the mockup.** Spec: label above, `body` 16 sp, radius 8 dp, border `border-strong` (≥ 3:1), 2 dp focus ring `focus`, error text below + icon, height ≥ 48 dp | Material `OutlinedTextField` (9 call sites in screens), `NumberField` (`ToolsScreen.kt:421`, internal), `PasswordField` (`DiveHubApp.kt:610`) | `TextField.tsx`, `Fields.tsx`, `SearchList.tsx` | spec; needs kit sheet |
+| 8 | `Dialog` | Radius 16 dp, padding 24 dp, scrim, title `section`, buttons end-aligned, destructive confirm says what happens. **Not drawn in the mockup** | Material `AlertDialog` (8 call sites) | `Overlay.tsx` (`Dialog`, `ConfirmDialog`) | spec |
+| 9 | `BottomSheet` | 16 dp top radius, drag handle, 48 dp rows, padding 24 dp, scrim. **Not drawn in the mockup** | Material `ModalBottomSheet` (4 call sites) | `Menu.tsx` (`ActionMenu` on a phone) | spec |
+| 10 | `Notice` (`Info`, `Good`, `Warning`, `Danger`) | Radius **12 dp** (mockup `.loud`) vs `Radius.box` 10; padding 10 × 12; icon 20 dp **shape per level** (circle-i, circle-check, triangle, octagon-!); text; fill `*-bg` (loud fill for the one loud element); colours per the notice table in DESIGN.md; live region only for changes after a user action (`status`, danger `alert`) | `Notice(text)` in `ToolsScreen.kt:249` (one level, 12 dp, polite live region), `WriteQueueLine.kt` | `Layout.tsx` `Notice` | DESIGN.md "Status colours and notices" (fixed); mockup `.loud`, `notices` frame. Radius 12 vs 10: [Q3](ANDROID-PLAN.md#open-questions-and-requests) |
+| 11 | `FilterChip` / `Segment` (chips, segmented control) | Chip: pill, 1 px `line`, `muted` text 13 sp, padding 6 × 12, min height 48 dp target; selected = `accent` border + text **and a check mark** (never colour alone). Segment: pill, 1 px `line`, 3 dp inner padding, selected = solid `accent` + `on-accent`, 13 sp | Material `FilterChip` (12 call sites), `EditChip` (`DiveEditScreen.kt:1402`) | `Chip.tsx` (`ToggleChip`) | mockup `.chip`, `.seg` |
+| 12 | `ListRow` (`DiveRow`, `SettingsRow`, `FactRow`) | Row padding 12 dp vertical, gap 12 dp, 1 px `line` between rows inside a tile. `DiveRow`: title 500, meta 12 sp `muted`, right: depth big (500) + unit, duration meta; whole row = target. `SettingsRow`: leading icon 22 dp `muted`, title + subtitle, chevron 18 dp `muted`; group = one tile with a heading | `DiveRow`, `FactRow` (`components/`), settings `Action` (`SettingsScreen.kt:448`, no icon) | `DiveList` (Layout), `Table` | mockup `.mrow`, `.setrow`; spec |
+| 13 | `Switch` | 44 × 26 dp track, 20 dp thumb, 3 dp inset; on = `accent` track + `on-accent` thumb; row target 48 dp with label | none (no `Switch` in screens; `ChoiceRow` planned) | `Choice.tsx` | mockup `.switch` |
+| 14 | `Badge`, `Avatar` | Avatar 34 dp, circle, 1 px `line`, 12 sp / 500 initials `muted`; badge: short state, never accent | `AvatarCircle` (`LogbookScreen.kt:832`, local); Material `Badge` on the filter action | `Avatar.tsx`, `Layout.tsx` `Badge` | mockup `.avatar` |
+| 15 | `ProfileChart` (signature) | Tile; **single data tone** (not the accent), flat low-opacity fill, axes with labels, dashed reference line (limit or average), crosshair readout in big-number style, text summary + "profile as a table"; ascent bands warm (`ascent-1..3`), never danger red; scrubbable on Android | `ProfileChart`, `ProfileTable`, `ScrubReadout` in `DiveDetailScreen.kt` (local); `ProfileSketch.kt` for logbook rows. Fill = depth gradient (old) | uPlot chart in the web dive page | DESIGN.md signature move; mockup `profile()` |
+| 16 | `Skeleton` | Flat bars in the final layout, delay 150 ms (spec; DESIGN.md says starting value 200 ms, to be confirmed), pulse 1 600 ms, static with reduced motion, hidden "Loading" label and busy state; static labels render as real text | `Skeleton.kt` (`SkeletonDelayMs = 150`, bar 12 dp) | `Skeleton.tsx` | spec + `Skeleton.kt`. 150 vs 200 ms: [Q6](ANDROID-PLAN.md#open-questions-and-requests) |
+| 17 | `EmptyState` | Says why, names the next action; title `title`, message `body`, one `Button` | `EmptyState.kt` | `Layout.tsx` `NotFoundPage` and empty rule | spec |
+| 18 | `SyncLine` | Quiet `meta` line: syncing, offline, cached; no badge or toast | `SyncLine.kt` | live-arrivals rule | spec |
+| 19 | `BrandMark` | The diver-down flag `#c8102e`, 22 dp in the mockup's brand lockup; mark only | `ic_launcher_foreground`, `ic_splash_mark` (no composable named `BrandMark`) | `BrandMark` | mockup `.brand` |
+
+## Changed from the mockup (`docs/design/mockup.html`)
+
+Each deviation from the approved mockup, with the reason, to be carried as `kitChanges` in the kit sheet (K0). Owner decisions
+of 2026-12-19, relayed by Iris from chat and confirmed by the owner on the approval card.
+
+| Kit value | Mockup | Kit | Because |
+|---|---|---|---|
+| Button radius | 999 dp (pill) | 12 dp rectangle | the two apps (Dive Hub, NomadTrack) share one product family and one button decision; the older spec's 8 dp is also replaced |
+| Loud buttons | solid and outline accent buttons side by side | one loud button per screen | same decision as NomadTrack |
+| Icon drawings | 26 hand-drawn symbols | Lucide | ADR 0018; the mockup's symbols are not a library ([icons.md](icons.md)) |
+| Icon stroke | 1.75 (selected bar item 2.25) | 2.0 | ADR 0018 as written, no ADR change; selected-item marking open for K0 |
+
+Not changed (the owner's answers do not touch them; the open questions keep the plan's recommendation): tile radius 20 dp and
+notice radius 12 dp (Q3), palette values (Q4), small caps label (Q5), skeleton delay (Q6), disabled contrast (Q7).
+
+## Typeface token
+
+No kit component names a font. `fontFamily` / `FontFamily(` occur only in `ui/Type.kt` today (definition `PoppinsFamily`, one use in
+`DiveHubText.style`; 0 `TextStyle(` elsewhere). On the web the literal is only in `design/tokens.css:46` (`--font-sans`). The rule
+(one token, a separate figure role if the owner picks option C, a gate row) is in the
+[plan](ANDROID-PLAN.md#typeface-token-rule).
+
+## Raw platform components the gate would flag
+
+Material components that have a kit row above and are used directly in screens today (counts from `grep` outside
+`ui/components/`, 2026-12-19): `OutlinedTextField` 9, `FilterChip` 12, `AlertDialog` 8, `ModalBottomSheet` 4, `RadioButton` 3,
+`Checkbox` 1, `Button` 3, `IconButton` 10, `TextButton` 30, `NavigationBar` 1, `CircularProgressIndicator` 9,
+`HorizontalDivider` 13, `Surface` 11. Some of these are inside local wrappers that become kit components, so the count is
+an upper bound; the gate ticket works from the real baseline.
+
+## Not in the kit yet (deferred, as in the spec)
+
+Select, date-time field, disclosure, table (becomes `ListRow` lines or a tile per row at phone width), copy field, error
+boundary. They are built from the rows above when a screen needs them.

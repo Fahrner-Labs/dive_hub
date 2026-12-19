@@ -1,0 +1,121 @@
+---
+title: Android screen register
+summary: One row per screen, dialog, sheet and reachable state of the Android app, with its approved mockup frame, build status, source and notes (FAH-746).
+status: draft
+date: 2026-12-19
+---
+
+# Android screen register
+
+The register of the Android app ([plan](ANDROID-PLAN.md), [kit](components.md), [states](states.md)). It counts what is
+redesigned: a row's status says how far the build follows the approved mockup
+([`mockup.html`](mockup.html), approved 2026-12-14). A row without a frame is **frame work**: it gets its own approved
+frame before it is built.
+
+## How a status was determined
+
+| Status | Meaning | Evidence used |
+|---|---|---|
+| `kit` | Built from the kit and equal to the approved frame | needs a device capture; **no row has it** |
+| `redesigned` | Follows the new mockup (tiles, summary card, five-destination bar) | needs a device capture; **no row has it** |
+| `old` | Follows the previous look (one sheet, hairline sections, accent section headings, three-tab bar) | the Roborazzi golden **and** the code (route, composable) |
+| `unknown` | Not judged | no golden, or code does not decide it |
+
+**Evidence and its limits.** Statuses started from code and goldens (JVM renders). The QA device pass
+([FAH-748](/FAH/issues/FAH-748): 144 screenshots of build `ead49cf2` on the Pixel 7 Pro, light and dark, font scale 1.0× and
+2.0×, German for A-11, A-13 and A-22, a scrolled state for Logbook and Settings; report and manifest attached there) now backs
+them. **I looked at 5 of the 144 captures** (Logbook scrolled, Dive detail, Settings, the Discard dialog of Dive edit, all dark
+1.0× English) and they show the old design as the goldens did; the other captures are not judged by me. QA found no clipping,
+content under a bar or wrong inset, and no crash, in the captured states. So `old` rows below carry *seen on device* only where
+named; the rest stay *seen on golden*. No row is `kit` or `redesigned` (none follows the approved frame).
+Reachability on the device (QA): A-25 only its empty state; A-26 live camera plus one outcome through "Paste a code instead";
+A-15 has no scrolled state (the four tool rows fit); A-05, A-06, A-10, A-20, A-21, A-23 were not requested (A-10, A-20, A-21,
+A-23 have no route).
+The shell facts are *measured* in code: `DiveHubBottomBar.kt` has 3 destinations; there are no Home, Plan (as a
+destination), Places or Gear routes ([`AppRoutes.kt`](../../apps/android/app/src/main/kotlin/dev/divehub/android/ui/navigation/AppRoutes.kt)).
+
+Source column: `exists: <file>` (app has it today), `new` (the mockup or the fixed decisions add it),
+`unreachable: <reason>`. Frame column: a screen of `mockup.html` (`?screen=<name>&device=android`) or `none`.
+Golden names are files in `apps/android/app/src/test/screenshots/`.
+
+## Shell and entry
+
+| id | Screen | Mockup frame | Status | Source | Notes |
+|---|---|---|---|---|---|
+| A-01 | Loading (brand splash while the session loads) | none | unknown | exists: `ui/DiveHubApp.kt` `LoadingScreen` | goldens `loading_brand_*`; system splash is `ic_splash_mark`. Frame work (small). |
+| A-02 | Update required | none | old | exists: `ui/DiveHubApp.kt` `UpdateRequiredScreen` | golden `update_required`, `_de`. Frame work. |
+| A-03 | Instance form (first run) | none | old | exists: `ui/DiveHubApp.kt` `InstanceForm` | goldens `onboarding_instance_*`. Frame work. Field, button, error text, reachability line. |
+| A-04 | Sign-in | none | old | exists: `ui/DiveHubApp.kt` `SignInForm`, `PasswordField` | goldens `onboarding_signin_*` (incl. unreachable). Frame work. |
+| A-05 | Dialog: pending changes on sign-out | none | old | exists: `ui/PendingWarningDialog.kt` (Material `AlertDialog`) | golden `pending_sign_out_en_light`. Destructive confirm: kit `Dialog` + `Danger` button. |
+| A-06 | Dialog: pending changes on sign-in | none | unknown | exists: `ui/PendingWarningDialog.kt` | no golden found. |
+| A-07 | Bottom bar (all signed-in top-level screens) | `start` and all (bar) | old | exists: `ui/navigation/DiveHubBottomBar.kt` | **3 destinations (Logbook, Tools, Settings) against 5 fixed (Home, Logbook, Plan, Places, Gear)**; Material `NavigationBar` with pill indicator and filled icons; mockup bar is flat, 72 dp, card tone, 11 sp labels, no pill. Goldens `bottom_bar_*`. Edge component. **Seen on device** (Logbook and Dive detail, scrolled, dark): Material pill indicator on the current item, filled Material icons, blue-tinted bar tone; content scrolls under the bar without clipping (QA). |
+| A-08 | Top bar (all screens) | `settings`, `logbook` (android top bar) | old | exists: `ui/DiveHubTopBar.kt` | frame tone, flat, Material icons; mockup: 56 dp, title 500, ⋮ menu. Edge component. **Seen on device:** back arrow, title and edit pencil are Material filled icons; no clipping (QA). |
+| A-09 | Account menu (avatar/⋮: Settings, account, sign out) | `settings` (⋮ in top bar) | old | new | Fixed decision: Settings and the account sit in the avatar menu on a phone. Android has Settings as a tab today. Frame shows the ⋮ only, not the opened menu: frame work. |
+
+## Top-level destinations
+
+| id | Screen | Mockup frame | Status | Source | Notes |
+|---|---|---|---|---|---|
+| A-10 | Home (start): four-figure card, next step, recent dives | `start` | old | new | No route. Start destination is the logbook (`AppNavHost.kt`). Data: needs a client-contract line ([clients.md](../spec/clients.md)). |
+| A-11 | Logbook | `logbook` | old | exists: `ui/logbook/LogbookScreen.kt` | **Seen on device** (scrolled, dark, 1.0×) and on golden `logbook_dark`: month heads, hairline rows with a depth-gradient mini profile; mockup: tiles, segment (Divers inside Logbook), chips. |
+| A-11a | Logbook: loading (skeleton), delayed 150 ms | `logbook` (state frame needed) | old | exists: `LogbookScreen.kt` `Loading`, `SkeletonDiveRow` | goldens `logbook_sync_progress`, `loading_*`. |
+| A-11b | Logbook: offline with cache / offline empty | none | old | exists: `LogbookScreen.kt` `Offline` | goldens `logbook_offline_cached`, `logbook_offline_empty`. |
+| A-11c | Logbook: error, refresh error | none | old | exists: `LogbookScreen.kt` `Error`, `RefreshError` | goldens `logbook_error`, `logbook_dark_error`. |
+| A-11d | Logbook: empty, no match for filters | none | old | exists: `LogbookScreen.kt` `NoContent` | goldens `logbook_empty`, `logbook_no_match`. |
+| A-11e | Logbook: paged, scrolled, profile pending, polling | none | old | exists: `LogbookScreen.kt` `Pager`, `LogbookDiveRow` | goldens `logbook_paged`, `logbook_scrolled`, `logbook_narrow_2x_scrolled`, `logbook_profile_pending`, `logbook_polling_narrow_2x`. |
+| A-12 | Sheet: logbook filters | none | old | exists: `LogbookScreen.kt` `FilterSheet` (Material `ModalBottomSheet`) | goldens `logbook_filters*`, `logbook_filter_badge*`. Frame work. |
+| A-13 | Dive detail | `dive` (within / near / over limit) | old | exists: `ui/dive/DiveDetailScreen.kt` | **Seen on device** (dive 46, dark) and on golden `dive_dark`: label–value rows, hairline sections, no summary card, no limit state. Signature move missing. |
+| A-13a | Dive: loading, error, not found | none | old | exists: `DiveDetailScreen.kt` `Loading`, `NoContent` | goldens `dive_loading*`, `dive_error*`. |
+| A-13b | Dive: offline cached / offline empty | none | old | exists | goldens `dive_offline_*`. |
+| A-13c | Dive: profile states (pending, failed, scrub, table) | `dive` (chart only) | old | exists: `DiveDetailScreen.kt` `ProfileChart`, `ProfileTable`, `ScrubReadout` | goldens `dive_profile_*`, `dive_table_*`. Chart: depth gradient fill (mockup: flat low-opacity single data tone, axes, dashed reference line). |
+| A-13d | Dive: limit near / exceeded (warning / danger notice) | `dive` states near, over | old | new | Android has no limit state ([ADR 0094](../decisions/0094-exceeded-limit-is-danger.md)). Needs the user's limits on the client. |
+| A-13e | Dive: no recording, SAC missing, water mismatch, time-zone note, surface breaks | none | old | exists | goldens `dive_no_recording`, `dive_sac_missing`, `dive_water_mismatch`, `dive_time_zone_note`, `dive_surface_breaks`. |
+| A-14 | Dive edit | none | old | exists: `ui/dive/DiveEditScreen.kt`, `DiveEditGearFields.kt` | 1 700 lines; goldens `dive_edit_*`. Frame work (large). Uses Material `OutlinedTextField` (9 call sites in screens). |
+| A-14a | Sheet: add participant (search) | none | old | exists: `DiveEditScreen.kt` `AddParticipantSheet` | goldens `dive_edit_participant_*`. |
+| A-14b | Sheet: participant role | none | old | exists: `RoleSheet` | golden `dive_edit_de_narrow_2x_participant_role`. |
+| A-14c | Sheet: site picker | none | old | exists: `SitePickerSheet` | goldens `dive_edit_site_picker*`. |
+| A-14d | Dialog: date and time picker | none | unknown | exists: `StartField` (`DatePickerDialog`) | no golden found. Platform picker: decide whether it is restyled (open). |
+| A-14e | Dialog: leave with unsaved edits | none | old | exists: `DiveEditScreen.kt` (`AlertDialog`) | no golden; **seen on device** (dark 1.0×): Material dialog, filled salmon "Discard" button, accent text "Keep editing"; the form behind it uses outlined fields with a notched label. |
+| A-15 | Plan (Tools index) | none | old | exists: `ui/tools/ToolsScreen.kt` `ToolsIndexScreen` | Mockup has the **Plan** destination in the bar but no Plan frame. Golden `tools_index`. Frame work. |
+| A-16 | Tool: bottom time and gas answer | none | old | exists: `ToolsScreen.kt` `BottomTimeBody`, `GasBody` | goldens `tools_*`. Safety-relevant limits: notice levels apply ([DESIGN.md](../../DESIGN.md#status-colours-and-notices)). Frame work. |
+| A-17 | Tool: gas plan (fits / does not fit / below rock bottom / outside limits) | none | old | exists: `ui/tools/GasPlanScreen.kt` | goldens `gas_plan_*`. Result states are warning/danger: needs frames. |
+| A-18 | Tool: lead estimate | none | old | exists: `ui/tools/LeadEstimateScreen.kt` | goldens `lead_*`. |
+| A-19 | Tool: current loadings | none | old | exists: `ui/tools/LoadingsScreen.kt` | goldens `loadings*`. |
+| A-20 | Places (dive sites, dive centres segment) | `places` | old | new | No Android route; no Android data store for sites (check [clients.md](../spec/clients.md)). |
+| A-21 | Gear (equipment) | none | old | new | **Fixed destination with no frame**; no Android route. Frame work. |
+
+## Settings and system
+
+| id | Screen | Mockup frame | Status | Source | Notes |
+|---|---|---|---|---|---|
+| A-22 | Settings (grouped cards: icon, title, subtitle, chevron) | `settings` | old | exists: `ui/settings/SettingsScreen.kt` | **Seen on device** (dark 1.0×) and golden `settings_en_dark`: sections with **accent-coloured headings** (breaks "accent means click"), no icons, no cards, no chevrons except some rows. |
+| A-22a | Settings: polling interval picker (dialog) | none | old | exists: `SettingsScreen.kt` | goldens `settings_polling_*`. |
+| A-22b | Dialog: change instance | none | unknown | exists: `SettingsScreen.kt` (`AlertDialog`) | no golden found. |
+| A-22c | Dialog: sign out | none | unknown | exists: `SettingsScreen.kt` (`AlertDialog`) | no golden found. |
+| A-22d | Dialog: open-source licences (long text) | `text` | unknown | exists: `SettingsScreen.kt` (`AlertDialog`, licences list incl. Poppins OFL) | mockup `text` is a reading page; the app shows a dialog. If the typeface changes, the licence list changes. |
+| A-22e | Settings: offline / connection status | none | old | exists: `SettingsScreen.kt` `ConnectionStatus` | goldens `settings_offline_en_light`. |
+| A-23 | Settings: Dive limits (depth, ppO₂) | `limits` | old | new | No Android screen. Depends on the client duty for user limits. |
+| A-24 | Settings: Debug (diagnostics, queue, push) | none | old | exists: `ui/settings/SettingsDebugScreen.kt` | goldens `settings_debug_*`. Low priority; can follow the kit without its own frame if the owner agrees (open). |
+| A-25 | Conflicts: device vs hub decision | none | old | exists: `ui/writes/ConflictsScreen.kt` | goldens `conflicts_*`, `writes_*`. Notice levels apply. Frame work. |
+| A-26 | Scan (QR): live camera, candidates, refused, outcomes | none | old | exists: `ui/scan/ScanScreen.kt`, `CameraScanner.kt` | goldens `scan_*` (15). Camera chrome is a fixed dark scene (`CameraChrome`); light/dark equal does not apply to the viewfinder. Frame work. |
+| A-27 | Notices (info, good, warning, danger) | `notices` | old | exists: `ToolsScreen.kt` `Notice` (one level, 12 dp radius), `writes/WriteQueueLine.kt` | Android has **one** notice style; the fixed decision has four levels with icon shapes. Kit item. |
+| A-28 | Push notification (system UI) | none | unknown | unreachable: drawn by the system (`notifications/DiveNotifications.kt`) | Not part of the screen kit; text and icon only. |
+| A-29 | Launcher icon, splash mark | none | unknown | exists: `ic_launcher_foreground`, `ic_splash_mark` | Brand, not kit. Golden `launcher_icon`. |
+
+## Fidelity of the current app
+
+Seen on goldens (not on the device): **no screen follows the approved mockup.** Every row with a frame
+(`A-10`, `A-11`, `A-13`, `A-20`, `A-22`, `A-23`, bars `A-07`/`A-08`) is `old` or does not exist. The theme tokens already
+match the *previous* design (`Theme.kt`), which differs from the mockup's working palette
+([open question Q4](ANDROID-PLAN.md#open-questions-and-requests)).
+
+Counts (code, `grep` at this commit): 8 `AlertDialog`, 4 `ModalBottomSheet`, 12 `FilterChip`, 9 `OutlinedTextField`,
+9 `CircularProgressIndicator`, 13 `HorizontalDivider`, 10 `IconButton` and 30 `TextButton` call sites in screens outside
+`ui/components/`; 151 literal `.dp` values outside `Spacing`; 2 literal `RoundedCornerShape(n.dp)`. These are the
+baseline for the [gate check](ANDROID-PLAN.md#foundation-breakdown-proposal).
+
+**Totals (49 rows):** `kit` 0, `redesigned` 0, `old` 41, `unknown` 8. 14 rows have a mockup frame (or part of one) and
+35 have `none`. **Frame work: 33 rows** need an approved frame before they are built (the 35 `none` rows minus A-28 and
+A-29, which the system or the brand draws): A-01 to A-06, A-11b to A-11e, A-12, A-13a, A-13b, A-13e, A-14 with A-14a to A-14e,
+A-15 to A-19, A-21, A-22a to A-22c, A-22e, A-24 to A-26. A-09 has only the closed ⋮ in the frame, and A-11a only the
+default logbook, so both need state frames as well. The grouping for the ticket cut is in the [plan](ANDROID-PLAN.md).
