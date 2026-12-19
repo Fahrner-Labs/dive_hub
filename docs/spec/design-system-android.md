@@ -16,7 +16,8 @@ colour, type, shape and density.
 
 Code today: `apps/android/app/src/main/kotlin/dev/divehub/android/ui/Theme.kt` (colour) and `Type.kt` (type).
 The token and component work adds `Spacing.kt` (spacing) and `ui/components/` (the shared components); the brief
-names them where they are planned. The palette and brand do not change here.
+names them where they are planned. The brand does not change here; the token values follow the approved kit palette
+(Q4, K1).
 
 ## Direction
 
@@ -26,11 +27,13 @@ records: dense numbers, profiles, lists.
 **One sheet, the water face and the profile as the signature.** On Android the scrolling content is the white sheet;
 the frame is the background behind the top and bottom bars and the system bars. Sections are parts of the sheet, not
 cards. The depth profile is the one bold element. The diver-down flag is the brand mark. The primary button is ink
-(near-black, inverted in the dark); the accent colour means only "link, focus or data". One typeface, Poppins.
+(near-black, inverted in the dark); the accent colour means only "link, focus or data". One UI typeface, Poppins
+(`DiveHubFont`), with a separate tabular figure role (`DiveHubFigures`, IBM Plex Sans) in the profile table and the
+scrub readout (Q8 option C).
 
 Checked against generic defaults: no Material purple, no default pill-shaped buttons, no identical elevated cards,
-no gradients as decoration (only the depth profile), no monospace for data (Poppins figures, right-aligned), no
-all-caps labels.
+no gradients as decoration (only the depth profile), no monospace for data (Poppins figures, right-aligned, except
+the figure role), no all-caps labels except the summary card's small-caps figure label (Q5).
 
 ## Spacing and density
 
@@ -65,8 +68,10 @@ spreadsheet.
 
 ## Type
 
-Poppins, one family, weights 400, 500 and 600. The web's six sizes are the Android scale. Material's default type
-scale is not used.
+One UI typeface, Poppins (`DiveHubFont`), weights 400, 500 and 600. The web's six sizes are the Android scale. The
+profile table's cells and the live scrub readout use the separate figure role (`DiveHubFigures`, IBM Plex Sans 400, 500
+and 600) so their digits are tabular (Q8 option C). Every style lives in `DiveHubText`; no screen or component names a
+font family. Material's default type scale is not used.
 
 | Role | Size / line | Weight | Use | Material slot |
 |---|---|---|---|---|
@@ -76,25 +81,29 @@ scale is not used.
 | `body` | 16 / 24 sp | 400 | body, inputs, fact values | `bodyLarge` |
 | `bodyStrong` | 16 / 24 sp | 500 | a row title, an emphasised value | `titleMedium` |
 | `label` | 14 / 20 sp | 500 | buttons, field labels, chips | `labelLarge` |
+| `labelCaps` | 12 / 16 sp, 0.06 em | 400 | the summary card's figure labels: uppercase, summary card only (Q5) | none |
 | `metaStrong` | 12 / 16 sp | 500 | counts, badges, a short state | `labelMedium` |
 | `meta` | 12 / 16 sp | 400 | dates, supporting text, secondary detail | `labelSmall` |
+| `figure` | 12 / 16 sp | 400 | profile-table cells in the figure role (`DiveHubFigures`) | none |
+| `figureStrong` | 16 / 24 sp | 500 | scrub-readout values in the figure role (`DiveHubFigures`) | none |
 
 Rules:
 
 - Every Material slot is set. `displayLarge` and `displayMedium` alias `hero`; `headlineMedium` and
   `headlineSmall` alias `title` and `section`; `titleSmall` aliases `bodyStrong`; `bodyMedium` aliases `body`;
   `bodySmall` aliases `meta`. No slot falls back to a Material default. Screens use the semantic styles
-  (`DiveHubText.*`), not Material slot names.
+  (`DiveHubText.*`), not Material slot names. `labelCaps`, `figure` and `figureStrong` are semantic roles, not
+  Material slots.
 - The sizes are the web's, not Material's defaults: `hero` 32 (not `displaySmall` 36), `title` 28 (not
   `headlineLarge` 32), `section` 20 (not `titleLarge` 22). A screen title is `title`, never a Material slot name.
 - Large headings use −0.01em tracking. Line height belongs to the style; a screen does not override it.
 - 700 is not part of the scale. Emphasis is 600 plus size, not a fourth weight. Do not use Poppins Bold for UI
   text.
 - Numbers in data (depths, durations, times, counts, temperatures, pressures, SAC and profile samples) line up by
-  being end-aligned in their column. Never a monospace font. Poppins, the one family, has no tabular (`tnum`)
-  feature in its 400/500/600 builds, so `fontFeatureSettings = "tnum"` is a no-op and there is no tabular helper.
-  If a Poppins build that carries `tnum` is bundled, apply it at the data call sites (`FactRow` value, `DiveRow`
-  figures), not to all body text.
+  being end-aligned in their column. Never a monospace font. The profile table's cells and the live scrub readout
+  use the figure role (`DiveHubFigures`, IBM Plex Sans), whose digits are tabular by default (Q8 option C). Poppins,
+  the UI face, has no tabular (`tnum`) feature in its 400/500/600 builds, so `fontFeatureSettings = "tnum"` is a no-op
+  there and there is no tabular helper; elsewhere figures are end-aligned.
 - Body text is 16 sp. The smallest UI text is 12 sp (`meta`) and is never used for body text or inputs. This keeps
   the web's floors and keeps German legible.
 - Muted is a colour, not a size. A lead sentence stays at `body`; `meta` is for secondary text only.
@@ -114,13 +123,14 @@ Rules:
 | Token | dp | Use |
 |---|---|---|
 | `Radius.sm` | 2 | small marks, the diver-down flag's inner detail, hairline ends |
-| `Radius.control` | 8 | buttons, text fields, selects, segmented controls, the profile chart's frame |
-| `Radius.box` | 10 | boxes inside the sheet: a notice, attention, an inset block |
+| `Radius.control` | 12 | buttons, text fields, selects, segmented controls, the profile chart's frame |
+| `Radius.box` | 12 | boxes inside the sheet: a notice, attention, an inset block |
+| `Radius.tile` | 20 | tiles: the summary card, list rows, a tile on the screen |
 | `Radius.sheet` | 16 | the sheet where its corner is visible, dialogs, bottom sheets |
 | fully round | 50% | chips, badges, avatars, a floating count pill |
 
-No 12 dp, 14 dp or 20 dp radii. Material's fully rounded button is replaced with `Radius.control`; a chip stays a
-pill because it is a chip.
+Tiles are 20 dp, notices and controls 12 dp (Q3); 14 dp is not a radius. Material's fully rounded button is replaced
+with `Radius.control`; a chip stays a pill because it is a chip.
 
 ### Surfaces
 
@@ -142,31 +152,44 @@ Adapted from the web's "one sheet, panels as sections divided by hairlines":
 
 ## Colour and dark theme
 
-The palette is fixed by ADR 0064; this section only maps it to Android roles. The full semantic token list is the
-web's `tokens.css`; `DiveHubColors` mirrors every token the app uses. Dark mode follows the system and is a
-near-neutral with a faint cool tint, not navy.
+The palette is fixed by ADR 0064 and the approved kit (Q4); this section maps it to Android roles. The web's
+`tokens.css` remains the semantic reference; `DiveHubColors` mirrors every kit token the app uses. Dark mode follows
+the system and is a near-neutral with a faint cool tint, not navy.
 
-| Role | Light | Dark | Web token |
+| Role | Light | Dark | Web / kit token |
 |---|---|---|---|
-| Frame | `#EEF3F6` | `#0B0D0F` | `--color-bg` |
-| Sheet | `#FFFFFF` | `#131619` | `--color-surface` |
+| Frame | `#F2F4F6` | `#12171B` | `--color-bg` / `--bg` |
+| Sheet | `#FFFFFF` | `#1B2229` | `--color-surface` / `--card` |
 | Sunken box | `#F4F7F9` | `#1A1E22` | `--color-surface-sunken` |
-| Text | `#0E1A23` | `#E9EEF2` | `--color-text` |
-| Muted text | `#52626F` | `#A1ACB5` | `--color-text-muted` |
-| Hairline | `#E1E7EC` | `#22272C` | `--color-border` |
-| Control border | `#6E8497` | `#6B7782` | `--color-border-strong` |
-| Primary (ink) | `#0E1A23` | `#E9EEF2` | `--color-primary` |
-| On primary | `#FFFFFF` | `#0B0D0F` | `--color-on-primary` |
-| Accent | `#0F5E8C` | `#62B6E6` | `--color-accent` |
-| On accent | `#FFFFFF` | `#0B0D0F` | `--color-on-accent` |
+| Text | `#141A1F` | `#EAEFF2` | `--color-text` / `--text` |
+| Muted text | `#5D6B76` | `#9AA8B3` | `--color-text-muted` / `--muted` |
+| Hairline | `#E3E8EC` | `#2A333B` | `--color-border` / `--line` |
+| Control border | `#6E8497` | `#7D8E9C` | `--color-border-strong` / `--border-strong` |
+| Primary (ink) | `#141A1F` | `#EAEFF2` | `--color-primary` / `--text` |
+| On primary / on ink | `#FFFFFF` | `#12171B` | `--color-on-primary` / `--on-ink` |
+| Accent | `#1B6FA8` | `#5EAEE0` | `--color-accent` / `--accent` (K0 light) |
+| On accent | `#FFFFFF` | `#08141D` | `--color-on-accent` / `--on-accent` |
 | Accent soft | `#E1EEF6` | `#14303F` | `--color-accent-soft` |
-| Danger | `#B3122B` | `#FF7A7A` | `--color-danger` |
-| On danger | `#FFFFFF` | `#0B0D0F` | `--color-on-danger` |
-| Danger soft | `#FBE9EC` | `#3A1620` | `--color-danger-soft` |
-| Success | `#2A7150` | `#5CC593` | `--color-success` |
-| Success soft | `#E5F3EC` | `#10301F` | `--color-success-soft` |
-| Focus | `#0F5E8C` | `#62B6E6` | `--color-focus` |
+| Focus | `#1F78B4` | `#5EAEE0` | `--focus` |
+| Data | `#2A8F86` | `#4FBDB2` | `--data` (K1) |
+| Info | `#3F5A70` | `#AEBDC9` | `--info` |
+| Info background | `#EAEFF3` | `#252F38` | `--info-bg` |
+| Good / success | `#1F7A4A` | `#5FC58A` | `--good` |
+| Good background / success soft | `#E4F4EB` | `#14301F` | `--good-bg` |
+| Warning | `#8A5300` | `#F2B44A` | `--warn` |
+| Warning background | `#FFF1D6` | `#3A2B10` | `--warn-bg` |
+| Warning background (loud) | `#FFD98A` | `#5E4207` | `--warn-bg-loud` |
+| Danger | `#B3122B` | `#FF8A97` | `--color-danger` / `--danger` |
+| On danger | `#FFFFFF` | `#3D151C` | `--color-on-danger` / `--on-danger` |
+| Danger background | `#FDEAED` | `#3D151C` | `--color-danger-soft` / `--danger-bg` |
+| Danger background (loud) | `#F9C3CB` | `#661A26` | `--danger-bg-loud` |
+| Disabled background | `#E9EDF0` | `#242C33` | `--dis-bg` |
+| Disabled text | `#5D6B76` | `#9AA8B3` | `--dis-fg` |
+| Pressed overlay | `rgba(0,0,0,.10)` | `rgba(255,255,255,.12)` | `--press` |
+| Skeleton | `#E3E8EC` | `#2C363F` | `--skeleton` |
+| Scrim | `rgba(10,16,22,.5)` | `rgba(0,0,0,.6)` | `--scrim` |
 | Brand flag | `#C8102E` | `#C8102E` | `--color-brand-flag` |
+| Tile shadow | `0 1px 2px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.07)` | inset `0 1px 0 rgba(255,255,255,.04)` + `0 10px 28px rgba(0,0,0,.4)` | `--shadow` / `DiveHubColors.tileShadow` |
 
 **The ink button and the accent are different roles.** The web's `--color-primary` is ink (the filled button), and
 `--color-accent` is water blue (links, focus, data). The current `Theme.kt` maps Material's `primary` slot to the
@@ -176,33 +199,36 @@ palette change. In this brief:
 - `ColorScheme.primary` / `onPrimary` are the ink button and its text.
 - `secondary` / `onSecondary` carry the accent and its text; `primaryContainer` / `secondaryContainer` carry
   `accent-soft` for selected controls.
-- Our own components read `DiveHubColors.accent`, `.focus`, `.border` and `.success`. A Material widget that would
-  colour a link or a focus ring with `primary` is re-coloured or replaced.
+- Our own components read `DiveHubColors.good`, `.focus`, `.border`, `.data` and the notice tokens. A Material widget
+  that would colour a link or a focus ring with `primary` is re-coloured or replaced.
 - The brand flag (`tertiary` today) is used only by `BrandMark`, never as a UI accent.
 
 Other rules:
 
-- **Contrast.** The web's measured WCAG 2.2 AA pairs are the gate; the same hex values give the same ratios. Text on
-  sheet, muted text, accent on sheet, text on primary, text on danger and control borders are re-measured if a value
-  changes. A new palette step is derived with Adobe Leonardo, never invented. The web's `contrast.test.ts` is the
-  model; the Android token object gets a unit test for the same pairs when it lands.
-- **Dark is not a tint of light.** Use the dark column, including the dark danger (`#FF7A7A`), success (`#5CC593`)
-  and accent (`#62B6E6`). Never use a light-mode hex on a dark surface.
-- **Data colours are web tokens, not new colours.** The depth ramp is `#8FD3E8` → `#0F5E8C` in the light and
+- **Contrast.** The web's measured WCAG 2.2 AA pairs are the gate; the same hex values give the same ratios.
+  `ThemeContrastTest` checks every kit pair in both schemes (text at 4.5:1, non-text at 3:1), including the notice,
+  disabled and focus pairs; a value change is re-measured there. A new palette step is derived with Adobe Leonardo,
+  never invented. The web's `contrast.test.ts` is the model.
+- **Mockup palette (Q4).** The Android tokens carry the approved kit sheet's values, with the K0 light accent
+  `#1B6FA8`; the palette is `Theme.kt`'s `DiveHubPalette`. The notice tones and backgrounds, data tone, disabled pair,
+  focus and tile shadow are `DiveHubColors` tokens (or the matching Material role). The depth ramp and ascent bands
+  remain the web's data tokens; the profile line's single data tone is `DiveHubColors.data` (`#2A8F86` / `#4FBDB2`).
+- **Dark is not a tint of light.** Use the dark column, including the dark danger (`#FF8A97`), good (`#5FC58A`)
+  and accent (`#5EAEE0`). Never use a light-mode hex on a dark surface.
+- **Data colours are web tokens, plus the kit's data tone.** The depth ramp is `#8FD3E8` → `#0F5E8C` in the light and
   `#62B6E6` → `#1B4867` in the dark. Ascent by speed is `#9A7400`, `#C2570C`, `#8A2F0A` in the light and
-  `#E6C04A`, `#F29A4A`, `#FFB9A3` in the dark. The logbook's `ProfileSketch` is wrong in both places: its ascent
-  constants are `#E0A100`, `#E06A00`, `#C81E1E`, and its depth fill reads `primaryContainer` → `primary`, so today the
-  deep end only looks right because `primary` is the accent, while the shallow end (`accent-soft`, `#E1EEF6`) is
-  already wrong. The depth gradient and the ascent colours both move onto these tokens in the same pass, before or
-  with the ink `primary` remap ([how this brief lands](#how-this-brief-lands)).
+  `#E6C04A`, `#F29A4A`, `#FFB9A3` in the dark. The profile line's single data tone is `DiveHubColors.data`
+  (`#2A8F86` / `#4FBDB2`). The logbook's `ProfileSketch` reads `DiveHubColors.depthShallow` / `.depthDeep` and
+  `.ascent1`–`.ascent3`; the profile chart's depth ramp and ascent colours move onto these tokens with the chart
+  component ([how this brief lands](#how-this-brief-lands)).
 - **System bars.** The status bar and navigation bar use the frame colour; icon appearance follows the scheme. The
   app draws edge to edge; the bars' backgrounds may extend under the system bars, content does not.
 - **No hardcoded colour.** A `Color(0x…)` outside `Theme.kt` is a bug. A screen reads `MaterialTheme.colorScheme` or
   `DiveHubColors`.
 - **No Material default surfaces.** Set the `surfaceContainer*` roles to the sheet and sunken tones and turn off the
   surface tint; a `Card`, `BottomSheet` or dialog must not introduce a third tone.
-- **Success has no Material slot.** It is an extension today (`successColor()`); use `DiveHubColors.success` once
-  the token object exists.
+- **Success has no Material slot.** It is `DiveHubColors.good` (the kit sheet's `--good`), also exposed through
+  `successColor()` for existing callers.
 
 ## Components
 
@@ -345,5 +371,5 @@ This is a specification, not a big-bang rewrite. The Android code moves onto it 
   colours with the token roles, as each screen is redesigned or next touched. The logbook's `ProfileSketch` depth
   gradient and ascent colours move onto the depth and ascent tokens in the same pass, before or with the ink
   `primary` remap.
-- No new UI library, no change to the palette or the brand, and no ADR: ADR 0064 and ADR 0073 already govern this
-  work.
+- No new UI library, no change to the brand, and no ADR: ADR 0064 and ADR 0073 already govern this work; the
+  palette values are the approved kit's (Q4, K1).

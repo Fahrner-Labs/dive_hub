@@ -10,13 +10,21 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.divehub.android.R
 
-val PoppinsFamily = FontFamily(
+/** The one UI typeface token: every type role in [DiveHubText] references it, and no screen names a family. */
+val DiveHubFont = FontFamily(
     Font(R.font.poppins_regular, FontWeight.Normal),
     Font(R.font.poppins_medium, FontWeight.Medium),
     Font(R.font.poppins_semibold, FontWeight.SemiBold),
 )
 
-/** The design system's type scale: Poppins at 400, 500 and 600, from the web's six sizes plus the meta pair. */
+/** The separate figure role (option C): tabular figures for the profile table and the scrub readout only. */
+val DiveHubFigures = FontFamily(
+    Font(R.font.ibm_plex_sans_regular, FontWeight.Normal),
+    Font(R.font.ibm_plex_sans_medium, FontWeight.Medium),
+    Font(R.font.ibm_plex_sans_semibold, FontWeight.SemiBold),
+)
+
+/** The design system's type scale: [DiveHubFont] at 400, 500 and 600, from the web's six sizes plus the meta pair. */
 object DiveHubText {
     private val largeHeadingTracking = (-0.01f).em
 
@@ -25,8 +33,9 @@ object DiveHubText {
         lineHeight: Int,
         weight: FontWeight,
         letterSpacing: TextUnit = TextUnit.Unspecified,
+        family: FontFamily = DiveHubFont,
     ): TextStyle = TextStyle(
-        fontFamily = PoppinsFamily,
+        fontFamily = family,
         fontSize = size.sp,
         lineHeight = lineHeight.sp,
         fontWeight = weight,
@@ -51,11 +60,20 @@ object DiveHubText {
     /** Buttons, field labels, chips. */
     val label = style(14, 20, FontWeight.Medium)
 
+    /** The summary card's figure label (Q5): uppercase and letter-spaced, 12 sp; summary card only. */
+    val labelCaps = style(12, 16, FontWeight.Normal, 0.06f.em)
+
     /** Counts, badges, a short state. */
     val metaStrong = style(12, 16, FontWeight.Medium)
 
     /** Dates, supporting text, secondary detail. */
     val meta = style(12, 16, FontWeight.Normal)
+
+    /** Profile-table cells in the figure role ([DiveHubFigures]); used only by the profile table. */
+    val figure = style(12, 16, FontWeight.Normal, family = DiveHubFigures)
+
+    /** Scrub-readout values in the figure role ([DiveHubFigures]); used only by the scrub readout. */
+    val figureStrong = style(16, 24, FontWeight.Medium, family = DiveHubFigures)
 }
 
 /** Every Material slot is set from the semantic scale, so no slot falls back to a Material default. */

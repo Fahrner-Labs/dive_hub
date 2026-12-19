@@ -128,6 +128,7 @@ fun SettingsScreen(
         // Every bundled library that asks to be named, with its own heading; the font first, as before (FAH-359).
         listOf(
             R.string.settings_licenses_poppins to "licenses/Poppins-OFL.txt",
+            R.string.settings_licenses_ibm_plex_sans to "licenses/IBM-Plex-Sans-OFL.txt",
             R.string.settings_licenses_zxing to "licenses/ZXing-Apache-2.0.txt",
         ).joinToString("\n\n") { (title, path) ->
             context.getString(title) + "\n\n" + runCatching {
