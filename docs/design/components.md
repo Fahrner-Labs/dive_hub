@@ -61,6 +61,13 @@ of 2026-12-19, relayed by Iris from chat and confirmed by the owner on the appro
 Not changed (the owner's answers do not touch them; the open questions keep the plan's recommendation): tile radius 20 dp and
 notice radius 12 dp (Q3), palette values (Q4), small caps label (Q5), skeleton delay (Q6), disabled contrast (Q7).
 
+## Typeface token
+
+No kit component names a font. `fontFamily` / `FontFamily(` occur only in `ui/Type.kt` today (definition `PoppinsFamily`, one use in
+`DiveHubText.style`; 0 `TextStyle(` elsewhere). On the web the literal is only in `design/tokens.css:46` (`--font-sans`). The rule
+(one token, a separate figure role if the owner picks option C, a gate row) is in the
+[plan](ANDROID-PLAN.md#typeface-token-rule).
+
 ## Raw platform components the gate would flag
 
 Material components that have a kit row above and are used directly in screens today (counts from `grep` outside

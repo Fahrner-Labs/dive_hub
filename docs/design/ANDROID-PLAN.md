@@ -37,6 +37,7 @@ follows later with the same kit decisions. This plan **builds nothing**. It is d
 | Notice levels info / good / warning / danger and status colours; exceeded user-set limit is danger | owner | 2026-12-14 | DESIGN.md, [ADR 0094](../decisions/0094-exceeded-limit-is-danger.md) |
 | **Buttons (Q1): 12 dp rectangle**, as in NomadTrack (no deliberate difference between the two apps); not the mockup's pill and not the older spec's 8 dp; **one loud button per screen**. The mockup's buttons are redrawn in the kit sheet (K0) as a recorded deviation ([components.md](components.md#changed-from-the-mockup-docsdesignmockuphtml)) | owner, relayed by Iris from chat; **owner confirms on the approval card** | 2026-12-19 | comment on FAH-746 |
 | **Icons (Q2): Lucide, stroke 2.0**, as in NomadTrack; ADR 0018 as written, **no ADR change**; tank stays `backpack` as on the web (checked in `Icon.tsx`) | owner, relayed by Iris; **owner confirms on the card** | 2026-12-19 | comment on FAH-746 |
+| **Rule: the typeface sits behind one token** so a later change is one edit (details below, "Typeface token rule"). The token does **not** hide width and wrap changes: another face changes line wraps and widths, so every golden and device capture must be retaken. The typeface decision (Q8) is therefore made **before K1**, not after the first screens | owner, relayed by Iris | 2026-12-19 | comment on FAH-746 |
 | Compose is the Android stack | owner | 2026-10 | [ADR 0073](../decisions/0073-android-app-in-monorepo-kotlin-compose.md) |
 | The approved mockup is `docs/design/mockup.html` | owner | 2026-12-14 | [README](README.md) |
 | Android first, web later with the same kit; this issue plans only, one docs pull request, no app code, schema or ADR change | owner | 2026-12-19 | FAH-746 description |
@@ -118,6 +119,29 @@ the left of the last one shift up to 8 to 10 px per step at 28 px, measured); el
 A-15, A-22, A-26 (and A-14 for the dialogs), light and dark, font scale 1.0× and 2.0×, a scrolled state per top-level
 screen, edge components with real content under and over them. Until it is done no row can be `redesigned`/`kit`.
 
+## Typeface token rule
+
+1. **Android:** one `FontFamily` definition in one place (`Type.kt` or a file next to it, e.g. `DiveHubFont`); every type role in
+   `DiveHubText` references it; no screen or component names a font family. If a separate figure face is chosen (option C), it is
+   its own role (e.g. `DiveHubFigures`) used only by the figure styles (profile table cells, scrub readout).
+   *Checked today (grep, 2026-12-19):* `fontFamily` / `FontFamily(` occur only in `ui/Type.kt` (the definition `PoppinsFamily`, line 13,
+   and its single use in `DiveHubText.style`, line 29); no screen or component sets a font family or builds a `TextStyle` itself
+   (0 `TextStyle(` outside `Type.kt`). The rule already holds; the gate keeps it that way. The name `PoppinsFamily` is the part to
+   rename (K1) so the token no longer carries the face's name.
+2. **Web:** one CSS custom property for the face (`--font-sans`, plus `--font-figures` if option C); no `font-family` literal
+   elsewhere. *Checked today:* the literal `'Poppins', system-ui, …` is only in `apps/web/src/design/tokens.css:46`; `base.css:10`
+   and `ProfilePlot.tsx:43` read `--font-sans`. The face's **files** are imported in `base.css:3-5` (`@fontsource/poppins/400|500|600`),
+   so a change touches two lines in two files (token and imports); `ui.css:105` has a comment and a margin that depend on Poppins'
+   width ("Poppins is a little wider than IBM Plex Sans"). The rule holds; a lint baseline keeps it (W1).
+3. **Gate G1** gets a row: fail on `fontFamily =` and `FontFamily(` outside the type file (Android); on the web, W1 fails on a
+   `font-family` literal outside the token file, ratcheting baseline.
+4. **K1 (tokens)** includes this rule, the rename and, if the owner picks C, the figure role and its font resources.
+
+**What the token does not hide:** widths, line wraps and heights change with another face (the German compounds are about 9 %
+narrower in Plex, the table digits change columns), so **all goldens and device captures have to be taken again** and layouts
+that were tuned to Poppins (such as `ui.css:105` on the web) are rechecked. The face is therefore decided **before K1**, not after
+the first screens.
+
 ## Typeface decision (summary)
 
 The shipped Poppins has no `tnum` (measured on the three TTFs and by rendering). Tested on 320, 360 and 412 dp, light and dark, in four
@@ -135,14 +159,14 @@ Order is kit first, screens after, every screen with an approved frame, a device
 
 | # | Ticket | Who | Blocked by | Done when |
 |---|---|---|---|---|
-| D0 | Approve this plan (card), answer Q1 to Q10 | Owner | this PR | card answered |
+| D0 | Approve this plan (card), answer Q1 to Q10; **Q8 (typeface) must be answered before K1** | Owner | this PR | card answered |
 | K0 | **Kit sheet**: one mockup, with the 12 dp buttons and Lucide stroke-2 icons as recorded changes from the approved mockup (`kitChanges`) and the primary fill and selected-bar marking decided, of every kit component in all states (default, pressed, focus, disabled, loading, error), light and dark, English and German, 1.0× and 2.0× font scale, with the contrast and touch-target report; fills the "not drawn" rows | DC | D0 | owner approves the kit sheet |
 
 ### Phase 1 – kit (each ticket updates `components.md` rows and the register; nothing ships a screen)
 
 | # | Ticket | Who | Blocked by | Done when |
 |---|---|---|---|---|
-| K1 | **Tokens**: `Theme.kt` colour values per Q4, new tokens (data tone, notice backgrounds, tile shadow), radii per Q3, type roles (label) per Q5, contrast unit test for every pair in both themes | SE | K0 | pair test green; no `Color(0x` outside `Theme.kt` |
+| K1 | **Tokens**: the typeface token rule (one `FontFamily`, rename `PoppinsFamily`, figure role if C), `Theme.kt` colour values per Q4, new tokens (data tone, notice backgrounds, tile shadow), radii per Q3, type roles (label) per Q5, contrast unit test for every pair in both themes | SE | K0 | pair test green; no `Color(0x` outside `Theme.kt` |
 | K2 | **Icons**: Lucide (stroke 2) vector drawables, `DiveHubIcon`, remove Material icons and `Icons.Filled.*`; side-by-side render per row | SE | K0 | icons.md rows `exact` against the approved drawing |
 | K3 | **Buttons**: `Button` variants with pending state, focus ring, disabled per Q7; replace `PrimaryButton`, raw `TextButton`/`Button` | SE | K1, K2 | states.md row 2 complete |
 | K4 | **Header**: `DiveHubTopBar` per kit row 3 incl. ⋮ menu slot | SE | K1, K2 | capture with content under it **and scrolled** |
@@ -176,7 +200,7 @@ goldens alone), the register rows set to `kit` only when equal to the approved f
 **Rule list:** a small registry file (`apps/android/gate/kit-registry.json`) mapping each forbidden Material import to the kit
 component (`OutlinedTextField → TextField`, `AlertDialog → Dialog`, `ModalBottomSheet → BottomSheet`, `FilterChip → Chip`,
 `Button`/`TextButton` → `Button`, `NavigationBar` → `DiveHubBottomBar`, `Card`/`ElevatedCard` → `Tile`, `Icons.*` →
-`DiveHubIcon`, `Color(0x…)`, `RoundedCornerShape(<n>.dp)`, a literal `.dp` for spacing). Each kit ticket adds its row, so the
+`DiveHubIcon`, `Color(0x…)`, `RoundedCornerShape(<n>.dp)`, a literal `.dp` for spacing, `fontFamily =` and `FontFamily(` outside `Type.kt`). Each kit ticket adds its row, so the
 gate never forbids something that cannot be replaced yet.
 **Where it runs:** (1) `node scripts/check-android.mjs` (already part of `pnpm check` for `apps/android/app/src/main/`) as a
 grep/AST-light step over `ui/**` except `ui/components/` and `Theme.kt`; (2) the same step in CI's pull-request tier.
@@ -190,7 +214,7 @@ The CTO decides the approach; this proposal says where, not how.
 
 | # | Ticket | Blocked by | Notes |
 |---|---|---|---|
-| W1 | **Web gate:** an ESLint rule (`no-restricted-syntax` / `react/forbid-elements`) that forbids raw `button`, `input`, `select`, `textarea`, `dialog`, `a`-as-button and raw `<svg>` outside `apps/web/src/ui/`, with a ratcheting baseline (`pnpm lint:baseline`) | the web follows Android; kit decisions K0 | `apps/web/src/ui/` already exports the shared components (`Button`, `TextField`, `Dialog`, `Icon`, …) |
+| W1 | **Web gate:** an ESLint rule (`no-restricted-syntax` / `react/forbid-elements`) that forbids raw `button`, `input`, `select`, `textarea`, `dialog`, `a`-as-button and raw `<svg>` outside `apps/web/src/ui/`, and a `font-family` literal outside `design/tokens.css`, with a ratcheting baseline (`pnpm lint:baseline`) | the web follows Android; kit decisions K0 | `apps/web/src/ui/` already exports the shared components (`Button`, `TextField`, `Dialog`, `Icon`, …) |
 | W2 | Web kit alignment to the approved Android kit (tile radius, buttons per Q1, icons per Q2, typeface per Q8) | D0, K0 | one decision set for both |
 
 ## What the owner approves (approval card scope)
