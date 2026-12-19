@@ -23,9 +23,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,7 +43,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -64,6 +60,7 @@ import dev.divehub.android.R
 import dev.divehub.android.ui.CameraChrome
 import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.Spacing
+import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.Radius
 import dev.divehub.android.ui.findActivity
 import java.util.concurrent.ExecutionException
@@ -290,8 +287,8 @@ internal fun CameraScannerFrame(
                             .background(CameraChrome.CloseScrim, CircleShape)
                             .semantics { stateDescription = torchStateText },
                     ) {
-                        Icon(
-                            painter = painterResource(if (torch.on) R.drawable.ic_torch_on else R.drawable.ic_torch_off),
+                        DiveHubIcon(
+                            icon = if (torch.on) R.drawable.ic_flashlight else R.drawable.ic_flashlight_off,
                             contentDescription = stringResource(R.string.scan_live_torch),
                             tint = CameraChrome.Ink,
                         )
@@ -305,8 +302,8 @@ internal fun CameraScannerFrame(
                         .size(CloseTarget)
                         .background(CameraChrome.CloseScrim, CircleShape),
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
+                    DiveHubIcon(
+                        icon = R.drawable.ic_x,
                         contentDescription = stringResource(R.string.scan_live_close),
                         tint = CameraChrome.Ink,
                     )

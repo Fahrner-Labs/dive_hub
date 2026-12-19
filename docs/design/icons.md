@@ -1,6 +1,6 @@
 ---
 title: Android icon mapping
-summary: Which icon family the mockup and ADR 0018 use, and a proposed mapping of every mockup icon to Lucide and to the Android drawable, with what each row was compared with (FAH-746).
+summary: Which icon family the mockup and ADR 0018 use, the mapping of every mockup icon to Lucide and to the Android drawable, and the K2 conversion to Lucide stroke-2 vector drawables (FAH-746, K2 FAH-753).
 status: draft
 date: 2026-12-19
 ---
@@ -38,59 +38,65 @@ at stroke 2.0** (option B, stroke 2.5, is drawn beside it and rejected because i
 
 ## Mapping
 
-"Compared with": the mockup symbol (as drawn, stroke 1.75) and the Lucide 1.51.0 icon at **stroke 2** were rendered side by side at 48 px
-(sheet: `FAH-746-icons-light.png`, `FAH-746-icons-dark.png`, attached to the issue; redrawn 2026-12-19 at stroke 2). *Seen* = on that sheet. Verdict `close` = same
-meaning and nearly the same silhouette; `different` = same meaning, visibly different drawing; **`exact` would mean path-equal;
-none is**. Before = what Android shows today.
+The **approved drawing** is Lucide 1.51.0 at **stroke 2** (owner decision 2026-12-19); the mockup's hand-drawn symbols
+(stroke 1.75) are kept in the comparison only as the "before" reference. *Seen* = on the FAH-746 sheets
+(`FAH-746-icons-light.png`, `FAH-746-icons-dark.png`), where `close` meant same meaning and nearly the same silhouette
+and `different` meant same meaning, visibly different drawing. The **K2 verdict** compares the converted Android
+`VectorDrawable` with the approved Lucide drawing side by side in light and dark (`icons/compare.mjs`; sheets
+`FAH-753-icons-light.png`, `FAH-753-icons-dark.png` and `icons.json` attached to [FAH-753](/FAH/issues/FAH-753)).
 
-| Mockup id | Meaning | Proposed Lucide | Verdict (seen, side by side) | Android before | Android after | Notes |
+| Mockup id | Meaning | Lucide (approved drawing) | Android before | Android after (K2) | K2 verdict | Notes |
 |---|---|---|---|---|---|---|
-| home | Home destination | `house` | close (Lucide adds a door) | none | `ic_house.xml` | new |
-| book | Logbook destination | `book` | close (Lucide taller, same cover/spine idea) | `ic_bottom_bar_logbook` (Material list) | `ic_book.xml` | web uses `BookOpen` for logbook: keep web or switch? Align both in the kit ticket |
-| tools | Plan destination | `wrench` | different (Lucide wrench is larger, open jaw) | `ic_bottom_bar_tools` (Material build, filled) | `ic_wrench.xml` | the Plan destination has a wrench in web too |
-| gear | Gear destination | `backpack` | different (tank ≠ backpack) | none | `ic_backpack.xml` | tank → backpack decided (web parity) |
-| settings | Settings (row, avatar menu) | `settings` | close (same cog, different tooth count) | `ic_bottom_bar_settings` (Material tune sliders) | `ic_settings.xml` | DESIGN.md says "Lucide's cog": satisfied by Lucide |
-| back | Back arrow, detail screens | `chevron-left` | close | `ic_arrow_back` (Material arrow with shaft) | `ic_chevron_left.xml` | rule 12 says "back arrow"; mockup and web draw a chevron. Chevron proposed |
-| more | Overflow menu | `ellipsis-vertical` | close | none (text actions) | `ic_ellipsis_vertical.xml` | |
-| chev | Row chevron | `chevron-right` | close | `ic_chevron_right` (Material) | `ic_chevron_right.xml` (replaced) | |
-| depth | Max depth figure | `arrow-down-to-line` | different (Lucide bar at the bottom, mockup at the top) | none | `ic_arrow_down_to_line.xml` | direction matters: depth = down from the surface; mockup's top bar is the surface. Draw custom or flip: kit sheet |
-| clock | Duration | `clock` | close | none | `ic_clock.xml` | |
-| temp | Temperature | `thermometer` | close | none | `ic_thermometer.xml` | |
-| user | Profile | `user` | close | none | `ic_user.xml` | |
-| bell | Notifications | `bell` | close | none | `ic_bell.xml` | |
-| ruler | Units | `ruler` | different (mockup horizontal, Lucide diagonal) | none | `ic_ruler.xml` | |
-| shield | Dive limits | `shield-check` | close | none | `ic_shield_check.xml` | |
-| down | Export / download | `download` | close | none | `ic_download.xml` | |
-| moon | Appearance | `moon` | close | none | `ic_moon.xml` | |
-| globe | Language | `globe` | close | none | `ic_globe.xml` | |
-| warn | Warning notice (triangle) | `triangle-alert` | close | none (Notice has no icon) | `ic_triangle_alert.xml` | notice icons are fixed shapes per level |
-| plus | Add | `plus` | close | none | `ic_plus.xml` | |
-| pin | Places | `map-pin` | close | none | `ic_map_pin.xml` | |
-| qr | Scan a code (Settings) | `qr-code` | drawn on the F2 sheet ([FAH-765/mockup.html](FAH-765/mockup.html)), not compared with a mockup symbol | `Icons.Filled.*` none | `ic_qr_code.xml` | new in F2 |
-| file | Open-source licences | `file-text` | drawn on the F2 sheet | none | `ic_file_text.xml` | new in F2 |
-| bug | Debug | `bug` | drawn on the F2 sheet | none | `ic_bug.xml` | new in F2 |
-| refresh | Sync now, Try again | `refresh-cw` | drawn on the F2 sheet | none | `ic_refresh_cw.xml` | new in F2 |
-| cloud-off | Offline status | `cloud-off` | drawn on the F2 sheet | none | `ic_cloud_off.xml` | new in F2 |
-| flag | Brand lockup | `flag` | different (Lucide waving) | `ic_launcher_foreground` | keep brand mark | the diver-down flag is the brand mark, not a Lucide icon: **no mapping**, keep the mark |
-| info | Info notice | `info` | close | none | `ic_info.xml` | |
-| check | Good notice | `circle-check` | close | none | `ic_circle_check.xml` | |
-| octagon | Danger notice | `octagon-alert` | close | none | `ic_octagon_alert.xml` | |
-| wave | Recent dives card | `waves-horizontal` | different (two lines vs Lucide's three-wave glyph) | none | `ic_waves_horizontal.xml` | `waves` is an alias of `waves-horizontal` in 1.51.0 |
+| home | Home destination | `house` | none | `ic_house.xml` | **exact** | new; mockup vs Lucide close (Lucide adds a door) |
+| book | Logbook destination | `book` | `ic_bottom_bar_logbook` (Material list) | `ic_book.xml` | **exact** | mockup vs Lucide close (Lucide taller, same cover/spine idea); web uses `BookOpen` for logbook: keep web or switch? Align both in the kit ticket |
+| tools | Plan destination | `wrench` | `ic_bottom_bar_tools` (Material build, filled) | `ic_wrench.xml` | **exact** | mockup vs Lucide different (Lucide wrench is larger, open jaw); the Plan destination has a wrench in web too |
+| gear | Gear destination | `backpack` | none | `ic_backpack.xml` | **exact** | tank → backpack decided (web parity); mockup vs Lucide different (tank ≠ backpack) |
+| settings | Settings (row, avatar menu) | `settings` | `ic_bottom_bar_settings` (Material tune sliders) | `ic_settings.xml` | **exact** | DESIGN.md says "Lucide's cog": satisfied by Lucide; mockup vs Lucide close (same cog, different tooth count) |
+| back | Back arrow, detail screens | `chevron-left` | `ic_arrow_back` (Material arrow with shaft) | `ic_chevron_left.xml` | **exact** | rule 12 says "back arrow"; mockup and web draw a chevron; mockup vs Lucide close |
+| more | Overflow menu | `ellipsis-vertical` | none (text actions) | `ic_ellipsis_vertical.xml` | **exact** | mockup vs Lucide close |
+| chev | Row chevron | `chevron-right` | `ic_chevron_right` (Material) | `ic_chevron_right.xml` (replaced) | **exact** | mockup vs Lucide close |
+| depth | Max depth figure | `arrow-down-to-line` | none | `ic_arrow_down_to_line.xml` | **exact** | mockup vs Lucide different (Lucide bar at the bottom, mockup at the top); direction matters: depth = down from the surface, the approved Lucide drawing puts the bar at the bottom |
+| clock | Duration | `clock` | none | `ic_clock.xml` | **exact** | mockup vs Lucide close |
+| temp | Temperature | `thermometer` | none | `ic_thermometer.xml` | **exact** | mockup vs Lucide close |
+| user | Profile | `user` | none | `ic_user.xml` | **exact** | mockup vs Lucide close |
+| bell | Notifications | `bell` | none | `ic_bell.xml` | **exact** | mockup vs Lucide close |
+| ruler | Units | `ruler` | none | `ic_ruler.xml` | **exact** | mockup vs Lucide different (mockup horizontal, Lucide diagonal) |
+| shield | Dive limits | `shield-check` | none | `ic_shield_check.xml` | **exact** | mockup vs Lucide close |
+| down | Export / download | `download` | none | `ic_download.xml` | **exact** | mockup vs Lucide close |
+| moon | Appearance | `moon` | none | `ic_moon.xml` | **exact** | mockup vs Lucide close |
+| globe | Language | `globe` | none | `ic_globe.xml` | **exact** | mockup vs Lucide close |
+| warn | Warning notice (triangle) | `triangle-alert` | none (Notice has no icon) | `ic_triangle_alert.xml` | **exact** | notice icons are fixed shapes per level; mockup vs Lucide close |
+| plus | Add | `plus` | none | `ic_plus.xml` | **exact** | mockup vs Lucide close |
+| pin | Places | `map-pin` | none | `ic_map_pin.xml` | **exact** | mockup vs Lucide close |
+| qr | Scan a code (Settings) | `qr-code` | none | `ic_qr_code.xml` (built with F2) | not in K2 | new in F2; drawn on the F2 sheet ([FAH-765/mockup.html](FAH-765/mockup.html)), not compared with a mockup symbol |
+| file | Open-source licences | `file-text` | none | `ic_file_text.xml` (built with F2) | not in K2 | new in F2; drawn on the F2 sheet |
+| bug | Debug | `bug` | none | `ic_bug.xml` (built with F2) | not in K2 | new in F2; drawn on the F2 sheet |
+| refresh | Sync now, Try again | `refresh-cw` | none | `ic_refresh_cw.xml` (built with F2) | not in K2 | new in F2; drawn on the F2 sheet |
+| cloud-off | Offline status | `cloud-off` | none | `ic_cloud_off.xml` (built with F2) | not in K2 | new in F2; drawn on the F2 sheet |
+| flag | Brand lockup | `flag` | `ic_launcher_foreground` | keep brand mark | n/a: brand mark kept | the diver-down flag is the brand mark, not a Lucide icon: **no mapping**, keep the mark; mockup vs Lucide different (Lucide waving) |
+| info | Info notice | `info` | none | `ic_info.xml` | **exact** | mockup vs Lucide close |
+| check | Good notice | `circle-check` | none | `ic_circle_check.xml` | **exact** | mockup vs Lucide close |
+| octagon | Danger notice | `octagon-alert` | none | `ic_octagon_alert.xml` | **exact** | mockup vs Lucide close |
+| wave | Recent dives card | `waves-horizontal` | none | `ic_waves_horizontal.xml` | **exact** | `waves` is an alias of `waves-horizontal` in 1.51.0; mockup vs Lucide different (two lines vs Lucide's three-wave glyph) |
 
-Icons the Android app has that the mockup does not draw (no frame; compared with Lucide only, by silhouette):
+Icons the Android app has that the mockup does not draw (no mockup frame; the approved drawing is Lucide at stroke 2):
 
-| Android before | Proposed Lucide | Notes |
-|---|---|---|
-| `ic_filter` (Material) | `funnel` | logbook filter action; icon-only exception with name and count badge |
-| `ic_camera`, `ic_image` | `camera`, `image` | scan screen; sits on the camera scene |
-| `ic_torch_on`, `ic_torch_off` | `flashlight`, `flashlight-off` | scan screen |
-| `Icons.Filled.Edit` | `pencil` | dive page edit action |
-| `Icons.Filled.Check` | `check` | chips (selected), save |
-| `Icons.Filled.Close` | `x` | dialog close, scan close |
-| `Icons.Filled.KeyboardArrowDown/Right`, `ExitToApp` | `chevron-down`, `chevron-right`, `log-out` | disclosure, sign out |
+| Android before | Lucide (approved drawing) | Android after (K2) | K2 verdict | Notes |
+|---|---|---|---|---|
+| `ic_filter` (Material) | `funnel` | `ic_funnel.xml` | **exact** | logbook filter action; icon-only exception with name and count badge |
+| `ic_camera`, `ic_image` | `camera`, `image` | `ic_camera.xml`, `ic_image.xml` | **exact** | scan screen; sits on the camera scene |
+| `ic_torch_on`, `ic_torch_off` | `flashlight`, `flashlight-off` | `ic_flashlight.xml`, `ic_flashlight_off.xml` | **exact** | scan screen |
+| `Icons.Filled.Edit` | `pencil` | `ic_pencil.xml` | **exact** | dive page and settings instance-row edit actions |
+| `Icons.Filled.Check` | `check` | `ic_check.xml` | **exact** | chips (selected), save, role and site rows |
+| `Icons.Filled.Close` | `x` | `ic_x.xml` | **exact** | dialog close, scan close, search clear |
+| `Icons.Filled.KeyboardArrowDown/Right`, `ExitToApp` | `chevron-down`, `chevron-right`, `log-out` | `ic_chevron_down.xml`, `ic_chevron_right.xml`, `ic_log_out.xml` | **exact** | disclosure, sign out |
 
-## What "exact" requires in the kit ticket
+## What "exact" requires in the kit ticket (K2 result)
 
-The icon ticket produces, for each row, the converted drawable and a **side-by-side render** (mockup symbol | Lucide icon |
-converted `VectorDrawable` as Android draws it) in light and dark. A row is `exact` only when the converted drawable
-equals the **approved** drawing (here: Lucide at stroke 2 rather than the mockup's hand-drawn symbol, which is a deliberate change); until then it is `close`.
+Each row's drawable is the Lucide 1.51.0 shape converted node for node to a 24 dp `VectorDrawable` at stroke 2.0, round
+caps and joins, no fill (`res/drawable/ic_*.xml`, tinted from the content colour through `DiveHubIcon`). The
+**side-by-side render** (mockup symbol | Lucide icon | converted `VectorDrawable`) in light and dark is produced by
+[`icons/compare.mjs`](icons/compare.mjs). Every mapped row is `exact`: path nodes are path-equal to Lucide, circle/rect
+nodes are converted to arcs and render within 7/255 per channel of the Lucide SVG (antialiasing only, at 96 px);
+`flag` is the brand mark and has no mapping. Android's own rendering of every drawable is also captured in the goldens
+`icons_light.png` and `icons_dark.png` (`IconsScreenshotTest`).

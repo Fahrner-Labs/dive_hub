@@ -23,7 +23,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -38,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -56,6 +54,7 @@ import dev.divehub.android.ui.DiveHubTopBar
 import dev.divehub.android.ui.Formats
 import dev.divehub.android.ui.LargeTextFontScale
 import dev.divehub.android.ui.Spacing
+import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.dive.DiveDetailText
 import dev.divehub.android.ui.formatSyncTime
 import dev.divehub.api.models.ApiToolsBottomTimeGet200Response
@@ -164,7 +163,7 @@ private fun ToolLink(title: String, summary: String, onClick: () -> Unit) {
         headlineContent = { Text(title) },
         supportingContent = { Text(summary) },
         trailingContent = {
-            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+            DiveHubIcon(R.drawable.ic_chevron_right)
         },
         modifier = Modifier.clickable(onClick = onClick),
     )

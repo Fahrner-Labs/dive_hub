@@ -694,6 +694,7 @@
     <string name="settings_licenses">Open-Source-Lizenzen</string>
     <string name="settings_licenses_title">Open-Source-Lizenzen</string>
     <string name="settings_licenses_poppins">Poppins (SIL Open Font License 1.1)</string>
+    <string name="settings_licenses_lucide">Lucide (ISC-Lizenz)</string>
     <string name="settings_licenses_ibm_plex_sans">IBM Plex Sans (SIL Open Font License 1.1)</string>
     <string name="settings_licenses_zxing">ZXing (Apache-Lizenz 2.0)</string>
     <string name="settings_close">Schließen</string>

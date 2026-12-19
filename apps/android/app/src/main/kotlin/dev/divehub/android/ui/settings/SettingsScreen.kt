@@ -20,15 +20,10 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +54,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubTopBar
 import dev.divehub.android.ui.Spacing
+import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.Radius
 import dev.divehub.android.ui.formatSyncTime
 import dev.divehub.android.ui.successColor
@@ -128,6 +124,7 @@ fun SettingsScreen(
         // Every bundled library that asks to be named, with its own heading; the font first, as before (FAH-359).
         listOf(
             R.string.settings_licenses_poppins to "licenses/Poppins-OFL.txt",
+            R.string.settings_licenses_lucide to "licenses/Lucide-ISC.txt",
             R.string.settings_licenses_ibm_plex_sans to "licenses/IBM-Plex-Sans-OFL.txt",
             R.string.settings_licenses_zxing to "licenses/ZXing-Apache-2.0.txt",
         ).joinToString("\n\n") { (title, path) ->
@@ -162,8 +159,8 @@ fun SettingsScreen(
                     }
                 },
                 trailingContent = {
-                    Icon(
-                        Icons.Filled.Edit,
+                    DiveHubIcon(
+                        R.drawable.ic_pencil,
                         contentDescription = stringResource(R.string.instance_change),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -188,8 +185,8 @@ fun SettingsScreen(
                     Text(stringResource(R.string.settings_polling_interval_value, state.pollingIntervalMinutes))
                 },
                 trailingContent = {
-                    Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    DiveHubIcon(
+                        R.drawable.ic_chevron_right,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -216,8 +213,8 @@ fun SettingsScreen(
                 supportingContent = { email?.let { Text(it) } },
                 trailingContent = {
                     IconButton(onClick = { confirmingSignOut = true }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ExitToApp,
+                        DiveHubIcon(
+                            R.drawable.ic_log_out,
                             contentDescription = stringResource(R.string.sign_out),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -244,8 +241,8 @@ fun SettingsScreen(
                 headlineContent = { Text(stringResource(R.string.settings_section_debug)) },
                 supportingContent = { Text(stringResource(R.string.settings_debug_summary)) },
                 trailingContent = {
-                    Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    DiveHubIcon(
+                        R.drawable.ic_chevron_right,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -459,8 +456,8 @@ private fun Action(
         headlineContent = { Text(stringResource(title)) },
         supportingContent = { supporting?.let { Text(stringResource(it)) } },
         trailingContent = {
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            DiveHubIcon(
+                R.drawable.ic_chevron_right,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )

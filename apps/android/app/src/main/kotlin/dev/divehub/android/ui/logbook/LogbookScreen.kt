@@ -31,13 +31,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -60,7 +57,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -83,6 +79,7 @@ import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.SyncLine
 import dev.divehub.android.ui.writes.WriteQueueLine
 import dev.divehub.android.ui.components.ContentRevealMs
+import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.DiveRow
 import dev.divehub.android.ui.components.EmptyState
 import dev.divehub.android.ui.components.InkButton
@@ -283,7 +280,7 @@ private fun FilterAction(selectedCount: Int, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(painter = painterResource(R.drawable.ic_filter), contentDescription = null)
+            DiveHubIcon(R.drawable.ic_funnel)
             if (selectedCount > 0) {
                 Spacer(Modifier.width(Spacing.s1))
                 Badge(
@@ -675,10 +672,7 @@ private fun Filters(
                 },
                 leadingIcon = if (chip.applied) {
                     {
-                        Icon(
-                            Icons.Filled.Check,
-                            contentDescription = null,
-                        )
+                        DiveHubIcon(R.drawable.ic_check)
                     }
                 } else {
                     null

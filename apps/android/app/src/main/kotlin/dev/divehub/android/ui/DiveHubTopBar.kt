@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
@@ -32,12 +31,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.divehub.android.R
+import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.SkeletonBar
 import dev.divehub.android.ui.components.SkeletonDelayMs
 import dev.divehub.android.ui.components.rememberSkeletonAlpha
@@ -91,8 +90,8 @@ fun DiveHubTopBar(
     val navigationIcon: @Composable () -> Unit = {
         if (onBack != null) {
             IconButton(onClick = onBack) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_back),
+                DiveHubIcon(
+                    icon = R.drawable.ic_chevron_left,
                     contentDescription = stringResource(R.string.back),
                 )
             }
