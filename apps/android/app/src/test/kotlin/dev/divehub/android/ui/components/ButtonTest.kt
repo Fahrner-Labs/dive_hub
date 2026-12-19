@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -21,6 +22,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -98,6 +101,7 @@ class ButtonTest {
 
         compose.runOnIdle { pending = true }
         compose.onNodeWithContentDescription("Loading…").assertIsDisplayed()
+        compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertExists()
         compose.onNodeWithText("Save").assertIsDisplayed().assertIsEnabled()
         compose.onNodeWithText("Save").performClick()
 
@@ -123,6 +127,24 @@ class ButtonTest {
         compose.onNodeWithText("Add a depth first.").assertIsDisplayed()
         compose.onNodeWithText("Save").performTouchInput { click() }
         assertEquals(0, clicks)
+    }
+
+    @Test
+    fun `a disabled reason starts at its button's visible edge`() {
+        render {
+            Column {
+                Button(
+                    "Save",
+                    {},
+                    enabled = false,
+                    disabledReason = "Add a depth first.",
+                )
+            }
+        }
+
+        val button = compose.onNodeWithText("Save").getUnclippedBoundsInRoot()
+        val reason = compose.onNodeWithText("Add a depth first.").getUnclippedBoundsInRoot()
+        assertEquals((button.left + 4.dp).value, reason.left.value, 0.5f)
     }
 
     @Test

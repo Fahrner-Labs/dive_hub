@@ -1,8 +1,13 @@
 package dev.divehub.android.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -11,13 +16,10 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,15 +41,22 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.divehub.android.R
@@ -65,7 +74,7 @@ private val QuietActionIcon = 18.dp
 private val ButtonIcon = 20.dp
 
 /** The spinner in a pending button: the kit's 18 dp ring. */
-private val PendingSpinner = 18.dp
+private val PendingSpinnerSize = 18.dp
 
 /** The target's 48 dp includes the 2 dp offset plus 2 dp focus ring around the 40 dp look. */
 private val ButtonRingSpace = 4.dp
@@ -140,6 +149,8 @@ fun Button(
                 modifier = Modifier,
             )
         }.first().measure(constraints)
+        val inset = ButtonRingSpace.roundToPx()
+        val reasonWidth = (button.width - inset * 2).coerceAtLeast(0)
         val why = subcompose("reason") {
             Text(
                 reason,
@@ -147,10 +158,10 @@ fun Button(
                 style = DiveHubText.meta,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }.first().measure(constraints.copy(minWidth = button.width, maxWidth = button.width))
-        layout(maxOf(button.width, why.width), button.height + why.height) {
+        }.first().measure(constraints.copy(minWidth = reasonWidth, maxWidth = reasonWidth))
+        layout(maxOf(button.width, why.width + inset * 2), button.height + why.height) {
             button.place(0, 0)
-            why.place(0, button.height)
+            why.place(inset, button.height)
         }
     }
 }
@@ -286,16 +297,38 @@ private fun ButtonBox(
             horizontalArrangement = arrangement,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            ButtonContent(
+                text = text,
+                pending = pending,
+                icon = icon,
+                expanded = expanded,
+                contentColor = contentColor,
+                loadingLabel = loadingLabel,
+                labelStyle = labelStyle,
+                arrangement = arrangement,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ButtonContent(
+    text: String,
+    pending: Boolean,
+    @DrawableRes icon: Int?,
+    expanded: Boolean?,
+    contentColor: Color,
+    loadingLabel: String,
+    labelStyle: TextStyle,
+    arrangement: Arrangement.Horizontal,
+) {
+    val hasLeading = pending || icon != null
+    val hasTrailing = expanded != null
+    val textLayoutResult = remember { arrayOfNulls<TextLayoutResult>(1) }
+    Layout(
+        content = {
             if (pending) {
-                CircularProgressIndicator(
-                    modifier = Modifier
-                        .size(PendingSpinner)
-                        .semantics { contentDescription = loadingLabel },
-                    color = contentColor,
-                    trackColor = Color.Transparent,
-                    strokeWidth = 2.5.dp,
-                )
-                Spacer(Modifier.width(Spacing.s2))
+                PendingSpinner(color = contentColor, contentDescription = loadingLabel)
             } else if (icon != null) {
                 DiveHubIcon(
                     icon = icon,
@@ -303,14 +336,13 @@ private fun ButtonBox(
                     tint = contentColor,
                     modifier = Modifier.size(ButtonIcon),
                 )
-                Spacer(Modifier.width(Spacing.s2))
             }
             Text(
                 text,
-                modifier = if (expanded != null) Modifier.weight(1f, fill = false) else Modifier,
                 style = labelStyle,
                 color = contentColor,
                 textAlign = TextAlign.Center,
+                onTextLayout = { textLayoutResult[0] = it },
             )
             if (expanded != null) {
                 DiveHubIcon(
@@ -318,11 +350,90 @@ private fun ButtonBox(
                     contentDescription = null,
                     tint = contentColor,
                     modifier = Modifier
-                        .padding(start = Spacing.s1)
                         .size(QuietActionIcon)
                         .rotate(if (expanded) 180f else 0f),
                 )
             }
+        },
+    ) { measurables, constraints ->
+        val textIndex = if (hasLeading) 1 else 0
+        val leading = if (hasLeading) measurables[0].measure(Constraints()) else null
+        val trailing = if (hasTrailing) measurables[textIndex + 1].measure(Constraints()) else null
+        val leadingGap = if (leading != null) Spacing.s2.roundToPx() else 0
+        val trailingGap = if (trailing != null) Spacing.s1.roundToPx() else 0
+        val fixed = (leading?.width ?: 0) + leadingGap + trailingGap + (trailing?.width ?: 0)
+        val maxTextWidth = if (constraints.hasBoundedWidth) {
+            (constraints.maxWidth - fixed).coerceAtLeast(0)
+        } else {
+            Constraints.Infinity
         }
+        val label = measurables[textIndex].measure(Constraints(maxWidth = maxTextWidth))
+        val result = textLayoutResult[0]
+        val hasPendingLines = pending && result != null && result.lineCount > 0
+        val blockLeft = if (hasPendingLines) {
+            (0 until result.lineCount).minOf { result.getLineLeft(it) }.toInt()
+        } else {
+            0
+        }
+        val blockRight = if (hasPendingLines) {
+            (0 until result.lineCount).maxOf { result.getLineRight(it) }.toInt()
+        } else {
+            label.width
+        }
+        val visualTextWidth = (blockRight - blockLeft).coerceAtLeast(0)
+        val contentWidth = fixed + visualTextWidth
+        val rawWidth = fixed + label.width
+        val layoutWidth = if (constraints.hasBoundedWidth) rawWidth.coerceAtMost(constraints.maxWidth) else rawWidth
+        val layoutHeight = maxOf(leading?.height ?: 0, label.height, trailing?.height ?: 0)
+        layout(layoutWidth, layoutHeight) {
+            val slack = (layoutWidth - contentWidth).coerceAtLeast(0)
+            val start = when (arrangement) {
+                Arrangement.Start -> 0
+                Arrangement.End -> slack
+                else -> slack / 2
+            }
+            leading?.placeRelative(start, (layoutHeight - leading.height) / 2)
+            val labelStart = start + (leading?.width ?: 0) + leadingGap
+            label.placeRelative(labelStart - blockLeft, (layoutHeight - label.height) / 2)
+            trailing?.placeRelative(
+                labelStart + visualTextWidth + trailingGap,
+                (layoutHeight - trailing.height) / 2,
+            )
+        }
+    }
+}
+
+/**
+ * The pending indicator: a 270° arc in the button's content colour, so it reads against every variant's fill even
+ * in a still capture. Material's indeterminate ring starts as a near-zero sweep, which disappeared on the ink fill.
+ */
+@Composable
+private fun PendingSpinner(color: Color, contentDescription: String) {
+    val transition = rememberInfiniteTransition(label = "pendingSpinner")
+    val rotation by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 900, easing = LinearEasing)),
+        label = "pendingSpinnerRotation",
+    )
+    Canvas(
+        Modifier
+            .size(PendingSpinnerSize)
+            .semantics {
+                this.contentDescription = contentDescription
+                progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+            },
+    ) {
+        val stroke = 2.5.dp.toPx()
+        val inset = stroke / 2f
+        drawArc(
+            color = color,
+            startAngle = rotation,
+            sweepAngle = 270f,
+            useCenter = false,
+            topLeft = Offset(inset, inset),
+            size = Size(size.width - stroke, size.height - stroke),
+            style = Stroke(width = stroke, cap = StrokeCap.Round),
+        )
     }
 }
