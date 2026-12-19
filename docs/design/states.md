@@ -10,7 +10,7 @@ date: 2026-12-19
 States of the components in [components.md](components.md) (same numbering). Every state has a source:
 `mockup` (drawn in `mockup.html`), `spec` ([design-system-android.md](../spec/design-system-android.md) or
 [DESIGN.md](../../DESIGN.md)), `exists: <file>` (the app has it today), `new` (this plan adds it, to be drawn on the kit
-sheet) or `n/a: <reason>`. A state that is only `spec` or `new` is **not drawn yet**; the kit sheet (plan ticket K0)
+sheet) or `n/a: <reason>`. A state that is only `spec` or `new` is **not drawn yet**; the kit sheet (plan ticket K0, [FAH-751/mockup.html](FAH-751/mockup.html))
 draws it before the build. Rules for all states: colour is never the only signal; focus is visible (2 dp `focus` ring,
 both themes); press feedback is immediate; reduced motion keeps every state change legible; disabled text keeps 4.5:1
 only where the spec says disabled content stays readable (today `DisabledContentAlpha = 0.38`, which does **not** meet
@@ -37,6 +37,18 @@ only where the spec says disabled content stays readable (today `DisabledContent
 | 17 | EmptyState | spec; exists: `EmptyState.kt` | n/a | n/a | n/a | n/a | exists: `LogbookScreen.kt` `Error`, `NoContent` (message + retry) |
 | 18 | SyncLine | spec; exists: `SyncLine.kt` | n/a | n/a | n/a | exists: syncing text | exists: offline, cached text |
 | 19 | BrandMark | mockup | n/a | n/a | n/a | n/a | n/a |
+
+## Drawn on the kit sheet (K0, [FAH-751](/FAH/issues/FAH-751))
+
+Per kit sheet K0 every row above has its states drawn as specimens (a proposal until the owner approves the sheet), including the
+ones marked `spec` or `new`: button default / pressed / focus / disabled / loading (rows 2); chip and segment (11); switch
+default on and off, pressed, focus, disabled, failed change with a danger notice (13); checkbox and radio incl. error;
+field default, focus, filled, disabled with reason, error, loading search (7); dialog default, pending confirm, error (8); bottom
+sheet default, no-match status, loading (9); top bar default, pressed, focus, loading title (3); bottom bar current, pressed, focus,
+three and five destinations (4); list row default, pressed, focus, disabled with reason, skeleton, inline error with retry (12);
+summary card figures and loading (6); notice four levels and the loud fill (10); skeleton (16); empty (17); sync line (18);
+badge, avatar, avatar menu (14); profile chart default, loading, error (15). **Rule from the sheet:** disabled = `dis-bg` fill and
+`dis-fg` text at 4.5:1 plus a reason as text where it is not obvious (Q7); pending never disables (focus and size kept).
 
 ## Screen-level states
 
