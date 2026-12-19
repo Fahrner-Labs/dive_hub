@@ -30,3 +30,9 @@ Places, Gear); Divers is a segment in Logbook; Settings and the account are in t
 - [screens.md](screens.md) (register), [components.md](components.md) and [states.md](states.md) (kit), [icons.md](icons.md) (mapping).
 - [typeface/](typeface/README.md): render tests and the recommendation; `typeface/compare.mjs` and `icons/compare.mjs` write
   the comparison sheets (run instructions in their headers; sheets are attached to the issue, not committed).
+
+## Kit sheet K0 (FAH-751)
+
+[FAH-751/mockup.html](FAH-751/mockup.html) is the kit sheet: `node docs/design/FAH-751/build.mjs` inlines Poppins and the Lucide icons into it from
+`mockup.src.html`; `node docs/design/FAH-751/render.mjs docs/design/FAH-751/mockup.html <out-dir>` writes the sheets and `report.md` (contrast,
+touch targets, kit check). Sheets and report are attached to FAH-751, not committed. URL: `?screen=actions|fields|bars|feedback&theme=&lang=&variant=1.0x|2.0x&squint=1`.

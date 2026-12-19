@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dive Hub Android kit sheet (FAH-751, K0)</title>
+<!--
+  Kit sheet K0. Source file: build.mjs inlines Poppins and the Lucide icons into mockup.html (double click opens it).
+  URL: ?screen=actions|fields|bars|feedback &theme=dark|light &lang=en|de &variant=1.0x|2.0x (font scale) &squint=1 &bare=1
+  Every specimen is drawn statically (pressed, focus, loading are classes), so one frame shows every state.
+-->
+<style>
+/*FONTS*/
+/* ===== TOKENS: values of docs/design/mockup.html (owner-approved, Q4), plus the tokens the kit sheet adds (marked NEW). Dark first. ===== */
+:root[data-theme=dark]{
+  --font:Poppins,system-ui,sans-serif;
+  --accent:#5eaee0; --on-accent:#08141d; --data:#4fbdb2;
+  --info:#aebdc9; --info-bg:#252f38; --warn:#f2b44a; --warn-bg:#3a2b10; --warn-bg-loud:#5e4207;
+  --danger:#ff8a97; --danger-bg:#3d151c; --danger-bg-loud:#661a26; --good:#5fc58a; --good-bg:#14301f;
+  --border-strong:#7d8e9c; --bg:#12171b; --card:#1b2229; --text:#eaeff2; --muted:#9aa8b3; --line:#2a333b;
+  --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 28px rgba(0,0,0,.4);
+  --skeleton:#2c363f; --scrim:rgba(0,0,0,.6);
+  /* NEW in K0 */ --dis-bg:#242c33; --dis-fg:#9aa8b3; --on-danger:#3d151c; --press:rgba(255,255,255,.12); --focus:#5eaee0; --on-ink:#12171b;
+}
+:root[data-theme=light]{
+  --font:Poppins,system-ui,sans-serif;
+  --accent:#1b6fa8; /* K0 proposal: mockup #1f78b4 is 4.32:1 on --bg, below 4.5:1 for text */ --on-accent:#fff; --data:#2a8f86;
+  --info:#3f5a70; --info-bg:#eaeff3; --warn:#8a5300; --warn-bg:#fff1d6; --warn-bg-loud:#ffd98a;
+  --danger:#b3122b; --danger-bg:#fdeaed; --danger-bg-loud:#f9c3cb; --good:#1f7a4a; --good-bg:#e4f4eb;
+  --border-strong:#6e8497; --bg:#f2f4f6; --card:#fff; --text:#141a1f; --muted:#5d6b76; --line:#e3e8ec;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.07);
+  --skeleton:#e3e8ec; --scrim:rgba(10,16,22,.5);
+  /* NEW in K0 */ --dis-bg:#e9edf0; --dis-fg:#5d6b76; --on-danger:#fff; --press:rgba(0,0,0,.10); --focus:#1f78b4; --on-ink:#fff;
+}
+
+/* ===== Shell (from the template) ===== */
+*{box-sizing:border-box} html,body{margin:0}
+body{font:15px/1.4 var(--font);background:#0000;color:var(--text)}
+html:not(.bare) body{background:#888 linear-gradient(45deg,#8a8a8a 25%,#0000 25% 75%,#8a8a8a 75%) 0 0/24px 24px;min-height:100vh}
+#bar{position:sticky;top:0;z-index:9;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;background:#1d1d1f;color:#f2f2f2;font:13px/1.2 system-ui,sans-serif}
+#bar label{display:flex;gap:4px;align-items:center} #bar select{font:inherit}
+#bar .note{margin-left:auto;background:#ffd54a;color:#222;padding:2px 8px;border-radius:4px;font-weight:600}
+#stage{padding:24px;display:flex;flex-direction:column;align-items:center;gap:8px}
+#frame{background:var(--bg);color:var(--text);container:frame/inline-size;overflow:auto;position:relative;display:flex;flex-direction:column;box-shadow:0 2px 24px #0006;border-radius:12px}
+#frame>*{flex:1 0 auto}
+#caption{font:12px system-ui,sans-serif;color:#111;background:#fffc;padding:2px 8px;border-radius:4px}
+html.bare #bar,html.bare #caption{display:none} html.bare #stage{padding:0}
+html.bare #frame{box-shadow:none;border-radius:0;height:auto!important;min-height:100vh;overflow:visible}
+html.squint #frame{filter:blur(6px)}
+[data-device=android] :is(button,a,select,input,[role=button],[role=tab],[role=switch],[role=checkbox],[role=radio]):not([data-target-exempt]){min-height:48px;min-width:48px}
+.sk{display:inline-block;height:.9em;border-radius:6px;background:var(--skeleton);vertical-align:middle;animation:sk 1.6s ease-in-out infinite}
+@keyframes sk{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ===== SCREEN CSS: the kit. Sizes in dp (= CSS px here); type in sp = dp x font scale (--s). ===== */
+.kit{--s:1;padding:12px 14px 20px;display:flex;flex-direction:column;gap:14px;font:400 calc(14px*var(--s))/1.4 var(--font)}
+svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h1{margin:0;font:600 calc(20px*var(--s))/1.25 var(--font)}
+h2{margin:0;font:500 calc(15px*var(--s))/1.3 var(--font)}
+.sec{font:600 calc(12px*var(--s))/1.3 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:6px 2px 0}
+.note{font:400 calc(12px*var(--s))/1.4 var(--font);color:var(--muted)}
+.role{font:400 11px/1.3 ui-monospace,Menlo,monospace;color:var(--muted)}
+.tile{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px}
+.grid{display:grid;gap:10px 12px}
+.g2{grid-template-columns:1fr 1fr} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+.lab{font:400 calc(11px*var(--s))/1.2 var(--font);color:var(--muted);margin-bottom:4px;display:block}
+.cell{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.stateline{display:flex;flex-direction:column;gap:2px}
+/* icons */
+.ic{display:flex;flex-direction:column;align-items:center;gap:4px;font:400 10px/1.2 var(--font);color:var(--muted);text-align:center;min-width:0;overflow-wrap:anywhere}
+.ic svg{width:24px;height:24px;color:var(--text)}
+/* Button (kit row 2): 12 dp rectangle, label 14 sp / 500, 48 dp target */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:12px;border:1px solid transparent;
+  font:500 calc(14px*var(--s))/1.25 var(--font);color:var(--text);background:transparent;position:relative;text-align:center}
+.btn svg{width:20px;height:20px}
+.btn.primary{background:var(--text);color:var(--on-ink)}
+.btn.primary.accent{background:var(--accent);color:var(--on-accent)}
+.btn.secondary{border-color:var(--border-strong);color:var(--text);background:transparent}
+.btn.quiet{color:var(--accent);padding:10px 12px}
+.btn.danger{background:var(--danger);color:var(--on-danger)}
+.btn.small{padding:10px 12px;font-size:calc(13px*var(--s))}
+.btn.pressed{transform:scale(.97)} .btn.pressed::after,.row.pressed::after,.chip.pressed::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--press)}
+.focus,.btn.focus,.chip.focus,.switch.focus,.cb.focus,.field .input.focus,.row.focus,.ib.focus{outline:2px solid var(--focus);outline-offset:2px}
+.btn.disabled{background:var(--dis-bg);color:var(--dis-fg);border-color:transparent}
+.btn.secondary.disabled{background:transparent;border-color:var(--dis-fg)}
+.btn.quiet.disabled{background:transparent}
+.btn.loading{pointer-events:none}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;flex:none}
+@media (prefers-reduced-motion:no-preference){.spin{animation:rot .9s linear infinite}} @keyframes rot{to{transform:rotate(360deg)}}
+.why{font:400 calc(12px*var(--s))/1.35 var(--font);color:var(--muted);margin-top:4px}
+/* Chip, Segment (row 11) */
+.chip{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:0 16px;border:1px solid var(--line);border-radius:999px;font-size:calc(13px*var(--s));color:var(--muted);background:var(--card)}
+.chip.on{border-color:var(--accent);color:var(--accent)} .chip svg{width:16px;height:16px}
+.chip.disabled{color:var(--dis-fg);background:var(--dis-bg);border-color:transparent}
+.seg{display:inline-flex;max-width:100%;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--card)}
+.seg span{display:inline-flex;align-items:center;min-height:48px;padding:0 14px;min-width:0;border-radius:999px;font-size:calc(13px*var(--s));color:var(--muted)}
+.seg span.on{background:var(--accent);color:var(--on-accent)}
+/* Switch (13) */
+.swrow{display:flex;align-items:center;gap:12px;min-height:48px;width:100%}
+.swrow .tx{flex:1;min-width:0}
+.switch{width:52px;height:48px;position:relative;flex:none;display:block}
+.switch::before{content:"";position:absolute;left:4px;top:11px;width:44px;height:26px;border-radius:999px;border:2px solid var(--border-strong);background:transparent}
+.switch::after{content:"";position:absolute;left:9px;top:16px;width:16px;height:16px;border-radius:50%;background:var(--border-strong)}
+.switch.on::before{background:var(--accent);border-color:var(--accent)} .switch.on::after{left:25px;top:14px;width:20px;height:20px;background:var(--on-accent)}
+.switch.pressed::after{outline:8px solid var(--press)}
+.switch.disabled::before{border-color:var(--dis-fg);background:transparent} .switch.disabled::after{background:var(--dis-fg)}
+.switch.on.disabled::before{background:var(--dis-bg);border-color:var(--dis-fg)}
+.switch.focus{outline-offset:-2px}
+/* Checkbox, radio */
+.cbrow{display:flex;align-items:center;gap:12px;min-height:48px}
+.cb{width:22px;height:22px;border:2px solid var(--border-strong);border-radius:6px;display:grid;place-items:center;flex:none;color:var(--on-accent)}
+.cb svg{width:16px;height:16px;stroke-width:3} .cb.on{background:var(--accent);border-color:var(--accent)}
+.cb.radio{border-radius:50%} .cb.radio.on{background:transparent;border-color:var(--accent)} .cb.radio.on::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.cb.disabled{border-color:var(--dis-fg);background:var(--dis-bg)} .cb.on.disabled{background:var(--dis-fg);color:var(--dis-bg)}
+.cb.err{border-color:var(--danger)}
+.cb.pressed{box-shadow:0 0 0 10px var(--press)}
+.dis-t{color:var(--dis-fg)}
+/* Fields (7): the mockup's .input, radius 12 */
+.field label{display:block;font:500 calc(13px*var(--s))/1.3 var(--font);margin-bottom:6px}
+.input{display:flex;align-items:center;gap:8px;min-height:48px;border:1.5px solid var(--border-strong);border-radius:12px;padding:0 14px;background:transparent;font:400 calc(16px*var(--s))/1.3 var(--font);color:var(--text)}
+.input .ph{color:var(--muted)} .input .sfx{margin-left:auto;color:var(--muted);font-size:calc(14px*var(--s))}
+.input svg{width:20px;height:20px;color:var(--muted)}
+.input.focus{border-color:var(--focus);outline-offset:1px}
+.input.err{border-color:var(--danger)}
+.input.disabled{background:var(--dis-bg);border-color:transparent;color:var(--dis-fg)}
+.ferr{display:flex;gap:6px;align-items:flex-start;margin-top:6px;color:var(--danger);font:400 calc(13px*var(--s))/1.35 var(--font)}
+.ferr svg{width:18px;height:18px;margin-top:1px}
+.help{margin-top:6px;color:var(--muted);font:400 calc(12px*var(--s))/1.35 var(--font)}
+.ib{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:var(--muted);position:relative;flex:none}
+.ib.pressed::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--press)}
+/* Dialog (8), Bottom sheet (9) on a scrim */
+.stage{position:relative;height:330px;border-radius:16px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}
+.stage.tall{height:400px}
+.ghost{position:absolute;inset:0;padding:16px;display:flex;flex-direction:column;gap:10px}
+.ghost i{display:block;height:46px;border-radius:14px;background:var(--card)}
+.scrim{position:absolute;inset:0;background:var(--scrim)}
+.dialog{position:absolute;left:14px;right:14px;top:50%;transform:translateY(-50%);background:var(--card);border-radius:16px;padding:24px;box-shadow:0 12px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:12px}
+.dialog h3{margin:0;font:500 calc(18px*var(--s))/1.3 var(--font)}
+.dialog p{margin:0;font:400 calc(14px*var(--s))/1.5 var(--font);color:var(--muted)}
+.dialog .acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:4px}
+.sheetb{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:16px 16px 0 0;padding:8px 24px 20px;box-shadow:0 -8px 30px rgba(0,0,0,.3)}
+.handle{width:36px;height:4px;border-radius:2px;background:var(--border-strong);margin:0 auto 10px}
+.sheetb .item{display:flex;align-items:center;gap:14px;min-height:48px;font:400 calc(15px*var(--s))/1.3 var(--font)}
+.sheetb .item svg{width:22px;height:22px;color:var(--muted)}
+/* Top bar (3), bottom bar (4) */
+.appbar{display:flex;align-items:center;gap:4px;min-height:56px;background:transparent}
+.appbar h1{flex:1;font:500 calc(20px*var(--s))/1.2 var(--font);min-width:0}
+.appbar .ib{color:var(--text)} .appbar .ib.more{color:var(--muted)}
+.barwrap{overflow:hidden;border-top:1px solid var(--line);background:var(--bg)}
+.fullbars{margin:0 -14px}
+.fullbars nav.bar{border-top:0}
+nav.bar{display:flex;min-height:72px;background:var(--card);border-top:1px solid var(--line);padding:8px 4px 10px}
+nav.bar a{flex:1;display:grid;justify-items:center;align-content:center;gap:3px;font-size:calc(11px*min(var(--s),1.2));color:var(--muted);min-width:0;position:relative;padding:0 2px}
+nav.bar a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav.bar a svg{width:22px;height:22px}
+nav.bar a[aria-current]{color:var(--text);font-weight:600}
+nav.bar.B a[aria-current]{font-weight:400} nav.bar.B a[aria-current] svg{stroke-width:2.5}
+nav.bar a.focus{outline:2px solid var(--focus);outline-offset:-6px;border-radius:12px}
+nav.bar a.pressed::after{content:"";position:absolute;inset:4px 8px;border-radius:12px;background:var(--press)}
+/* Summary card (6), list rows (12) */
+.label{font:400 calc(12px*var(--s))/1.2 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.fig4{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px}
+.big{font:600 calc(30px*var(--s))/1.1 var(--font)} .unit{font:400 calc(13px*var(--s)) var(--font);color:var(--muted);margin-left:2px}
+.fig4>div>.label{margin-bottom:6px}
+.row{position:relative;display:flex;align-items:center;gap:12px;min-height:48px;padding:12px 0;border-top:1px solid var(--line);font:400 calc(14px*var(--s))/1.3 var(--font)}
+.row:first-child{border-top:0}
+.row .grow{flex:1;min-width:0} .row .meta{font-size:calc(12px*var(--s));color:var(--muted)} .row .r{text-align:right}
+.row .lead{width:22px;height:22px;color:var(--muted)} .row .chev{width:18px;height:18px;color:var(--muted)}
+.row b{font-weight:500}
+.row.disabled .grow>b,.row.disabled .lead{color:var(--dis-fg)}
+.row.pressed::after{border-radius:12px;inset:2px -6px}
+.row.focus{outline-offset:-2px;border-radius:12px}
+/* Notice (10) */
+.notice{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--L-bg);color:var(--text)}
+.notice>svg{width:20px;height:20px;color:var(--L);margin-top:1px}
+.notice .nt{font:600 calc(14px*var(--s))/1.35 var(--font);color:var(--L)} .notice .nb{font:400 calc(13px*var(--s))/1.4 var(--font);margin-top:2px}
+.notice.info{--L:var(--info);--L-bg:var(--info-bg)} .notice.good{--L:var(--good);--L-bg:var(--good-bg)}
+.notice.warn{--L:var(--warn);--L-bg:var(--warn-bg)} .notice.danger{--L:var(--danger);--L-bg:var(--danger-bg)}
+.notice.loud.warn{--L-bg:var(--warn-bg-loud)} .notice.loud.danger{--L-bg:var(--danger-bg-loud)}
+.notice.loud>svg{width:26px;height:26px} .notice.loud .nt{font-size:calc(17px*var(--s))}
+/* Badge, avatar (14), menu */
+.avatar{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);font:500 calc(12px*var(--s)) var(--font);color:var(--muted);background:var(--card)}
+.avtarget{display:inline-grid;place-items:center;width:48px;height:48px}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);font:500 calc(11px*var(--s))/1.5 var(--font);color:var(--muted)}
+.badge svg{width:12px;height:12px}
+.menu{background:var(--card);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.28);padding:6px 0;min-width:200px;border:1px solid var(--line)}
+.menu .mi{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 16px;font:400 calc(14px*var(--s))/1.3 var(--font)}
+.menu .mi svg{width:20px;height:20px;color:var(--muted)} .menu .who{padding:10px 16px;border-bottom:1px solid var(--line)}
+/* Sync line, empty state, brand, chart */
+.sync{display:flex;align-items:center;gap:8px;font:400 calc(12px*var(--s))/1.35 var(--font);color:var(--muted)} .sync svg{width:16px;height:16px}
+.empty{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.empty h3{margin:0;font:500 calc(17px*var(--s))/1.3 var(--font)} .empty p{margin:0;color:var(--muted);font:400 calc(14px*var(--s))/1.5 var(--font)}
+.brand{display:flex;align-items:center;gap:10px;font:600 calc(15px*var(--s)) var(--font)} .brand svg{color:#c8102e;width:22px;height:22px;fill:#c8102e;stroke:none}
+.chart{width:100%;height:auto} .chart text{stroke:none;font:400 10px var(--font);fill:var(--muted)}
+.read{font:600 calc(22px*var(--s))/1.1 var(--font)}
+.sq{display:flex;flex-direction:column;gap:10px}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="stage"><div id="frame"></div><div id="caption"></div></div>
+<script>
+/*ICONS*/
+/* ===== MOCK ===== */
+const D='Depth', unused=0;
+const MOCK={
+  ticket:'FAH-751',
+  sampleNote:'Sample data, invented',
+  devices:['android'],
+  themes:['dark','light'],
+  langs:['en','de'], longestLang:'de',
+  // The component states (default, pressed, focus, disabled, loading, error) are drawn inside each sheet as specimens, so the
+  // frame state is one. variant = Android font scale: 1.0x and 2.0x.
+  states:['default'],
+  stateSources:{default:'new'}, // K0 draws every component state (default, pressed, focus, disabled, loading, error) as a specimen inside the sheet
+
+  // The approved kit = the approved mockup (docs/design/mockup.html), as computed CSS.
+  kit:{'.btn':{'border-radius':'999px'},'svg':{'stroke-width':'1.75px'},'nav a[aria-current] svg':{'stroke-width':'2.25px'}},
+  kitChanges:{
+    '.btn border-radius':'999px (pill) to 12px rectangle, because the owner decided 12 dp rectangle buttons as in NomadTrack (FAH-746 comment, confirmed on the approval card 2026-12-19); one loud button per screen',
+    'svg stroke-width':'1.75px to 2px, because Lucide at stroke 2.0 is ADR 0018 as written (owner 2026-12-19); the mockup symbols were hand drawn',
+    'nav a[aria-current] svg stroke-width':'2.25px to 2px on the proposal (label 600 and colour mark the current item); option B draws 2.5px. K0 decision, proposal for the owner'
+  },
+  variants:['1.0x','2.0x'],
+  pairs:[['--text','--bg','text'],['--text','--card','text'],['--muted','--card','text'],['--muted','--bg','text'],
+    ['--accent','--card','text'],['--accent','--bg','text'],['--on-accent','--accent','text'],['--on-ink','--text','text'],
+    ['--on-danger','--danger','text'],['--dis-fg','--dis-bg','text'],['--dis-fg','--card','non-text'],
+    ['--text','--warn-bg-loud','text'],['--warn','--warn-bg-loud','text'],['--danger','--danger-bg-loud','text'],['--text','--danger-bg-loud','text'],
+    ['--warn','--warn-bg','text'],['--danger','--danger-bg','text'],['--danger','--card','text'],['--good','--good-bg','text'],['--info','--info-bg','text'],
+    ['--text','--info-bg','text'],['--text','--good-bg','text'],['--text','--warn-bg','text'],['--text','--danger-bg','text'],
+    ['--border-strong','--card','non-text'],['--border-strong','--bg','non-text'],['--focus','--bg','non-text'],['--focus','--card','non-text'],
+    ['--accent','--card','non-text'],['--danger','--bg','non-text'],['--data','--card','non-text'],['--muted','--dis-bg','text']],
+  strings:{
+    en:{kit:'Kit sheet K0',sizes:'Font scale',
+      btnS:'Buttons (kit row 2)',sPrimary:'Primary',sSecondary:'Secondary',sQuiet:'Quiet',sDanger:'Danger',
+      save:'Save dive',cancel:'Cancel',later:'Not now',del:'Delete dive',saving:'Saving',
+      d:'Default',p:'Pressed',f:'Focus',dis:'Disabled',ld:'Loading',er:'Error',
+      whyDis:'Add a depth first.',na:'n/a',
+      fillQ:'Primary fill, decision 1',fillA:'A: ink (proposal)',fillB:'B: accent',squint:'Squint test: blur until the text is unreadable. The loud element is the warning, not the button.',
+      warnT:'Limit near',warnB:'You are at 82 % of your depth limit.',
+      chipS:'Chip and segment (row 11)',chipOff:'Night dives',chipOn:'Deep dives',chipDis:'Wreck (0)',segA:'Mine',segB:'Buddies',
+      swS:'Switch (row 13)',swL:'Notify at 80 %',swSub:'Warns before a limit.',swErr:'Could not save the setting.',swErrB:'The switch went back. Check the connection.',
+      cbS:'Checkbox and radio',cbL:'Include repeat dives',rbA:'Metres',rbB:'Feet',cbErr:'Accept the terms to continue.',
+      icS:'Icons (row 1): Lucide, stroke 2.0',
+      fieldS:'Text field (row 7)',lblDepth:'Max depth',lblSite:'Dive site',phSite:'Search a site',filled:'Blue Hole',depthV:'42',m:'m',lblPass:'Password',
+      help:'Metres, 0 to 100.',errDepth:'Depth must be between 0 and 100 m.',dlbl:'Number field',pwd:'Password field',search:'Search field',
+      disF:'Locked while the dive is synced.',
+      dlgS:'Dialog (row 8)',dlgT:'Delete this dive?',dlgB:'The dive and its profile are removed from this device and from your account. This cannot be undone.',
+      dlgErr:'Deleting failed. Check the connection and try again.',
+      shS:'Bottom sheet (row 9)',shA:'Add photo',shB:'Edit dive',shC:'Export profile',shD:'Share',
+      shSearchT:'Search a site',shStatus:'No match. Add it as a new site.',
+      barS:'Top bar and bottom bar (rows 3 and 4)',title:'Logbook',titleD:'Dive 1 of 3',menuA:'More actions',back:'Back',
+      barQ:'Selected bar item, decision 2',optA:'A: label weight 600 and colour (proposal)',optB:'B: stroke 2.5, label 400',
+      h:'Home',l:'Logbook',pl:'Plan',pt:'Places',g:'Gear',
+      barNote3:'Built for five, shipped with the destinations that exist (3 today).',barNote5:'Five destinations, as built when the screens are approved.',
+      tileS:'Tile, summary card, list rows (rows 5, 6, 12)',tileT:'Tile',tileB:'Radius 20 dp, soft shadow, 16 dp padding.',
+      fMax:'Max depth',fDur:'Duration',fTemp:'Water',fGas:'Gas used',
+      loadingNote:'Labels stay real text, values are grey blocks. No digits while loading.',
+      r1:'Blue Hole',r1m:'Dahab, 12 May',r2:'House Reef',r2m:'Marsa Alam, 9 May',r3:'Sha’ab Abu Nuhas',r3m:'Hurghada, 2 May',
+      sA:'Dive limits',sAs:'Depth 40 m, no decompression',sB:'Language',sBs:'English',sC:'Export data',sCreason:'Needs a connection.',
+      rowErr:'Dives could not be loaded.',retry:'Try again',
+      noticeS:'Notice (row 10)',nInfoT:'Info',nInfoB:'Your dives sync when you are online.',nGoodT:'Within limits',nGoodB:'This dive stayed inside all your limits.',
+      nWarnT:'Limit near',nWarnB:'82 % of your 40 m depth limit.',nDangerT:'Limit exceeded',nDangerB:'42 m is deeper than your 40 m limit.',loudS:'Loud fill (one per screen)',
+      skS:'Skeleton (row 16)',skLoad:'Loading',emptyS:'Empty state (row 17)',emptyT:'No dives yet',emptyB:'Log your first dive to see it here.',addDive:'Add a dive',
+      syncS:'Sync line (row 18)',syncing:'Syncing 2 dives',offline:'Offline. Showing saved dives.',cached:'Saved 14:02. Pull to refresh.',
+      avS:'Badge, avatar, avatar menu (row 14)',acct:'Account',who:'Mira Tester',email:'mira@example.org',setg:'Settings',signout:'Sign out',new:'New',
+      brandS:'Brand mark (row 19)',chartS:'Profile chart (row 15)',chartSum:'Dive to 42 m in 38 min. Profile as a table',chartLd:'Chart loading',chartErr:'The profile could not be loaded.',
+      chartLim:'Limit 40 m',scrub:'18:20 min, 31.4 m'},
+    de:{kit:'Kit-Blatt K0',sizes:'Schriftgröße',
+      btnS:'Schaltflächen (Kit-Zeile 2)',sPrimary:'Primär',sSecondary:'Sekundär',sQuiet:'Dezent',sDanger:'Gefahr',
+      save:'Tauchgang speichern',cancel:'Abbrechen',later:'Jetzt nicht',del:'Tauchgang löschen',saving:'Wird gespeichert',
+      d:'Normal',p:'Gedrückt',f:'Fokus',dis:'Deaktiviert',ld:'Lädt',er:'Fehler',
+      whyDis:'Zuerst eine Tiefe eintragen.',na:'entfällt',
+      fillQ:'Primärfarbe, Entscheidung 1',fillA:'A: Tinte (Vorschlag)',fillB:'B: Akzent',squint:'Blinzeltest: unscharf, bis der Text unlesbar ist. Laut ist die Warnung, nicht die Schaltfläche.',
+      warnT:'Limit nah',warnB:'Du bist bei 82 % deines Tiefenlimits.',
+      chipS:'Chip und Segment (Zeile 11)',chipOff:'Nachttauchgänge',chipOn:'Tieftauchgänge',chipDis:'Wrack (0)',segA:'Meine',segB:'Partner',
+      swS:'Schalter (Zeile 13)',swL:'Bei 80 % benachrichtigen',swSub:'Warnt vor einem Limit.',swErr:'Einstellung konnte nicht gespeichert werden.',swErrB:'Der Schalter ist zurückgesprungen. Prüfe die Verbindung.',
+      cbS:'Checkbox und Radiobutton',cbL:'Wiederholungstauchgänge einbeziehen',rbA:'Meter',rbB:'Fuß',cbErr:'Stimme den Bedingungen zu, um fortzufahren.',
+      icS:'Icons (Zeile 1): Lucide, Strichstärke 2,0',
+      fieldS:'Textfeld (Zeile 7)',lblDepth:'Maximale Tiefe',lblSite:'Tauchplatz',phSite:'Tauchplatz suchen',filled:'Blue Hole',depthV:'42',m:'m',lblPass:'Passwort',
+      help:'Meter, 0 bis 100.',errDepth:'Die Tiefe muss zwischen 0 und 100 m liegen.',dlbl:'Zahlenfeld',pwd:'Passwortfeld',search:'Suchfeld',
+      disF:'Gesperrt, solange der Tauchgang synchronisiert wird.',
+      dlgS:'Dialog (Zeile 8)',dlgT:'Diesen Tauchgang löschen?',dlgB:'Der Tauchgang und sein Profil werden von diesem Gerät und aus deinem Konto entfernt. Das lässt sich nicht rückgängig machen.',
+      dlgErr:'Löschen fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.',
+      shS:'Bottom Sheet (Zeile 9)',shA:'Foto hinzufügen',shB:'Tauchgang bearbeiten',shC:'Profil exportieren',shD:'Teilen',
+      shSearchT:'Tauchplatz suchen',shStatus:'Kein Treffer. Als neuen Tauchplatz anlegen.',
+      barS:'Obere und untere Leiste (Zeilen 3 und 4)',title:'Logbuch',titleD:'Tauchgang 1 von 3',menuA:'Weitere Aktionen',back:'Zurück',
+      barQ:'Gewähltes Leistenelement, Entscheidung 2',optA:'A: Label 600 und Farbe (Vorschlag)',optB:'B: Strichstärke 2,5, Label 400',
+      h:'Start',l:'Logbuch',pl:'Planen',pt:'Orte',g:'Ausrüstung',
+      barNote3:'Für fünf gebaut, mit den vorhandenen Zielen ausgeliefert (heute 3).',barNote5:'Fünf Ziele, wie gebaut, sobald die Screens freigegeben sind.',
+      tileS:'Kachel, Zusammenfassung, Listenzeilen (Zeilen 5, 6, 12)',tileT:'Kachel',tileB:'Radius 20 dp, weicher Schatten, 16 dp Abstand.',
+      fMax:'Max. Tiefe',fDur:'Dauer',fTemp:'Wasser',fGas:'Gasverbrauch',
+      loadingNote:'Beschriftungen bleiben echter Text, Werte sind graue Blöcke. Keine Ziffern beim Laden.',
+      r1:'Blue Hole',r1m:'Dahab, 12. Mai',r2:'House Reef',r2m:'Marsa Alam, 9. Mai',r3:'Sha’ab Abu Nuhas',r3m:'Hurghada, 2. Mai',
+      sA:'Tauchlimits',sAs:'Tiefe 40 m, ohne Dekompression',sB:'Sprache',sBs:'Deutsch',sC:'Daten exportieren',sCreason:'Benötigt eine Verbindung.',
+      rowErr:'Tauchgänge konnten nicht geladen werden.',retry:'Erneut versuchen',
+      noticeS:'Hinweis (Zeile 10)',nInfoT:'Info',nInfoB:'Deine Tauchgänge synchronisieren, sobald du online bist.',nGoodT:'Innerhalb der Limits',nGoodB:'Dieser Tauchgang blieb in allen deinen Limits.',
+      nWarnT:'Limit nah',nWarnB:'82 % deines Tiefenlimits von 40 m.',nDangerT:'Limit überschritten',nDangerB:'42 m ist tiefer als dein Limit von 40 m.',loudS:'Lauter Hintergrund (einer pro Screen)',
+      skS:'Skeleton (Zeile 16)',skLoad:'Wird geladen',emptyS:'Leerer Zustand (Zeile 17)',emptyT:'Noch keine Tauchgänge',emptyB:'Trage deinen ersten Tauchgang ein, dann erscheint er hier.',addDive:'Tauchgang hinzufügen',
+      syncS:'Sync-Zeile (Zeile 18)',syncing:'2 Tauchgänge werden synchronisiert',offline:'Offline. Gespeicherte Tauchgänge werden gezeigt.',cached:'Gespeichert 14:02. Zum Aktualisieren ziehen.',
+      avS:'Badge, Avatar, Avatar-Menü (Zeile 14)',acct:'Konto',who:'Mira Tester',email:'mira@example.org',setg:'Einstellungen',signout:'Abmelden',new:'Neu',
+      brandS:'Markenzeichen (Zeile 19)',chartS:'Profildiagramm (Zeile 15)',chartSum:'Tauchgang auf 42 m in 38 min. Profil als Tabelle',chartLd:'Diagramm lädt',chartErr:'Das Profil konnte nicht geladen werden.',
+      chartLim:'Limit 40 m',scrub:'18:20 min, 31,4 m'}
+  },
+  screens:{
+    actions(v){
+      const t=v.t, I=(n)=>v.icon(n), s=v.variant==='2.0x'?2:1;
+      const names=['house','book','wrench','backpack','settings','chevron-left','chevron-right','ellipsis-vertical','arrow-down-to-line','clock','thermometer','user','bell','ruler','shield-check','download','moon','globe','plus','map-pin','pencil','funnel','search','x'];
+      const btn=(cls,txt,extra='',icon='')=>`<button ${extra.includes('pressed')?'data-target-exempt':''} class="btn ${cls} ${extra}" ${extra.includes('disabled')?'aria-disabled="true"':''} ${extra.includes('loading')?'aria-busy="true"':''}>${extra.includes('loading')?'<span class="spin" aria-hidden="true"></span>':icon}${txt}</button>`;
+      const states=(cls,txt)=>[['d',''],['p','pressed'],['f','focus'],['dis','disabled'],['ld','loading']].map(([k,e])=>
+        `<div class="cell"><span class="lab">${t[k]}</span>${btn(cls,k==='ld'&&cls!=='primary accent'?t.saving:txt,e)}${k==='dis'?`<span class="why">${t.whyDis}</span>`:''}</div>`).join('');
+      const row=(cls,name,txt)=>`<div class="tile"><h2>${name}</h2><div class="grid g2">${states(cls,txt)}<div class="cell"><span class="lab">${t.er}</span><span class="note">${t.na}</span></div></div></div>`;
+      return `<div class="kit" style="--s:${s}">
+        <h1>${t.kit} <span class="note">${t.sizes} ${v.variant}</span></h1>
+        <div class="sec">${t.icS}</div>
+        <div class="tile"><div class="grid g4">${names.map(n=>`<div class="ic">${I(n)}${n}</div>`).join('')}</div></div>
+        <div class="sec">${t.btnS}</div>
+        ${row('primary',t.sPrimary+' (A, ink)',t.save)}
+        ${row('secondary',t.sSecondary,t.cancel)}
+        ${row('quiet',t.sQuiet,t.later)}
+        ${row('danger',t.sDanger,t.del)}
+        <div class="sec">${t.fillQ}</div>
+        <div class="tile sq"><div class="note">${t.squint}</div>
+          <div class="grid g2"><div class="cell"><span class="lab">${t.fillA}</span>
+            <div class="notice warn loud" style="width:100%">${I('triangle-alert')}<div><div class="nt">${t.warnT}</div><div class="nb">${t.warnB}</div></div></div>
+            <div style="height:10px"></div>${btn('primary',t.save)}</div>
+          <div class="cell"><span class="lab">${t.fillB}</span>
+            <div class="notice warn loud" style="width:100%">${I('triangle-alert')}<div><div class="nt">${t.warnT}</div><div class="nb">${t.warnB}</div></div></div>
+            <div style="height:10px"></div>${btn('primary accent',t.save)}</div></div></div>
+        <div class="sec">${t.chipS}</div>
+        <div class="tile"><div class="wrap">
+          <div class="cell"><span class="lab">${t.d}</span><span class="chip">${t.chipOff}</span></div>
+          <div class="cell"><span class="lab">${t.d} on</span><span class="chip on">${I('check')}${t.chipOn}</span></div>
+          <div class="cell"><span class="lab">${t.p}</span><span class="chip pressed">${t.chipOff}</span></div>
+          <div class="cell"><span class="lab">${t.f}</span><span class="chip on focus">${I('check')}${t.chipOn}</span></div>
+          <div class="cell"><span class="lab">${t.dis}</span><span class="chip disabled">${t.chipDis}</span></div></div>
+          <span class="why">${t.chipDis.replace(' (0)','')}: ${t.na}</span>
+          <div class="grid g2"><div class="cell"><span class="lab">Segment ${t.d}</span><span class="seg"><span class="on">${t.segA}</span><span>${t.segB}</span></span></div>
+          <div class="cell"><span class="lab">Segment ${t.f}</span><span class="seg focus" style="border-radius:999px"><span>${t.segA}</span><span class="on">${t.segB}</span></span></div></div></div>
+        <div class="sec">${t.swS}</div>
+        <div class="tile">
+          ${[['d on','switch on',t.d],['d off','switch',t.d],['p','switch on pressed',t.p],['f','switch on focus',t.f],['dis','switch on disabled',t.dis]].map(([k,c,l])=>
+            `<div class="swrow" role="group"><div class="tx"><b>${t.swL}</b><div class="note">${l}${c.includes('disabled')?' · '+t.whyDis:''}</div></div><span class="${c}" role="switch" aria-checked="${c.includes(' on')}"></span></div>`).join('')}
+          <div class="notice danger" role="alert">${I('octagon-alert')}<div><div class="nt">${t.swErr}</div><div class="nb">${t.swErrB}</div></div></div></div>
+        <div class="sec">${t.cbS}</div>
+        <div class="tile">
+          ${[['',t.d],['on',t.d+' on'],['pressed on',t.p],['on focus',t.f],['disabled',t.dis],['on disabled',t.dis+' on']].map(([c,l])=>
+            `<div class="cbrow"><span class="cb ${c}">${c.includes('on')?I('check'):''}</span><div><span class="${c.includes('disabled')?'dis-t':''}">${t.cbL}</span><div class="note">${l}</div></div></div>`).join('')}
+          <div class="cbrow"><span class="cb err"></span><div>${t.cbL}<div class="ferr" style="margin-top:2px">${I('circle-alert')}${t.cbErr}</div></div></div>
+          <div class="cbrow"><span class="cb radio on"></span>${t.rbA}</div><div class="cbrow"><span class="cb radio"></span>${t.rbB}</div>
+          <div class="cbrow"><span class="cb radio disabled"></span><span class="dis-t">${t.rbB} · ${t.dis}</span></div>
+          <div class="cbrow"><span class="cb radio on focus"></span>${t.rbA} · ${t.f}</div></div>
+      </div>`;
+    },
+    fields(v){
+      const t=v.t, I=v.icon, s=v.variant==='2.0x'?2:1;
+      const f=(label,inner,after='')=>`<div class="field"><label>${label}</label>${inner}${after}</div>`;
+      const err=(m)=>`<div class="ferr" role="alert">${I('circle-alert')}<span>${m}</span></div>`;
+      return `<div class="kit" style="--s:${s}">
+        <h1>${t.kit} <span class="note">${t.sizes} ${v.variant}</span></h1>
+        <div class="sec">${t.fieldS}</div>
+        <div class="tile">
+          ${f(t.lblSite+' · '+t.d,`<div class="input"><span class="ph">${t.phSite}</span></div>`)}
+          ${f(t.lblSite+' · '+t.d,`<div class="input"><span>${t.filled}</span></div>`)}
+          ${f(t.lblSite+' · '+t.f,`<div class="input focus"><span>${t.filled}</span></div>`)}
+          ${f(t.lblDepth+' · '+t.dlbl,`<div class="input"><span>${t.depthV}</span><span class="sfx">${t.m}</span></div>`,`<div class="help">${t.help}</div>`)}
+          ${f(t.lblDepth+' · '+t.er,`<div class="input err" aria-invalid="true"><span>140</span><span class="sfx">${t.m}</span></div>`,err(t.errDepth))}
+          ${f(t.lblSite+' · '+t.dis,`<div class="input disabled" aria-disabled="true"><span>${t.filled}</span></div>`,`<div class="help">${t.disF}</div>`)}
+          ${f(t.lblPass+' · '+t.pwd,`<div class="input"><span>••••••••</span><span class="ib" role="button" aria-label="Show" style="margin-left:auto;margin-right:-10px">${I('eye')}</span></div>`)}
+          ${f(t.search+' · '+t.ld,`<div class="input">${I('search')}<span class="ph">${t.phSite}</span><span style="margin-left:auto" class="spin" aria-hidden="true"></span></div>`,`<div class="help" role="status">${t.skLoad}…</div>`)}
+          ${f(t.search+' · '+t.d,`<div class="input">${I('search')}<span>Blue</span><span class="ib" role="button" aria-label="Clear" style="margin-left:auto;margin-right:-10px">${I('x')}</span></div>`)}
+        </div>
+        <div class="sec">${t.dlgS}</div>
+        <div class="stage tall"><div class="ghost"><i></i><i></i><i></i><i></i></div><div class="scrim"></div>
+          <div class="dialog" role="alertdialog" aria-modal="true"><h3>${t.dlgT}</h3><p>${t.dlgB}</p>
+            <div class="acts"><button class="btn quiet">${t.cancel}</button><button class="btn danger">${t.del}</button></div></div></div>
+        <div class="note">${t.d}</div>
+        <div class="stage tall"><div class="ghost"><i></i><i></i><i></i><i></i></div><div class="scrim"></div>
+          <div class="dialog" role="alertdialog" aria-modal="true" aria-busy="true"><h3>${t.dlgT}</h3><p>${t.dlgB}</p>
+            <div class="acts"><button class="btn quiet focus">${t.cancel}</button><button class="btn danger loading" aria-busy="true"><span class="spin" aria-hidden="true"></span>${t.saving}</button></div></div></div>
+        <div class="note">${t.ld} · ${t.f}</div>
+        <div class="stage tall"><div class="ghost"><i></i><i></i><i></i><i></i></div><div class="scrim"></div>
+          <div class="dialog" role="alertdialog" aria-modal="true"><h3>${t.dlgT}</h3><p>${t.dlgB}</p>
+            <div class="notice danger" role="alert">${I('octagon-alert')}<div class="nb">${t.dlgErr}</div></div>
+            <div class="acts"><button class="btn quiet">${t.cancel}</button><button class="btn danger">${t.retry}</button></div></div></div>
+        <div class="note">${t.er}</div>
+        <div class="sec">${t.shS}</div>
+        <div class="stage tall"><div class="ghost"><i></i><i></i><i></i><i></i></div><div class="scrim"></div>
+          <div class="sheetb" role="dialog" aria-modal="true"><div class="handle"></div>
+            <div class="item">${I('plus')}${t.shA}</div><div class="item">${I('pencil')}${t.shB}</div><div class="item">${I('download')}${t.shC}</div><div class="item">${I('chevron-right')}${t.shD}</div></div></div>
+        <div class="note">${t.d}</div>
+        <div class="stage tall"><div class="ghost"><i></i><i></i><i></i><i></i></div><div class="scrim"></div>
+          <div class="sheetb" role="dialog" aria-modal="true"><div class="handle"></div>
+            <div class="field"><label>${t.shSearchT}</label><div class="input focus"><span>Atlantis</span></div></div>
+            <div class="why" role="status">${t.shStatus}</div>
+            <div class="item" style="margin-top:6px">${I('plus')}${t.shStatus.split('. ')[1]}</div></div></div>
+        <div class="note">${t.er} (no match, way on)</div>
+        <div class="stage"><div class="ghost"><i></i><i></i><i></i></div><div class="scrim"></div>
+          <div class="sheetb" role="dialog" aria-modal="true" aria-busy="true"><div class="handle"></div>
+            <div class="item"><span class="sk" style="width:60%"></span></div><div class="item"><span class="sk" style="width:45%"></span></div><div class="vh">${t.skLoad}</div></div></div>
+        <div class="note">${t.ld}</div>
+      </div>`;
+    },
+    bars(v){
+      const t=v.t, I=v.icon, s=v.variant==='2.0x'?2:1;
+      const bar=(cls,items,cur,extra='',foc=-1)=>`<nav class="bar ${cls}" aria-label="Main">${items.map(([ic,l],i)=>`<a ${i===cur?'aria-current="page"':''} class="${i===extra?'pressed':''} ${i===foc?'focus':''}">${I(ic)}<span>${l}</span></a>`).join('')}</nav>`;
+      const three=[['book',t.l],['wrench',t.pl],['settings',t.setg]], five=[['house',t.h],['book',t.l],['wrench',t.pl],['map-pin',t.pt],['backpack',t.g]];
+      const fig=(ld,over)=>`<div class="fig4">${[[t.fMax,'32,4','m'],[t.fDur,'48','min'],[t.fTemp,'27','°C'],[t.fGas,'110','bar']].map(([l,n,u])=>
+        `<div><div class="label">${l}</div>${ld?`<span class="sk" style="width:5ch;height:1.1em"></span>`:`<span class="big">${n.replace(',',v.lang==='de'?',':'.')}</span><span class="unit">${u}</span>`}</div>`).join('')}</div>`;
+      return `<div class="kit" style="--s:${s}">
+        <h1>${t.kit} <span class="note">${t.sizes} ${v.variant}</span></h1>
+        <div class="sec">${t.barS}</div>
+        <div class="tile">
+          <div class="cell"><span class="lab">${t.d}</span><div class="appbar" style="width:100%"><span class="ib" role="button" aria-label="${t.back}">${I('chevron-left')}</span><h1>${t.titleD}</h1><span class="ib more" role="button" aria-label="${t.menuA}">${I('ellipsis-vertical')}</span></div></div>
+          <div class="cell"><span class="lab">${t.p} · ${t.f}</span><div class="appbar" style="width:100%"><span class="ib pressed" role="button" aria-label="${t.back}">${I('chevron-left')}</span><h1>${t.titleD}</h1><span class="ib more focus" role="button" aria-label="${t.menuA}">${I('ellipsis-vertical')}</span></div></div>
+          <div class="cell"><span class="lab">${t.ld}</span><div class="appbar" style="width:100%" aria-busy="true"><span class="ib" role="button" aria-label="${t.back}">${I('chevron-left')}</span><h1><span class="sk" style="width:55%"></span><span class="vh">${t.skLoad}</span></h1></div></div>
+        </div>
+        <div class="sec">${t.barQ}</div>
+        <div class="sq fullbars">
+          <div class="cell" style="width:100%"><span class="lab" style="padding:0 14px">${t.optA}</span><div class="barwrap" style="width:100%">${bar('A',three,0)}</div></div>
+          <div class="cell" style="width:100%"><span class="lab" style="padding:0 14px">${t.optB}</span><div class="barwrap" style="width:100%">${bar('B',three,0)}</div></div>
+          <div class="note" style="padding:0 14px">${t.barNote3}</div>
+          <div class="cell" style="width:100%"><span class="lab" style="padding:0 14px">${t.optA} · 5</span><div class="barwrap" style="width:100%">${bar('A',five,1)}</div></div>
+          <div class="cell" style="width:100%"><span class="lab" style="padding:0 14px">${t.optB} · 5</span><div class="barwrap" style="width:100%">${bar('B',five,1)}</div></div>
+          <div class="cell" style="width:100%"><span class="lab" style="padding:0 14px">${t.p}</span><div class="barwrap" style="width:100%">${bar('A',five,1,3)}</div></div>
+          <div class="cell" style="width:100%"><span class="lab" style="padding:0 14px">${t.f}</span><div class="barwrap" style="width:100%">${bar('A',five,1,-1,2)}</div></div>
+          <div class="note" style="padding:0 14px">${t.barNote5}</div></div>
+        <div class="sec">${t.tileS}</div>
+        <div class="tile"><h2>${t.tileT}</h2><div class="note">${t.tileB}</div></div>
+        <div class="tile"><div class="label">${t.d}</div>${fig(false)}</div>
+        <div class="tile" aria-busy="true"><div class="vh">${t.skLoad}</div><div class="label">${t.ld}</div>${fig(true)}<div class="note">${t.loadingNote}</div></div>
+        <div class="tile"><div class="label">${t.d} · ${t.p} · ${t.f}</div>
+          <div class="row"><div class="grow"><b>${t.r1}</b><div class="meta">${t.r1m}</div></div><div class="r"><b>32,4 m</b><div class="meta">48 min</div></div></div>
+          <div class="row pressed"><div class="grow"><b>${t.r2}</b><div class="meta">${t.r2m}</div></div><div class="r"><b>18,0 m</b><div class="meta">52 min</div></div></div>
+          <div class="row focus"><div class="grow"><b>${t.r3}</b><div class="meta">${t.r3m}</div></div><div class="r"><b>26,2 m</b><div class="meta">41 min</div></div></div></div>
+        <div class="tile"><div class="label">${t.d} · ${t.dis}</div>
+          <div class="row">${I('shield-check').replace('<svg','<svg class="lead"')}<div class="grow"><b>${t.sA}</b><div class="meta">${t.sAs}</div></div>${I('chevron-right').replace('<svg','<svg class="chev"')}</div>
+          <div class="row">${I('globe').replace('<svg','<svg class="lead"')}<div class="grow"><b>${t.sB}</b><div class="meta">${t.sBs}</div></div>${I('chevron-right').replace('<svg','<svg class="chev"')}</div>
+          <div class="row disabled" aria-disabled="true">${I('download').replace('<svg','<svg class="lead"')}<div class="grow"><b>${t.sC}</b><div class="meta">${t.sCreason}</div></div></div></div>
+        <div class="tile" aria-busy="true"><div class="vh">${t.skLoad}</div><div class="label">${t.ld}</div>
+          ${[0,1,2].map(()=>`<div class="row"><div class="grow"><span class="sk" style="width:60%"></span><br><span class="sk" style="width:38%;height:.7em;margin-top:6px"></span></div><span class="sk" style="width:16%"></span></div>`).join('')}</div>
+        <div class="tile"><div class="label">${t.er}</div>
+          <div class="row" role="alert">${I('circle-alert').replace('<svg','<svg class="lead" style="color:var(--danger)"')}<div class="grow"><b>${t.rowErr}</b></div><button class="btn quiet">${t.retry}</button></div></div>
+      </div>`;
+    },
+    feedback(v){
+      const t=v.t, I=v.icon, s=v.variant==='2.0x'?2:1;
+      const n=(lv,ic,tt,b,loud='')=>`<div class="notice ${lv} ${loud}" role="${lv==='danger'?'alert':'status'}">${I(ic)}<div><div class="nt">${tt}</div><div class="nb">${b}</div></div></div>`;
+      const chart=(ld,er)=>{
+        if(ld) return `<div aria-busy="true"><div class="vh">${t.chartLd}</div><div class="sk" style="width:100%;height:130px;border-radius:12px"></div><div style="height:8px"></div><span class="sk" style="width:60%"></span></div>`;
+        if(er) return `<div class="notice danger" role="alert">${I('octagon-alert')}<div class="nb">${t.chartErr}</div></div>`;
+        return `<svg class="chart" viewBox="0 0 340 150" role="img" aria-label="${t.chartSum}" style="stroke:none"><g style="stroke:var(--line)" stroke-width="1"><path d="M30 20H330M30 60H330M30 100H330M30 140H330" fill="none"/></g>
+          <path d="M30 20 C60 20 70 100 110 118 S160 122 200 110 S250 70 290 24 L330 20 V140 H30Z" fill="var(--data)" fill-opacity=".16"/>
+          <path d="M30 20 C60 20 70 100 110 118 S160 122 200 110 S250 70 290 24 L330 20" fill="none" stroke="var(--data)" stroke-width="2.5"/>
+          <path d="M30 108H330" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="334" y="104" text-anchor="end">${t.chartLim}</text>
+          <path d="M200 20V140" fill="none" stroke="var(--text)" stroke-width="1.5"/><circle cx="200" cy="110" r="5" fill="var(--data)" stroke="var(--card)" stroke-width="2"/>
+          <text x="4" y="24">0</text><text x="4" y="64">15</text><text x="4" y="104">30</text><text x="4" y="144">45</text></svg>
+          <div class="read">${t.scrub}</div>`;};
+      return `<div class="kit" style="--s:${s}">
+        <h1>${t.kit} <span class="note">${t.sizes} ${v.variant}</span></h1>
+        <div class="sec">${t.noticeS}</div>
+        <div class="tile">${n('info','info',t.nInfoT,t.nInfoB)}${n('good','circle-check',t.nGoodT,t.nGoodB)}${n('warn','triangle-alert',t.nWarnT,t.nWarnB)}${n('danger','octagon-alert',t.nDangerT,t.nDangerB)}</div>
+        <div class="note">${t.loudS}</div>
+        <div class="tile">${n('warn','triangle-alert',t.nWarnT,t.nWarnB,'loud')}${n('danger','octagon-alert',t.nDangerT,t.nDangerB,'loud')}</div>
+        <div class="sec">${t.skS}</div>
+        <div class="tile" aria-busy="true"><div class="vh">${t.skLoad}</div><h2>${t.l}</h2>
+          <span class="sk" style="width:80%"></span><span class="sk" style="width:55%"></span><span class="sk" style="width:68%"></span><div class="note">${t.loadingNote}</div></div>
+        <div class="sec">${t.emptyS}</div>
+        <div class="tile"><div class="empty"><h3>${t.emptyT}</h3><p>${t.emptyB}</p><button class="btn primary">${I('plus')}${t.addDive}</button></div></div>
+        <div class="sec">${t.syncS}</div>
+        <div class="tile"><div class="sync" role="status"><span class="spin" style="width:14px;height:14px;border-width:2px"></span>${t.syncing}</div>
+          <div class="sync">${I('cloud-off')}${t.offline}</div><div class="sync">${I('clock')}${t.cached}</div></div>
+        <div class="sec">${t.avS}</div>
+        <div class="tile"><div class="wrap" style="align-items:center">
+          <span class="avtarget" role="button" aria-label="${t.acct}"><span class="avatar">MT</span></span>
+          <span class="avtarget" role="button" aria-label="${t.acct}"><span class="avatar focus">MT</span></span>
+          <span class="badge">${t.new}</span><span class="badge">${I('check')}OK</span></div>
+          <div class="menu" role="menu"><div class="who"><b>${t.who}</b><div class="note">${t.email}</div></div>
+            <div class="mi" role="menuitem">${I('settings')}${t.setg}</div><div class="mi" role="menuitem">${I('log-out')}${t.signout}</div></div></div>
+        <div class="sec">${t.brandS}</div>
+        <div class="tile"><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v10H5z"/><path d="M4 3v18" stroke="#c8102e" stroke-width="2"/></svg>Dive Hub</div><div class="note">#c8102e, mark only</div></div>
+        <div class="sec">${t.chartS}</div>
+        <div class="tile"><div class="label">${t.d}</div>${chart()}</div>
+        <div class="tile"><div class="label">${t.ld}</div>${chart(true)}</div>
+        <div class="tile"><div class="label">${t.er}</div>${chart(false,true)}</div>
+      </div>`;
+    }
+  }
+};
+
+/* ===== Shell script (from the template) ===== */
+const DEVICES={android:[412,915,'coarse']};
+const icon=(n,size=24)=>`<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${ICONS[n]||''}</svg>`;
+const q=new URLSearchParams(location.search);
+const S={screen:q.get('screen')||Object.keys(MOCK.screens)[0],device:q.get('device')||MOCK.devices[0],theme:q.get('theme')||MOCK.themes[0],
+  lang:q.get('lang')||MOCK.langs[0],state:q.get('state')||'default',variant:q.get('variant')||MOCK.variants[0],squint:q.get('squint')==='1'};
+if(q.get('bare')==='1')document.documentElement.classList.add('bare');
+function draw(){
+  const de=document.documentElement, f=document.getElementById('frame'), [w,h,pointer]=DEVICES[S.device];
+  de.dataset.theme=S.theme; de.lang=S.lang; de.classList.toggle('squint',S.squint);
+  Object.assign(f.style,{width:w+'px',height:h+'px'}); f.dataset.device=S.device; f.dataset.pointer=pointer;
+  f.innerHTML=MOCK.screens[S.screen]({...S,t:MOCK.strings[S.lang],icon});
+  document.getElementById('caption').textContent=[MOCK.sampleNote,MOCK.ticket,S.screen,S.device,S.theme,S.lang,S.state,S.variant].join(' · ');
+  try{history.replaceState(null,'','?'+new URLSearchParams({...S,squint:S.squint?'1':'0'}))}catch(e){}
+}
+function stateSel(){
+  const src=s=>(MOCK.stateSources||{})[s]||'source missing';
+  return `<label>state <select data-k="state">${MOCK.states.map(o=>{const why=src(o), off=why.startsWith('unreachable');
+    return `<option value="${o}" title="${why}" ${off?'disabled':''} ${o===S.state?'selected':''}>${o} (${why.split(':')[0]})</option>`}).join('')}</select></label>`;
+}
+function bar(){
+  const sel=(k,opts)=>`<label>${k} <select data-k="${k}">${opts.map(o=>`<option ${o===S[k]?'selected':''}>${o}</option>`).join('')}</select></label>`;
+  const b=document.getElementById('bar');
+  b.innerHTML=sel('screen',Object.keys(MOCK.screens))+sel('device',MOCK.devices)+sel('theme',MOCK.themes)+sel('lang',MOCK.langs)
+    +stateSel()+sel('variant',MOCK.variants)+`<label><input type="checkbox" data-k="squint" ${S.squint?'checked':''}> squint</label><span class="note">${MOCK.sampleNote}</span>`;
+  b.onchange=e=>{const k=e.target.dataset.k; S[k]=k==='squint'?e.target.checked:e.target.value; draw()};
+}
+window.MOCK=MOCK; window.DEVICES=DEVICES;
+bar(); draw();
+</script>
+</body>
+</html>
