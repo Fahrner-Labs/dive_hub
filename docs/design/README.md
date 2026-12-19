@@ -42,3 +42,9 @@ touch targets, kit check). Sheets and report are attached to FAH-751, not commit
 [FAH-764/mockup.html](FAH-764/mockup.html) draws A-11 to A-13e from the kit sheet: `PLEX_WOFF2=<ibm-plex-sans-latin-wght-normal.woff2> node docs/design/FAH-764/build.mjs`
 inlines the fonts and icons from `mockup.src.html`; `node docs/design/FAH-764/render.mjs docs/design/FAH-764/mockup.html <out-dir>` writes the sheets and `report.md`.
 URL: `?screen=logbook|filters|dive&state=<state>&theme=&lang=&variant=1.0x|2.0x&squint=1`. Sheets and report are attached to FAH-764, not committed.
+
+## Frames F2 (FAH-765): Settings, account menu, Dive limits
+
+[FAH-765/mockup.html](FAH-765/mockup.html): `node docs/design/FAH-765/build.mjs` builds it from `mockup.src.html`; `node docs/design/FAH-765/render.mjs docs/design/FAH-765/mockup.html <out-dir>`
+writes sheets and `report.md` (attached to FAH-765, not committed). URL: `?screen=settings|menu|dialogs|limits&theme=&lang=&state=&variant=1.0x|2.0x&squint=1`.
+`MOCK.screenStates` lists the states each screen draws (the render script reads it).
