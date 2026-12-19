@@ -111,7 +111,7 @@ DESIGN.md ("today", [Android spec](../spec/design-system-android.md)) says 8 dp 
 - (a) **Build the bar component with the destinations that exist and switch to five when Home, Plan and one more destination have approved screens (ticket N2); no empty destination ships.** *Recommended.*
 - (b) Ship five at once with placeholder screens.
 
-**Request to QA (device captures), child issue of FAH-746:** created with this plan: named screens A-07, A-08, A-11, A-12, A-13,
+**Request to QA (device captures), child issue of FAH-746 (FAH-748):** created with this plan: named screens A-07, A-08, A-11, A-12, A-13,
 A-15, A-22, A-26 (and A-14 for the dialogs), light and dark, font scale 1.0× and 2.0×, a scrolled state per top-level
 screen, edge components with real content under and over them. Until it is done no row can be `redesigned`/`kit`.
 
