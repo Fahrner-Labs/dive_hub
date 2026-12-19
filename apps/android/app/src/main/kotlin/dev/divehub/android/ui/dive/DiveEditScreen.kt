@@ -86,15 +86,13 @@ import dev.divehub.android.ui.DiveHubTopBar
 import dev.divehub.android.ui.Formats
 import dev.divehub.android.ui.LargeTextFontScale
 import dev.divehub.android.ui.Spacing
-import dev.divehub.android.ui.components.DangerButton
+import dev.divehub.android.ui.components.Button
+import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.EmptyState
 import dev.divehub.android.ui.components.FactRow
-import dev.divehub.android.ui.components.InkButton
 import dev.divehub.android.ui.components.QuietActionTarget
-import dev.divehub.android.ui.components.QuietButton
 import dev.divehub.android.ui.components.Radius
-import dev.divehub.android.ui.components.FieldButton
 import dev.divehub.android.ui.components.Section
 import dev.divehub.android.ui.tools.NumberField
 import dev.divehub.shared.dive.DiveEditDraft
@@ -217,7 +215,7 @@ fun DiveEditScreen(
                 state.missing || draft == null -> EmptyState(
                     title = stringResource(R.string.dive_not_found_title),
                     message = stringResource(R.string.dive_error_not_found),
-                    action = { InkButton(stringResource(R.string.dive_retry), onRetry) },
+                    action = { Button(stringResource(R.string.dive_retry), onRetry) },
                 )
                 else -> EditForm(
                     draft = draft,
@@ -251,12 +249,13 @@ fun DiveEditScreen(
             title = { Text(stringResource(R.string.dive_edit_leave_title)) },
             text = { Text(stringResource(R.string.dive_edit_leave_body)) },
             confirmButton = {
-                DangerButton(
+                Button(
                     stringResource(R.string.dive_edit_discard),
                     onClick = {
                         confirmLeave = false
                         onBack()
                     },
+                    variant = ButtonVariant.Danger,
                 )
             },
             dismissButton = {
@@ -311,19 +310,38 @@ private fun SaveBar(
                 )
                 Spacer(Modifier.height(Spacing.s1))
             }
-            val saveText = stringResource(if (state.saving) R.string.dive_edit_saving else R.string.dive_edit_save)
+            val saveText = stringResource(R.string.dive_edit_save)
+            val saveEnabled = draft.dirty && draft.cylindersFit
+            val saveReason = if (!draft.dirty && draft.cylindersFit) {
+                stringResource(R.string.dive_edit_save_no_changes)
+            } else {
+                null
+            }
             if (LocalDensity.current.fontScale >= LargeTextFontScale) {
                 // At large text the two actions share no line: a squeezed primary button breaks inside its word. The
                 // enabled primary action is the bottom-most target.
-                QuietButton(stringResource(R.string.dive_edit_cancel), onCancel)
+                Button(stringResource(R.string.dive_edit_cancel), onCancel, variant = ButtonVariant.Quiet)
                 Spacer(Modifier.height(Spacing.s2))
-                InkButton(saveText, onSave, Modifier.fillMaxWidth(), enabled = draft.dirty && draft.cylindersFit && !state.saving)
+                Button(
+                    saveText,
+                    onSave,
+                    Modifier.fillMaxWidth(),
+                    enabled = saveEnabled,
+                    pending = state.saving,
+                    disabledReason = saveReason,
+                )
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    QuietButton(stringResource(R.string.dive_edit_cancel), onCancel)
+                    Button(stringResource(R.string.dive_edit_cancel), onCancel, variant = ButtonVariant.Quiet)
                     Spacer(Modifier.width(Spacing.s4))
                     Spacer(Modifier.weight(1f))
-                    InkButton(saveText, onSave, enabled = draft.dirty && draft.cylindersFit && !state.saving)
+                    Button(
+                        saveText,
+                        onSave,
+                        enabled = saveEnabled,
+                        pending = state.saving,
+                        disabledReason = saveReason,
+                    )
                 }
             }
         }
@@ -451,7 +469,7 @@ private fun EditForm(
                     sites.firstOrNull { it.id == id }?.name ?: originalSiteName
                 } ?: stringResource(R.string.dive_edit_no_site)
                 FactRow(label = stringResource(R.string.dive_edit_current_site), value = name)
-                FieldButton(stringResource(R.string.dive_edit_choose_site), onClick = { pickingSite = true })
+                Button(stringResource(R.string.dive_edit_choose_site), onClick = { pickingSite = true }, variant = ButtonVariant.Secondary)
             }
         }
         item {
@@ -607,7 +625,7 @@ private fun ParticipantsFields(
         }
     }
     Spacer(Modifier.height(Spacing.s2))
-    FieldButton(stringResource(R.string.dive_edit_add_participant), onAdd)
+    Button(stringResource(R.string.dive_edit_add_participant), onAdd, variant = ButtonVariant.Secondary)
     Spacer(Modifier.height(Spacing.s3))
     // ADR 0082: the union runs on the server and arrives through the feed; a removal stays on this Dive.
     Text(
@@ -658,9 +676,10 @@ private fun ParticipantRow(
  */
 @Composable
 private fun RoleButton(role: String, changeRole: String, onClick: () -> Unit) {
-    QuietButton(
+    Button(
         text = role,
         onClick = onClick,
+        variant = ButtonVariant.Quiet,
         expanded = false,
         onClickLabel = changeRole,
     )
@@ -668,10 +687,11 @@ private fun RoleButton(role: String, changeRole: String, onClick: () -> Unit) {
 
 @Composable
 private fun RemoveButton(remove: String, onClick: () -> Unit) {
-    QuietButton(
+    Button(
         text = stringResource(R.string.dive_edit_remove),
         onClick = onClick,
         modifier = Modifier.semantics { contentDescription = remove },
+        variant = ButtonVariant.Quiet,
     )
 }
 
@@ -1053,13 +1073,13 @@ private fun StartField(
     if (LocalDensity.current.fontScale >= LargeTextFontScale) {
         // Text takes the full width at large text: a two-column pair wraps inside a date.
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
-            FieldButton(date, { showDate = true }, Modifier.fillMaxWidth())
-            FieldButton(time, { showTime = true }, Modifier.fillMaxWidth())
+            Button(date, { showDate = true }, Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary)
+            Button(time, { showTime = true }, Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary)
         }
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s2)) {
-            FieldButton(date, { showDate = true }, Modifier.weight(1f))
-            FieldButton(time, { showTime = true }, Modifier.weight(1f))
+            Button(date, { showDate = true }, Modifier.weight(1f), variant = ButtonVariant.Secondary)
+            Button(time, { showTime = true }, Modifier.weight(1f), variant = ButtonVariant.Secondary)
         }
     }
     Spacer(Modifier.height(Spacing.s3))
@@ -1245,9 +1265,10 @@ private fun EditedHint(
     )
     if (recordedText != null) {
         Spacer(Modifier.height(Spacing.s2))
-        QuietButton(
+        Button(
             stringResource(R.string.dive_edit_use_recording),
             onReset,
+            variant = ButtonVariant.Quiet,
         )
     }
 }
@@ -1501,10 +1522,10 @@ private fun DestructiveActions() {
     )
     Spacer(Modifier.height(Spacing.s2))
     Column {
-        QuietButton(stringResource(R.string.dive_edit_delete), {}, enabled = false)
-        QuietButton(stringResource(R.string.dive_edit_merge), {}, enabled = false)
-        QuietButton(stringResource(R.string.dive_edit_move), {}, enabled = false)
-        QuietButton(stringResource(R.string.dive_edit_append), {}, enabled = false)
+        Button(stringResource(R.string.dive_edit_delete), {}, variant = ButtonVariant.Quiet, enabled = false)
+        Button(stringResource(R.string.dive_edit_merge), {}, variant = ButtonVariant.Quiet, enabled = false)
+        Button(stringResource(R.string.dive_edit_move), {}, variant = ButtonVariant.Quiet, enabled = false)
+        Button(stringResource(R.string.dive_edit_append), {}, variant = ButtonVariant.Quiet, enabled = false)
     }
 }
 

@@ -82,8 +82,8 @@ import dev.divehub.android.ui.components.ContentRevealMs
 import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.DiveRow
 import dev.divehub.android.ui.components.EmptyState
-import dev.divehub.android.ui.components.InkButton
-import dev.divehub.android.ui.components.QuietButton
+import dev.divehub.android.ui.components.Button
+import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.Radius
 import dev.divehub.android.ui.components.SkeletonBar
 import dev.divehub.android.ui.components.SkeletonDelayMs
@@ -467,7 +467,7 @@ private fun NoContent(modifier: Modifier, title: String, message: String, retry:
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             title = title,
             message = message,
-            action = { InkButton(retry, onRetry) },
+            action = { Button(retry, onRetry) },
         )
     }
 }
@@ -545,9 +545,9 @@ private fun LogbookList(
                             // No dead end (the brief's EmptyState): filters go back to all dives, and a genuinely
                             // empty logbook offers the refresh that would pick up a first import.
                             if (filtersEmpty) {
-                                InkButton(stringResource(R.string.logbook_refresh), onRefresh)
+                                Button(stringResource(R.string.logbook_refresh), onRefresh)
                             } else {
-                                QuietButton(stringResource(R.string.logbook_show_all), onShowAll)
+                                Button(stringResource(R.string.logbook_show_all), onShowAll, variant = ButtonVariant.Quiet)
                             }
                         },
                     )
@@ -606,7 +606,7 @@ private fun RefreshError(onRetry: () -> Unit) {
             style = DiveHubText.body,
             color = MaterialTheme.colorScheme.error,
         )
-        QuietButton(stringResource(R.string.logbook_retry), onRetry)
+        Button(stringResource(R.string.logbook_retry), onRetry, variant = ButtonVariant.Quiet)
     }
 }
 
@@ -859,14 +859,14 @@ private fun Pager(state: LogbookUiState, onPage: (Int) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(Spacing.s2),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        QuietButton(stringResource(R.string.logbook_previous), { onPage(state.page - 1) }, enabled = state.page > 1)
+        Button(stringResource(R.string.logbook_previous), { onPage(state.page - 1) }, variant = ButtonVariant.Quiet, enabled = state.page > 1)
         Text(
             stringResource(R.string.logbook_page_of, state.page, pages),
             textAlign = TextAlign.Center,
             style = DiveHubText.meta,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        QuietButton(stringResource(R.string.logbook_next), { onPage(state.page + 1) }, enabled = state.page < pages)
+        Button(stringResource(R.string.logbook_next), { onPage(state.page + 1) }, variant = ButtonVariant.Quiet, enabled = state.page < pages)
     }
 }
 

@@ -43,7 +43,7 @@ class SectionTest {
             Section(
                 title = "Dive details",
                 showSeparator = false,
-                action = { QuietButton("Edit", onClick = {}) },
+                action = { Button("Edit", onClick = {}, variant = ButtonVariant.Quiet) },
             ) {}
         }
 
@@ -62,7 +62,7 @@ class SectionTest {
             Section(
                 title = "Water temperature",
                 showSeparator = false,
-                action = { QuietButton("Edit", onClick = {}) },
+                action = { Button("Edit", onClick = {}, variant = ButtonVariant.Quiet) },
             ) {}
         }
 
@@ -80,7 +80,7 @@ class SectionTest {
             Section(
                 title = "Dive details",
                 showSeparator = false,
-                action = { QuietButton("Show the whole profile as a table", onClick = {}) },
+                action = { Button("Show the whole profile as a table", onClick = {}, variant = ButtonVariant.Quiet) },
             ) {}
         }
 

@@ -45,7 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -61,10 +60,9 @@ import dev.divehub.android.ui.DiveHubTopBar
 import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.LargeTextFontScale
 import dev.divehub.android.ui.Spacing
-import dev.divehub.android.ui.components.InkButton
-import dev.divehub.android.ui.components.QuietButton
+import dev.divehub.android.ui.components.Button
+import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.Radius
-import dev.divehub.android.ui.components.SecondaryButton
 import dev.divehub.android.ui.components.Section
 import dev.divehub.android.ui.findActivity
 import dev.divehub.shared.ErrorCodes
@@ -227,7 +225,7 @@ fun ScanScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                     )
-                    QuietButton(stringResource(R.string.scan_error_dismiss), onClick = onClearError)
+                    Button(stringResource(R.string.scan_error_dismiss), onClick = onClearError, variant = ButtonVariant.Quiet)
                 } else {
                     Text(
                         stringResource(R.string.scan_intro),
@@ -242,33 +240,35 @@ fun ScanScreen(
                     // primary, so the picture leads there. The picture stays the quiet second action otherwise.
                     when (scanReadChoice(state.error)) {
                         ScanReadChoice.CameraPrimary -> {
-                            InkButton(
+                            Button(
                                 stringResource(R.string.scan_live),
                                 onClick = onLiveScan,
                                 modifier = Modifier.fillMaxWidth(),
-                                icon = painterResource(R.drawable.ic_camera),
+                                icon = R.drawable.ic_camera,
                             )
                             Spacer(Modifier.height(Spacing.s2))
-                            SecondaryButton(
+                            Button(
                                 stringResource(R.string.scan_image),
                                 onClick = onImage,
                                 modifier = Modifier.fillMaxWidth(),
-                                icon = painterResource(R.drawable.ic_image),
+                                variant = ButtonVariant.Secondary,
+                                icon = R.drawable.ic_image,
                             )
                         }
                         ScanReadChoice.PictureOnly -> {
-                            InkButton(
+                            Button(
                                 stringResource(R.string.scan_image),
                                 onClick = onImage,
                                 modifier = Modifier.fillMaxWidth(),
-                                icon = painterResource(R.drawable.ic_image),
+                                icon = R.drawable.ic_image,
                             )
                         }
                     }
                     Spacer(Modifier.height(Spacing.s2))
-                    QuietButton(
+                    Button(
                         text = stringResource(R.string.scan_paste_show),
                         onClick = { pasteOpen = !pasteOpen },
+                        variant = ButtonVariant.Quiet,
                         expanded = pasteOpen,
                     )
                     if (pasteOpen) {
@@ -289,7 +289,7 @@ fun ScanScreen(
                             keyboardActions = KeyboardActions(onDone = { readPasted() }),
                         )
                         Spacer(Modifier.height(Spacing.s1))
-                        QuietButton(stringResource(R.string.scan_read), onClick = { readPasted() })
+                        Button(stringResource(R.string.scan_read), onClick = { readPasted() }, variant = ButtonVariant.Quiet)
                     }
                 }
 
@@ -321,7 +321,7 @@ fun ScanScreen(
                                 }
                             }
                             if (state.pending > 0 && !state.busy) {
-                                QuietButton(stringResource(R.string.scan_sync_now), onClick = onSync)
+                                Button(stringResource(R.string.scan_sync_now), onClick = onSync, variant = ButtonVariant.Quiet)
                             }
                         }
                         Spacer(Modifier.height(Spacing.s3))
@@ -414,7 +414,7 @@ private fun ReadResult(
             Text(stringResource(R.string.scan_centre_here, existing.name), style = MaterialTheme.typography.bodyMedium)
         } else {
             Spacer(Modifier.height(Spacing.s2))
-            InkButton(stringResource(R.string.scan_add_centre), onClick = { onCreateCentre(result, read) })
+            Button(stringResource(R.string.scan_add_centre), onClick = { onCreateCentre(result, read) })
         }
         Dismiss(result, onDismiss)
         return
@@ -439,7 +439,7 @@ private fun ReadResult(
             existing.changes.forEach { change -> ChangeLine(change) }
             if (existing.canEdit) {
                 Spacer(Modifier.height(Spacing.s2))
-                InkButton(
+                Button(
                     text = stringResource(R.string.scan_update_diver, existing.name),
                     onClick = { onTake(result, existing.id, false) },
                 )
@@ -475,7 +475,7 @@ private fun ReadResult(
         onSelect = { choice = null },
     )
     Spacer(Modifier.height(Spacing.s2))
-    InkButton(
+    Button(
         text = if (choice == null) stringResource(R.string.scan_add_diver) else stringResource(R.string.scan_add),
         onClick = { onTake(result, choice, choice == null) },
     )
@@ -508,7 +508,7 @@ private fun OutcomeText(text: String) {
 
 @Composable
 private fun Dismiss(result: ScanResult, onDismiss: (ScanResult) -> Unit) {
-    QuietButton(stringResource(R.string.scan_dismiss), onClick = { onDismiss(result) })
+    Button(stringResource(R.string.scan_dismiss), onClick = { onDismiss(result) }, variant = ButtonVariant.Quiet)
 }
 
 /**

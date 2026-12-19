@@ -83,12 +83,12 @@ import dev.divehub.android.ui.LargeTextFontScale
 import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.SyncLine
 import dev.divehub.android.ui.writes.WriteQueueLine
+import dev.divehub.android.ui.components.Button
+import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.ContentRevealMs
 import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.EmptyState
 import dev.divehub.android.ui.components.FactRow
-import dev.divehub.android.ui.components.InkButton
-import dev.divehub.android.ui.components.QuietButton
 import dev.divehub.android.ui.components.Radius
 import dev.divehub.android.ui.components.Section
 import dev.divehub.android.ui.components.SkeletonBar
@@ -599,7 +599,7 @@ private fun NoContent(modifier: Modifier, title: String, message: String, retry:
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             title = title,
             message = message,
-            action = { InkButton(retry, onRetry) },
+            action = { Button(retry, onRetry) },
         )
     }
 }
@@ -1073,10 +1073,11 @@ private fun Profile(
                 else -> return@Section
             }
             Text(failure, style = DiveHubText.meta, color = MaterialTheme.colorScheme.error)
-            QuietButton(
+            Button(
                 stringResource(R.string.dive_retry),
                 onClick = onRetry,
                 modifier = Modifier.padding(top = Spacing.s1),
+                variant = ButtonVariant.Quiet,
             )
             return@Section
         }
@@ -1328,9 +1329,10 @@ private fun ProfileTable(
 ) {
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
-    QuietButton(
+    Button(
         stringResource(R.string.dive_profile_table),
         onClick = { open = !open },
+        variant = ButtonVariant.Quiet,
         expanded = open,
     )
     if (!open) return

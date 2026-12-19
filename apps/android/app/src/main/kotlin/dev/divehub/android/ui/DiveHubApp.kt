@@ -7,7 +7,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,9 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -64,6 +61,7 @@ import androidx.navigation.compose.rememberNavController
 import dev.divehub.android.AppContainer
 import dev.divehub.android.BuildConfig
 import dev.divehub.android.R
+import dev.divehub.android.ui.components.Button
 import dev.divehub.android.ui.dive.DiveDetailRoute
 import dev.divehub.android.ui.dive.DiveDetailViewModel
 import dev.divehub.android.ui.dive.DiveEditScreenRoute
@@ -481,13 +479,13 @@ internal fun InstanceForm(
         )
         ErrorText(error)
         Spacer(Modifier.height(16.dp))
-        PrimaryButton(onClick = { onContinue(address) }, enabled = !checking && address.isNotBlank()) {
-            if (checking) {
-                Spinner()
-                Spacer(Modifier.width(8.dp))
-            }
-            Text(stringResource(R.string.instance_continue))
-        }
+        Button(
+            text = stringResource(R.string.instance_continue),
+            onClick = { onContinue(address) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = address.isNotBlank(),
+            pending = checking,
+        )
         if (onUseDefault != null) {
             TextButton(
                 onClick = onUseDefault,
@@ -572,15 +570,16 @@ internal fun SignInForm(
         )
         ErrorText(error)
         Spacer(Modifier.height(16.dp))
-        PrimaryButton(
+        Button(
+            text = stringResource(R.string.sign_in_submit),
             onClick = {
                 passwordVisible = false
                 onSignIn(email, password)
             },
-            enabled = !busy && email.isNotBlank() && password.isNotEmpty(),
-        ) {
-            if (busy) Spinner() else Text(stringResource(R.string.sign_in_submit))
-        }
+            modifier = Modifier.fillMaxWidth(),
+            enabled = email.isNotBlank() && password.isNotEmpty(),
+            pending = busy,
+        )
         Spacer(Modifier.height(24.dp))
         Text(
             stringResource(R.string.sign_in_no_account),
@@ -645,16 +644,6 @@ private fun PasswordField(
 }
 
 @Composable
-private fun Spinner() {
-    val label = stringResource(R.string.loading)
-    CircularProgressIndicator(
-        modifier = Modifier
-            .height(18.dp)
-            .semantics { contentDescription = label },
-    )
-}
-
-@Composable
 private fun ErrorText(code: String?) {
     if (code == null) return
     Spacer(Modifier.height(8.dp))
@@ -676,20 +665,5 @@ private fun ErrorText(code: String?) {
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
         color = MaterialTheme.colorScheme.error,
         style = MaterialTheme.typography.bodyMedium,
-    )
-}
-
-/** The one main action: an ink button in light mode, a light one in dark mode (ADR 0064). */
-@Composable
-private fun PrimaryButton(onClick: () -> Unit, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.onSurface,
-            contentColor = MaterialTheme.colorScheme.surface,
-        ),
-        content = content,
     )
 }

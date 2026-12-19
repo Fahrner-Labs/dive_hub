@@ -22,7 +22,8 @@ import androidx.compose.ui.semantics.semantics
 import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.Spacing
-import dev.divehub.android.ui.components.QuietButton
+import dev.divehub.android.ui.components.Button
+import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.Radius
 
 /**
@@ -82,7 +83,7 @@ fun WriteQueueLine(modifier: Modifier = Modifier) {
             )
             val (label, onClick) = action
             Spacer(Modifier.width(Spacing.s2))
-            QuietButton(label, enabled = !state.busy, onClick = onClick)
+            Button(label, variant = ButtonVariant.Quiet, enabled = !state.busy, onClick = onClick)
         }
     }
 }

@@ -42,8 +42,8 @@ import dev.divehub.android.ui.DiveHubTopBar
 import dev.divehub.android.ui.Formats
 import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.components.EmptyState
-import dev.divehub.android.ui.components.InkButton
-import dev.divehub.android.ui.components.QuietButton
+import dev.divehub.android.ui.components.Button
+import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.Section
 import dev.divehub.shared.write.ConflictFieldView
 import dev.divehub.shared.write.ConflictSide
@@ -114,7 +114,7 @@ fun ConflictsScreen(
                     modifier = Modifier.fillMaxSize().padding(Spacing.s5),
                     title = stringResource(R.string.conflicts_empty_title),
                     message = stringResource(R.string.conflicts_empty_body),
-                    action = { QuietButton(stringResource(R.string.back), onClick = onBack) },
+                    action = { Button(stringResource(R.string.back), onClick = onBack, variant = ButtonVariant.Quiet) },
                 )
             } else {
                 ChangesList(state, units, onResolve, onRetry, onDismissNotices, onOpenDive)
@@ -210,7 +210,7 @@ private fun ConflictEntry(
         title = diveTitle(conflict.diveNumber),
         showSeparator = showSeparator,
         action = {
-            QuietButton(useServer, enabled = !busy, onClick = {
+            Button(useServer, variant = ButtonVariant.Quiet, enabled = !busy, onClick = {
                 onResolve(conflict.fields.associate { it.field to ConflictSide.Server })
             })
         },
@@ -225,7 +225,7 @@ private fun ConflictEntry(
             )
         }
         Spacer(Modifier.height(Spacing.s3))
-        InkButton(
+        Button(
             text = stringResource(R.string.conflict_keep_selected),
             onClick = { onResolve(conflict.fields.associate { it.field to selection(it) }) },
             modifier = Modifier.fillMaxWidth(),
@@ -315,7 +315,7 @@ private fun NoticeSection(
     Section(
         title = stringResource(R.string.queued_notices_title),
         showSeparator = showSeparator,
-        action = { QuietButton(dismiss, onClick = onDismiss) },
+        action = { Button(dismiss, onClick = onDismiss, variant = ButtonVariant.Quiet) },
     ) {
         notices.forEachIndexed { index, notice ->
             if (index > 0) Spacer(Modifier.height(Spacing.s2))
@@ -325,7 +325,7 @@ private fun NoticeSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             notice.mergedInto?.let { id ->
-                QuietButton(openDive, onClick = { onOpenDive(id) })
+                Button(openDive, onClick = { onOpenDive(id) }, variant = ButtonVariant.Quiet)
             }
         }
     }
@@ -356,7 +356,7 @@ private fun QueuedSection(
         showSeparator = showSeparator,
         action = {
             if (entries.any { it.failed }) {
-                QuietButton(retryLabel, enabled = !busy, onClick = onRetry)
+                Button(retryLabel, variant = ButtonVariant.Quiet, enabled = !busy, onClick = onRetry)
             }
         },
     ) {

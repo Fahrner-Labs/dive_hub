@@ -1,44 +1,74 @@
 package dev.divehub.android.ui.components
 
-import androidx.compose.foundation.BorderStroke
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubColors
 import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.Spacing
 
+/** The button's four roles from the kit (components.md row 2). */
+enum class ButtonVariant { Primary, Secondary, Quiet, Danger }
+
 /** The quiet action's disclosure chevron; not a spacing step. */
 private val QuietActionIcon = 18.dp
 
-/** The design system's 24 dp icon beside a button's visible label. */
-private val ButtonIcon = 24.dp
+/** The kit's button icon is 20 dp at the start of the label. */
+private val ButtonIcon = 20.dp
+
+/** The spinner in a pending button: the kit's 18 dp ring. */
+private val PendingSpinner = 18.dp
+
+/** The target's 48 dp includes the 2 dp offset plus 2 dp focus ring around the 40 dp look. */
+private val ButtonRingSpace = 4.dp
 
 /** The brief's 48 × 48 dp target: a quiet action may look smaller, but its target never does. */
 internal val QuietActionTarget = 48.dp
@@ -51,167 +81,242 @@ internal val QuietActionTarget = 48.dp
 internal val LocalQuietActionAlignment = staticCompositionLocalOf<Alignment> { Alignment.CenterStart }
 
 /**
- * The brief's ink primary button: ink in the light, the inverted ink in the dark, with the control radius. One
- * primary action per section; [modifier] carries the caller's layout.
- */
-@Composable
-fun InkButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    icon: Painter? = null,
-) {
-    Button(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        shape = RoundedCornerShape(Radius.control),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = DiveHubColors.ink,
-            contentColor = DiveHubColors.onInk,
-        ),
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonIcon))
-            Spacer(Modifier.width(Spacing.s1))
-        }
-        Text(text)
-    }
-}
-
-/**
- * The brief's secondary button: the sheet's tone with a control border and ink content, on the button role. It takes
- * the same `label` type and 40 dp visual height as the ink primary (with Material's 48 dp target), so a secondary
- * action sitting under the primary never becomes the taller, larger-typed control; a field-like action that opens a
- * picker uses [FieldButton] instead.
- */
-@Composable
-fun SecondaryButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    icon: Painter? = null,
-) {
-    val content = MaterialTheme.colorScheme.onSurface
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        shape = RoundedCornerShape(Radius.control),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = content,
-            disabledContentColor = content.copy(alpha = DisabledContentAlpha),
-        ),
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonIcon))
-            Spacer(Modifier.width(Spacing.s1))
-        }
-        Text(text, style = DiveHubText.label, textAlign = TextAlign.Center)
-    }
-}
-
-/**
- * The field-like secondary action: the sheet's tone with a control border, `body` type and a 48 dp visible height.
- * It is for an action that opens a picker (a date, a time) or adds a line to a form, where it should read as part of
- * the form rather than as a button under the primary.
- */
-@Composable
-fun FieldButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    icon: Painter? = null,
-) {
-    val content = MaterialTheme.colorScheme.onSurface
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier.defaultMinSize(minHeight = QuietActionTarget),
-        enabled = enabled,
-        shape = RoundedCornerShape(Radius.control),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = content,
-            disabledContentColor = content.copy(alpha = DisabledContentAlpha),
-        ),
-        contentPadding = PaddingValues(horizontal = Spacing.s4, vertical = Spacing.s3),
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonIcon))
-            Spacer(Modifier.width(Spacing.s1))
-        }
-        Text(text, style = DiveHubText.body, textAlign = TextAlign.Center)
-    }
-}
-
-/** The brief's danger button, for the action that confirms a destructive one: danger tone, control radius. */
-@Composable
-fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    Button(
-        onClick = onClick,
-        modifier = modifier.defaultMinSize(minHeight = QuietActionTarget),
-        enabled = enabled,
-        shape = RoundedCornerShape(Radius.control),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.error,
-            contentColor = MaterialTheme.colorScheme.onError,
-        ),
-    ) {
-        Text(text)
-    }
-}
-
-/**
- * A text-like action (paging, "Show all dives", retry, a disclosure): no fill and no accent, because the accent means
- * a link, focus or data and these are navigation or disclosure.
+ * The kit's button (components.md row 2): a 12 dp rectangle with [ButtonVariant.Primary], [ButtonVariant.Secondary],
+ * [ButtonVariant.Quiet] or [ButtonVariant.Danger], a 48 dp target and a 40 dp look. The primary is ink; the quiet
+ * action is text-like; the danger button confirms a destructive action.
  *
- * The label sits on the edge [LocalQuietActionAlignment] names, flush with the caller's content column, while the
- * 48 dp target grows away from that edge. Material's `TextButton` cannot do this: its 58 dp minimum width centres a
- * short label, so "Edit" floated inside the column (FAH-366 critique). [expanded] draws a quiet disclosure chevron
- * after the label and puts the state on the button for TalkBack; pass `null` for a plain action.
+ * [pending] keeps the label, size and focus, shows a spinner at the start and ignores taps without disabling the
+ * button (DESIGN.md "Busy"). A disabled button uses the `dis-bg` / `dis-fg` pair at 4.5:1 and shows [disabledReason]
+ * as muted text below it where the reason is not obvious (Q7).
+ *
+ * [icon] is a Lucide drawable drawn at 20 dp before the label; [expanded] adds a quiet disclosure chevron and names
+ * its state for TalkBack; [onClickLabel] names the action for TalkBack where the visible label is a value.
  */
 @Composable
-fun QuietButton(
+fun Button(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    variant: ButtonVariant = ButtonVariant.Primary,
+    small: Boolean = false,
     enabled: Boolean = true,
+    pending: Boolean = false,
+    @DrawableRes icon: Int? = null,
     expanded: Boolean? = null,
     onClickLabel: String? = null,
+    disabledReason: String? = null,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
-    val contentColor = MaterialTheme.colorScheme.onSurface
+    val reason = disabledReason?.takeIf { !enabled && !pending }
+    if (reason == null) {
+        ButtonBox(
+            text = text,
+            onClick = onClick,
+            variant = variant,
+            small = small,
+            enabled = enabled,
+            pending = pending,
+            icon = icon,
+            expanded = expanded,
+            onClickLabel = onClickLabel,
+            interactionSource = interactionSource,
+            modifier = modifier,
+        )
+        return
+    }
+    SubcomposeLayout(modifier) { constraints ->
+        val button = subcompose("button") {
+            ButtonBox(
+                text = text,
+                onClick = onClick,
+                variant = variant,
+                small = small,
+                enabled = enabled,
+                pending = pending,
+                icon = icon,
+                expanded = expanded,
+                onClickLabel = onClickLabel,
+                interactionSource = interactionSource,
+                modifier = Modifier,
+            )
+        }.first().measure(constraints)
+        val why = subcompose("reason") {
+            Text(
+                reason,
+                modifier = Modifier.padding(top = Spacing.s1),
+                style = DiveHubText.meta,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }.first().measure(constraints.copy(minWidth = button.width, maxWidth = button.width))
+        layout(maxOf(button.width, why.width), button.height + why.height) {
+            button.place(0, 0)
+            why.place(0, button.height)
+        }
+    }
+}
+
+@Composable
+private fun ButtonBox(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    variant: ButtonVariant,
+    small: Boolean,
+    enabled: Boolean,
+    pending: Boolean,
+    @DrawableRes icon: Int?,
+    expanded: Boolean?,
+    onClickLabel: String?,
+    interactionSource: MutableInteractionSource,
+) {
+    val disabled = !enabled && !pending
+    val ink = DiveHubColors.ink
+    val onInk = DiveHubColors.onInk
+    val danger = DiveHubColors.danger
+    val onDanger = MaterialTheme.colorScheme.onError
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val accent = MaterialTheme.colorScheme.primary
+    val outline = MaterialTheme.colorScheme.outline
+    val disabledBg = DiveHubColors.disabledBg
+    val disabledFg = DiveHubColors.disabledFg
+    val pressColor = DiveHubColors.press
+    val focusColor = DiveHubColors.focus
+
+    val containerColor: Color
+    val contentColor: Color
+    val borderColor: Color?
+    when (variant) {
+        ButtonVariant.Primary -> {
+            containerColor = if (disabled) disabledBg else ink
+            contentColor = if (disabled) disabledFg else onInk
+            borderColor = null
+        }
+        ButtonVariant.Secondary -> {
+            containerColor = Color.Transparent
+            contentColor = if (disabled) disabledFg else textColor
+            borderColor = if (disabled) disabledFg else outline
+        }
+        ButtonVariant.Quiet -> {
+            containerColor = Color.Transparent
+            contentColor = if (disabled) disabledFg else accent
+            borderColor = null
+        }
+        ButtonVariant.Danger -> {
+            containerColor = if (disabled) disabledBg else danger
+            contentColor = if (disabled) disabledFg else onDanger
+            borderColor = null
+        }
+    }
+
+    val pressed by interactionSource.collectIsPressedAsState()
+    val sourceFocused by interactionSource.collectIsFocusedAsState()
+    var nativeFocused by remember { mutableStateOf(false) }
+    val focused = sourceFocused || nativeFocused
+    val active = enabled || pending
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && !pending && active) 0.97f else 1f,
+        animationSpec = tween(durationMillis = 120),
+        label = "buttonPressScale",
+    )
     val state = expanded?.let {
         stringResource(if (it) R.string.action_expanded else R.string.action_collapsed)
     }
-    Box(
-        modifier = modifier
-            .defaultMinSize(minWidth = QuietActionTarget, minHeight = QuietActionTarget)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
-            // The old TextButton's vertical padding, kept so a large-text label does not shrink the row.
-            .padding(vertical = Spacing.s2)
-            .semantics(mergeDescendants = true) {
-                if (state != null) stateDescription = state
-            },
-        contentAlignment = LocalQuietActionAlignment.current,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    val loadingLabel = stringResource(R.string.loading)
+    val shape = RoundedCornerShape(Radius.control)
+    val horizontalPadding = if (small || variant == ButtonVariant.Quiet) Spacing.s3 else 18.dp
+    val contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 10.dp)
+    val labelStyle = if (small) DiveHubText.label.copy(fontSize = 13.sp, lineHeight = 16.sp) else DiveHubText.label
+    val arrangement = when {
+        variant != ButtonVariant.Quiet -> Arrangement.Center
+        LocalQuietActionAlignment.current == Alignment.CenterEnd -> Arrangement.End
+        LocalQuietActionAlignment.current == Alignment.CenterStart -> Arrangement.Start
+        else -> Arrangement.Center
+    }
+
+    CompositionLocalProvider(LocalContentColor provides contentColor) {
+        Row(
+            modifier = modifier
+                .sizeIn(minWidth = QuietActionTarget, minHeight = QuietActionTarget)
+                .onFocusChanged { nativeFocused = it.isFocused }
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = active,
+                    role = Role.Button,
+                    onClickLabel = onClickLabel,
+                    onClick = { if (!pending) onClick() },
+                )
+                .semantics(mergeDescendants = true) {
+                    if (state != null) stateDescription = state
+                }
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .padding(ButtonRingSpace)
+                .drawBehind {
+                    val radius = Radius.control.toPx()
+                    val corner = CornerRadius(radius, radius)
+                    drawRoundRect(color = containerColor, cornerRadius = corner)
+                    borderColor?.let {
+                        drawRoundRect(
+                            color = it,
+                            cornerRadius = corner,
+                            style = Stroke(width = 1.dp.toPx()),
+                        )
+                    }
+                    if (pressed && !pending && active) {
+                        drawRoundRect(color = pressColor, cornerRadius = corner)
+                    }
+                    if (focused) {
+                        val width = 2.dp.toPx()
+                        val center = 2.dp.toPx() + width / 2f
+                        drawRoundRect(
+                            color = focusColor,
+                            topLeft = Offset(-center, -center),
+                            size = Size(size.width + center * 2, size.height + center * 2),
+                            cornerRadius = CornerRadius(radius + center, radius + center),
+                            style = Stroke(width = width),
+                        )
+                    }
+                }
+                .clip(shape)
+                .indication(interactionSource, ripple())
+                .padding(contentPadding),
+            horizontalArrangement = arrangement,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (pending) {
+                CircularProgressIndicator(
+                    modifier = Modifier
+                        .size(PendingSpinner)
+                        .semantics { contentDescription = loadingLabel },
+                    color = contentColor,
+                    trackColor = Color.Transparent,
+                    strokeWidth = 2.5.dp,
+                )
+                Spacer(Modifier.width(Spacing.s2))
+            } else if (icon != null) {
+                DiveHubIcon(
+                    icon = icon,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(ButtonIcon),
+                )
+                Spacer(Modifier.width(Spacing.s2))
+            }
             Text(
                 text,
-                // The label yields width to the chevron: at 320 dp and 200 % an unweighted label filled the row and
-                // clipped the icon (FAH-474). `fill = false` keeps a short label short, so the target still hugs it.
                 modifier = if (expanded != null) Modifier.weight(1f, fill = false) else Modifier,
-                style = DiveHubText.label,
-                color = if (enabled) contentColor else contentColor.copy(alpha = DisabledContentAlpha),
+                style = labelStyle,
+                color = contentColor,
+                textAlign = TextAlign.Center,
             )
             if (expanded != null) {
                 DiveHubIcon(
                     icon = R.drawable.ic_chevron_down,
                     contentDescription = null,
-                    tint = if (enabled) contentColor else contentColor.copy(alpha = DisabledContentAlpha),
+                    tint = contentColor,
                     modifier = Modifier
                         .padding(start = Spacing.s1)
                         .size(QuietActionIcon)
@@ -221,6 +326,3 @@ fun QuietButton(
         }
     }
 }
-
-/** Material's disabled content alpha; the quiet action invents no second reading. */
-private const val DisabledContentAlpha = 0.38f

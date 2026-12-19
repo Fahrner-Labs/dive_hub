@@ -174,7 +174,7 @@ Order is kit first, screens after, every screen with an approved frame, a device
 |---|---|---|---|---|
 | K1 | **Tokens**: the typeface token rule (one `FontFamily`, rename `PoppinsFamily`, figure role if C), `Theme.kt` colour values per Q4, new tokens (data tone, notice backgrounds, tile shadow), radii per Q3, type roles (label) per Q5, contrast unit test for every pair in both themes | SE | K0 | pair test green; no `Color(0x` outside `Theme.kt` |
 | K2 | **Icons**: Lucide (stroke 2) vector drawables, `DiveHubIcon`, remove Material icons and `Icons.Filled.*`; side-by-side render per row | SE | K0 | icons.md rows `exact` against the approved drawing |
-| K3 | **Buttons**: `Button` variants with pending state, focus ring, disabled per Q7; replace `PrimaryButton`, raw `TextButton`/`Button` | SE | K1, K2 | states.md row 2 complete |
+| K3 | **Buttons**: `Button` variants with pending state, focus ring, disabled per Q7; replace `PrimaryButton`, old kit wrappers and raw `Button`; raw `TextButton` call sites left for a follow-up (30, listed in [components.md](components.md#raw-platform-components-the-gate-would-flag)) | SE | K1, K2 | states.md row 2 complete |
 | K4 | **Header**: `DiveHubTopBar` per kit row 3 incl. ⋮ menu slot | SE | K1, K2 | capture with content under it **and scrolled** |
 | K5 | **Bottom bar**: custom `DiveHubBottomBar` (5-item capable, flat, no pill) used with today's destinations (Q10) | SE | K1, K2 | capture with content under it, scrolled, 1.0× and 2.0× |
 | K6 | **Tiles, summary card, list rows, chips and segment, switch, badge/avatar, skeleton, empty state** | SE | K1, K2, K3 | kit rows 5, 6, 11 to 14, 16, 17 |
