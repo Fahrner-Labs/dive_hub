@@ -1,12 +1,6 @@
 {
   "version": 2,
   "skills": {
-    "accessibility": {
-      "source": "addyosmani/web-quality-skills",
-      "sourceType": "github",
-      "skillPath": "skills/accessibility/SKILL.md",
-      "computedHash": ""
-    },
     "better-auth-best-practices": {
       "source": "better-auth/skills",
       "commit": "20c9e88a5c007461a703f1c213572b073196113e",
@@ -23,71 +17,61 @@
       "computedHash": "36e9710eaa13c61c00bec00a4902fdc6ed829e6de13127238ae57494e93c1d9d",
       "installMode": "copy"
     },
-    "codebase-design": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "skillPath": "skills/engineering/codebase-design/SKILL.md",
-      "computedHash": ""
-    },
-    "domain-modeling": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "skillPath": "skills/engineering/domain-modeling/SKILL.md",
-      "computedHash": ""
-    },
     "fastify-best-practices": {
       "source": "mcollina/skills",
+      "commit": "58b3eeb398d10c007988e80f73d30ebadab64754",
       "sourceType": "github",
       "skillPath": "skills/fastify/SKILL.md",
-      "computedHash": ""
-    },
-    "karpathy-guidelines": {
-      "source": "forrestchang/andrej-karpathy-skills",
-      "sourceType": "github",
-      "skillPath": "skills/karpathy-guidelines/SKILL.md",
-      "computedHash": ""
+      "computedHash": "1e47aea2fa16ccb263e95202224d5d50cf7c782ddffa1fe1be40b98a2bd1e815"
     },
     "playwright-cli": {
       "source": "microsoft/playwright-cli",
+      "commit": "83368cb3bfc0b2bd8ff8af4ade8e0107461ed421",
       "sourceType": "github",
       "skillPath": "skills/playwright-cli/SKILL.md",
-      "computedHash": ""
+      "computedHash": "07653b0a10112fcbf395c2226249876c8fa53dde17413d430a55b8705d30798e"
     },
     "pnpm": {
       "source": "antfu/skills",
+      "commit": "d02c48452d782231e4c32d7069cde731a4c7db42",
       "sourceType": "github",
       "skillPath": "skills/pnpm/SKILL.md",
-      "computedHash": ""
+      "computedHash": "47b91dd52f0034a7a4af935ef296a422f08a98c5c8c616e3e0eacafbf71de4e2"
     },
     "postgres-drizzle": {
       "source": "ccheney/robust-skills",
+      "commit": "f71635ff7ad69b3f4a4851c5361b601bcf666b19",
       "sourceType": "github",
       "skillPath": "skills/postgres-drizzle/SKILL.md",
-      "computedHash": ""
+      "computedHash": "8be51fda7b10d594110f7ec6ec0dcd91c2ed19898ae50388df0f4dc8f5536929"
     },
     "tanstack-query-best-practices": {
       "source": "deckardger/tanstack-agent-skills",
+      "commit": "b2e55a575e2167fc747d79d49d98dcecef034bb1",
       "sourceType": "github",
       "skillPath": "skills/tanstack-query/SKILL.md",
-      "computedHash": ""
+      "computedHash": "7e22c25af6f7dd31ab76fb5b1415afe9f49caf613581c04ed04e0e8591ea704a"
     },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",
+      "commit": "dc8367e6f91c022d83361f03c3313fa05e848ee5",
       "sourceType": "github",
       "skillPath": "skills/react-best-practices/SKILL.md",
-      "computedHash": ""
+      "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299"
     },
     "vite": {
       "source": "antfu/skills",
+      "commit": "d02c48452d782231e4c32d7069cde731a4c7db42",
       "sourceType": "github",
       "skillPath": "skills/vite/SKILL.md",
-      "computedHash": ""
+      "computedHash": "0817ddc0c50988b36d34c258f62e74b89d8117a02b61978a0ddc5782155b01e0"
     },
     "vitest": {
       "source": "antfu/skills",
+      "commit": "d02c48452d782231e4c32d7069cde731a4c7db42",
       "sourceType": "github",
       "skillPath": "skills/vitest/SKILL.md",
-      "computedHash": ""
+      "computedHash": "fbe54c4c65d1e97c2fedc5c46381efc90d301a9d05b92690e2f577bfb907ab0c"
     }
   }
 }

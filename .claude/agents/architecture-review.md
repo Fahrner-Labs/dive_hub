@@ -1,6 +1,6 @@
 ---
 name: architecture-review
-description: Fresh-context architecture review before a branch is finished (ADR 0055; for a one-commit slice, before its commit) - checks the branch's diff against the module boundaries (ADR 0053), the ADRs the diff touches, the lint and dependency baselines and surgical changes (karpathy-guidelines). Read-only; returns findings and changes nothing. Use once per branch or slice that changes code, after pnpm check is green.
+description: Fresh-context architecture review before a branch is finished (ADR 0055; for a one-commit slice, before its commit) - checks the branch's diff against the module boundaries (ADR 0053), the ADRs the diff touches, the lint and dependency baselines and surgical changes. Read-only; returns findings and changes nothing. Use once per branch or slice that changes code, after pnpm check is green.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---
@@ -20,7 +20,7 @@ where the diff alone doesn't show what it does.
    in the commit message and should not be a shortcut past a service or a seam; `apps/web/src/ui/` imports no page; no new cycle,
    not even through a type import. Run `node scripts/check-lint.mjs <changed files>` for the mechanical part, then
    judge what it can't see: logic in the wrong layer, a new module that should have been part of an existing
-   one, a seam with only one adapter, a shallow module (codebase-design vocabulary).
+   one, a seam with only one adapter, a shallow module.
 2. **Baselines may only shrink**: `eslint-suppressions.json` and `.dependency-cruiser-known-violations.json`
    gain no entry; a threshold in `eslint.config.mjs` or a rule in `.dependency-cruiser.cjs` is not loosened;
    no new `eslint-disable` comment without a reason after `--`.
@@ -30,8 +30,7 @@ where the diff alone doesn't show what it does.
 4. **Repository rules** in `AGENTS.md`: knowledge in `docs/` (Rule #1); a new API duty updates
    `docs/spec/clients.md`; a new page or module has its path in `scripts/check-lib.mjs`; a new browser test has
    an area tag; tests for new behaviour.
-5. **Surgical changes** ([karpathy-guidelines](../skills/karpathy-guidelines/SKILL.md), with its override in
-   [docs/skills.md](../../docs/skills.md#overrides)): every changed line traces to the slice's task or plan; no
+5. **Surgical changes**: every changed line traces to the slice's task or plan; no
    abstraction, option or error handling the task didn't need; no unrelated "improvement" of nearby code, comments or
    formatting; what the change made unused is removed, older dead code is only named. Name the task or plan line a
    change can't be traced to.
