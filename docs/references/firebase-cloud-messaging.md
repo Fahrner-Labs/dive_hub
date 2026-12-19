@@ -33,5 +33,7 @@ on the device.
   ([ADR 0085](../decisions/0085-push-notifications-for-native-clients.md)).
 - **`applicationId` is the Google App ID, not the Android package name.** `FirebaseOptions.setApplicationId` takes
   the Firebase Android app's ID from `google-services.json` (`client_info.mobilesdk_app_id`, shaped
-  `1:1234567890:android:…`). The package name (`app.divehub.android`) is only what the operator registers in the
-  console; passing it to `FirebaseOptions` would point the token at an app that does not exist.
+  `1:1234567890:android:…`). The package name (`com.fahrnerlabs.divehub`; it was `app.divehub.android` before
+  [ADR 0095](../decisions/0095-android-release-key-replaced-and-application-id.md)) is only what the operator registers
+  in the console; passing it to `FirebaseOptions` would point the token at an app that does not exist. Operators
+  must register the new package name in their Firebase project.

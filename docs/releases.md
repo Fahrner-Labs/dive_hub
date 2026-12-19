@@ -58,7 +58,9 @@ In the UI: **Actions → android release → Run workflow → version = the tag*
 The lane builds a release-signed APK from the signing secrets ([ADR 0077](decisions/0077-android-app-distribution.md)),
 verifies its v2+ signature with `apksigner`, and attaches `DiveHub-<versionName>.apk` to the GitHub Release. An rc
 is a non-latest prerelease; a stable tag is latest. The version name and code come from the tag
-(`scripts/android-version-code.mjs`).
+(`scripts/android-version-code.mjs`). After the first release of the new line, compare the APK's certificate SHA-256
+fingerprint (`apksigner verify --print-certs`) with the one recorded in
+[ADR 0095](decisions/0095-android-release-key-replaced-and-application-id.md).
 
 ### Minimum server version
 

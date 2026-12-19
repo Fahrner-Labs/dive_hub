@@ -1,7 +1,9 @@
 # Android app
 
 The native Android client, planned in [ADR 0073](../../docs/decisions/0073-android-app-in-monorepo-kotlin-compose.md).
-It lives in this repository with its own Gradle build and is **not** a pnpm workspace package.
+It lives in this repository with its own Gradle build and is **not** a pnpm workspace package. The application ID is
+`com.fahrnerlabs.divehub`; the Kotlin namespace stays `dev.divehub.android`
+([ADR 0095](../../docs/decisions/0095-android-release-key-replaced-and-application-id.md)).
 
 ```
 apps/android/
@@ -28,8 +30,10 @@ Debug builds are signed with the committed [`debug.keystore`](debug.keystore) an
 machine and CI use the same key, debug APKs install over each other without uninstalling and wiping the SQLDelight
 store or the Android Keystore-wrapped session token. A debug key is not a secret and is never used for release.
 
-Release builds follow [ADR 0077](../../docs/decisions/0077-android-app-distribution.md): the app ships as a
-release-signed APK attached to GitHub Releases, signed with a self-managed key held in GitHub Actions secrets. The
+Release builds follow [ADR 0077](../../docs/decisions/0077-android-app-distribution.md), with the replaced key and
+key-custody rule of [ADR 0095](../../docs/decisions/0095-android-release-key-replaced-and-application-id.md): the app
+ships as a release-signed APK attached to GitHub Releases, signed with a self-managed key held in GitHub Actions
+secrets. The
 `release` build type reads four environment variables; when any is missing, `:app:assembleRelease` fails with
 "release signing env vars not set" instead of falling back to the debug key:
 
@@ -70,8 +74,9 @@ node scripts/android-version-code.mjs android-v0.1.0-rc1
 
 ### Cutting a release
 
-After the owner merges the release-lane change and confirms the cold backup (ADR 0077 D2), push
-`android-vX.Y.Z` or `android-vX.Y.Z-rcN` on main. The lane verifies the tag, builds and signs the APK, checks the
+After the owner merges the release-lane change, has the key in the password manager, has set the four secrets and
+has verified the backup by restoring it once ([ADR 0095](../../docs/decisions/0095-android-release-key-replaced-and-application-id.md)),
+push `android-vX.Y.Z` or `android-vX.Y.Z-rcN` on main. The lane verifies the tag, builds and signs the APK, checks the
 signature and attaches it to the GitHub Release as `DiveHub-<versionName>.apk` — for example
 `android-v0.1.0-rc1` publishes `DiveHub-0.1.0-rc1.apk`. Repair a failed run with *Run workflow* and the existing tag as
 `version`; the release is edited and the APK replaced, never recreated.

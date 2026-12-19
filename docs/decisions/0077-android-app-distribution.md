@@ -13,6 +13,9 @@ Proposed – 2026-11-19. Drafted by the CTO from the channel decision on the Pap
 and the key-management research in [FAH-281](https://paperclip.privatenode.de/FAH/issues/FAH-281). The owner accepts
 it by merging its pull request: `docs/decisions/**` is CODEOWNERS-protected.
 
+**Amended by [ADR 0095](0095-android-release-key-replaced-and-application-id.md)** (2026-12-19): the release key is
+replaced and the application ID moves to `com.fahrnerlabs.divehub` (D2, D6).
+
 ## Context
 The Android app ([ADR 0073](0073-android-app-in-monorepo-kotlin-compose.md)) builds CI-green debug APKs signed with
 the committed `apps/android/debug.keystore` (FAH-282). Nothing release-shaped exists: no `release` build type, no

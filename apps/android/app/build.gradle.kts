@@ -43,7 +43,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "app.divehub.android"
+        applicationId = "com.fahrnerlabs.divehub"
         minSdk = 26
         targetSdk = 37
         versionCode = envInt("ANDROID_VERSION_CODE", 1)

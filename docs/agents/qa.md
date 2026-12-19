@@ -22,9 +22,9 @@ Project rules for verifying Dive Hub in the browser and on the Android test devi
 
 ## Android app on the device
 
-- Package `app.divehub.android`. Install a build with `adb install -r`, clear its data with
-  `adb shell pm clear app.divehub.android`.
-- Logs: `adb logcat` filtered to the app's process (`--pid=$(adb shell pidof app.divehub.android)`) and the tags the
+- Package `com.fahrnerlabs.divehub`. Install a build with `adb install -r`, clear its data with
+  `adb shell pm clear com.fahrnerlabs.divehub`.
+- Logs: `adb logcat` filtered to the app's process (`--pid=$(adb shell pidof com.fahrnerlabs.divehub)`) and the tags the
   issue names (for example `FirebaseApp`, `PushWorker` for push).
 - Name the build in every report: the release tag, or the commit for a debug build.
 - Goldens never come from the device: they are recorded by Roborazzi on the JVM.

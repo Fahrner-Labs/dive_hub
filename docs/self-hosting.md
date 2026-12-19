@@ -131,8 +131,22 @@ The official app binary is the same for every instance and bundles no Firebase p
 push, bring your own free Firebase project and set its two halves on the server:
 
 1. Create a project at <https://console.firebase.google.com/> (the free Spark plan is enough) and
-   add an **Android** app with the package name `app.divehub.android`, the official app's
-   application ID. If you build the app yourself, use your build's application ID instead.
+   add an **Android** app with the package name `com.fahrnerlabs.divehub`, the official app's
+   application ID ([ADR 0095](decisions/0095-android-release-key-replaced-and-application-id.md)).
+   If you build the app yourself, use your build's application ID instead. **If you already set
+   up push for an older release, you must register the new package name:** the old
+   `app.divehub.android` registration does not match the new app. Add an Android app with
+   `com.fahrnerlabs.divehub` to the same project and replace `DIVEHUB_FCM_CLIENT_CONFIG` from its
+   `google-services.json`.
+
+   Release-notes wording:
+
+   > **Android app package name changed:** the Dive Hub Android app is now
+   > `com.fahrnerlabs.divehub`. If you use push notifications with the official app, add an
+   > Android app with the package name `com.fahrnerlabs.divehub` to your Firebase project, replace
+   > `DIVEHUB_FCM_CLIENT_CONFIG` with the four public values from its `google-services.json`, and
+   > restart your instance. The old `app.divehub.android` registration no longer reaches the new
+   > app.
 2. Download the generated `google-services.json`. You only copy values out of it; never commit it
    and never put it in the app or the repository.
 3. From that file take the four public client values:
