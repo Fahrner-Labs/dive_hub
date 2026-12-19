@@ -125,6 +125,7 @@ fun SettingsScreen(
         listOf(
             R.string.settings_licenses_poppins to "licenses/Poppins-OFL.txt",
             R.string.settings_licenses_lucide to "licenses/Lucide-ISC.txt",
+            R.string.settings_licenses_ibm_plex_sans to "licenses/IBM-Plex-Sans-OFL.txt",
             R.string.settings_licenses_zxing to "licenses/ZXing-Apache-2.0.txt",
         ).joinToString("\n\n") { (title, path) ->
             context.getString(title) + "\n\n" + runCatching {
