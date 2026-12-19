@@ -2,7 +2,7 @@
 title: Review
 summary: What a review of a Dive Hub change checks against, on top of the code-review skill's smell baseline, and where the review goes.
 status: living
-date: 2026-12-09
+date: 2026-12-18
 ---
 
 # Review
@@ -25,6 +25,12 @@ always wins over the baseline.
 The edit hook, `pnpm check` and CI's pull-request tier (the selected part plus `@smoke`; the full check runs
 nightly) already enforce lint, types, formatting, dependency rules, tests and the license scan. A review reads the
 result, it does not rerun or restate them.
+
+## Draft pull requests
+
+Pull requests open as drafts. The last agent review stage marks them ready for the owner (`pc-implement`,
+`pc-code-review`, `pc-design-review`). If the issue has no agent review stage after yours, mark the pull request ready
+yourself (`gh pr ready <number>`) before you hand the issue to the owner, and say so in your comment.
 
 ## Where the review goes
 
