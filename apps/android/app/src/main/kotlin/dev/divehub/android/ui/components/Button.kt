@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -210,8 +208,8 @@ fun QuietButton(
                 color = if (enabled) contentColor else contentColor.copy(alpha = DisabledContentAlpha),
             )
             if (expanded != null) {
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowDown,
+                DiveHubIcon(
+                    icon = R.drawable.ic_chevron_down,
                     contentDescription = null,
                     tint = if (enabled) contentColor else contentColor.copy(alpha = DisabledContentAlpha),
                     modifier = Modifier

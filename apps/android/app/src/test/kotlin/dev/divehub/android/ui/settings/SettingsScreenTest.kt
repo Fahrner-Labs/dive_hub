@@ -218,7 +218,9 @@ class SettingsScreenTest {
         compose.onNodeWithText("Open-source licenses").performClick()
         compose.onNodeWithText("Poppins (SIL Open Font License 1.1)", substring = true).assertIsDisplayed()
         compose.onNodeWithText("ZXing (Apache License 2.0)", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Lucide (ISC License)", substring = true).assertIsDisplayed()
         compose.onNodeWithText("SIL OPEN FONT LICENSE", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Permission to use, copy, modify", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Close").performClick()
     }
 

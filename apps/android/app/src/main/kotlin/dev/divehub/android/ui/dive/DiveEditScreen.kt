@@ -30,9 +30,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
@@ -40,7 +37,6 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -91,6 +87,7 @@ import dev.divehub.android.ui.Formats
 import dev.divehub.android.ui.LargeTextFontScale
 import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.components.DangerButton
+import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.EmptyState
 import dev.divehub.android.ui.components.FactRow
 import dev.divehub.android.ui.components.InkButton
@@ -807,8 +804,8 @@ private fun AddParticipantSheet(
                                         onSearch("")
                                     },
                                 ) {
-                                    Icon(
-                                        Icons.Filled.Close,
+                                    DiveHubIcon(
+                                        R.drawable.ic_x,
                                         contentDescription = stringResource(R.string.dive_edit_clear_search),
                                     )
                                 }
@@ -906,8 +903,8 @@ private fun RoleChoiceChip(label: String, selected: Boolean, onClick: () -> Unit
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (selected) {
-                Icon(
-                    Icons.Filled.Check,
+                DiveHubIcon(
+                    R.drawable.ic_check,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(RoleChoiceIcon),
@@ -1015,7 +1012,7 @@ private fun RoleRow(label: String, selected: Boolean, onClick: () -> Unit) {
     ) {
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
             if (selected) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+                DiveHubIcon(R.drawable.ic_check, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
             }
         }
         Spacer(Modifier.width(Spacing.s2))
@@ -1406,8 +1403,8 @@ internal fun EditChip(label: String, selected: Boolean, onClick: () -> Unit) {
         label = { Text(label) },
         leadingIcon = if (selected) {
             {
-                Icon(
-                    Icons.Filled.Check,
+                DiveHubIcon(
+                    R.drawable.ic_check,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
@@ -1551,8 +1548,8 @@ private fun SitePickerSheet(
                 trailingIcon = if (query.isNotBlank()) {
                     {
                         IconButton(onClick = { query = "" }) {
-                            Icon(
-                                Icons.Filled.Close,
+                            DiveHubIcon(
+                                R.drawable.ic_x,
                                 contentDescription = stringResource(R.string.dive_edit_clear_search),
                             )
                         }
@@ -1620,8 +1617,8 @@ private fun SiteRow(
         ) {
             Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
                 if (selected) {
-                    Icon(
-                        Icons.Filled.Check,
+                    DiveHubIcon(
+                        R.drawable.ic_check,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurface,
                     )

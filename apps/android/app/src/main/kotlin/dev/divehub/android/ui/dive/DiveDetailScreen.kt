@@ -30,11 +30,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -87,6 +84,7 @@ import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.SyncLine
 import dev.divehub.android.ui.writes.WriteQueueLine
 import dev.divehub.android.ui.components.ContentRevealMs
+import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.EmptyState
 import dev.divehub.android.ui.components.FactRow
 import dev.divehub.android.ui.components.InkButton
@@ -701,7 +699,7 @@ private fun DirectionIcon(direction: Direction) {
 @Composable
 private fun EditAction(onEdit: () -> Unit) {
     IconButton(onClick = onEdit) {
-        Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.dive_edit))
+        DiveHubIcon(R.drawable.ic_pencil, contentDescription = stringResource(R.string.dive_edit))
     }
 }
 
