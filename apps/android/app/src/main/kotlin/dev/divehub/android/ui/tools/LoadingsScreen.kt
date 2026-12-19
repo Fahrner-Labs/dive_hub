@@ -34,6 +34,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubTopBar
 import dev.divehub.android.ui.Formats
+import dev.divehub.android.ui.components.Notice
+import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.api.models.ApiDiversIdLoadingsGet200Response
 import java.util.Locale
 
@@ -100,7 +102,7 @@ fun LoadingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            Notice(stringResource(R.string.tools_notice))
+            Notice(stringResource(R.string.tools_notice), NoticeLevel.Info)
             when {
                 state.storeError != null -> {
                     Spacer(Modifier.height(8.dp))

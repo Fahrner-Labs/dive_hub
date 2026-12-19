@@ -27,7 +27,7 @@ only where the spec says disabled content stays readable (today `DisabledContent
 | 7 | Fields | spec | n/a | spec: ring | spec | n/a | spec: text below the field + icon, `aria-invalid` equivalent; exists: `ErrorText` (`DiveHubApp.kt:658`, `ToolsScreen.kt:715`) |
 | 8 | Dialog | spec | n/a | spec: focus kept inside | n/a | new: confirm button pending | spec: error stays in the dialog |
 | 9 | BottomSheet | spec | n/a | spec | n/a | exists: `DiveEditScreen.kt` search sheet shows a status line | exists: no-match way on (`AddSheetNote`) |
-| 10 | Notice | mockup (4 levels) | n/a | n/a | n/a | n/a | this *is* the error/warning/danger carrier; exists: one level only |
+| 10 | Notice | mockup (4 levels; K7 builds info, good, warning, danger with icon shape and loud fill) | n/a | n/a | n/a | n/a | this *is* the error/warning/danger carrier; exists: `ui/components/Notice.kt` with four levels and live region only with `announce` |
 | 11 | Chip, segment | mockup (off/on) | new | spec: ring | new: count 0 not offered unless pressed (spec) | n/a | n/a |
 | 12 | ListRow | mockup | exists: whole row is the target | new | new: dimmed row with reason as text | new: skeleton row (exists: `SkeletonDiveRow`, `SkeletonFactRow`) | new: inline error row with retry |
 | 13 | Switch | mockup (on); off = new | new | new | new | n/a: takes effect at once | new: revert and show a `Notice` if the change fails |

@@ -55,6 +55,8 @@ import dev.divehub.android.ui.Formats
 import dev.divehub.android.ui.LargeTextFontScale
 import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.components.DiveHubIcon
+import dev.divehub.android.ui.components.Notice
+import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.android.ui.dive.DiveDetailText
 import dev.divehub.android.ui.formatSyncTime
 import dev.divehub.api.models.ApiToolsBottomTimeGet200Response
@@ -194,7 +196,7 @@ fun ToolsScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             if (!state.loading) {
-                Notice(stringResource(R.string.tools_notice))
+                Notice(stringResource(R.string.tools_notice), NoticeLevel.Info)
                 if (state.storeError != null) {
                     Spacer(Modifier.height(8.dp))
                     Card {
@@ -241,21 +243,6 @@ fun ToolsScreen(
                 )
             }
         }
-    }
-}
-
-@Composable
-internal fun Notice(text: String) {
-    Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text(
-            text,
-            modifier = Modifier.padding(12.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.bodyMedium,
-        )
     }
 }
 
@@ -478,7 +465,7 @@ private fun BottomTimeBody(
     val datePattern = stringResource(R.string.tools_date_pattern)
     val outside = answer.status == "outside_limits"
     if (outside) {
-        Notice(stringResource(R.string.tools_bottom_outside))
+        Notice(stringResource(R.string.tools_bottom_outside), NoticeLevel.Danger, announce = true)
         Spacer(Modifier.height(8.dp))
         Text(
             when (answer.reason) {
@@ -496,7 +483,11 @@ private fun BottomTimeBody(
         }
     } else {
         answer.recentDiveEndedAt?.let {
-            Notice(stringResource(R.string.tools_bottom_recent, dateTime(it, locale, datePattern)))
+            Notice(
+                stringResource(R.string.tools_bottom_recent, dateTime(it, locale, datePattern)),
+                NoticeLevel.Warning,
+                announce = true,
+            )
             Spacer(Modifier.height(8.dp))
         }
         Text(
@@ -516,7 +507,11 @@ private fun BottomTimeBody(
             )
         }
         if (answer.ppO2AboveWorking == true) {
-            Notice(stringResource(R.string.tools_bottom_above_working, Formats.decimal(locale, answer.ppO2AtDepth ?: 0.0, 2)))
+            Notice(
+                stringResource(R.string.tools_bottom_above_working, Formats.decimal(locale, answer.ppO2AtDepth ?: 0.0, 2)),
+                NoticeLevel.Warning,
+                announce = true,
+            )
             Spacer(Modifier.height(8.dp))
         }
         Spacer(Modifier.height(8.dp))
@@ -650,7 +645,7 @@ private fun GasAnswer(state: ToolsUiState, imperial: Boolean) {
 private fun GasBody(answer: ApiToolsGasGet200Response, imperial: Boolean, locale: Locale) {
     val context = LocalContext.current
     if (answer.hypoxic) {
-        Notice(stringResource(R.string.tools_gas_hypoxic))
+        Notice(stringResource(R.string.tools_gas_hypoxic), NoticeLevel.Danger, announce = true)
         Spacer(Modifier.height(8.dp))
     }
     Fact(

@@ -1,6 +1,10 @@
 package dev.divehub.android.ui.writes
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -28,7 +32,9 @@ class WriteQueueLineTest {
     fun `waiting writes say how many and open the list of what waits`() {
         render(WritesUiState(writeable = true, pending = 2))
 
-        compose.onNodeWithText("2 changes waiting to sync").assertIsDisplayed()
+        compose.onNodeWithText("2 changes waiting to sync")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
         compose.onNodeWithText("View").performClick()
 
         assertEquals(1, reviews)
@@ -48,7 +54,9 @@ class WriteQueueLineTest {
     fun `a failed replay is a state that opens the queue`() {
         render(WritesUiState(writeable = true, failed = 1))
 
-        compose.onNodeWithText("1 change couldn’t be sent").assertIsDisplayed()
+        compose.onNodeWithText("1 change couldn’t be sent")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Assertive))
         compose.onNodeWithText("View").performClick()
 
         assertEquals(1, reviews)
