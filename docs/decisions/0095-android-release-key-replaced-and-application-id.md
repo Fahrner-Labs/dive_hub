@@ -45,7 +45,7 @@ install a fresh install, so they are done once, together, before any Play Store 
   new certificate's public SHA-256 fingerprint so a later release check can compare
   `apksigner verify --print-certs` against it:
 
-  **SHA-256 fingerprint:** _pending — the owner supplies it in a comment on [FAH-801](https://paperclip.privatenode.de/FAH/issues/FAH-801) once the new key is generated._
+  **SHA-256 fingerprint:** `21:F8:86:24:A2:A9:4E:37:99:91:3C:37:79:49:3D:CD:25:00:DF:A4:39:86:8B:63:15:EF:A8:6D:EB:A4:3E:D6`
 
 ## Consequences
 - Existing users install the new app once; the old app remains separately installed until they remove it.
