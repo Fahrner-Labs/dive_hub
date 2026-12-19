@@ -23,3 +23,10 @@ The owner confirmed status colours, notice levels and touch targets on 2026-12-1
 
 Typeface in the mockups is today's Poppins, which is still open. Navigation: five destinations (Home, Logbook, Plan,
 Places, Gear); Divers is a segment in Logbook; Settings and the account are in the avatar menu (phone) or the sidebar foot.
+
+## Android plan (FAH-746, draft)
+
+- [ANDROID-PLAN.md](ANDROID-PLAN.md): decision log, open questions, foundation breakdown, approval scope.
+- [screens.md](screens.md) (register), [components.md](components.md) and [states.md](states.md) (kit), [icons.md](icons.md) (mapping).
+- [typeface/](typeface/README.md): render tests and the recommendation; `typeface/compare.mjs` and `icons/compare.mjs` write
+  the comparison sheets (run instructions in their headers; sheets are attached to the issue, not committed).

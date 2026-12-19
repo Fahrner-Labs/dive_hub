@@ -1,0 +1,224 @@
+---
+title: Android UI plan
+summary: Decision log, open questions, the typeface recommendation and the foundation breakdown for the Android UI work (FAH-746; plans and designs, builds nothing).
+status: draft
+date: 2026-12-19
+---
+
+# Android UI plan
+
+Start of the Dive Hub UI work (owner, 2026-12-19, [FAH-746](/FAH/issues/FAH-746)): the Android app is the first surface; the web
+follows later with the same kit decisions. This plan **builds nothing**. It is docs and mockup material in one pull request.
+
+| Document | What it holds |
+|---|---|
+| this file | decision log, open questions (the only place), typeface summary, foundation breakdown, approval scope, evidence |
+| [screens.md](screens.md) | the screen register: 49 rows, statuses, frames, sources, frame work |
+| [components.md](components.md), [states.md](states.md) | the kit (19 components) and their states, with sources |
+| [icons.md](icons.md) | icon family check and the mapping mockup → Lucide → Android |
+| [typeface/README.md](typeface/README.md) | render tests and the typeface recommendation |
+
+## Decision log
+
+### Decided
+
+| Decision | By | When | Where |
+|---|---|---|---|
+| Surface model: tiles with soft shadow, framed sheet rejected | owner | 2026-12-14 | DESIGN.md Decisions, [ADR 0093](../decisions/0093-one-surface-model-tiles.md) |
+| Dive page leads with the four-figure summary card; profile under it | owner | 2026-12-14 | DESIGN.md "Signature move" |
+| Navigation: five destinations (Home, Logbook, Plan, Places, Gear), bottom bar on Android, icon rail on tablet, sidebar on desktop | owner | 2026-12-14 | DESIGN.md Decisions; `mockup.html` |
+| Back arrow top left on detail and sub-screens | owner | 2026-12-14 | DESIGN.md rule 12 |
+| Light and dark equal, following the system | owner | 2026-12-13 | DESIGN.md Direction |
+| Android: fixed palette, no dynamic colour | owner | 2026-12-14 | DESIGN.md Decisions, [design-system-android.md](../spec/design-system-android.md) |
+| Settings and logbook screens as mocked up | owner | 2026-12-14 | DESIGN.md Decisions |
+| Settings icon: Lucide's cog, outline, one stroke weight | owner | 2026-12-14 | DESIGN.md Decisions, [ADR 0018](../decisions/0018-icons-and-motion.md) |
+| Working palette fixed **as a working palette** (exact token values still to settle) | owner | 2026-12-14 | DESIGN.md Decisions |
+| Touch targets: 44 px web, 48 dp Android | owner | 2026-12-14 | DESIGN.md Decisions |
+| Notice levels info / good / warning / danger and status colours; exceeded user-set limit is danger | owner | 2026-12-14 | DESIGN.md, [ADR 0094](../decisions/0094-exceeded-limit-is-danger.md) |
+| Compose is the Android stack | owner | 2026-10 | [ADR 0073](../decisions/0073-android-app-in-monorepo-kotlin-compose.md) |
+| The approved mockup is `docs/design/mockup.html` | owner | 2026-12-14 | [README](README.md) |
+| Android first, web later with the same kit; this issue plans only, one docs pull request, no app code, schema or ADR change | owner | 2026-12-19 | FAH-746 description |
+| Lessons from the NomadTrack POC apply: kit before screens, approved frame per screen, register counts what is redesigned, edge components captured with content and scrolled, "exact" = equal side by side, owner installs a build after the first two screens | owner | 2026-12-19 | FAH-746 description |
+
+**Decided by this plan: nothing.** Everything this plan adds is a proposal until the owner approves the card.
+
+### Open
+
+All open questions are in the next section and on the approval card, nowhere else. Open items without a question: the
+final palette hex values (Q4) and the screens' own frames (register, "frame work").
+
+## Findings that shape the plan
+
+1. **The Android app is still the previous design.** `Theme.kt` carries the old palette (accent `#0F5E8C`; mockup accent
+   `#1F78B4`), the bar has 3 destinations (5 fixed), sections are hairline sections not tiles, icons are Material filled
+   (neither the mockup nor ADR 0018), the notice has one level, and no screen has a limit state. On goldens, 0 of 49 rows
+   follow the mockup ([register](screens.md#how-a-status-was-determined)). No device capture exists for this; see the QA request below.
+2. **The mockup and the older spec disagree in places** (buttons, radii, label size, stroke weight, palette values). The
+   mockup is newer and owner-approved, the spec is not; the rows are Q1 to Q5.
+3. **The mockup draws no field, dialog, sheet, skeleton or button states.** A kit sheet has to draw them before the kit is built
+   (ticket K0), otherwise the kit repeats the NomadTrack rework.
+4. **Poppins on Android has no `tnum`** and no kerning; see the [typeface report](typeface/README.md).
+5. **The gate has a baseline.** 8 `AlertDialog`, 4 `ModalBottomSheet`, 12 `FilterChip`, 9 `OutlinedTextField`, 151 literal `.dp`
+   values and others sit in screens today ([components.md](components.md#raw-platform-components-the-gate-would-flag)).
+
+## Open questions and requests
+
+Questions are choice lists, recommendation first. They are the same ones as on the approval card.
+
+**Q1. Button shape and colour.** The mockup draws pill buttons: solid accent for the primary, accent outline for the secondary.
+DESIGN.md ("today", [Android spec](../spec/design-system-android.md)) says 8 dp radius, ink primary, "no pill".
+- (a) **Follow the approved mockup**: pill, accent solid / outline. *Recommended: it is the approved drawing, matches Direction rule 2 (one accent, for actions) and rule 5 (pills for things you tap).*
+- (b) Keep the spec: 8 dp, ink primary. The mockup is then redrawn.
+
+**Q2. Icons.** Family and stroke ([icons.md](icons.md)).
+- (a) **Lucide on Android, stroke 1.75 as drawn in the mockup, tank → `backpack` as on the web.** *Recommended: one set on both surfaces; the mockup's own drawings are not a library.* ADR 0018 says 2 px: the owner amends it or picks (b).
+- (b) Lucide at 2 px (ADR 0018 as written); the mockup is redrawn.
+- (c) The mockup's own 26 drawings as the canonical set, converted by hand.
+
+**Q3. Radii.** Mockup tiles are 20 dp, notices 12 dp; the spec has `Radius.sheet` 16, `Radius.box` 10 and "no 12/20 dp".
+- (a) **Follow the mockup: tile 20, notice 12, controls per Q1.** *Recommended: approved drawing, ADR 0093 says "large radius".*
+- (b) Keep the spec's 16 / 10.
+
+**Q4. Palette values.** "Working palette fixed as a working palette": the mockup tokens and `Theme.kt` differ (accent `#1F78B4` vs
+`#0F5E8C`, background `#F2F4F6` vs `#EEF3F6`, card `#FFFFFF`/`#1B2229` vs `#FFFFFF`/`#131619`, data teal `#2A8F86` is not in `Theme.kt`).
+- (a) **Take the mockup's values as the Android tokens, re-measured for contrast (WCAG 2.2 AA, both themes) in ticket K1.** *Recommended: it is what the owner approved; the contrast report of the mockup already exists.*
+- (b) Keep `Theme.kt`'s values and update the mockup.
+- (c) Decide per token in K1 with a contrast report.
+
+**Q5. Small caps label.** Direction rule 11 asks for one small caps label per figure; the mockup uses 11 sp uppercase, 0.06 em. The type spec has a 12 sp floor and "no all-caps".
+- (a) **Uppercase, letter-spaced, 12 sp (`meta` size) on the summary card only.** *Recommended: Direction wins over the older spec; 12 sp keeps the floor and German legible.*
+- (b) 11 sp as drawn (below the floor).
+- (c) Sentence case.
+
+**Q6. Skeleton delay.** `Skeleton.kt` uses 150 ms; the brief rule suggests about 200 ms before showing and 400 ms minimum, "not measured".
+- (a) **Keep 150 ms, add a 400 ms minimum display; confirm on the device in the first device pass.**
+- (b) 200 / 400 ms as in the rule.
+
+**Q7. Disabled contrast.** `Button.kt` dims disabled content to 38 % alpha, which is below 4.5:1. WCAG exempts disabled controls, but the app rule is "readable".
+- (a) **Disabled = muted colour at 4.5:1 plus a stated reason as text where the reason is not obvious.** *Recommended.*
+- (b) Keep Material's 38 %.
+
+**Q8. Typeface** ([report](typeface/README.md)). The font in the app is not changed by this plan.
+- (a) **IBM Plex Sans (variable 400/500/600), via a new ADR.** *Recommended: real tabular figures, ~9 % narrower German compounds.*
+- (b) Keep Poppins, figures end-aligned only.
+- (c) Roboto (platform default).
+
+**Q9. Which `none` rows need their own frame?** 33 rows have no frame ([register](screens.md)). The groups (a) screens with data (A-14 Dive edit, A-15 to A-19 tools, A-21 Gear, A-25 conflicts) always get frames; (b) system-like rows (A-01 loading, A-02 update required, A-05/A-06 pending dialogs, A-24 debug) could be built from the kit with a small side-by-side check instead.
+- (a) **(b)-group builds from the kit with one combined frame sheet ("system screens"); (a)-group gets frames in the screen groups.** *Recommended.*
+- (b) Every row gets its own frame.
+
+**Q10. Navigation order.** The bar has 3 destinations today and 5 fixed; Home, Places and Gear have no screens or data.
+- (a) **Build the bar component with the destinations that exist and switch to five when Home, Plan and one more destination have approved screens (ticket N2); no empty destination ships.** *Recommended.*
+- (b) Ship five at once with placeholder screens.
+
+**Request to QA (device captures), child issue of FAH-746:** created with this plan: named screens A-07, A-08, A-11, A-12, A-13,
+A-15, A-22, A-26 (and A-14 for the dialogs), light and dark, font scale 1.0× and 2.0×, a scrolled state per top-level
+screen, edge components with real content under and over them. Until it is done no row can be `redesigned`/`kit`.
+
+## Typeface decision (summary)
+
+The shipped Poppins has no `tnum` (measured on the three TTFs and by rendering); tested against IBM Plex Sans and Roboto
+on 320, 360 and 412 dp in light and dark with a dive page and a table. Recommendation: **IBM Plex Sans**, alternative
+keep Poppins. Details, numbers and limits: [typeface/README.md](typeface/README.md). Not switched in the app; a change needs a new ADR.
+
+## Foundation breakdown (proposal for the Product Manager to cut; not created here)
+
+Order is kit first, screens after, every screen with an approved frame, a device pass after the first two screens.
+`blocked by` lists the tickets that must be done first. `DC` = Design Consultant, `SE` = Software Engineer, `QA`, `Owner`.
+
+### Phase 0 – decisions and kit sheet
+
+| # | Ticket | Who | Blocked by | Done when |
+|---|---|---|---|---|
+| D0 | Approve this plan (card), answer Q1 to Q10 | Owner | this PR | card answered |
+| K0 | **Kit sheet**: one mockup of every kit component in all states (default, pressed, focus, disabled, loading, error), light and dark, English and German, 1.0× and 2.0× font scale, with the contrast and touch-target report; fills the "not drawn" rows | DC | D0 | owner approves the kit sheet |
+
+### Phase 1 – kit (each ticket updates `components.md` rows and the register; nothing ships a screen)
+
+| # | Ticket | Who | Blocked by | Done when |
+|---|---|---|---|---|
+| K1 | **Tokens**: `Theme.kt` colour values per Q4, new tokens (data tone, notice backgrounds, tile shadow), radii per Q3, type roles (label) per Q5, contrast unit test for every pair in both themes | SE | K0 | pair test green; no `Color(0x` outside `Theme.kt` |
+| K2 | **Icons**: Lucide vector drawables, `DiveHubIcon`, remove Material icons and `Icons.Filled.*`; side-by-side render per row | SE | K0, Q2 | icons.md rows `exact` against the approved drawing |
+| K3 | **Buttons**: `Button` variants with pending state, focus ring, disabled per Q7; replace `PrimaryButton`, raw `TextButton`/`Button` | SE | K1, K2 | states.md row 2 complete |
+| K4 | **Header**: `DiveHubTopBar` per kit row 3 incl. ⋮ menu slot | SE | K1, K2 | capture with content under it **and scrolled** |
+| K5 | **Bottom bar**: custom `DiveHubBottomBar` (5-item capable, flat, no pill) used with today's destinations (Q10) | SE | K1, K2 | capture with content under it, scrolled, 1.0× and 2.0× |
+| K6 | **Tiles, summary card, list rows, chips and segment, switch, badge/avatar, skeleton, empty state** | SE | K1, K2, K3 | kit rows 5, 6, 11 to 14, 16, 17 |
+| K7 | **Notice (4 levels)** with icon shapes and live-region rules; replace the local `Notice` and `WriteQueueLine` style | SE | K1, K2 | kit row 10; owner's level table met |
+| K8 | **Fields, dialog, bottom sheet**: `TextField` family, `Dialog`, `BottomSheet`; replace `OutlinedTextField`, `AlertDialog`, `ModalBottomSheet` call sites in new code | SE | K1, K2, K3 | kit rows 7 to 9 |
+| K9 | **Profile chart** per signature move (single tone, flat fill, axes, reference line, crosshair) as a kit component | SE | K1, K6 | `dive_profile_*` goldens updated; DC critique |
+| G1 | **Gate check against raw Material components in screens** (below) | SE (CTO to review the approach) | K3 (first component to forbid) | `pnpm check` and CI fail on a new violation |
+| T1 | Navigation restructure to five destinations (N2) | SE | K5, S1, S2 and frames for Plan, Places, Gear | owner approves |
+
+### Phase 2 – screens, in groups of two, each with an approved frame first
+
+| # | Group | Rows | Frame (DC) | Build (SE) | Device pass |
+|---|---|---|---|---|---|
+| S1 | **Logbook + Dive detail** | A-11, A-11a to A-11e, A-12; A-13, A-13a to A-13e | F1 (blocked by K0) | blocked by K1 to K9, G1 | **D1: QA device pass; the owner installs the build** (first two screens) |
+| S2 | Settings + account menu + dive limits | A-22, A-22a to A-22e, A-09, A-23 (needs the client duty for limits in [clients.md](../spec/clients.md)) | F2 | blocked by S1's device pass | D2 |
+| S3 | Home + Plan index | A-10, A-15 | F3 | blocked by S2; Home needs its client duty | D3 |
+| S4 | Dive edit (+ its sheets and dialogs) | A-14, A-14a to A-14e | F4 | blocked by S2 | D4 |
+| S5 | Tools: gas plan + lead estimate; loadings + bottom-time | A-16 to A-19 | F5 | blocked by S3 | D5 |
+| S6 | Instance form + sign-in; "system screens" (loading, update required, pending dialogs, conflicts) | A-01 to A-06, A-25 | F6 (one combined sheet per Q9) | blocked by S2 | D6 |
+| S7 | Scan + debug | A-24, A-26 | F7 | blocked by S6 | D7 |
+| S8 | Places + Gear | A-20, A-21 | F8 (Gear has no frame at all) | blocked by T1 and data availability | D8 |
+
+Each build ticket ends with: updated goldens, the design review (`pc-design-review`) with a **capture of the running app** (not
+goldens alone), the register rows set to `kit` only when equal to the approved frame side by side.
+
+### Gate check against raw Material components (G1)
+
+**What:** fail when a screen file uses a Material component for which a kit component exists, or a literal colour or spacing.
+**Rule list:** a small registry file (`apps/android/gate/kit-registry.json`) mapping each forbidden Material import to the kit
+component (`OutlinedTextField → TextField`, `AlertDialog → Dialog`, `ModalBottomSheet → BottomSheet`, `FilterChip → Chip`,
+`Button`/`TextButton` → `Button`, `NavigationBar` → `DiveHubBottomBar`, `Card`/`ElevatedCard` → `Tile`, `Icons.*` →
+`DiveHubIcon`, `Color(0x…)`, `RoundedCornerShape(<n>.dp)`, a literal `.dp` for spacing). Each kit ticket adds its row, so the
+gate never forbids something that cannot be replaced yet.
+**Where it runs:** (1) `node scripts/check-android.mjs` (already part of `pnpm check` for `apps/android/app/src/main/`) as a
+grep/AST-light step over `ui/**` except `ui/components/` and `Theme.kt`; (2) the same step in CI's pull-request tier.
+**Baseline:** a per-file violation count (the numbers in [components.md](components.md#raw-platform-components-the-gate-would-flag)),
+checked in, that **may only shrink** (a rise fails; no raising a threshold, per AGENTS.md).
+**Alternative:** a custom Android Lint check in a `lint-checks` module. More precise (types, not text), but heavier (new module,
+Gradle plumbing, JVM-only test) and slower to add; propose it as an upgrade once the script's registry is stable.
+The CTO decides the approach; this proposal says where, not how.
+
+### Web (later)
+
+| # | Ticket | Blocked by | Notes |
+|---|---|---|---|
+| W1 | **Web gate:** an ESLint rule (`no-restricted-syntax` / `react/forbid-elements`) that forbids raw `button`, `input`, `select`, `textarea`, `dialog`, `a`-as-button and raw `<svg>` outside `apps/web/src/ui/`, with a ratcheting baseline (`pnpm lint:baseline`) | the web follows Android; kit decisions K0 | `apps/web/src/ui/` already exports the shared components (`Button`, `TextField`, `Dialog`, `Icon`, …) |
+| W2 | Web kit alignment to the approved Android kit (tile radius, buttons per Q1, icons per Q2, typeface per Q8) | D0, K0 | one decision set for both |
+
+## What the owner approves (approval card scope)
+
+Approving the card covers **exactly**:
+
+1. The **register**: the 49 rows, their statuses and frames in [screens.md](screens.md), and the list of 33 rows that are frame work.
+2. The **component kit**: the 19 components in [components.md](components.md) and the states in [states.md](states.md), with
+   the answers given to Q1 to Q7.
+3. The **icon mapping** in [icons.md](icons.md) with the answer to Q2.
+4. The **typeface choice** (Q8).
+5. The **foundation breakdown**: order, blockers and the gate proposal (Q9, Q10) as the input for the Product Manager.
+
+**Not covered, stays unapproved:** any screen's own frame; the kit sheet (K0); exact palette hex values beyond Q4; states drawn
+only as `spec` or `new` in `states.md`; the web; any ADR (only the owner changes those: Q2 asks about an ADR 0018 amendment and
+Q8 needs a new ADR).
+
+## Skills used and coverage
+
+**Skills used:** `pc-design-brief` (contract, state sources, kit check, decision log, approval scope), `pc-design-review`
+(evidence rules, edge components), `impeccable` (`shape`, `critique` approach, `audit.native` approach for the register),
+`better-typography` (type scale, figures, wrapping for the typeface test), `better-colors` (token and contrast handling),
+`mobile-native` and `edge-to-edge` (edge components and inset rules), `accessibility` (targets, live regions). The skills
+are read as method; no `impeccable` command that writes or syncs was run.
+
+**Coverage:** the code under `apps/android/app/src/main/` (68 Kotlin files: routes in `AppRoutes.kt` and `AppNavHost.kt`,
+`Theme.kt`, `Type.kt`, `Spacing.kt`, `components/`, the bottom bar, the drawables) read by search and by excerpt, not line by line.
+**Looked at:** 2 of the 16 mockup captures I rendered at the android size (start dark, settings dark; the other 14 were
+rendered, not looked at); **3 of 207 Roborazzi goldens** (`logbook_dark`, `dive_dark`, `settings_en_dark`) — every other row's
+status comes from file names and code; 2 of 6 typeface sheets at full size (dark 360, light 320; the other 4 only by their
+numbers) and the light icon sheet (the dark one only rendered). **Not done:** no device capture, no TalkBack check, no axe run
+(no web UI is judged here), no full German UI and no 2.0× font-scale render of the typeface test (one German line only). Statuses are `old` by golden plus
+code, never by device.
+
+**Evidence labels** used in the documents: *measured* (CSS, font tables, grep counts, rendered widths), *seen* (named sheet or
+golden), *judged* (opinion against a named rule: the icon verdicts `close` / `different` and the typeface character notes).
