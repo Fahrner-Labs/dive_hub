@@ -54,8 +54,8 @@ final palette hex values (Q4) and the screens' own frames (register, "frame work
 
 1. **The Android app is still the previous design.** `Theme.kt` carries the old palette (accent `#0F5E8C`; mockup accent
    `#1F78B4`), the bar has 3 destinations (5 fixed), sections are hairline sections not tiles, icons are Material filled
-   (neither the mockup nor ADR 0018), the notice has one level, and no screen has a limit state. On goldens, 0 of 49 rows
-   follow the mockup ([register](screens.md#how-a-status-was-determined)). No device capture exists for this; see the QA request below.
+   (neither the mockup nor ADR 0018), the notice has one level, and no screen has a limit state. On goldens and on the device pass (FAH-748, build `ead49cf2`), 0 of 49 rows
+   follow the mockup ([register](screens.md#how-a-status-was-determined)).
 2. **The mockup and the older spec disagree in places** (buttons, radii, label size, stroke weight, palette values). The
    mockup is newer and owner-approved, the spec is not; Q1 and Q2 are answered; Q3 to Q5 are open.
 3. **The mockup draws no field, dialog, sheet, skeleton or button states.** A kit sheet has to draw them before the kit is built
@@ -117,7 +117,7 @@ the left of the last one shift up to 8 to 10 px per step at 28 px, measured); el
 
 **Request to QA (device captures), child issue of FAH-746 (FAH-748):** created with this plan: named screens A-07, A-08, A-11, A-12, A-13,
 A-15, A-22, A-26 (and A-14 for the dialogs), light and dark, font scale 1.0× and 2.0×, a scrolled state per top-level
-screen, edge components with real content under and over them. Until it is done no row can be `redesigned`/`kit`.
+screen, edge components with real content under and over them. **Done (2026-12-19): 144 of 144 captures, no clipping, inset or crash defect found.** Rows can only become `redesigned`/`kit` after a build with the new kit is captured the same way.
 
 ## Typeface token rule
 
@@ -245,9 +245,11 @@ are read as method; no `impeccable` command that writes or syncs was run.
 **Looked at:** 2 of the 16 mockup captures I rendered at the android size (start dark, settings dark; the other 14 were
 rendered, not looked at); **3 of 207 Roborazzi goldens** (`logbook_dark`, `dive_dark`, `settings_en_dark`) — every other row's
 status comes from file names and code; 2 of 6 typeface sheets at full size (dark 360, light 320; the other 4 only by their
-numbers) and the light icon sheet (the dark one only rendered). **Not done:** no device capture, no TalkBack check, no axe run
-(no web UI is judged here), no full German UI and no 2.0× font-scale render of the typeface test (one German line only). Statuses are `old` by golden plus
-code, never by device.
+numbers) and the two icon sheets (light v1, dark v2 at stroke 2); **5 of the 144 QA device captures** (FAH-748: Logbook scrolled,
+Dive detail, Settings, the Discard dialog; dark, 1.0×, English), which show the same old design as the goldens. The remaining
+139 captures were taken by QA and are not judged by me; QA reports no clipping, inset or crash defect. **Not done:** no TalkBack
+check, no axe run (no web UI is judged here), no full German UI and no 2.0× font-scale render of the typeface test (one German
+line only). Statuses are `old` by golden, code and (for the rows named in the register) device capture; none is `kit` or `redesigned`.
 
 **Evidence labels** used in the documents: *measured* (CSS, font tables, grep counts, rendered widths), *seen* (named sheet or
 golden), *judged* (opinion against a named rule: the icon verdicts `close` / `different` and the typeface character notes).
