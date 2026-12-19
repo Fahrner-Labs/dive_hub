@@ -65,6 +65,21 @@ of 2026-12-19, relayed by Iris from chat and confirmed by the owner on the appro
 Not changed (the owner's answers do not touch them; the open questions keep the plan's recommendation): tile radius 20 dp and
 notice radius 12 dp (Q3), palette values (Q4), small caps label (Q5), skeleton delay (Q6), disabled contrast (Q7).
 
+## Added or changed by the F1 frames (Logbook and Dive detail, [FAH-764](/FAH/issues/FAH-764), proposal until the owner approves the frames)
+
+Drawn in [`FAH-764/mockup.html`](FAH-764/mockup.html); each row is a kit row used in a new way, not a new look.
+
+| Kit row | What F1 adds | Because |
+|---|---|---|
+| 6 `SummaryCard` | The loud limit notice spans the full card width under the figures (near = warning loud, over = danger loud); within limits is a calm check line, not loud. Columns drop to one at font scale 2.0 (`minmax(150 dp x scale, 1fr)`). Logbook uses the same card with four totals (dives, under water, deepest, last dive). Until the client has the user's limits ([FAH-800](/FAH/issues/FAH-800)) the fourth dive figure is average depth | signature move; a half-width loud notice would squeeze at 2.0 and in German |
+| 12 `ListRow` (`DiveRow`) | Second line under the title row: depth profile sketch (data tone, flat low-opacity fill, no gradient) and a participant stack; depth and duration wrap under the title at large font scale | the app's row today has both; the sketch loses the depth gradient |
+| 14 `Avatar` | Stack variant 26 dp (up to three, then +N), decorative | recorded in the F1 `kitChanges` |
+| 9 `BottomSheet` (filters) | Sheet gets a result line (`3 of 142 dives`, polite), a quiet "Clear all" and one primary "Show N dives" that closes it; chips with count 0 are not offered | immediate filtering stays; the explicit close is new |
+| 15 `ProfileChart` | Reference line is the limit when known (muted, warning when near, danger when over), else the average; surface breaks are a shaded band plus a row; scrub readout and table use the figure face (Plex, tabular) | owner decision C; DESIGN.md signature move |
+| 11 `FilterChip` | Applied filters also show as selected chips above the summary | the badge alone does not say which filters apply |
+| new `ProgressBar` | 6 dp track, ink fill, text with the count ("40 of 142"); only for the first sync | long measurable job rule |
+| 3 `DiveHubTopBar` (dive) | Edit (pencil) and a ⋮ menu holding Previous and Next dive (unavailable one disabled with its reason) | today's neighbour actions would be four icons at 2.0 |
+
 ## Typeface token
 
 No kit component names a font. `fontFamily` / `FontFamily(` occur only in `ui/Type.kt` today (definition `PoppinsFamily`, one use in
