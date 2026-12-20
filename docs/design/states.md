@@ -24,9 +24,9 @@ only where the spec says disabled content stays readable (today `DisabledContent
 | 4 | Bottom bar | mockup (current item, others) | new: ripple, no pill | new | n/a: destinations are never disabled | n/a: the bar never loads | n/a. Badge/count for "needs attention": spec (web sidebar counts), **new** on Android |
 | 5 | Tile | mockup | exists: tile that opens a detail is one target (row), ripple | new | n/a | new: skeleton bars inside the tile | n/a |
 | 6 | SummaryCard | mockup (ok, near = warning loud, over = danger loud) | n/a: display only | n/a | n/a | **new**: labels real text, values grey blocks, **no placeholder digits, no "all clear" while loading** (brief rule) | new: danger notice in place of the status figure |
-| 7 | Fields | spec | n/a | spec: ring | spec | n/a | spec: text below the field + icon, `aria-invalid` equivalent; exists: `ErrorText` (`DiveHubApp.kt:658`, `ToolsScreen.kt:715`) |
-| 8 | Dialog | spec | n/a | spec: focus kept inside | n/a | new: confirm button pending | spec: error stays in the dialog |
-| 9 | BottomSheet | spec | n/a | spec | n/a | exists: `DiveEditScreen.kt` search sheet shows a status line | exists: no-match way on (`AddSheetNote`) |
+| 7 | Fields | label above, 48 dp input, 1.5 dp `border-strong`, radius 12 dp (K8) | n/a | 2 dp `focus` ring and `focus` border | `dis-bg` / `dis-fg` plus reason as help text (Q7) | search shows its spinner and status line; number suffix; password eye (K8) | `danger` border + icon + text below, `error` semantics (`aria-invalid` equivalent); `ErrorText` call sites remain for the S tickets |
+| 8 | Dialog | radius 16 dp, padding 24 dp, scrim, title 18 sp / 500, end-aligned quiet cancel + danger or primary confirm (K8) | n/a | focus kept inside the dialog | n/a | confirm pending: spinner, label kept, cancel and scrim inert (K8) | error stays in the dialog as a live danger notice (K8) |
+| 9 | BottomSheet | 16 dp top corners, drag handle, 48 dp rows, padding 24 dp, scrim (K8) | n/a | focus kept in the row or field | n/a | two skeleton rows with a hidden busy label (K8) | search sheet shows a status line and the way on (`BottomSheetRow`) (K8) |
 | 10 | Notice | mockup (4 levels) | n/a | n/a | n/a | n/a | this *is* the error/warning/danger carrier; exists: one level only |
 | 11 | Chip, segment | mockup (off/on) | new | spec: ring | new: count 0 not offered unless pressed (spec) | n/a | n/a |
 | 12 | ListRow | mockup | exists: whole row is the target | new | new: dimmed row with reason as text | new: skeleton row (exists: `SkeletonDiveRow`, `SkeletonFactRow`) | new: inline error row with retry |
@@ -53,6 +53,13 @@ badge, avatar, avatar menu (14); profile chart default, loading, error (15). **R
 **Implemented in K3 (FAH-754).** `Button` fills row 2 in code and its states are captured in the goldens
 `button_states_light.png`, `button_states_dark.png`, `button_states_narrow_2x_de_light.png`,
 `button_focus_light.png`, `button_focus_dark.png`, `button_pressed_light.png` and `button_pressed_dark.png`.
+
+**Implemented in K8 (FAH-761).** `TextField`, `NumberField`, `PasswordField`, `SearchField`, `Dialog` and
+`BottomSheet` fill rows 7 to 9 in code and their states are captured in the goldens `fields_states_light.png`,
+`fields_states_dark.png`, `fields_states_narrow_2x_de_light.png`, `dialog_default_light.png`, `dialog_default_dark.png`,
+`dialog_pending_light.png`, `dialog_error_light.png`, `dialog_error_dark.png`, `dialog_error_narrow_2x_de_light.png`,
+`bottom_sheet_default_light.png`, `bottom_sheet_default_dark.png`, `bottom_sheet_search_light.png`,
+`bottom_sheet_loading_light.png` and `bottom_sheet_narrow_2x_de_light.png`.
 
 ## Screen-level states
 
