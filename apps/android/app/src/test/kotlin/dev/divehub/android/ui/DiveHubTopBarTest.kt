@@ -11,8 +11,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -22,6 +29,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
@@ -291,6 +299,78 @@ class DiveHubTopBarTest {
         compose.onNodeWithText(title).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
 
         assertEquals(2, results.single().lineCount)
+    }
+
+
+    @Test
+    fun `the bar is 56 dp high with 48 dp back and menu targets`() {
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                DiveHubTopBar(title = "Dive 1 of 3", onBack = {}, onMenu = {})
+            }
+        }
+
+        val bar = compose.onNodeWithTag(TopBarTag).getBoundsInRoot()
+        assertEquals(56f, (bar.bottom - bar.top).value, 0.5f)
+        listOf("Back", "More actions").forEach { label ->
+            compose.onNodeWithContentDescription(label)
+                .assertHasClickAction()
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+                .assertWidthIsAtLeast(48.dp)
+                .assertHeightIsAtLeast(48.dp)
+        }
+    }
+
+    @Test
+    fun `the title uses the kit's 20 sp medium style`() {
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                DiveHubTopBar(title = "Gas plan")
+            }
+        }
+
+        val results = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText("Gas plan").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        val layout = results.single()
+
+        assertEquals(20f, layout.layoutInput.style.fontSize.value, 0.001f)
+        assertEquals(24f, layout.layoutInput.style.lineHeight.value, 0.001f)
+        assertEquals(FontWeight.Medium, layout.layoutInput.style.fontWeight)
+    }
+
+    @Test
+    fun `the trailing menu slot is a named button that opens the menu`() {
+        var menus = 0
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                DiveHubTopBar(title = "Dive 42", onBack = {}, onMenu = { menus++ })
+            }
+        }
+
+        compose.onNodeWithContentDescription("More actions").assertIsDisplayed().performClick()
+        assertEquals(1, menus)
+    }
+
+    @Test
+    fun `a top-level screen has no menu button without a menu slot`() {
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                DiveHubTopBar(title = "Tools")
+            }
+        }
+
+        compose.onNodeWithContentDescription("More actions").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an avatar slot renders in the trailing actions`() {
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                DiveHubTopBar(title = "Logbook", avatar = { Text("MT") })
+            }
+        }
+
+        compose.onNodeWithText("MT").assertIsDisplayed()
     }
 
     @Test

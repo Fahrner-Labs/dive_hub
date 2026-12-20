@@ -20,7 +20,7 @@ only where the spec says disabled content stays readable (today `DisabledContent
 |---|---|---|---|---|---|---|---|
 | 1 | Icon | mockup | n/a: not interactive alone | n/a | n/a | n/a | n/a |
 | 2 | Button | 12 dp rectangle (owner 2026-12-19); primary ink, secondary 1 px outline, quiet accent label, danger for a destructive confirmation; `small` 13 sp with 12 dp side padding, same 40 dp look | ripple + scale 0.97 over 120 ms + `press` overlay (`exists`: Material ripple) | 2 dp `focus` ring, 2 dp offset | `dis-bg` fill, `dis-fg` label at 4.5:1 (secondary keeps a 1 px `dis-fg` outline) plus a reason as text where not obvious (Q7) | pending keeps focus and size, label stays, spinner at start in the content colour, never disabled (DESIGN.md "Busy") | n/a: a failed action shows a `Notice` or field error, not a button state |
-| 3 | Top bar | mockup | new: ripple on icons | new | n/a | exists: `DiveHubTopBar.kt` title skeleton (`TopBarTitleSkeletonTag`) | exists: error/offline bar ends at its icon row (spec) |
+| 3 | Top bar | 56 dp frame-tone bar, title 20 sp / 500 (`topBarTitle`), 48 dp back and ⋮ targets with Lucide icons; ⋮ `muted` (K4; kit sheet) | `press` overlay + ripple on the 48 dp targets (new; K4) | 2 dp `focus` ring at 2 dp offset (new; K4) | n/a | title skeleton after 150 ms (`TopBarTitleSkeletonTag`; exists, K4 goldens) | exists: error/offline stacked bar ends at its icon row (spec) |
 | 4 | Bottom bar | flat 72 dp `card` bar with 1 dp `line` on top, no pill; current `text` + label weight 600, others `muted`; 11 sp label capped at 1.2×; 5-item capable (3 shipped) | ripple, no pill | 2 dp `focus` ring | n/a: destinations are never disabled | n/a: the bar never loads | n/a. Badge/count for "needs attention": spec (web sidebar counts), **new** on Android |
 | 5 | Tile | mockup | exists: tile that opens a detail is one target (row), ripple | new | n/a | new: skeleton bars inside the tile | n/a |
 | 6 | SummaryCard | mockup (ok, near = warning loud, over = danger loud) | n/a: display only | n/a | n/a | **new**: labels real text, values grey blocks, **no placeholder digits, no "all clear" while loading** (brief rule) | new: danger notice in place of the status figure |
@@ -58,6 +58,12 @@ badge, avatar, avatar menu (14); profile chart default, loading, error (15). **R
 `bottom_bar_logbook.png`, `bottom_bar_logbook_dark.png`, `bottom_bar_tools.png`, `bottom_bar_settings.png`,
 `bottom_bar_five.png`, `bottom_bar_focus.png`, `bottom_bar_narrow_2x_de.png`, `bottom_bar_scrolled_1x.png` and
 `bottom_bar_scrolled_2x.png`. Ripple press and the navigation-bar inset stay for the D1 device pass.
+
+**Implemented in K4 (FAH-755).** `DiveHubTopBar` fills row 3 in code and its states are captured in the goldens
+`top_bar_default.png`, `top_bar_default_dark.png`, `top_bar_focus.png`, `top_bar_pressed.png`,
+`top_bar_loading.png`, `top_bar_narrow_2x_de.png` and `top_bar_scrolled.png`. The ⋮ slot (`onMenu`) and the avatar
+slot are built; their bottom-sheet content stays with the screen tickets (K8's `BottomSheet` is not merged yet), and
+menus are bottom sheets per the owner decision of 2026-12-19.
 
 ## Screen-level states
 

@@ -47,6 +47,7 @@
     <string name="error_unknown">Something went wrong. Try again.</string>
 
     <string name="back">Back</string>
+    <string name="more_actions">More actions</string>
 
     <string name="update_required_title">Update DiveHub</string>
     <string name="update_required_body">This server needs a newer version of the app. Update DiveHub to keep using it.</string>
