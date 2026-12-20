@@ -214,7 +214,7 @@
     <string name="dive_edit_set">Übernehmen</string>
     <string name="dive_edit_cancel">Abbrechen</string>
     <string name="dive_edit_save">Speichern</string>
-    <string name="dive_edit_saving">Wird gespeichert…</string>
+    <string name="dive_edit_save_no_changes">Keine Änderungen zum Speichern.</string>
     <string name="dive_edit_failed">Die Änderung konnte auf diesem Gerät nicht gespeichert werden. Versuche es erneut.</string>
     <string name="dive_edit_leave_title">Änderungen verwerfen?</string>
     <string name="dive_edit_leave_body">Deine Änderungen an diesem Tauchgang sind noch nicht gespeichert.</string>

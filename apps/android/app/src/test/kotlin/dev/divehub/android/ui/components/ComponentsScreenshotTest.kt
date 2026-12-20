@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -86,7 +85,7 @@ class ComponentsScreenshotTest {
                 Section(
                     title = "Water temperature",
                     showSeparator = false,
-                    action = { QuietButton("Edit", onClick = {}) },
+                    action = { Button("Edit", onClick = {}, variant = ButtonVariant.Quiet) },
                 ) {
                     FactRow(label = "Surface interval", value = "1 h 5 min")
                 }
@@ -107,8 +106,8 @@ class ComponentsScreenshotTest {
     fun `a quiet action keeps its 48 dp target and names its disclosure state`() {
         render(darkTheme = false) {
             Column {
-                QuietButton("Edit", onClick = {})
-                QuietButton("Profile as a table", onClick = {}, expanded = false)
+                Button("Edit", onClick = {}, variant = ButtonVariant.Quiet)
+                Button("Profile as a table", onClick = {}, variant = ButtonVariant.Quiet, expanded = false)
             }
         }
 
@@ -220,7 +219,7 @@ class ComponentsScreenshotTest {
             Section(
                 title = "Dive details",
                 showSeparator = false,
-                action = { QuietButton("Edit", onClick = {}) },
+                action = { Button("Edit", onClick = {}, variant = ButtonVariant.Quiet) },
             ) {
                 FactRow(label = "Max depth", value = "24.3 m")
                 FactRow(label = "Duration", value = "50 min")
@@ -231,7 +230,7 @@ class ComponentsScreenshotTest {
             Section(
                 title = "Waiting for you",
                 attention = true,
-                action = { QuietButton("Open", onClick = {}) },
+                action = { Button("Open", onClick = {}, variant = ButtonVariant.Quiet) },
             ) {
                 Text("This Dive has a finding to review.", style = MaterialTheme.typography.bodyLarge)
             }
@@ -257,7 +256,7 @@ class ComponentsScreenshotTest {
         EmptyState(
             title = "No dives yet",
             message = "Import your logbook or record a dive to start this one.",
-            action = { TextButton(onClick = {}) { Text("Import dives") } },
+            action = { Button("Import dives", onClick = {}) },
         )
     }
 

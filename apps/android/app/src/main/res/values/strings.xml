@@ -215,7 +215,7 @@
     <string name="dive_edit_set">Set</string>
     <string name="dive_edit_cancel">Cancel</string>
     <string name="dive_edit_save">Save</string>
-    <string name="dive_edit_saving">Saving…</string>
+    <string name="dive_edit_save_no_changes">No changes to save.</string>
     <string name="dive_edit_failed">The change couldn’t be saved on this device. Try again.</string>
     <string name="dive_edit_leave_title">Discard changes?</string>
     <string name="dive_edit_leave_body">Your changes to this dive haven’t been saved.</string>

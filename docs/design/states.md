@@ -19,7 +19,7 @@ only where the spec says disabled content stays readable (today `DisabledContent
 | # | Component | Default | Pressed | Focus | Disabled | Loading | Error |
 |---|---|---|---|---|---|---|---|
 | 1 | Icon | mockup | n/a: not interactive alone | n/a | n/a | n/a | n/a |
-| 2 | Button | new: 12 dp rectangle (owner 2026-12-19); the mockup draws a pill | new: ripple + scale 0.97 over 120 ms (DESIGN.md, web); `exists` Material ripple | new: ring 2 dp `focus` (spec) | exists: `Button.kt` `enabled = false`, alpha 0.38 | **new**: pending keeps focus and size, label stays, spinner at start; never `isDisabled` (DESIGN.md "Busy"). Today only `DiveHubApp.kt` `PrimaryButton` shows a `Spinner` | n/a: a failed action shows a `Notice` or field error, not a button state |
+| 2 | Button | 12 dp rectangle (owner 2026-12-19); primary ink, secondary 1 px outline, quiet accent label, danger for a destructive confirmation; `small` 13 sp with 12 dp side padding, same 40 dp look | ripple + scale 0.97 over 120 ms + `press` overlay (`exists`: Material ripple) | 2 dp `focus` ring, 2 dp offset | `dis-bg` fill, `dis-fg` label at 4.5:1 (secondary keeps a 1 px `dis-fg` outline) plus a reason as text where not obvious (Q7) | pending keeps focus and size, label stays, spinner at start in the content colour, never disabled (DESIGN.md "Busy") | n/a: a failed action shows a `Notice` or field error, not a button state |
 | 3 | Top bar | mockup | new: ripple on icons | new | n/a | exists: `DiveHubTopBar.kt` title skeleton (`TopBarTitleSkeletonTag`) | exists: error/offline bar ends at its icon row (spec) |
 | 4 | Bottom bar | mockup (current item, others) | new: ripple, no pill | new | n/a: destinations are never disabled | n/a: the bar never loads | n/a. Badge/count for "needs attention": spec (web sidebar counts), **new** on Android |
 | 5 | Tile | mockup | exists: tile that opens a detail is one target (row), ripple | new | n/a | new: skeleton bars inside the tile | n/a |
@@ -49,6 +49,10 @@ three and five destinations (4); list row default, pressed, focus, disabled with
 summary card figures and loading (6); notice four levels and the loud fill (10); skeleton (16); empty (17); sync line (18);
 badge, avatar, avatar menu (14); profile chart default, loading, error (15). **Rule from the sheet:** disabled = `dis-bg` fill and
 `dis-fg` text at 4.5:1 plus a reason as text where it is not obvious (Q7); pending never disables (focus and size kept).
+
+**Implemented in K3 (FAH-754).** `Button` fills row 2 in code and its states are captured in the goldens
+`button_states_light.png`, `button_states_dark.png`, `button_states_narrow_2x_de_light.png`,
+`button_focus_light.png`, `button_focus_dark.png`, `button_pressed_light.png` and `button_pressed_dark.png`.
 
 ## Screen-level states
 

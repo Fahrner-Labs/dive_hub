@@ -29,11 +29,11 @@ class OnboardingScreenTest {
     val compose = createComposeRule()
 
     @Test
-    fun `the instance form checks while the button waits`() {
+    fun `the instance form checks while the button stays pending with its label`() {
         renderInstance(checking = true, error = null)
 
         compose.onNodeWithContentDescription("Loading…").assertIsDisplayed()
-        compose.onNodeWithText("Continue").assertIsNotEnabled()
+        compose.onNodeWithText("Continue").assertIsDisplayed().assertIsEnabled()
     }
 
     @Test

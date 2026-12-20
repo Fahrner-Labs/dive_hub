@@ -19,8 +19,7 @@ import dev.divehub.android.ui.Spacing
 /**
  * Why a screen is empty and the way on: an optional title in [DiveHubText.title], the reason in [DiveHubText.body]
  * and the action below it. The action is required because an empty state has no dead end; the caller supplies the
- * design-system button so its role (a primary [androidx.compose.material3.Button] or a quiet text button) is the
- * caller's choice.
+ * kit [Button] so its role (a primary button or a quiet one) is the caller's choice.
  */
 @Composable
 fun EmptyState(
