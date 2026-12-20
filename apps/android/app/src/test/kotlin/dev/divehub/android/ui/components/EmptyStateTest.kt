@@ -63,7 +63,7 @@ class EmptyStateTest {
     }
 
     @Test
-    fun `an empty state lines its title, message and button up on the start edge`() {
+    fun `an empty state lines its title, message and primary button look up on the start edge`() {
         render {
             EmptyState(
                 title = "No dives yet",
@@ -76,7 +76,44 @@ class EmptyStateTest {
         val message = compose.onNodeWithText("Log your first dive to see it here.").getBoundsInRoot()
         val action = compose.onNodeWithText("Add a dive").getBoundsInRoot()
         assertEquals(title.left.value, message.left.value, 1f)
+        assertEquals(message.left.value, action.left.value + ButtonRingSpace.value, 1f)
+    }
+
+    @Test
+    fun `an empty state lines a quiet action's label up on the message edge`() {
+        render {
+            EmptyState(
+                message = "No dives match these filters.",
+                action = { Button("Show all dives", onClick = {}, variant = ButtonVariant.Quiet) },
+            )
+        }
+
+        val message = compose.onNodeWithText("No dives match these filters.").getBoundsInRoot()
+        val action = compose.onNodeWithText("Show all dives", useUnmergedTree = true).getBoundsInRoot()
         assertEquals(message.left.value, action.left.value, 1f)
+    }
+
+    @Test
+    fun `a disabled empty-state action keeps its reason on the text edge`() {
+        render {
+            EmptyState(
+                message = "No dives yet.",
+                action = {
+                    Button(
+                        "Add a dive",
+                        onClick = {},
+                        enabled = false,
+                        disabledReason = "No connection.",
+                    )
+                },
+            )
+        }
+
+        val message = compose.onNodeWithText("No dives yet.").getBoundsInRoot()
+        val action = compose.onNodeWithText("Add a dive").getBoundsInRoot()
+        val reason = compose.onNodeWithText("No connection.", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals(message.left.value, action.left.value + ButtonRingSpace.value, 1f)
+        assertEquals(message.left.value, reason.left.value, 1f)
     }
 
     @Test

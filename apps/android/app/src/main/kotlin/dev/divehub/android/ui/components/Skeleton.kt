@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -90,7 +91,8 @@ fun rememberSkeletonAlpha(label: String): Float {
  * least [SkeletonMinimumMs] once shown (Q6); the swap to [content] waits for that minimum.
  *
  * While loading, the region carries one hidden [label] ("Loading…") and a busy state for TalkBack (indeterminate
- * progress); the bars are decoration. The bars pulse gently and stand still with reduced motion. Static labels belong
+ * progress); the bars are decoration. The bars' layout is reserved while they are invisible during the delay, so the
+ * page does not jump when they appear. The bars pulse gently and stand still with reduced motion. Static labels belong
  * outside [skeleton] so they render as real text at once.
  */
 @Composable
@@ -120,7 +122,13 @@ fun Skeleton(
         label = "skeleton content",
     ) { shown ->
         when (shown) {
-            SkeletonStage.Waiting -> SkeletonSlot(label) {}
+            SkeletonStage.Waiting -> SkeletonSlot(label) {
+                Box(
+                    Modifier
+                        .alpha(0f)
+                        .clearAndSetSemantics {},
+                ) { skeleton() }
+            }
             SkeletonStage.Shown -> SkeletonSlot(label) {
                 val alpha = rememberSkeletonAlpha("skeleton")
                 CompositionLocalProvider(LocalSkeletonAlpha provides alpha) { skeleton() }

@@ -33,8 +33,8 @@ only where the spec says disabled content stays readable (today `DisabledContent
 | 13 | Switch | mockup (on); off = new | new | new | new | n/a: takes effect at once | new: revert and show a `Notice` if the change fails |
 | 14 | Badge, Avatar | mockup | n/a | n/a | n/a | n/a | n/a |
 | 15 | ProfileChart | mockup (axes, reference line); scrub = exists (`ScrubReadout`) | exists: scrub | n/a: TalkBack reads the text summary | n/a | exists: `dive_profile_pending` golden | exists: `dive_profile_failed` golden |
-| 16 | Skeleton | spec; exists: `Skeleton.kt`; K6c builds `Skeleton` with flat `SkeletonBar`s in `DiveHubColors.skeleton`, real static labels beside them | n/a | n/a | n/a | this is the loading state: 150 ms delay, 400 ms minimum display, pulse 1 600 ms, static with reduced motion; hidden "Loading…" label and busy state for TalkBack | n/a |
-| 17 | EmptyState | spec; K6c builds `EmptyState` start-aligned: optional `bodyStrong` title (heading), muted `body` message, one button below | n/a | n/a | n/a | n/a | exists: `EmptyState` used by the Logbook, Dive detail, Dive edit and Conflicts screens (message + retry) |
+| 16 | Skeleton | spec; exists: `Skeleton.kt`; K6c builds `Skeleton` with flat `SkeletonBar`s in `DiveHubColors.skeleton`, real static labels beside them, and reserves the bars' layout while hidden during the delay; Dive detail's pre-S1 loading layout takes its content line heights rather than 12 dp bars | n/a | n/a | n/a | this is the loading state: 150 ms delay, 400 ms minimum display, pulse 1 600 ms, static with reduced motion; hidden "Loading…" label and busy state for TalkBack | n/a |
+| 17 | EmptyState | spec; K6c builds `EmptyState` start-aligned: optional `bodyStrong` title (heading), muted `body` message, one button below; the visible action edge shares the text edge; at 320 dp and 200% in German the primary label wraps to two lines and the button grows | n/a | n/a | n/a | n/a | exists: `EmptyState` used by the Logbook, Dive detail, Dive edit and Conflicts screens (message + retry) |
 | 18 | SyncLine | spec; exists: `SyncLine.kt` | n/a | n/a | n/a | exists: syncing text | exists: offline, cached text |
 | 19 | BrandMark | mockup | n/a | n/a | n/a | n/a | n/a |
 
@@ -62,7 +62,9 @@ badge, avatar, avatar menu (14); profile chart default, loading, error (15). **R
 **Implemented in K6c (FAH-759).** `Skeleton` fills row 16 in code with its 150 ms delay, 400 ms minimum display,
 1 600 ms pulse, reduced-motion still bars, hidden "Loading…" label and busy state, captured in `skeleton_light.png`,
 `skeleton_dark.png` and `skeleton_narrow_2x_de_light.png`; `EmptyState` fills row 17, captured in `empty_state_light.png`,
-`empty_state_dark.png` and `empty_state_narrow_2x_de_light.png`. The timing unit test is `SkeletonTest`.
+`empty_state_dark.png` and `empty_state_narrow_2x_de_light.png` (the action's visible edge shares the text edge; at
+320 dp and 200% in German the long primary label wraps to two lines and the button grows). The timing unit test is
+`SkeletonTest`.
 
 ## Screen-level states
 
