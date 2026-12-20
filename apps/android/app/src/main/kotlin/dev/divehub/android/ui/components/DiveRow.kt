@@ -1,7 +1,8 @@
 package dev.divehub.android.ui.components
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -13,26 +14,38 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.sp
 import dev.divehub.android.ui.DiveHubText
+import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.android.ui.LargeTextFontScale
 import dev.divehub.android.ui.Spacing
 
+private val DiveTitle = DiveHubText.bodyStrong.copy(fontSize = 15.sp, lineHeight = 20.sp)
+private val DiveDepth = DiveHubText.bodyStrong.copy(fontSize = 17.sp, lineHeight = 20.sp)
+
 /**
- * The logbook's row: a title in [DiveHubText.bodyStrong] with its facts under it in [DiveHubText.meta], an optional
- * participant slot, and the depth and duration end-aligned on the right so figures line up down the list. At large text
- * the figures move under the facts, so the title never breaks inside a word. The whole row is one target and keeps
- * [Spacing.s3] above and below. Month headings sit above the rows, not inside one.
+ * The logbook's dive row (components.md row 12, [ListRow]): a title in 15 sp medium with its facts under it in muted
+ * 12 sp meta, an optional number column, and the depth (17 sp medium with a small unit) and duration end-aligned on the
+ * right. The whole row is one target and keeps [Spacing.s3] above and below; rows after the first inside a [Tile]
+ * pass `showTopDivider = true` for the 1 px hairline.
  *
- * [leading] is the row's number column, [badge] a short state that sits with the facts, and [footer] what sits under
- * them inside the text column (the profile sketch), so a narrow phone never squeezes the title to fit a third column.
+ * Under the title line the second line holds the depth sketch ([footer]) and the participant stack ([avatars]), with
+ * the sketch taking the remaining width and the participants at the end. At large text (150 % and above) the figures
+ * move under the facts, so the title never breaks inside a word. Month headings sit above the rows, not inside one.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -46,55 +59,30 @@ fun DiveRow(
     badge: (@Composable () -> Unit)? = null,
     avatars: (@Composable () -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
+    depthUnit: String? = null,
+    showTopDivider: Boolean = false,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     onClick: () -> Unit,
 ) {
     val stacked = LocalDensity.current.fontScale >= LargeTextFontScale
-    val row = modifier
-        .fillMaxWidth()
-        .clickable(role = Role.Button, onClick = onClick)
-        .semantics(mergeDescendants = true) {}
-        .padding(vertical = Spacing.s3)
-    if (stacked) {
-        // The web's narrow layout: the figures sit in the facts cell, directly under the facts, and the participants
-        // and sketch follow on their own lines.
+    ListRowFrame(
+        modifier = modifier,
+        onClick = onClick,
+        showTopDivider = showTopDivider,
+        interactionSource = interactionSource,
+    ) {
         Row(
-            row,
+            Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
             verticalAlignment = Alignment.Top,
         ) {
             leading?.invoke()
             Column(Modifier.weight(1f)) {
                 RowFacts(title, facts, badge)
-                Figures(depth, duration, stacked = true, Modifier.padding(top = Spacing.s1))
-                avatars?.let {
-                    Spacer(Modifier.height(Spacing.s1))
-                    it()
-                }
-                footer?.let {
-                    Spacer(Modifier.height(Spacing.s1))
-                    it()
-                }
+                if (stacked) Figures(depth, depthUnit, duration, stacked = true, modifier = Modifier.padding(top = Spacing.s1))
+                SecondLine(avatars, footer)
             }
-        }
-    } else {
-        Row(
-            row,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
-            verticalAlignment = Alignment.Top,
-        ) {
-            leading?.invoke()
-            Column(Modifier.weight(1f)) {
-                RowFacts(title, facts, badge)
-                avatars?.let {
-                    Spacer(Modifier.height(Spacing.s1))
-                    it()
-                }
-                footer?.let {
-                    Spacer(Modifier.height(Spacing.s1))
-                    it()
-                }
-            }
-            Figures(depth, duration)
+            if (!stacked) Figures(depth, depthUnit, duration)
         }
     }
 }
@@ -102,7 +90,7 @@ fun DiveRow(
 @Composable
 private fun RowFacts(title: String, facts: List<String>, badge: (@Composable () -> Unit)?) {
     Column {
-        Text(title, style = DiveHubText.bodyStrong)
+        Text(title, style = DiveTitle)
         if (facts.isNotEmpty() || badge != null) {
             Spacer(Modifier.height(Spacing.s1))
             FlowRow(
@@ -127,18 +115,38 @@ private fun RowFacts(title: String, facts: List<String>, badge: (@Composable () 
 }
 
 @Composable
-private fun Figures(depth: String, duration: String, stacked: Boolean = false, modifier: Modifier = Modifier) {
+private fun SecondLine(avatars: (@Composable () -> Unit)?, footer: (@Composable () -> Unit)?) {
+    if (avatars == null && footer == null) return
+    Spacer(Modifier.height(Spacing.s1))
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        footer?.let { Box(Modifier.weight(1f)) { it() } }
+        avatars?.invoke()
+    }
+}
+
+@Composable
+private fun Figures(
+    depth: String,
+    depthUnit: String?,
+    duration: String,
+    stacked: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
     if (stacked) {
         // Flow, so a duration that no longer fits moves to the next line whole instead of breaking inside "min". The
         // separator trails the depth, so a wrapped duration never starts a line with a middot that reads as a bullet.
+        val depthText = if (depthUnit != null) "$depth $depthUnit" else depth
         FlowRow(
-            modifier.clearAndSetSemantics { contentDescription = "$depth, $duration" },
+            modifier.clearAndSetSemantics { contentDescription = "$depthText, $duration" },
             horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
         ) {
             Text(
-                "$depth\u00A0·",
-                style = DiveHubText.meta,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                depthValue(depth, depthUnit, suffix = "\u00A0·"),
+                style = DiveDepth,
             )
             Text(
                 duration.replace(' ', '\u00A0'),
@@ -148,8 +156,47 @@ private fun Figures(depth: String, duration: String, stacked: Boolean = false, m
         }
     } else {
         Column(modifier, horizontalAlignment = Alignment.End) {
-            Text(depth, style = DiveHubText.body, textAlign = TextAlign.End)
-            Text(duration, style = DiveHubText.body, textAlign = TextAlign.End)
+            Text(
+                depthValue(depth, depthUnit),
+                style = DiveDepth,
+                textAlign = TextAlign.End,
+            )
+            Text(
+                duration,
+                style = DiveHubText.meta,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+            )
         }
+    }
+}
+
+@Composable
+private fun depthValue(depth: String, unit: String?, suffix: String = ""): AnnotatedString {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    return buildAnnotatedString {
+        append(depth)
+        if (unit != null) {
+            withStyle(SpanStyle(fontSize = 12.sp, fontWeight = FontWeight.Normal, color = muted)) {
+                append(" ")
+                append(unit)
+            }
+        }
+        append(suffix)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DiveRowPreview() {
+    DiveHubTheme {
+        DiveRow(
+            title = "Blue Hole",
+            depth = "32.4",
+            depthUnit = "m",
+            duration = "48 min",
+            facts = listOf("Dahab", "12 May"),
+            onClick = {},
+        )
     }
 }

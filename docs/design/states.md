@@ -23,7 +23,7 @@ only where the spec says disabled content stays readable (today `DisabledContent
 | 3 | Top bar | mockup | new: ripple on icons | new | n/a | exists: `DiveHubTopBar.kt` title skeleton (`TopBarTitleSkeletonTag`) | exists: error/offline bar ends at its icon row (spec) |
 | 4 | Bottom bar | flat 72 dp `card` bar with 1 dp `line` on top, no pill; current `text` + label weight 600, others `muted`; 11 sp label capped at 1.2×; 5-item capable (3 shipped) | ripple, no pill | 2 dp `focus` ring | n/a: destinations are never disabled | n/a: the bar never loads | n/a. Badge/count for "needs attention": spec (web sidebar counts), **new** on Android |
 | 5 | Tile | mockup | exists: tile that opens a detail is one target (row), ripple | new | n/a | new: skeleton bars inside the tile | n/a |
-| 6 | SummaryCard | mockup (ok, near = warning loud, over = danger loud) | n/a: display only | n/a | n/a | **new**: labels real text, values grey blocks, **no placeholder digits, no "all clear" while loading** (brief rule) | new: danger notice in place of the status figure |
+| 6 | SummaryCard | mockup (ok, near = warning loud, over = danger loud) | n/a: display only | n/a | n/a | **new**: labels real text, values grey blocks, **no placeholder digits, no "all clear" while loading** (brief rule) | new: loud warning notice under the figures for near and loud danger notice under them for over; within limits is a calm status figure |
 | 7 | Fields | spec | n/a | spec: ring | spec | n/a | spec: text below the field + icon, `aria-invalid` equivalent; exists: `ErrorText` (`DiveHubApp.kt:658`, `ToolsScreen.kt:715`) |
 | 8 | Dialog | spec | n/a | spec: focus kept inside | n/a | new: confirm button pending | spec: error stays in the dialog |
 | 9 | BottomSheet | spec | n/a | spec | n/a | exists: `DiveEditScreen.kt` search sheet shows a status line | exists: no-match way on (`AddSheetNote`) |
@@ -58,6 +58,15 @@ badge, avatar, avatar menu (14); profile chart default, loading, error (15). **R
 `bottom_bar_logbook.png`, `bottom_bar_logbook_dark.png`, `bottom_bar_tools.png`, `bottom_bar_settings.png`,
 `bottom_bar_five.png`, `bottom_bar_focus.png`, `bottom_bar_narrow_2x_de.png`, `bottom_bar_scrolled_1x.png` and
 `bottom_bar_scrolled_2x.png`. Ripple press and the navigation-bar inset stay for the D1 device pass.
+
+**Implemented in K6a (FAH-757).** `Tile`, `SummaryCard` and `ListRow` fill rows 5, 6 and 12 in code and their states are
+captured in the goldens `tile_states_light.png`, `tile_states_dark.png`, `summary_card_states_light.png`,
+`summary_card_states_dark.png`, `summary_card_narrow_2x_de_light.png`, `list_row_states_light.png`,
+`list_row_states_dark.png`, `list_row_feedback_light.png`, `list_row_feedback_dark.png` and
+`list_row_narrow_2x_de_light.png`. The sheet's F1 additions are in the same components: SummaryCard within/near/over
+and loading with one column at 2.0×, DiveRow's second line (sketch + participants) and its stacked figures at ≥150 %.
+The row press overlay is captured through the pressed state; the ripple itself and the first-row hairline rule are
+composed by the screen and stay for the S1 build and D1 device pass.
 
 ## Screen-level states
 
