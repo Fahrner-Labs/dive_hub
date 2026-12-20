@@ -3,6 +3,8 @@ package dev.divehub.android.ui.navigation
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -87,6 +89,7 @@ internal data class BottomBarItem(
     val label: String,
     val selected: Boolean,
     val onClick: () -> Unit,
+    val interactionSource: MutableInteractionSource? = null,
 )
 
 /**
@@ -151,16 +154,21 @@ private fun RowScope.BottomBarDestination(item: BottomBarItem, labelScale: Float
     }
     val focusColor = DiveHubColors.focus
     val shape = RoundedCornerShape(Radius.control)
-    var focused by remember { mutableStateOf(false) }
+    val defaultInteractions = remember { MutableInteractionSource() }
+    val interactions = item.interactionSource ?: defaultInteractions
+    val sourceFocused by interactions.collectIsFocusedAsState()
+    var nativeFocused by remember { mutableStateOf(false) }
+    val focused = sourceFocused || nativeFocused
     val density = LocalDensity.current
     Column(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
             .clip(shape)
-            .onFocusChanged { focused = it.isFocused }
+            .onFocusChanged { nativeFocused = it.isFocused }
             .selectable(
                 selected = item.selected,
+                interactionSource = interactions,
                 role = Role.Tab,
                 onClick = item.onClick,
             )

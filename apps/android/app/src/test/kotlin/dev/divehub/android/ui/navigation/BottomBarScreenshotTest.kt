@@ -1,5 +1,7 @@
 package dev.divehub.android.ui.navigation
 
+import androidx.compose.foundation.interaction.FocusInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +43,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The bottom bar's frames (FAH-317, FAH-756): each destination selected, five destinations, and scrolled content. */
+/** The bottom bar's frames (FAH-317, FAH-756): destinations selected in light and dark, five-item layout, focus, narrow 2.0x, and scrolled content. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
@@ -53,6 +55,13 @@ class BottomBarScreenshotTest {
     fun `logbook selected`() {
         render(AppTab.Logbook)
         capture("bottom_bar_logbook.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    fun `logbook selected in dark`() {
+        render(AppTab.Logbook, darkTheme = true)
+        capture("bottom_bar_logbook_dark.png")
     }
 
     @Test
@@ -68,7 +77,7 @@ class BottomBarScreenshotTest {
     }
 
     @Test
-    fun `five destinations`() {
+    fun `five destination layout frame only, icons follow icons_md`() {
         compose.setContent {
             DiveHubTheme(darkTheme = false) {
                 Surface(Modifier.fillMaxWidth().testTag("bar")) {
@@ -88,6 +97,57 @@ class BottomBarScreenshotTest {
     }
 
     @Test
+    fun `a focused destination shows the 2 dp ring`() {
+        val focusSource = MutableInteractionSource()
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                Surface(Modifier.fillMaxWidth().testTag("bar")) {
+                    DiveHubBottomBar(
+                        items = listOf(
+                            BottomBarItem(R.drawable.ic_book, "Logbook", selected = true, onClick = {}),
+                            BottomBarItem(
+                                R.drawable.ic_wrench,
+                                "Tools",
+                                selected = false,
+                                onClick = {},
+                                interactionSource = focusSource,
+                            ),
+                            BottomBarItem(R.drawable.ic_settings, "Settings", selected = false, onClick = {}),
+                        ),
+                    )
+                }
+            }
+        }
+        compose.runOnIdle { focusSource.tryEmit(FocusInteraction.Focus()) }
+        compose.waitForIdle()
+        capture("bottom_bar_focus.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `five destinations at 320 dp and 200 percent in German ellipsize the long label`() {
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                    Surface(Modifier.fillMaxWidth().testTag("bar")) {
+                        DiveHubBottomBar(
+                            items = listOf(
+                                BottomBarItem(R.drawable.ic_house, "Start", selected = false, onClick = {}),
+                                BottomBarItem(R.drawable.ic_book, "Logbuch", selected = false, onClick = {}),
+                                BottomBarItem(R.drawable.ic_wrench, "Plan", selected = false, onClick = {}),
+                                BottomBarItem(R.drawable.ic_map_pin, "Orte", selected = false, onClick = {}),
+                                BottomBarItem(R.drawable.ic_settings, "Einstellungen", selected = true, onClick = {}),
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+        capture("bottom_bar_narrow_2x_de.png")
+    }
+
+    @Test
     fun `scrolled content under the bar at 1_0x`() {
         renderScrolled(fontScale = 1f)
         compose.onRoot().captureRoboImage("src/test/screenshots/bottom_bar_scrolled_1x.png")
@@ -99,9 +159,9 @@ class BottomBarScreenshotTest {
         compose.onRoot().captureRoboImage("src/test/screenshots/bottom_bar_scrolled_2x.png")
     }
 
-    private fun render(tab: AppTab) {
+    private fun render(tab: AppTab, darkTheme: Boolean = false) {
         compose.setContent {
-            DiveHubTheme(darkTheme = false) {
+            DiveHubTheme(darkTheme = darkTheme) {
                 Surface(Modifier.fillMaxWidth().testTag("bar")) {
                     DiveHubBottomBar(selected = tab, onSelect = {})
                 }
