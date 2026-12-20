@@ -1,0 +1,105 @@
+package dev.divehub.android.ui.components
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import dev.divehub.android.R
+import dev.divehub.android.ui.DiveHubTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The kit's empty state (K6c, row 17): why it is empty, the way on, and exactly one button. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+class EmptyStateTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun `an empty state says why and offers one button that acts`() {
+        var clicks by mutableStateOf(0)
+        render {
+            EmptyState(
+                title = "No dives yet",
+                message = "Log your first dive to see it here.",
+                action = {
+                    Button(
+                        "Add a dive",
+                        onClick = { clicks += 1 },
+                        icon = R.drawable.ic_plus,
+                    )
+                },
+            )
+        }
+
+        compose.onNodeWithText("No dives yet")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        compose.onNodeWithText("Log your first dive to see it here.").assertIsDisplayed()
+        compose.onNodeWithText("Add a dive").performClick()
+        assertEquals(1, clicks)
+        compose.onAllNodes(hasClickAction()).assertCountEquals(1)
+    }
+
+    @Test
+    fun `an empty state lines its title, message and button up on the start edge`() {
+        render {
+            EmptyState(
+                title = "No dives yet",
+                message = "Log your first dive to see it here.",
+                action = { Button("Add a dive", onClick = {}) },
+            )
+        }
+
+        val title = compose.onNodeWithText("No dives yet").getBoundsInRoot()
+        val message = compose.onNodeWithText("Log your first dive to see it here.").getBoundsInRoot()
+        val action = compose.onNodeWithText("Add a dive").getBoundsInRoot()
+        assertEquals(title.left.value, message.left.value, 1f)
+        assertEquals(message.left.value, action.left.value, 1f)
+    }
+
+    @Test
+    fun `an empty state without a title keeps the message and the button`() {
+        render {
+            EmptyState(
+                message = "No dives match these filters.",
+                action = { Button("Show all dives", onClick = {}, variant = ButtonVariant.Quiet) },
+            )
+        }
+
+        compose.onNodeWithText("No dives match these filters.").assertIsDisplayed()
+        compose.onNodeWithText("Show all dives").assertIsDisplayed()
+        compose.onAllNodes(hasClickAction()).assertCountEquals(1)
+    }
+
+    private fun render(content: @androidx.compose.runtime.Composable () -> Unit) {
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    Box(Modifier.fillMaxSize()) { content() }
+                }
+            }
+        }
+    }
+}

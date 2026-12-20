@@ -42,8 +42,8 @@ Values marked *kit sheet* below are what it draws: a **proposal until the owner 
 | 13 | `Switch` | 44 × 26 dp track, 3 dp inset; **on** = `accent` track + 20 dp `on-accent` thumb; **off** = 2 px `border-strong` outline + 16 dp thumb (shape differs, never colour alone); disabled = `dis-fg` outline; the switch itself is a 52 × 48 dp target (*kit sheet*) | none (no `Switch` in screens; `ChoiceRow` planned) | `Choice.tsx` | mockup `.switch` |
 | 14 | `Badge`, `Avatar` | Avatar 34 dp, circle, 1 px `line`, 12 sp / 500 initials `muted`; badge: short state, never accent | `AvatarCircle` (`LogbookScreen.kt:832`, local); Material `Badge` on the filter action | `Avatar.tsx`, `Layout.tsx` `Badge` | mockup `.avatar` |
 | 15 | `ProfileChart` (signature) | Tile; **single data tone** (not the accent), flat low-opacity fill, axes with labels, dashed reference line (limit or average), crosshair readout in big-number style, text summary + "profile as a table"; ascent bands warm (`ascent-1..3`), never danger red; scrubbable on Android | `ProfileChart`, `ProfileTable`, `ScrubReadout` in `DiveDetailScreen.kt` (local); `ProfileSketch.kt` for logbook rows. Fill = depth gradient (old) | uPlot chart in the web dive page | DESIGN.md signature move; mockup `profile()` |
-| 16 | `Skeleton` | Flat bars in the final layout, delay 150 ms (spec; DESIGN.md says starting value 200 ms, to be confirmed), pulse 1 600 ms, static with reduced motion, hidden "Loading" label and busy state; static labels render as real text | `Skeleton.kt` (`SkeletonDelayMs = 150`, bar 12 dp) | `Skeleton.tsx` | spec + `Skeleton.kt`. 150 vs 200 ms: [Q6](ANDROID-PLAN.md#open-questions-and-requests) |
-| 17 | `EmptyState` | Says why, names the next action; title `title`, message `body`, one `Button` | `EmptyState.kt` | `Layout.tsx` `NotFoundPage` and empty rule | spec |
+| 16 | `Skeleton` | Flat bars in the final layout, **delay 150 ms** and **minimum display 400 ms** once shown (Q6), pulse 1 600 ms, static with reduced motion, hidden "Loading…" label and busy state; static labels render as real text; bar 12 dp in `DiveHubColors.skeleton` | `Skeleton` (`ui/components/Skeleton.kt`, K6c) with `SkeletonBar`, `rememberSkeletonVisible`, `rememberSkeletonAlpha`, `rememberReducedMotion`, `SkeletonDelayMs = 150`, `SkeletonMinimumMs = 400`; the pre-kit screens keep their earlier local delay until they are rebuilt in S1 | `Skeleton.tsx` | Q6 decided; kit sheet K0; spec |
+| 17 | `EmptyState` | Says why, names the next action; optional title in `bodyStrong` (heading), message in `body` muted, start-aligned as the kit sheet's empty block; one kit `Button` (`Primary` or `Quiet`, caller-supplied) | `EmptyState` (`ui/components/EmptyState.kt`, K6c) | `Layout.tsx` `NotFoundPage` and empty rule | kit sheet K0 (compact block mapped to the Android scale); spec; F1 frames |
 | 18 | `SyncLine` | Quiet `meta` line: syncing, offline, cached; no badge or toast | `SyncLine.kt` | live-arrivals rule | spec |
 | 19 | `BrandMark` | The diver-down flag `#c8102e`, 22 dp in the mockup's brand lockup; mark only | `ic_launcher_foreground`, `ic_splash_mark` (no composable named `BrandMark`) | `BrandMark` | mockup `.brand` |
 
@@ -64,7 +64,7 @@ of 2026-12-19, relayed by Iris from chat and confirmed by the owner on the appro
 
 Decided and landed in K1 (tokens): tile radius 20 dp and notice radius 12 dp (Q3), the mockup's palette values with the
 contrast test in both themes (Q4), and the uppercase letter-spaced 12 sp label on the summary card only (Q5). Skeleton
-delay (Q6) and disabled contrast (Q7) land with their components; Q7 landed with `Button` (K3).
+delay (Q6) landed with `Skeleton` (K6c) and disabled contrast (Q7) with `Button` (K3).
 
 ## Added or changed by the F1 frames (Logbook and Dive detail, [FAH-764](/FAH/issues/FAH-764), proposal until the owner approves the frames)
 
