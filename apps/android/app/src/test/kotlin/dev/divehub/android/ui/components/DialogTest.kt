@@ -15,7 +15,9 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -68,7 +70,25 @@ class DialogTest {
     }
 
     @Test
-    fun `a pending confirm keeps the spinner and makes cancel inert`() {
+    fun `the named close button dismisses the dialog`() {
+        var dismissed = 0
+        render {
+            Dialog(
+                title = "Delete this dive?",
+                onDismissRequest = { dismissed++ },
+                confirmText = "Delete dive",
+                onConfirm = {},
+            )
+        }
+
+        compose.onNodeWithContentDescription("Close dialog")
+            .assertIsDisplayed()
+            .performClick()
+        assertEquals(1, dismissed)
+    }
+
+    @Test
+    fun `a pending confirm keeps its label, shows the spinner and makes cancel inert`() {
         var dismissed = 0
         var confirmed = 0
         render {
@@ -79,19 +99,66 @@ class DialogTest {
                 dismissText = "Cancel",
                 confirmText = "Delete dive",
                 confirmPending = true,
-                confirmPendingText = "Saving",
                 onConfirm = { confirmed++ },
                 confirmVariant = ButtonVariant.Danger,
             )
         }
 
-        compose.onNodeWithText("Saving").assertIsDisplayed()
+        compose.onNodeWithText("Delete dive").assertIsDisplayed()
         compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertExists()
         compose.onNodeWithText("Cancel").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Close dialog").assertIsNotEnabled()
         compose.onNodeWithText("Cancel").performTouchInput { click() }
-        compose.onNodeWithText("Saving").performTouchInput { click() }
+        compose.onNodeWithContentDescription("Close dialog").performClick()
+        compose.onNodeWithText("Delete dive").performTouchInput { click() }
         assertEquals(0, dismissed)
         assertEquals(0, confirmed)
+    }
+
+    @Test
+    fun `dialog content renders in the body above the actions`() {
+        render {
+            Dialog(
+                title = "Edit dive",
+                onDismissRequest = {},
+                confirmText = "Save",
+                onConfirm = {},
+            ) {
+                TextField(value = "Blue Hole", onValueChange = {}, label = "Dive site")
+            }
+        }
+
+        compose.onNodeWithText("Edit dive").assertIsDisplayed()
+        compose.onNodeWithText("Dive site").assertIsDisplayed()
+        compose.onNodeWithText("Blue Hole").assertIsDisplayed()
+        compose.onNodeWithText("Save").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `a tall dialog at 320 dp and 200 percent keeps its actions inside the dialog`() {
+        render {
+            Dialog(
+                title = "Diesen Tauchgang löschen?",
+                body = "Der Tauchgang und sein Profil werden von diesem Gerät und aus deinem Konto entfernt. Das lässt sich nicht rückgängig machen.",
+                onDismissRequest = {},
+                dismissText = "Abbrechen",
+                confirmText = "Erneut versuchen",
+                onConfirm = {},
+                confirmVariant = ButtonVariant.Danger,
+                error = "Löschen fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+            )
+        }
+
+        val dialog = compose.onNode(isDialog()).getUnclippedBoundsInRoot()
+        compose.onNodeWithText("Diesen Tauchgang löschen?").assertIsDisplayed()
+        compose.onNodeWithText("Löschen fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.")
+            .assertIsDisplayed()
+        val cancel = compose.onNodeWithText("Abbrechen").getUnclippedBoundsInRoot()
+        val confirm = compose.onNodeWithText("Erneut versuchen").getUnclippedBoundsInRoot()
+        assertTrue("cancel stays inside the dialog", cancel.top >= dialog.top && cancel.bottom <= dialog.bottom)
+        assertTrue("confirm stays inside the dialog", confirm.top >= dialog.top && confirm.bottom <= dialog.bottom)
+        assertTrue("cancel sits above the wrapped confirm", cancel.bottom <= confirm.top)
     }
 
     @Test

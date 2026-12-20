@@ -84,7 +84,7 @@ class BottomSheetTest {
                     label = "Search a site",
                 )
                 Text(
-                    "No match. Add it as a new site.",
+                    "No match.",
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = DiveHubText.meta,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -93,7 +93,7 @@ class BottomSheetTest {
             }
         }
 
-        compose.onNodeWithText("No match. Add it as a new site.").assertIsDisplayed()
+        compose.onNodeWithText("No match.").assertIsDisplayed()
         compose.onNodeWithText("Add it as a new site").assertIsDisplayed().performClick()
         assertEquals(1, added)
     }

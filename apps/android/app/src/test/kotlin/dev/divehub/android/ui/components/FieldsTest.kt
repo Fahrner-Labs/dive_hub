@@ -1,7 +1,6 @@
 package dev.divehub.android.ui.components
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -13,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -111,7 +111,7 @@ class FieldsTest {
     }
 
     @Test
-    fun `a password field has a named 48 dp eye toggle that switches between show and hide`() {
+    fun `a password field has a named 48 dp eye toggle that keeps its name and reports its state`() {
         var visible by mutableStateOf(false)
         render {
             PasswordField(
@@ -127,9 +127,29 @@ class FieldsTest {
             .assertIsDisplayed()
             .assertWidthIsAtLeast(48.dp)
             .assertHeightIsAtLeast(48.dp)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.Off))
             .performClick()
         assertTrue(visible)
-        compose.onNodeWithContentDescription("Hide: Password").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Show: Password")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.On))
+    }
+
+    @Test
+    fun `a field names its label and hint for TalkBack`() {
+        render {
+            TextField(value = "", onValueChange = {}, label = "Dive site", help = "Shown in the logbook.")
+            TextField(
+                value = "Blue Hole",
+                onValueChange = {},
+                label = "Locked site",
+                enabled = false,
+                disabledReason = "Locked while the dive is synced.",
+            )
+        }
+
+        compose.onNodeWithContentDescription("Dive site. Shown in the logbook.").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Locked site. Locked while the dive is synced.").assertIsDisplayed()
     }
 
     @Test
@@ -155,6 +175,22 @@ class FieldsTest {
         compose.onNodeWithContentDescription("Loading…").assertIsDisplayed()
         compose.onNodeWithText("Loading…").assertIsDisplayed()
         compose.onNodeWithContentDescription("Clear the search").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a search field takes a custom clear name`() {
+        var value by mutableStateOf("Blue")
+        render {
+            SearchField(
+                value = value,
+                onValueChange = { value = it },
+                label = "Search a site",
+                clearContentDescription = "Clear the site search",
+            )
+        }
+
+        compose.onNodeWithContentDescription("Clear the site search").performClick()
+        assertEquals("", value)
     }
 
     @Test

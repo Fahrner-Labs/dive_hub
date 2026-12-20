@@ -1,11 +1,5 @@
 package dev.divehub.android.ui.components
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -36,19 +30,16 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -56,9 +47,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.tooling.preview.Preview
 import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubColors
 import dev.divehub.android.ui.DiveHubText
@@ -169,7 +161,7 @@ fun PasswordField(
     disabledReason: String? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
-    val toggleLabel = stringResource(if (visible) R.string.password_hide else R.string.password_show, label)
+    val toggleLabel = stringResource(R.string.password_show, label)
     val iconColor = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else DiveHubColors.disabledFg
     KitField(
         value = value,
@@ -257,7 +249,7 @@ fun SearchField(
         trailing = when {
             !enabled -> null
             searching -> {
-                { SearchSpinner(color = MaterialTheme.colorScheme.onSurface, contentDescription = loadingLabel) }
+                { KitSpinner(color = MaterialTheme.colorScheme.onSurface, contentDescription = loadingLabel) }
             }
             value.isNotEmpty() -> {
                 {
@@ -322,8 +314,10 @@ private fun KitField(
     val focused by interactionSource.collectIsFocusedAsState()
     val errorColor = if (enabled) danger else disabledFg
     val supporting = if (!enabled && disabledReason != null) disabledReason else help
+    val fieldDescription = if (supporting != null) "$label. $supporting" else label
     val textColor = if (enabled) colors.onSurface else disabledFg
     val placeholderColor = if (enabled) muted else disabledFg
+    val fontScale = LocalDensity.current.fontScale
 
     Column(modifier) {
         Text(label, style = FieldLabelStyle, color = colors.onSurface)
@@ -333,7 +327,10 @@ private fun KitField(
             onValueChange = onValueChange,
             modifier = fieldSemantics
                 .fillMaxWidth()
-                .semantics { if (error != null) error(error) },
+                .semantics {
+                    contentDescription = fieldDescription
+                    if (error != null) error(error)
+                },
             enabled = enabled,
             textStyle = DiveHubText.body.copy(color = textColor),
             cursorBrush = SolidColor(if (enabled) accent else disabledFg),
@@ -395,7 +392,13 @@ private fun KitField(
                             .padding(vertical = if (singleLine) 0.dp else Spacing.s3),
                     ) {
                         if (value.isEmpty() && placeholder != null) {
-                            Text(placeholder, style = DiveHubText.body, color = placeholderColor)
+                            Text(
+                                placeholder,
+                                style = DiveHubText.body,
+                                color = placeholderColor,
+                                maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+                                overflow = if (singleLine) TextOverflow.Ellipsis else TextOverflow.Clip,
+                            )
                         }
                         innerTextField()
                     }
@@ -416,8 +419,8 @@ private fun KitField(
                         contentDescription = null,
                         tint = errorColor,
                         modifier = Modifier
-                            .padding(top = 1.dp)
-                            .size(FieldErrorIconSize),
+                            .padding(top = 1.dp * fontScale)
+                            .size(FieldErrorIconSize * fontScale),
                     )
                     Text(
                         error,
@@ -439,37 +442,6 @@ private fun KitField(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun SearchSpinner(color: Color, contentDescription: String) {
-    val transition = rememberInfiniteTransition(label = "searchSpinner")
-    val rotation by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 900, easing = LinearEasing)),
-        label = "searchSpinnerRotation",
-    )
-    Canvas(
-        Modifier
-            .size(18.dp)
-            .semantics {
-                this.contentDescription = contentDescription
-                progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
-            },
-    ) {
-        val stroke = 2.5.dp.toPx()
-        val inset = stroke / 2f
-        drawArc(
-            color = color,
-            startAngle = rotation,
-            sweepAngle = 270f,
-            useCenter = false,
-            topLeft = Offset(inset, inset),
-            size = Size(size.width - stroke, size.height - stroke),
-            style = Stroke(width = stroke, cap = StrokeCap.Round),
-        )
     }
 }
 

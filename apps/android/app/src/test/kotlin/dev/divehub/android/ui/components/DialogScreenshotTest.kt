@@ -5,12 +5,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.divehub.android.ui.DiveHubTheme
 import org.junit.Rule
@@ -64,9 +61,9 @@ class DialogScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
     fun `dialog error at 320 dp and 200 percent in German`() {
-        render(darkTheme = false, fontScale = 2f) {
+        render(darkTheme = false) {
             Dialog(
                 title = "Diesen Tauchgang löschen?",
                 body = "Der Tauchgang und sein Profil werden von diesem Gerät und aus deinem Konto entfernt. Das lässt sich nicht rückgängig machen.",
@@ -92,21 +89,15 @@ class DialogScreenshotTest {
             onConfirm = {},
             confirmVariant = ButtonVariant.Danger,
             confirmPending = pending,
-            confirmPendingText = "Saving",
             error = error,
         )
     }
 
-    private fun render(darkTheme: Boolean, fontScale: Float? = null, content: @Composable () -> Unit) {
+    private fun render(darkTheme: Boolean, content: @Composable () -> Unit) {
         compose.setContent {
             DiveHubTheme(darkTheme = darkTheme) {
-                val density = LocalDensity.current
-                CompositionLocalProvider(
-                    LocalDensity provides Density(density.density, fontScale ?: density.fontScale),
-                ) {
-                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                        Box(Modifier.fillMaxSize()) { content() }
-                    }
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    Box(Modifier.fillMaxSize()) { content() }
                 }
             }
         }

@@ -27,7 +27,7 @@
     <string name="action_expanded">Expanded</string>
     <string name="action_collapsed">Collapsed</string>
     <string name="password_show">Show: %1$s</string>
-    <string name="password_hide">Hide: %1$s</string>
+    <string name="dialog_close">Close dialog</string>
     <string name="password_show_short">Show</string>
     <string name="password_hide_short">Hide</string>
     <string name="form_password">Password</string>

@@ -10,15 +10,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubTheme
@@ -76,9 +73,9 @@ class BottomSheetScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
     fun `bottom sheet at 320 dp and 200 percent in German`() {
-        render(darkTheme = false, fontScale = 2f) {
+        render(darkTheme = false) {
             BottomSheet(onDismissRequest = {}) {
                 BottomSheetRow("Foto hinzufügen", onClick = {}, icon = R.drawable.ic_plus)
                 BottomSheetRow("Tauchgang bearbeiten", onClick = {}, icon = R.drawable.ic_pencil)
@@ -111,7 +108,7 @@ class BottomSheetScreenshotTest {
             )
             Spacer(Modifier.height(Spacing.s2))
             Text(
-                "No match. Add it as a new site.",
+                "No match.",
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = DiveHubText.meta,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -121,16 +118,11 @@ class BottomSheetScreenshotTest {
         }
     }
 
-    private fun render(darkTheme: Boolean, fontScale: Float? = null, content: @Composable () -> Unit) {
+    private fun render(darkTheme: Boolean, content: @Composable () -> Unit) {
         compose.setContent {
             DiveHubTheme(darkTheme = darkTheme) {
-                val density = LocalDensity.current
-                CompositionLocalProvider(
-                    LocalDensity provides Density(density.density, fontScale ?: density.fontScale),
-                ) {
-                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                        Box(Modifier.fillMaxSize()) { content() }
-                    }
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    Box(Modifier.fillMaxSize()) { content() }
                 }
             }
         }
