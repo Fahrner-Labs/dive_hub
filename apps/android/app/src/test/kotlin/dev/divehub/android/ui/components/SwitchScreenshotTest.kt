@@ -175,7 +175,7 @@ class SwitchScreenshotTest {
         interactionSource: MutableInteractionSource? = null,
     ) {
         Row(
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().padding(end = Spacing.s2),
             horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
             verticalAlignment = Alignment.CenterVertically,
         ) {

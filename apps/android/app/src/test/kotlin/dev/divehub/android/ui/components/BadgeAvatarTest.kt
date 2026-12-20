@@ -80,7 +80,7 @@ class BadgeAvatarTest {
         val five = compose.onNodeWithTag("five").getUnclippedBoundsInRoot()
         assertEquals(26f, (three.bottom - three.top).value, 0.5f)
         assertEquals(26f, (five.bottom - five.top).value, 0.5f)
-        assertTrue("three circles overlap: ${three.right - three.left}", (three.right - three.left).value < 78f)
+        assertEquals(72f, (three.right - three.left).value, 0.5f)
         assertTrue("five people add a +N circle: ${five.right - five.left}", (five.right - five.left).value > (three.right - three.left).value)
     }
 

@@ -79,7 +79,6 @@ fun FilterChip(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     val accent = MaterialTheme.colorScheme.primary
-    val onAccent = MaterialTheme.colorScheme.onPrimary
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val card = MaterialTheme.colorScheme.surface
     val line = DiveHubColors.border

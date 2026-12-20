@@ -47,12 +47,13 @@ import dev.divehub.android.ui.Spacing
 
 private val AvatarSize = 34.dp
 private val AvatarStackSize = 26.dp
-private val AvatarStackOverlap = 8.dp
+private val AvatarStackOverlap = 3.dp
+private val AvatarStackSeparator = 2.dp
 private val AvatarButtonSize = 48.dp
 private val AvatarFontSize = 12.sp
 private val AvatarStackFontSize = 10.sp
 private val AvatarMaxFontScale = 1.2f
-private val AvatarStackMaxFontScale = 1.4f
+private val AvatarStackMaxFontScale = 1.2f
 private val AvatarFocusOffset = 4.dp
 private val AvatarFocusStroke = 2.dp
 
@@ -77,8 +78,9 @@ fun Avatar(
 }
 
 /**
- * Up to three avatars at 26 dp, overlapping by 8 dp, then one `+N` circle for anyone beyond three (F1). Decorative as a
- * group: the row that carries the stack gives the names in its accessible text.
+ * Up to three avatars at 26 dp, overlapping by 3 dp with a 2 dp page-background separator ring so the circles and their
+ * initials stay apart, then one `+N` circle for anyone beyond three (F1). Decorative as a group: the row that carries
+ * the stack gives the names in its accessible text.
  */
 @Composable
 fun AvatarStack(
@@ -97,6 +99,7 @@ fun AvatarStack(
                     size = AvatarStackSize,
                     fontSize = AvatarStackFontSize,
                     maxFontScale = AvatarStackMaxFontScale,
+                    separator = AvatarStackSeparator,
                     modifier = Modifier,
                 )
             }
@@ -169,6 +172,7 @@ private fun AvatarCircle(
     fontSize: TextUnit,
     maxFontScale: Float,
     modifier: Modifier,
+    separator: Dp = 0.dp,
 ) {
     val density = LocalDensity.current
     val capped = Density(density.density, density.fontScale.coerceAtMost(maxFontScale))
@@ -176,6 +180,9 @@ private fun AvatarCircle(
     Box(
         modifier = modifier
             .size(size)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.background, shape)
+            .padding(separator)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface, shape)
             .border(1.dp, DiveHubColors.border, shape)
