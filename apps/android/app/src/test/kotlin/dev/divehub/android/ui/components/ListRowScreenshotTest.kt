@@ -251,10 +251,12 @@ class ListRowScreenshotTest {
 
     @Composable
     private fun ParticipantStack() {
+        // The circle grows with the font scale, as the Logbook's avatar does, so scaled initials never clip at 200 %.
+        val size = 26.dp * LocalDensity.current.fontScale
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf("MT", "JK").forEach { initials ->
                 Box(
-                    Modifier.size(26.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
+                    Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(initials, style = DiveHubText.metaStrong, color = MaterialTheme.colorScheme.onSurfaceVariant)

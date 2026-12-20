@@ -10,12 +10,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.divehub.android.ui.DiveHubTheme
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,15 +35,18 @@ class SummaryCardScreenshotTest {
     val compose = createComposeRule()
 
     @Test
+    @Config(qualifiers = "en-rUS-w411dp-h1080dp-xxhdpi")
     fun `summary card states in light`() {
         render(darkTheme = false) { SummaryCardSpecimen() }
+        assertOverNoticeFits()
         capture("summary_card_states_light.png")
     }
 
     @Test
-    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    @Config(qualifiers = "en-rUS-w411dp-h1080dp-night-xxhdpi")
     fun `summary card states in dark`() {
         render(darkTheme = true) { SummaryCardSpecimen() }
+        assertOverNoticeFits()
         capture("summary_card_states_dark.png")
     }
 
@@ -94,6 +100,21 @@ class SummaryCardScreenshotTest {
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() }
                 }
             }
+        }
+    }
+
+    private fun assertOverNoticeFits() {
+        val root = compose.onRoot().getBoundsInRoot()
+        listOf(
+            "Limit exceeded",
+            "41.2 m is deeper than your 40 m limit.",
+        ).forEach { text ->
+            val bounds = compose.onNodeWithText(text, useUnmergedTree = true).getBoundsInRoot()
+            assertTrue(
+                "expected \"$text\" inside the canvas: $bounds in $root",
+                bounds.top >= 0.dp && bounds.bottom <= root.bottom + 0.5.dp,
+            )
+            assertTrue("expected \"$text\" to have room: $bounds", bounds.bottom - bounds.top >= 12.dp)
         }
     }
 
