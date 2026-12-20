@@ -21,13 +21,13 @@ only where the spec says disabled content stays readable (today `DisabledContent
 | 1 | Icon | mockup | n/a: not interactive alone | n/a | n/a | n/a | n/a |
 | 2 | Button | 12 dp rectangle (owner 2026-12-19); primary ink, secondary 1 px outline, quiet accent label, danger for a destructive confirmation; `small` 13 sp with 12 dp side padding, same 40 dp look | ripple + scale 0.97 over 120 ms + `press` overlay (`exists`: Material ripple) | 2 dp `focus` ring, 2 dp offset | `dis-bg` fill, `dis-fg` label at 4.5:1 (secondary keeps a 1 px `dis-fg` outline) plus a reason as text where not obvious (Q7) | pending keeps focus and size, label stays, spinner at start in the content colour, never disabled (DESIGN.md "Busy") | n/a: a failed action shows a `Notice` or field error, not a button state |
 | 3 | Top bar | mockup | new: ripple on icons | new | n/a | exists: `DiveHubTopBar.kt` title skeleton (`TopBarTitleSkeletonTag`) | exists: error/offline bar ends at its icon row (spec) |
-| 4 | Bottom bar | mockup (current item, others) | new: ripple, no pill | new | n/a: destinations are never disabled | n/a: the bar never loads | n/a. Badge/count for "needs attention": spec (web sidebar counts), **new** on Android |
+| 4 | Bottom bar | flat 72 dp `card` bar with 1 dp `line` on top, no pill; current `text` + label weight 600, others `muted`; 11 sp label capped at 1.2×; 5-item capable (3 shipped) | ripple, no pill | 2 dp `focus` ring | n/a: destinations are never disabled | n/a: the bar never loads | n/a. Badge/count for "needs attention": spec (web sidebar counts), **new** on Android |
 | 5 | Tile | mockup | exists: tile that opens a detail is one target (row), ripple | new | n/a | new: skeleton bars inside the tile | n/a |
 | 6 | SummaryCard | mockup (ok, near = warning loud, over = danger loud) | n/a: display only | n/a | n/a | **new**: labels real text, values grey blocks, **no placeholder digits, no "all clear" while loading** (brief rule) | new: danger notice in place of the status figure |
 | 7 | Fields | label above, 48 dp input, 1.5 dp `border-strong`, radius 12 dp (K8) | n/a | 2 dp `focus` ring and `focus` border | `dis-bg` / `dis-fg` plus reason as help text (Q7) | search shows its spinner and status line; number suffix; password eye (K8) | `danger` border + icon + text below, `error` semantics (`aria-invalid` equivalent); `ErrorText` call sites remain for the S tickets |
 | 8 | Dialog | radius 16 dp, padding 24 dp, scrim, title 18 sp / 500 with a named close button, end-aligned quiet cancel + danger or primary confirm, stacked when they do not fit with the quiet label aligned to the confirm edge; long body scrolls while title, error and actions stay visible (K8) | n/a | focus kept inside the dialog | n/a | confirm pending: spinner, label kept, close, cancel and scrim inert (K8) | error stays in the dialog as a live danger notice (K8) |
 | 9 | BottomSheet | 16 dp top corners, drag handle, 48 dp rows, padding 24 dp, scrim (K8) | n/a | focus kept in the row or field | n/a | two skeleton rows with a hidden busy label (K8) | search sheet shows a status line and the way on (`BottomSheetRow`) (K8) |
-| 10 | Notice | mockup (4 levels) | n/a | n/a | n/a | n/a | this *is* the error/warning/danger carrier; exists: one level only |
+| 10 | Notice | mockup (4 levels; K7 builds info, good, warning, danger with icon shape and loud fill) | n/a | n/a | n/a | n/a | this *is* the error/warning/danger carrier; exists: `ui/components/Notice.kt` with four levels and live region only with `announce` |
 | 11 | Chip, segment | mockup (off/on) | new | spec: ring | new: count 0 not offered unless pressed (spec) | n/a | n/a |
 | 12 | ListRow | mockup | exists: whole row is the target | new | new: dimmed row with reason as text | new: skeleton row (exists: `SkeletonDiveRow`, `SkeletonFactRow`) | new: inline error row with retry |
 | 13 | Switch | mockup (on); off = new | new | new | new | n/a: takes effect at once | new: revert and show a `Notice` if the change fails |
@@ -53,6 +53,11 @@ badge, avatar, avatar menu (14); profile chart default, loading, error (15). **R
 **Implemented in K3 (FAH-754).** `Button` fills row 2 in code and its states are captured in the goldens
 `button_states_light.png`, `button_states_dark.png`, `button_states_narrow_2x_de_light.png`,
 `button_focus_light.png`, `button_focus_dark.png`, `button_pressed_light.png` and `button_pressed_dark.png`.
+
+**Implemented in K5 (FAH-756).** `DiveHubBottomBar` fills row 4 in code and its states are captured in the goldens
+`bottom_bar_logbook.png`, `bottom_bar_logbook_dark.png`, `bottom_bar_tools.png`, `bottom_bar_settings.png`,
+`bottom_bar_five.png`, `bottom_bar_focus.png`, `bottom_bar_narrow_2x_de.png`, `bottom_bar_scrolled_1x.png` and
+`bottom_bar_scrolled_2x.png`. Ripple press and the navigation-bar inset stay for the D1 device pass.
 
 **Implemented in K8 (FAH-761).** `TextField`, `NumberField`, `PasswordField`, `SearchField`, `Dialog` and
 `BottomSheet` fill rows 7 to 9 in code and their states are captured in the goldens `fields_states_light.png`,

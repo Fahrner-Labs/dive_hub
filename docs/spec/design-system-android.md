@@ -25,7 +25,7 @@ names them where they are planned. The brand does not change here; the token val
 records: dense numbers, profiles, lists.
 
 **One sheet, the water face and the profile as the signature.** On Android the scrolling content is the white sheet;
-the frame is the background behind the top and bottom bars and the system bars. Sections are parts of the sheet, not
+the frame is the background behind the top bar and the system bars; the bottom bar is a `card` strip at the edge. Sections are parts of the sheet, not
 cards. The depth profile is the one bold element. The diver-down flag is the brand mark. The primary button is ink
 (near-black, inverted in the dark); the accent colour means only "link, focus or data". One UI typeface, Poppins
 (`DiveHubFont`), with a separate tabular figure role (`DiveHubFigures`, IBM Plex Sans) in the profile table and the
@@ -137,7 +137,7 @@ with `Radius.control`; a chip stays a pill because it is a chip.
 Adapted from the web's "one sheet, panels as sections divided by hairlines":
 
 - The app is one sheet on the frame. The scrolling content is `surface`; the frame is `background`. The top app bar
-  and bottom bar sit on the frame, not on a second sheet.
+  sits on the frame, not on a second sheet; the bottom bar is a `card` strip with a 1 dp `line` on top.
 - A `Section` is a part of the sheet, not a box. It has no card, outline, elevation or horizontal padding of its own.
   It is a heading, its content, and a hairline with `s5` above it, separating it from the section before. The first
   section on a screen has no hairline. The screen's content column owns the `s4` gutter.
@@ -252,11 +252,11 @@ heading or empty state. The table maps each one to the web component it translat
 | `FilterChip` | `ToggleChip` | A pill with its count, pressed with a check mark and `selected`, never colour alone. The group wraps; a zero count is not offered unless pressed. |
 | `Badge` | `Badge` | A short state: neutral, success or danger. States never use the accent colour. |
 | `Avatar` | `Avatar` | Initials in one of three tones that tell people apart and mean nothing. Decorative: the name stands beside it as text. |
-| `Notice` | `Notice` | What just happened: info, success or danger, announced once. One line and an action. |
+| `Notice` | `Notice` | What just happened or what a result means: `info`, `good`, `warning` or `danger`, with an icon shape and colour per level (the icon scales up to 28 dp with the font scale), a text line, an optional tone-coloured title and an accent quiet action at the end of the row. A live region only when it appears or changes while the user is on the page, after a user action or a data change (`status`; danger is the assertive alert), never for a notice already on the loaded page. |
 | `Dialog` | `Dialog`, `ConfirmDialog` | `Radius.sheet`, a scrim, focus kept inside, a close button with a name. A destructive action asks first and says what will happen. |
 | `BottomSheet` | `ActionMenu` on a phone | Secondary actions in a sheet: 16 dp top corners, 48 dp rows, a hairline, a drag handle. The panel keeps only its main action. The logbook's filter panel is the other use: a heading with wrapped `FilterChip`s, padded `s5`, scrolling when the content is taller than the sheet, with no rows or hairline. |
 | `TopAppBar` | the web shell's top bar | Frame tone, flat, no shadow. Title in `section` (20 sp); a screen without a top bar uses `title` (28 sp). Navigation icons on the start; the main action does not live here, except the Dive page's edit pencil as a trailing action (ADR 0018, 2026-11-25 amendment). The Dive page keeps its title stable between the back arrow and the neighbour chevrons (ADR 0018, 2026-11-20 amendment): the pencil's slot is reserved whether or not the server takes writes, and while the page loads, so writability never moves the title. A long title such as the German "Tauchgang 42" is clamped toward the leading side of that band rather than staying on the screen's centre; at 150 % and above the title stacks under the icons, left-aligned to the gutter (ADR 0018, 2026-11-21 amendment). A stacked title reserves two lines and sits centred in them, so the one line it does not use reads as padding: a Dive with no number is titled by its start date, which wraps on a phone, and the bar must not change height when the title arrives. An empty state without a title (loading is not one: it keeps the slot for its skeleton) has no title row at all, so an error or offline bar ends at its icon row. |
-| `BottomBar` | the web shell's bottom bar | The signed-in top-level places (Logbook, Tools, Settings today), frame tone, flat, labels always visible. |
+| `BottomBar` | the web shell's bottom bar | The signed-in top-level places (Logbook, Tools, Settings today), flat 72 dp `card` bar with a 1 dp `line` on top, no pill, 5-item capable, labels always visible at 11 sp capped at 1.2×; current item in `text` with label weight 600, others `muted`; inset-aware. |
 | `Skeleton` | `Skeleton` | Flat bars in the final layout, shown after 150 ms. No "Loading…". A hidden label and a busy state for TalkBack; content fades in over the bars. |
 | `ProfileChart` | the depth profile | The one bold element: depth ramp, ascent colours, a text summary and a "profile as a table" view. Scrubbable, with the scrub readout as text. |
 | `SyncLine` | the web's live-arrivals and sync rules | A quiet `meta` line for syncing, offline or cached. No badge, connection dot or toast. |
@@ -295,7 +295,8 @@ screen's `title`, and a table becomes `FactRow`/`DiveRow` lines or a card per ro
 11. **Everything works at 320 dp wide.** No horizontal scroll. Long names, e-mail addresses and device serials wrap
     or truncate with the full value reachable in the detail. Test 320, 360, 390 and 412 dp.
 12. **TalkBack is part of the screen.** Every control has a name, role and state; a field has its label and hint; a
-    notice is announced; a heading is a heading; decorative art is hidden.
+    notice that appears or changes while the User is on the page, after a user action or a data change, is announced
+    (danger as an alert), one already on the loaded page is not; a heading is a heading; decorative art is hidden.
 
 ## Touch and phone rules
 
@@ -340,8 +341,8 @@ WCAG 2.2 AA, as on the web, plus the Android platform rules:
 
 - Visible focus on everything interactive, with a `focus`-coloured indicator on both schemes.
 - 48 × 48 dp touch targets; 200% font scale; no sideways scroll at 320 dp.
-- TalkBack names, roles and states on every control; headings marked; errors and notices announced; decorative
-  icons hidden.
+- TalkBack names, roles and states on every control; headings marked; errors and notices that appear or change while
+  the User is on the page announced; decorative icons hidden.
 - Contrast measured for both schemes; control boundaries at least 3:1.
 - Reduced motion respected; nothing moves that carries meaning.
 

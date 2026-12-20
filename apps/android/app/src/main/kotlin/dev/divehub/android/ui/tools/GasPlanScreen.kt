@@ -37,6 +37,8 @@ import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubTopBar
 import dev.divehub.android.ui.Formats
 import dev.divehub.android.ui.formatSyncTime
+import dev.divehub.android.ui.components.Notice
+import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.api.models.ApiToolsGasPlanPost200Response
 import dev.divehub.api.models.ApiToolsGasPlanPost200ResponseDiversItem
 import dev.divehub.shared.planning.PlanningSacSource
@@ -123,7 +125,7 @@ fun GasPlanScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
-                Notice(stringResource(R.string.tools_notice))
+                Notice(stringResource(R.string.tools_notice), NoticeLevel.Info)
                 if (state.storeError != null) {
                     Spacer(Modifier.height(8.dp))
                     Card {
@@ -410,14 +412,16 @@ private fun PlanBody(state: GasPlanUiState, imperial: Boolean, locale: Locale, d
                 },
                 depth?.let { Formats.depth(context, it, locale, imperial) } ?: "",
             ),
+            NoticeLevel.Danger,
+            announce = true,
         )
         return
     }
     if (answer.divers.orEmpty().any { it.recentDiveEndedAt != null }) {
-        Notice(stringResource(R.string.tools_plan_recent))
+        Notice(stringResource(R.string.tools_plan_recent), NoticeLevel.Warning, announce = true)
         Spacer(Modifier.height(8.dp))
     }
-    Notice(stringResource(R.string.tools_plan_no_ndl))
+    Notice(stringResource(R.string.tools_plan_no_ndl), NoticeLevel.Info, announce = true)
     Spacer(Modifier.height(8.dp))
     val controlling = answer.divers?.getOrNull(answer.controllingIndex ?: 0)
     if (answer.fits == true) {
@@ -435,6 +439,8 @@ private fun PlanBody(state: GasPlanUiState, imperial: Boolean, locale: Locale, d
                 levels.lastOrNull()?.let { Formats.depth(context, it, locale, imperial) } ?: "",
                 Math.max(0, floor(answer.leaveLastLevelAtMinute ?: 0.0).toInt()),
             ),
+            NoticeLevel.Danger,
+            announce = true,
         )
         Spacer(Modifier.height(8.dp))
     }
@@ -458,7 +464,7 @@ private fun PlanBody(state: GasPlanUiState, imperial: Boolean, locale: Locale, d
         Spacer(Modifier.height(8.dp))
     }
     if (answer.divers.orEmpty().any { it.belowRockBottom }) {
-        Notice(stringResource(R.string.tools_plan_below_rock_bottom))
+        Notice(stringResource(R.string.tools_plan_below_rock_bottom), NoticeLevel.Warning, announce = true)
         Spacer(Modifier.height(8.dp))
     }
     if (levels.size > 1 && controlling != null) {

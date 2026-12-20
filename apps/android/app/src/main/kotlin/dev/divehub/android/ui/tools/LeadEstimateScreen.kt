@@ -36,6 +36,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubTopBar
 import dev.divehub.android.ui.Formats
+import dev.divehub.android.ui.components.Notice
+import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.api.models.ApiDiversIdLeadEstimateGet200Response
 import dev.divehub.api.models.ApiDiversIdLeadEstimateGet200ResponseAdjustmentsItem
 import dev.divehub.api.models.ApiDiversIdLeadEstimateGet200ResponseMissingItem
@@ -113,7 +115,7 @@ fun LeadEstimateScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            Notice(stringResource(R.string.tools_notice))
+            Notice(stringResource(R.string.tools_notice), NoticeLevel.Info)
             if (state.storeError != null) {
                 Spacer(Modifier.height(8.dp))
                 Card {
@@ -399,6 +401,8 @@ private fun Answer(
                 answer.leftOut.noWaterType,
                 answer.leftOut.noWaterType,
             ),
+            NoticeLevel.Info,
+            announce = true,
         )
     }
 }
