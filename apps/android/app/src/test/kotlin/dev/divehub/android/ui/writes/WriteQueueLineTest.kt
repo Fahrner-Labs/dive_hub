@@ -1,6 +1,8 @@
 package dev.divehub.android.ui.writes
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -34,7 +36,7 @@ class WriteQueueLineTest {
 
         compose.onNodeWithText("2 changes waiting to sync")
             .assertIsDisplayed()
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
         compose.onNodeWithText("View").performClick()
 
         assertEquals(1, reviews)
@@ -56,7 +58,7 @@ class WriteQueueLineTest {
 
         compose.onNodeWithText("1 change couldn’t be sent")
             .assertIsDisplayed()
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Assertive))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
         compose.onNodeWithText("View").performClick()
 
         assertEquals(1, reviews)
@@ -114,11 +116,90 @@ class WriteQueueLineTest {
         compose.onNodeWithText("needs your decision", substring = true).assertDoesNotExist()
     }
 
-    private fun render(state: WritesUiState) {
+    @Test
+    fun `a changed count of waiting writes is announced politely`() {
+        val state = mutableStateOf(WritesUiState(writeable = true, pending = 1))
+        render(state)
+
+        compose.onNodeWithText("1 change waiting to sync")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+
+        compose.runOnIdle { state.value = WritesUiState(writeable = true, pending = 2) }
+
+        compose.onNodeWithText("2 changes waiting to sync")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    }
+
+    @Test
+    fun `a queue notice that appears after the screen loaded is announced politely`() {
+        val state = mutableStateOf(WritesUiState(writeable = true))
+        render(state)
+
+        compose.onNodeWithText("waiting to sync", substring = true).assertDoesNotExist()
+
+        compose.runOnIdle { state.value = WritesUiState(writeable = true, pending = 1) }
+
+        compose.onNodeWithText("1 change waiting to sync")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    }
+
+    @Test
+    fun `a changed queue state is announced with its level's politeness`() {
+        val state = mutableStateOf(WritesUiState(writeable = true, pending = 1))
+        render(state)
+
+        compose.onNodeWithText("1 change waiting to sync")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+
+        compose.runOnIdle { state.value = WritesUiState(writeable = true, conflicted = 1) }
+
+        compose.onNodeWithText("1 change needs your decision")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+
+        compose.runOnIdle { state.value = WritesUiState(writeable = true, failed = 1) }
+
+        compose.onNodeWithText("1 change couldn’t be sent")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Assertive))
+    }
+
+    @Test
+    fun `writes already waiting when the screen returns are not announced again`() {
+        val show = mutableStateOf(true)
+        val state = WritesUiState(writeable = true, pending = 2)
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                if (show.value) {
+                    CompositionLocalProvider(
+                        LocalWrites provides state,
+                        LocalWritesActions provides WritesActions(onReview = { reviews += 1 }),
+                    ) {
+                        WriteQueueLine()
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("2 changes waiting to sync")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+
+        compose.runOnIdle { show.value = false }
+        compose.waitForIdle()
+        compose.runOnIdle { show.value = true }
+
+        compose.onNodeWithText("2 changes waiting to sync")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+    }
+
+    private fun render(state: WritesUiState) = render(mutableStateOf(state))
+
+    private fun render(state: State<WritesUiState>) {
         compose.setContent {
             DiveHubTheme(darkTheme = false) {
                 CompositionLocalProvider(
-                    LocalWrites provides state,
+                    LocalWrites provides state.value,
                     LocalWritesActions provides WritesActions(onReview = { reviews += 1 }),
                 ) {
                     WriteQueueLine()

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -22,34 +23,45 @@ import dev.divehub.android.ui.components.NoticeLevel
  *
  * Nothing is drawn when the queue is empty or when the instance answered that it is pre-feed (`ReadOnly`): there is
  * no write surface to explain then, and D7 says hide it rather than disable it.
+ *
+ * The notice is a live region only once what it shows changes while the line stays composed; a line already present
+ * at first composition or when the screen is entered again stays quiet.
  */
 @Composable
 fun WriteQueueLine(modifier: Modifier = Modifier) {
     val state = LocalWrites.current
     val actions = LocalWritesActions.current
-    if (!state.visible) return
-    val (text, level) = when {
-        state.conflicted > 0 -> pluralStringResource(
-            R.plurals.pending_changes_need_decision,
-            state.conflicted,
-            state.conflicted,
-        ) to NoticeLevel.Warning
-        state.failed > 0 -> pluralStringResource(
-            R.plurals.pending_changes_not_sent,
-            state.failed,
-            state.failed,
-        ) to NoticeLevel.Danger
-        state.pending > 0 -> pluralStringResource(
-            R.plurals.pending_changes_waiting,
-            state.pending,
-            state.pending,
-        ) to NoticeLevel.Info
-        else -> pluralStringResource(
-            R.plurals.write_notices,
-            state.notices.size,
-            state.notices.size,
-        ) to NoticeLevel.Warning
+    val shown: Pair<String, NoticeLevel>? = if (state.visible) {
+        val (text, level) = when {
+            state.conflicted > 0 -> pluralStringResource(
+                R.plurals.pending_changes_need_decision,
+                state.conflicted,
+                state.conflicted,
+            ) to NoticeLevel.Warning
+            state.failed > 0 -> pluralStringResource(
+                R.plurals.pending_changes_not_sent,
+                state.failed,
+                state.failed,
+            ) to NoticeLevel.Danger
+            state.pending > 0 -> pluralStringResource(
+                R.plurals.pending_changes_waiting,
+                state.pending,
+                state.pending,
+            ) to NoticeLevel.Info
+            else -> pluralStringResource(
+                R.plurals.write_notices,
+                state.notices.size,
+                state.notices.size,
+            ) to NoticeLevel.Warning
+        }
+        text to level
+    } else {
+        null
     }
+    val announcer = remember { NoticeAnnouncer(shown) }
+    announcer.show(shown)
+    if (shown == null) return
+    val (text, level) = shown
     val action = if (state.conflicted > 0) {
         stringResource(R.string.pending_changes_review) to actions.onReview
     } else {
@@ -60,7 +72,7 @@ fun WriteQueueLine(modifier: Modifier = Modifier) {
         Notice(
             text = text,
             level = level,
-            announce = true,
+            announce = announcer.announce,
             action = {
                 Button(
                     label,
@@ -70,5 +82,18 @@ fun WriteQueueLine(modifier: Modifier = Modifier) {
                 )
             },
         )
+    }
+}
+
+private class NoticeAnnouncer(initial: Pair<String, NoticeLevel>?) {
+    private var shown = initial
+    var announce = false
+        private set
+
+    fun show(next: Pair<String, NoticeLevel>?) {
+        if (next != shown) {
+            shown = next
+            announce = true
+        }
     }
 }
