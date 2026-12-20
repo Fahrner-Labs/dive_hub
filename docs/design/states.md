@@ -28,10 +28,10 @@ only where the spec says disabled content stays readable (today `DisabledContent
 | 8 | Dialog | spec | n/a | spec: focus kept inside | n/a | new: confirm button pending | spec: error stays in the dialog |
 | 9 | BottomSheet | spec | n/a | spec | n/a | exists: `DiveEditScreen.kt` search sheet shows a status line | exists: no-match way on (`AddSheetNote`) |
 | 10 | Notice | mockup (4 levels; K7 builds info, good, warning, danger with icon shape and loud fill) | n/a | n/a | n/a | n/a | this *is* the error/warning/danger carrier; exists: `ui/components/Notice.kt` with four levels and live region only with `announce` |
-| 11 | Chip, segment | mockup (off/on) | new | spec: ring | new: count 0 not offered unless pressed (spec) | n/a | n/a |
+| 11 | Chip, segment | mockup (off/on); K6b: chip selected = `accent` border/text/check, segment solid `accent` + `on-accent`; 48 dp targets | new: chip press overlay; segment option press overlay (K6b) | spec: 2 dp ring, 2 dp offset; segment ring around the control (K6b) | new: count 0 not offered unless pressed (spec); chip disabled `dis-bg` / `dis-fg` (K6b) | n/a | n/a |
 | 12 | ListRow | mockup | exists: whole row is the target | new | new: dimmed row with reason as text | new: skeleton row (exists: `SkeletonDiveRow`, `SkeletonFactRow`) | new: inline error row with retry |
-| 13 | Switch | mockup (on); off = new | new | new | new | n/a: takes effect at once | new: revert and show a `Notice` if the change fails |
-| 14 | Badge, Avatar | mockup | n/a | n/a | n/a | n/a | n/a |
+| 13 | Switch | mockup (on); off = new; K6b: 44 × 26 dp track, 20/16 dp thumbs, 52 × 48 dp target | new: 8 dp `press` halo around the thumb (K6b) | new: inset 2 dp ring (K6b) | new: `dis-fg` outline and thumb, `dis-bg` fill when on (K6b) | n/a: takes effect at once | new: revert and show the danger `Notice` if the change fails |
+| 14 | Badge, Avatar | mockup; K6b: 34 dp avatar (initials capped 1.2×), 26 dp stack three then +N, badge neutral/success/danger | n/a: display only; `AvatarButton` target shows press overlay (F2, K6b) | n/a: display only; `AvatarButton` shows inset 2 dp ring (F2, K6b) | n/a | n/a | n/a |
 | 15 | ProfileChart | mockup (axes, reference line); scrub = exists (`ScrubReadout`) | exists: scrub | n/a: TalkBack reads the text summary | n/a | exists: `dive_profile_pending` golden | exists: `dive_profile_failed` golden |
 | 16 | Skeleton | spec; exists: `Skeleton.kt` | n/a | n/a | n/a | this is the loading state | n/a |
 | 17 | EmptyState | spec; exists: `EmptyState.kt` | n/a | n/a | n/a | n/a | exists: `LogbookScreen.kt` `Error`, `NoContent` (message + retry) |
@@ -58,6 +58,14 @@ badge, avatar, avatar menu (14); profile chart default, loading, error (15). **R
 `bottom_bar_logbook.png`, `bottom_bar_logbook_dark.png`, `bottom_bar_tools.png`, `bottom_bar_settings.png`,
 `bottom_bar_five.png`, `bottom_bar_focus.png`, `bottom_bar_narrow_2x_de.png`, `bottom_bar_scrolled_1x.png` and
 `bottom_bar_scrolled_2x.png`. Ripple press and the navigation-bar inset stay for the D1 device pass.
+
+**Implemented in K6b (FAH-758).** `FilterChip`, `Segment`, `Switch`, `Badge`, `Avatar`, `AvatarStack` and
+`AvatarButton` fill rows 11, 13 and 14 in code and their states are captured in the goldens
+`chips_states_light.png`, `chips_states_dark.png`, `chips_narrow_2x_de_light.png`, `switch_states_light.png`,
+`switch_states_dark.png`, `switch_narrow_2x_de_light.png`, `badge_avatar_light.png`, `badge_avatar_dark.png` and
+`badge_avatar_narrow_2x_de_light.png`. The F1 stack (26 dp, three then +N) and the F2 avatar-menu target (48 dp around
+the 34 dp circle, initials capped at 1.2×) are in the same components. Press overlays, the switch halo and focus rings
+are captured in the goldens; ripple and device behaviour stay for the S1 build and D1 device pass.
 
 ## Screen-level states
 
