@@ -39,6 +39,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,7 +60,12 @@ private val DialogCloseIcon = 24.dp
 
 private val DialogTitleStyle: TextStyle = DiveHubText.bodyStrong.copy(fontSize = 18.sp, lineHeight = 24.sp)
 private val DialogBodyStyle: TextStyle = DiveHubText.body.copy(fontSize = 14.sp, lineHeight = 21.sp)
-private val DialogErrorStyle: TextStyle = DiveHubText.body.copy(fontSize = 13.sp, lineHeight = 18.sp)
+private val DialogErrorStyle: TextStyle = DiveHubText.body.copy(
+    fontSize = 13.sp,
+    lineHeight = 18.sp,
+    lineBreak = LineBreak.Paragraph,
+    hyphens = Hyphens.Auto,
+)
 
 /**
  * The kit dialog (components.md row 8): 16 dp corners, 24 dp padding, a scrim and the screen behind it blocked, a
@@ -284,7 +291,9 @@ private fun DialogDangerNotice(message: String) {
         )
         Text(
             message,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+            modifier = Modifier
+                .weight(1f)
+                .semantics { liveRegion = LiveRegionMode.Assertive },
             style = DialogErrorStyle,
             color = MaterialTheme.colorScheme.onSurface,
         )
