@@ -57,8 +57,8 @@
     <string name="dive_title_number">Dive %1$d</string>
     <string name="dive_previous">Previous dive</string>
     <string name="dive_next">Next dive</string>
-    <string name="dive_previous_unavailable_reason">This is your newest dive.</string>
-    <string name="dive_next_unavailable_reason">This is your oldest dive.</string>
+    <string name="dive_previous_unavailable">No previous dive in this list</string>
+    <string name="dive_next_unavailable">No next dive in this list</string>
     <string name="dive_back_to_logbook">Back to the logbook</string>
 
     <string name="dive_number">Dive number</string>

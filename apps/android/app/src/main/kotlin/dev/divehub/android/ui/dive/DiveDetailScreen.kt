@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -71,8 +72,6 @@ import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.SyncLine
 import dev.divehub.android.ui.writes.WriteQueueLine
 import dev.divehub.android.ui.components.Avatar
-import dev.divehub.android.ui.components.BottomSheet
-import dev.divehub.android.ui.components.BottomSheetRow
 import dev.divehub.android.ui.components.Button
 import dev.divehub.android.ui.components.ContentRevealMs
 import dev.divehub.android.ui.components.DiveHubIcon
@@ -180,8 +179,8 @@ fun DiveDetailRoute(
  * mismatch and Surface breaks — have screenshot tests.
  *
  * The approved F1 frame leads with the four-figure summary card and the profile under it, then the details and gear
- * tiles. The ⋮ menu is a modal bottom sheet holding Previous and Next dive (owner decision 2026-12-19), overriding the
- * F1 dropdown drawing.
+ * tiles. Previous and Next dive stay visible in the top bar as ‹ › controls (owner decision 2026-12-21), overriding
+ * the F1 frame's overflow menu.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -201,7 +200,6 @@ fun DiveDetailScreen(
     val loading = state.loading && state.dive == null
     val previous = neighbours?.previous?.id
     val next = neighbours?.next?.id
-    var menuOpen by remember { mutableStateOf(false) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -209,8 +207,10 @@ fun DiveDetailScreen(
                 title = state.dive?.let { title(context, it, locale) } ?: "",
                 onBack = onBack,
                 inList = inList,
+                previous = previous,
+                next = next,
                 loading = loading,
-                onMenu = { menuOpen = true },
+                onOpenDive = onOpenDive,
                 showEdit = showEdit,
                 onEdit = onEdit,
             )
@@ -226,25 +226,6 @@ fun DiveDetailScreen(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        if (menuOpen) {
-            DiveMenu(
-                previous = state.previousDive?.dive?.values?.number,
-                next = state.nextDive?.dive?.values?.number,
-                onPrevious = previous?.let { id ->
-                    {
-                        menuOpen = false
-                        onOpenDive(id)
-                    }
-                },
-                onNext = next?.let { id ->
-                    {
-                        menuOpen = false
-                        onOpenDive(id)
-                    }
-                },
-                onDismiss = { menuOpen = false },
-            )
-        }
     }
 }
 
@@ -252,7 +233,7 @@ fun DiveDetailScreen(
  * The Dive page as a three-page pager: the current Dive in the middle and the previous/next Dive's own page on either
  * side, read ahead from the store, so a swipe drags the next Dive in instead of a blank page (FAH-421). Once a swipe
  * settles, [onOpenDive] moves the page and the pager snaps back to the middle; at either end of the list the
- * spring-back is the end-stop hint. The ⋮ menu's sheet opens the same neighbours directly.
+ * spring-back is the end-stop hint. The top bar's ‹ › controls open the same neighbours directly.
  */
 @Composable
 private fun DivePager(
@@ -475,17 +456,22 @@ private fun title(context: Context, dive: DiveView, locale: Locale): String = di
 } ?: DiveDetailText.start(context, dive.values.startsAt.at, dive.values.startsAt.utcOffsetSeconds, locale)
 
 /**
- * The Dive page's top bar from the approved F1 frame: back, "Dive N", the editor's pencil (without a reserved slot)
- * and the kit's ⋮ menu trigger. The title is left-aligned to the bar and stacks under the icons at 150 % and above.
- * A Dive outside the list it was opened from has no neighbours to name, so it shows no ⋮ menu (ADR 0042).
+ * The Dive page's top bar (owner decision 2026-12-21): back, the title at the start, the Previous and Next dive
+ * controls as 48 dp ‹ › buttons, then the editor's pencil when the server takes writes. The title is left-aligned
+ * and stacks under the icons at 150 % and above (K4). A Dive outside the list it was opened from has no neighbours
+ * to name, so it shows no arrows (ADR 0042). At the ends of the list the unavailable arrow is disabled and muted and
+ * names the missing neighbour as its TalkBack state. The kit's ⋮ slot stays on [DiveHubTopBar] for screens that use
+ * it; this page has no overflow menu.
  */
 @Composable
 private fun DiveTopBar(
     title: String,
     onBack: () -> Unit,
     inList: Boolean,
+    previous: String?,
+    next: String?,
     loading: Boolean,
-    onMenu: () -> Unit,
+    onOpenDive: (String) -> Unit,
     showEdit: Boolean,
     onEdit: () -> Unit,
 ) {
@@ -493,71 +479,66 @@ private fun DiveTopBar(
     DiveHubTopBar(
         title = title,
         onBack = onBack,
-        onMenu = if (inList && !loading) onMenu else null,
         stackedTitle = true,
         loading = loading,
         titleModifier = titleModifier,
         actions = {
-            if (showEdit && !loading) {
-                TopBarIconAction(
-                    icon = R.drawable.ic_pencil,
-                    label = stringResource(R.string.dive_edit),
-                    onClick = onEdit,
-                )
-                // Keep s2 between the pencil and the ⋮ menu: the kit bar adds s1 before its ⋮ slot.
-                if (inList) Spacer(Modifier.width(Spacing.s1))
+            if (!loading) {
+                if (inList) {
+                    TopBarIconAction(
+                        icon = R.drawable.ic_chevron_left,
+                        label = stringResource(R.string.dive_previous),
+                        onClick = { previous?.let(onOpenDive) },
+                        enabled = previous != null,
+                        stateText = if (previous == null) {
+                            stringResource(R.string.dive_previous_unavailable)
+                        } else {
+                            null
+                        },
+                    )
+                    TopBarIconAction(
+                        icon = R.drawable.ic_chevron_right,
+                        label = stringResource(R.string.dive_next),
+                        onClick = { next?.let(onOpenDive) },
+                        enabled = next != null,
+                        stateText = if (next == null) {
+                            stringResource(R.string.dive_next_unavailable)
+                        } else {
+                            null
+                        },
+                    )
+                    // Keep s2 between the neighbour controls and the editor's pencil: a tap on the boundary must page
+                    // or edit, never the wrong one (ADR 0018, 2026-11-25 amendment).
+                    if (showEdit) Spacer(Modifier.width(Spacing.s2))
+                }
+                if (showEdit) {
+                    TopBarIconAction(
+                        icon = R.drawable.ic_pencil,
+                        label = stringResource(R.string.dive_edit),
+                        onClick = onEdit,
+                    )
+                }
             }
         },
     )
 }
 
-/** The dive page's ⋮ menu as a modal bottom sheet: Previous and Next dive, the unavailable end disabled with why. */
+/** A top-bar icon action: 48 dp target, ripple, press overlay and the kit's 2 dp focus ring; disabled uses dis-fg. */
 @Composable
-private fun DiveMenu(
-    previous: Int?,
-    next: Int?,
-    onPrevious: (() -> Unit)?,
-    onNext: (() -> Unit)?,
-    onDismiss: () -> Unit,
+private fun TopBarIconAction(
+    @DrawableRes icon: Int,
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    stateText: String? = null,
 ) {
-    val context = LocalContext.current
-    val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
-    val previousLabel = stringResource(R.string.dive_previous)
-    val nextLabel = stringResource(R.string.dive_next)
-    val previousReason = stringResource(R.string.dive_previous_unavailable_reason)
-    val nextReason = stringResource(R.string.dive_next_unavailable_reason)
-    BottomSheet(onDismissRequest = onDismiss) {
-        BottomSheetRow(
-            text = menuLabel(previousLabel, previous, locale, onPrevious != null, previousReason),
-            onClick = onPrevious ?: {},
-            icon = R.drawable.ic_chevron_left,
-            enabled = onPrevious != null,
-        )
-        BottomSheetRow(
-            text = menuLabel(nextLabel, next, locale, onNext != null, nextReason),
-            onClick = onNext ?: {},
-            icon = R.drawable.ic_chevron_right,
-            enabled = onNext != null,
-        )
-    }
-}
-
-private fun menuLabel(label: String, number: Int?, locale: Locale, enabled: Boolean, reason: String): String =
-    when {
-        !enabled -> "$label\n$reason"
-        number != null -> "$label (${Formats.number(locale, number)})"
-        else -> label
-    }
-
-/** A top-bar icon action (the editor's pencil): 48 dp target, ripple, press overlay and the kit's 2 dp focus ring. */
-@Composable
-private fun TopBarIconAction(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val pressed by interactions.collectIsPressedAsState()
     var nativeFocused by remember { mutableStateOf(false) }
     val focusColor = DiveHubColors.focus
     val pressColor = DiveHubColors.press
+    val tint = if (enabled) MaterialTheme.colorScheme.onSurface else DiveHubColors.disabledFg
     Box(
         Modifier
             .size(TopBarActionSize)
@@ -565,10 +546,14 @@ private fun TopBarIconAction(@DrawableRes icon: Int, label: String, onClick: () 
             .clickable(
                 interactionSource = interactions,
                 indication = null,
+                enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
             )
-            .semantics { contentDescription = label }
+            .semantics {
+                contentDescription = label
+                if (stateText != null) stateDescription = stateText
+            }
             .drawBehind {
                 if (pressed) drawCircle(color = pressColor)
                 if (focused || nativeFocused) {
@@ -588,7 +573,7 @@ private fun TopBarIconAction(@DrawableRes icon: Int, label: String, onClick: () 
         DiveHubIcon(
             icon = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
+            tint = tint,
         )
     }
 }

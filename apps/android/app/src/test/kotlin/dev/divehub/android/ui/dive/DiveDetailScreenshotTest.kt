@@ -9,11 +9,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
@@ -33,6 +38,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.android.ui.Spacing
@@ -578,22 +584,42 @@ class DiveDetailScreenshotTest {
     }
 
     @Test
-    fun `the menu opens the neighbouring dives`() {
+    fun `the header's arrows open the neighbouring dives`() {
         val opened = mutableListOf<String>()
         render(state(dive = dive()), onOpenDive = opened::add)
-        compose.onNodeWithContentDescription("More actions").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("Next dive").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription("More actions").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("Previous dive").performClick()
-        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Next dive").performClick()
+        compose.onNodeWithContentDescription("Previous dive").performClick()
         assertEquals(listOf("d2", "d0"), opened)
     }
 
     @Test
-    fun `the dive menu is a bottom sheet with the unavailable one disabled and its reason`() {
+    fun `the first dive disables Previous with a list-neutral state and keeps Next enabled`() {
+        render(
+            state(
+                dive = dive(),
+                neighbours = NeighboursView(
+                    previous = null,
+                    next = NeighboursViewNext("d2"),
+                    position = 1,
+                    total = 312,
+                ),
+            ),
+        )
+        compose.onNodeWithContentDescription("Previous dive")
+            .assertIsNotEnabled()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "No previous dive in this list"))
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithContentDescription("Next dive")
+            .assertIsEnabled()
+            .assertHasClickAction()
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
+        capture("dive_first.png")
+    }
+
+    @Test
+    fun `the last dive disables Next with a list-neutral state and keeps Previous enabled`() {
         render(
             state(
                 dive = dive(),
@@ -605,15 +631,15 @@ class DiveDetailScreenshotTest {
                 ),
             ),
         )
-        compose.onNodeWithContentDescription("More actions").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("Previous dive").assertIsEnabled()
-        compose.onNodeWithText("Next dive\nThis is your oldest dive.").assertIsNotEnabled()
-        capture("dive_menu.png")
+        compose.onNodeWithContentDescription("Previous dive").assertIsEnabled()
+        compose.onNodeWithContentDescription("Next dive")
+            .assertIsNotEnabled()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "No next dive in this list"))
+        capture("dive_last.png")
     }
 
     @Test
-    fun `the menu's end stops are disabled with their reasons and the back arrow is there`() {
+    fun `a one-dive list disables both arrows and the back arrow is there`() {
         render(
             state(
                 dive = dive(),
@@ -621,20 +647,25 @@ class DiveDetailScreenshotTest {
             ),
         )
         compose.onNodeWithContentDescription("Back").assertIsEnabled()
-        compose.onNodeWithContentDescription("More actions").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("Previous dive\nThis is your newest dive.").assertIsNotEnabled()
-        compose.onNodeWithText("Next dive\nThis is your oldest dive.").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Previous dive")
+            .assertIsNotEnabled()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "No previous dive in this list"))
+        compose.onNodeWithContentDescription("Next dive")
+            .assertIsNotEnabled()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "No next dive in this list"))
+        compose.onNodeWithContentDescription("More actions").assertDoesNotExist()
     }
 
     @Test
-    fun `a dive outside the list has no dive menu`() {
+    fun `a dive outside the list shows no neighbour arrows or overflow menu`() {
         render(
             state(
                 dive = dive(),
                 neighbours = NeighboursView(previous = null, next = null, position = null, total = 0),
             ),
         )
+        compose.onNodeWithContentDescription("Previous dive").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Next dive").assertDoesNotExist()
         compose.onNodeWithContentDescription("More actions").assertDoesNotExist()
     }
 
@@ -655,9 +686,34 @@ class DiveDetailScreenshotTest {
         // The app bar sits above the scrolling page: the action keeps the same place whatever the content does.
         val pagerTop = compose.onNodeWithTag("dive_pager").getBoundsInRoot().top.value
         assertTrue(edit.getBoundsInRoot().bottom.value <= pagerTop)
+        val next = compose.onNodeWithContentDescription("Next dive").getBoundsInRoot()
+        assertTrue(
+            "Edit keeps s2 from Next: $next ${edit.getBoundsInRoot()}",
+            edit.getBoundsInRoot().left - next.right >= Spacing.s2,
+        )
         edit.performClick()
         assertEquals(1, edits)
         capture("dive_edit_action.png")
+    }
+
+    @Test
+    fun `the top bar lays out back, title, Previous, Next and Edit in order with 48 dp targets`() {
+        render(state(dive = dive()), showEdit = true)
+        val back = compose.onNodeWithContentDescription("Back").getBoundsInRoot()
+        val title = compose.onNodeWithText("Dive 42").getBoundsInRoot()
+        val previous = compose.onNodeWithContentDescription("Previous dive").getBoundsInRoot()
+        val next = compose.onNodeWithContentDescription("Next dive").getBoundsInRoot()
+        val edit = compose.onNodeWithContentDescription("Edit").getBoundsInRoot()
+        assertTrue("the title starts after the back target: $back $title", title.left >= back.right)
+        assertTrue("Previous follows the title: $title $previous", previous.left >= title.right)
+        assertTrue("Next follows Previous: $previous $next", next.left >= previous.right)
+        assertTrue("Edit keeps s2 from Next: $next $edit", edit.left - next.right >= Spacing.s2)
+        listOf("Previous dive", "Next dive", "Edit").forEach { label ->
+            compose.onNodeWithContentDescription(label)
+                .assertHasClickAction()
+                .assertWidthIsAtLeast(48.dp)
+                .assertHeightIsAtLeast(48.dp)
+        }
     }
 
     @Test
@@ -693,11 +749,39 @@ class DiveDetailScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the german top bar at 320 dp and 200 percent fits the back arrow, arrows and Edit in the stacked icon row`() {
+        render(state(dive = dive()), showEdit = true, fontScale = 2f)
+        listOf("Zurück", "Vorheriger Tauchgang", "Nächster Tauchgang", "Bearbeiten").forEach { label ->
+            compose.onNodeWithContentDescription(label)
+                .assertIsDisplayed()
+                .assertHasClickAction()
+                .assertWidthIsAtLeast(48.dp)
+                .assertHeightIsAtLeast(48.dp)
+        }
+        val back = compose.onNodeWithContentDescription("Zurück").getBoundsInRoot()
+        val previous = compose.onNodeWithContentDescription("Vorheriger Tauchgang").getBoundsInRoot()
+        val next = compose.onNodeWithContentDescription("Nächster Tauchgang").getBoundsInRoot()
+        val edit = compose.onNodeWithContentDescription("Bearbeiten").getBoundsInRoot()
+        val title = compose.onNodeWithText("Tauchgang 42").getBoundsInRoot()
+        val root = compose.onRoot().getBoundsInRoot()
+        assertTrue("the back arrow starts the row: $back $root", back.left >= root.left)
+        assertTrue("the chevrons follow each other: $previous $next", previous.right <= next.left)
+        assertTrue("Edit follows Next: $next $edit", next.right <= edit.left)
+        assertTrue("Edit fits the width: $edit $root", edit.right <= root.right)
+        assertTrue("the title stacks under the back arrow: $title $back", title.top >= back.bottom)
+        assertTrue("the title stacks under the icons: $title $edit", title.top >= edit.bottom)
+        capture("dive_edit_action_de_narrow_2x.png")
+    }
+
+    @Test
     fun `a read-only server draws the app bar without the edit action`() {
         render(state(dive = dive()))
         compose.onNodeWithContentDescription("Edit").assertDoesNotExist()
         compose.onNodeWithContentDescription("Back").assertIsDisplayed()
-        compose.onNodeWithContentDescription("More actions").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Previous dive").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Next dive").assertIsDisplayed()
+        compose.onNodeWithContentDescription("More actions").assertDoesNotExist()
     }
 
     @Test
@@ -869,6 +953,11 @@ class DiveDetailScreenshotTest {
     fun `the first load is the page's skeleton, not a spinner`() {
         render(DiveDetailUiState(loading = true))
         compose.onNodeWithContentDescription("Loading…").assertExists()
+        compose.onNodeWithContentDescription("Back").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Previous dive").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Next dive").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Edit").assertDoesNotExist()
+        compose.onNodeWithContentDescription("More actions").assertDoesNotExist()
         compose.mainClock.advanceTimeBy(250)
         capture("dive_loading.png")
     }

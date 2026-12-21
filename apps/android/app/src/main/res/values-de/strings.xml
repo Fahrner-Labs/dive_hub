@@ -56,8 +56,8 @@
     <string name="dive_title_number">Tauchgang %1$d</string>
     <string name="dive_previous">Vorheriger Tauchgang</string>
     <string name="dive_next">Nächster Tauchgang</string>
-    <string name="dive_previous_unavailable_reason">Das ist dein neuester Tauchgang.</string>
-    <string name="dive_next_unavailable_reason">Das ist dein ältester Tauchgang.</string>
+    <string name="dive_previous_unavailable">Kein vorheriger Tauchgang in dieser Liste</string>
+    <string name="dive_next_unavailable">Kein nächster Tauchgang in dieser Liste</string>
     <string name="dive_back_to_logbook">Zurück zum Logbuch</string>
 
     <string name="dive_number">Tauchgangsnummer</string>
