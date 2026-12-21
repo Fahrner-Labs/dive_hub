@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { FULL_ONLY, SMOKE, VARIANTS, browserGrepInvert, textsRunUi, variantsRun } from './check-lib.mjs';
-import { testsFilter, shellArgs, passedToRecord, browserTestList, baseCandidates, baselineGrowth, baselineSize, changedSince, chooseBase, clearFailed, clearPassed, checkLockDir, checkLockPath, carryPassed, passedRun, passedSince, recordPassed, reportedTests, stillPassed, countingBase, doctorArea, e2eServerLoads, failedRerunRenews, failedRun, failedTestsFromReport, flakyTestsFromReport, forBrowserTests, greenRun, keptFailures, lintTargets, listedTests, planFor, planSteps, recordFailed, recordGreen, snapshot, REPO_LOCATING_GIT_VARS, withoutRepoEnv, unsetProductionNodeEnv, REPO_MAP_STALE, repoMapBlocks, addSmoke, onlySteps, shardArg, fullPlan } from './check-lib.mjs';
+import { testsFilter, shellArgs, passedToRecord, browserTestList, baseCandidates, baselineGrowth, baselineSize, baselineRef, fileAtRef, renamesSince, changedSince, chooseBase, clearFailed, clearPassed, checkLockDir, checkLockPath, carryPassed, passedRun, passedSince, recordPassed, reportedTests, stillPassed, countingBase, doctorArea, e2eServerLoads, failedRerunRenews, failedRun, failedTestsFromReport, flakyTestsFromReport, forBrowserTests, greenRun, keptFailures, lintTargets, listedTests, planFor, planSteps, recordFailed, recordGreen, snapshot, REPO_LOCATING_GIT_VARS, withoutRepoEnv, unsetProductionNodeEnv, REPO_MAP_STALE, repoMapBlocks, addSmoke, onlySteps, shardArg, fullPlan } from './check-lib.mjs';
 
 // The pre-commit hook exports GIT_DIR/GIT_WORK_TREE; inherited by this test process they would make the fixture
 // `git` commands, and the check helpers these tests call, write to the real repository instead of a temp directory.
@@ -266,6 +266,23 @@ test('a renamed file keeps its suppressions, and only those it had', () => {
     ['eslint-suppressions.json has new entries: dir/a.ts (r): fix the new problems instead of adding them to the baseline']);
   // Without the rename the moved entry is new.
   assert.equal(baselineGrowth([['eslint-suppressions.json', suppressions([['a.ts', 'r', 2]]), suppressions([['dir/a.ts', 'r', 2]])]]).length, 1);
+});
+
+test('the baseline ref falls back to HEAD or the commit before it, and git gives a file at the ref and renames since', (t) => {
+  const repo = repository({ 'a.ts': 'a' });
+  t.after(repo.drop);
+  repo.git('branch', '-M', 'main');
+  assert.equal(baselineRef(repo.cwd, {}), 'HEAD');
+  assert.equal(baselineRef(repo.cwd, { BASELINE_REF: 'HEAD' }), 'HEAD');
+  assert.equal(baselineRef(repo.cwd, { BASELINE_REF: '0'.repeat(40) }), 'HEAD');
+  assert.equal(baselineRef(repo.cwd, { BASELINE_REF: 'missing' }), 'HEAD^');
+
+  repo.git('mv', 'a.ts', 'b.ts');
+  repo.git('commit', '--quiet', '-m', 'rename');
+  assert.equal(fileAtRef(repo.cwd, 'a.ts', 'HEAD~1'), 'a');
+  assert.equal(fileAtRef(repo.cwd, 'nope.ts', 'HEAD~1'), null);
+  assert.equal(fileAtRef(repo.cwd, 'a.ts', 'missing'), null);
+  assert.deepEqual(renamesSince(repo.cwd, 'HEAD~1'), new Map([['a.ts', 'b.ts']]));
 });
 
 test('a change to the edit hook runs the check script tests and lints everything', () => {
@@ -911,7 +928,7 @@ test('a changed text reaches hand-passed @smoke and ui-quality tests, which the 
   const smokeTest = { line: 'auth.spec.ts › signs up', file: 'auth.spec.ts', tags: ['@account', SMOKE] };
   const uiQualityTest = { line: 'ui-quality.spec.ts › logbook', file: 'ui-quality.spec.ts', tags: ['@dives'] };
   recordPassed(snapshot(repo.cwd), [sitesTest, smokeTest, uiQualityTest], repo.cwd);
-  repo.write(EN, texts({ sites: { title: 'Dive Sites' } }));
+  repo.write(EN, texts({ sites: { title: 'Dive Sites Now' } }));
   const now = passedSince(snapshot(repo.cwd), repo.cwd);
   assert.deepEqual(now.tests, []);
 });

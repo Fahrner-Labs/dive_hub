@@ -4,14 +4,140 @@
 // laptop needs both too. `--review` runs no build: it collects the committed Roborazzi goldens for the design
 // critique gate (FAH-359, docs/development.md).
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { baselineGrowth, baselineRef, fileAtRef, renamesSince } from './check-lib.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const APP = join(ROOT, 'apps/android');
 const GOLDENS = 'apps/android/app/src/test/screenshots';
 const REVIEW_OUTPUT = 'apps/android/review-output';
+
+export const GATE_REGISTRY = 'apps/android/gate/kit-registry.json';
+export const GATE_BASELINE = 'apps/android/gate/baseline.json';
+
+export function readKitRegistry(root = ROOT) {
+  return JSON.parse(readFileSync(join(root, GATE_REGISTRY), 'utf8'));
+}
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** The lines of `lines` where `regex` occurs (one entry per occurrence). */
+function hitLines(lines, regex) {
+  const hits = [];
+  lines.forEach((line, index) => {
+    regex.lastIndex = 0;
+    let match;
+    while ((match = regex.exec(line)) !== null) {
+      hits.push(index + 1);
+      if (match[0].length === 0) regex.lastIndex += 1;
+    }
+  });
+  return hits;
+}
+
+/**
+ * The lines of one file that violate a registry rule: literal patterns match the source text; a forbidden Material
+ * import matches its import line (and the calls that use it, aliased or fully qualified), never a kit component of the
+ * same name. A forbidden import without a call still counts once, on the import line.
+ */
+function ruleHits(lines, rule) {
+  if (rule.match) return hitLines(lines, new RegExp(rule.match, 'g'));
+  const name = rule.import.split('.').pop();
+  const pkg = rule.import.slice(0, rule.import.length - name.length - 1);
+  const imported = new RegExp(`^\\s*import\\s+(?:${escapeRegExp(rule.import)}(?:\\s+as\\s+(\\w+))?|${escapeRegExp(pkg)}\\.\\*)\\s*$`);
+  let local = null;
+  let importLine = null;
+  for (const [index, line] of lines.entries()) {
+    const match = imported.exec(line);
+    if (match && local === null) {
+      local = match[1] ?? name;
+      importLine = index + 1;
+    }
+  }
+  const names = [...new Set([local, rule.import].filter(Boolean))].map(escapeRegExp).join('|');
+  const uses = hitLines(lines, new RegExp(`(?<![\\w.])(?:${names})\\s*\\(`, 'g'));
+  if (local === null) return uses;
+  return uses.length > 0 ? uses : [importLine];
+}
+
+export function scanKitGate({ root = ROOT, registry = readKitRegistry(root) } = {}) {
+  const dir = join(root, registry.root);
+  const files = existsSync(dir)
+    ? readdirSync(dir, { recursive: true, encoding: 'utf8' }).map((path) => path.replace(/\\/g, '/')).filter((path) => path.endsWith('.kt')).sort()
+    : [];
+  const counts = {};
+  const violations = [];
+  for (const file of files) {
+    const excluded = (registry.exclude ?? []).some((entry) => (entry.endsWith('/') ? file.startsWith(entry) : file === entry));
+    if (excluded) continue;
+    const lines = readFileSync(join(dir, file), 'utf8').split(/\r?\n/);
+    const path = posix.join(registry.root, file);
+    for (const rule of registry.rules) {
+      if ((rule.allow ?? []).includes(file)) continue;
+      const hits = ruleHits(lines, rule);
+      if (hits.length === 0) continue;
+      counts[path] ??= {};
+      counts[path][rule.id] = hits.length;
+      for (const line of hits) violations.push({ path, line, rule });
+    }
+  }
+  return { counts, violations };
+}
+
+/** The kit gate's problems as text (empty when none): new violations, stale baseline entries and a grown baseline. */
+export function gateProblems({ root = ROOT, registry = readKitRegistry(root), baselineText = '{}', beforeText = null, renames = new Map() } = {}) {
+  const { counts, violations } = scanKitGate({ root, registry });
+  const baseline = JSON.parse(baselineText);
+  const grouped = new Map();
+  for (const { path, line, rule } of violations) {
+    const key = `${path}\0${rule.id}`;
+    if (!grouped.has(key)) grouped.set(key, { path, rule, lines: [] });
+    grouped.get(key).lines.push(line);
+  }
+  const problems = [];
+  const fresh = [];
+  for (const { path, rule, lines } of grouped.values()) {
+    const allowed = baseline[path]?.[rule.id]?.count ?? 0;
+    if (lines.length > allowed) {
+      fresh.push(`${path}: ${rule.id} (${lines.length}, baseline allows ${allowed}); use ${rule.kit}: line(s) ${lines.join(', ')}`);
+    }
+  }
+  if (fresh.length > 0) {
+    problems.push(`Android kit gate: new violations of raw Material components or literals (${GATE_REGISTRY}):\n${fresh.map((line) => `  ${line}`).join('\n')}`);
+  }
+  const stale = [];
+  for (const [path, rules] of Object.entries(baseline)) {
+    for (const [id, entry] of Object.entries(rules)) {
+      const now = counts[path]?.[id] ?? 0;
+      if (now < entry.count) stale.push(`${path} (${id}): ${entry.count} → ${now}`);
+    }
+  }
+  if (stale.length > 0) {
+    problems.push(`Android kit gate: ${GATE_BASELINE} has stale entries; lower it to the current counts (it may only shrink):\n${stale.map((line) => `  ${line}`).join('\n')}`);
+  }
+  problems.push(...baselineGrowth([[GATE_BASELINE, beforeText, baselineText]], renames));
+  return problems.join('\n\n');
+}
+
+export function checkKitGate({ root = ROOT, ref, renames } = {}) {
+  let registry;
+  try {
+    registry = readKitRegistry(root);
+  } catch (error) {
+    return `Android kit gate: cannot read ${GATE_REGISTRY}: ${error.message}`;
+  }
+  const file = join(root, GATE_BASELINE);
+  if (!existsSync(file)) return `Android kit gate: missing baseline ${GATE_BASELINE}`;
+  const baselineText = readFileSync(file, 'utf8');
+  const base = ref ?? baselineRef(root);
+  try {
+    return gateProblems({ root, registry, baselineText, beforeText: fileAtRef(root, GATE_BASELINE, base), renames: renames ?? renamesSince(root, base) });
+  } catch (error) {
+    return `Android kit gate: ${error.message}`;
+  }
+}
 
 /**
  * The screenshots for the design critique gate: the committed goldens, which a green `verifyRoborazziDebug` proves
@@ -59,6 +185,12 @@ function review(args) {
 }
 
 function lane() {
+  const gate = checkKitGate();
+  if (gate) {
+    console.error(gate);
+    process.exit(1);
+  }
+
   const generated = spawnSync(process.execPath, ['scripts/generate-android-api.mjs', '--check'], {
     cwd: ROOT,
     stdio: 'inherit',

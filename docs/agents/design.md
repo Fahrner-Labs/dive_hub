@@ -26,8 +26,10 @@ Read these first; they are the project's design record, and the rest of this pag
   [ANDROID-PLAN.md](../design/ANDROID-PLAN.md)). The web has none yet.
 - Kit (shared components, names as in code): the Android kit is proposed in [docs/design/components.md](../design/components.md)
   with its [states](../design/states.md); the implemented shared components are `apps/web/src/ui/` (web, exported from
-  `ui/index.ts`) and `apps/android/app/src/main/kotlin/dev/divehub/android/ui/components/` (Android). The gate check that
-  fails on raw platform components in screens: `none yet` (proposed as ticket G1 in the plan; web: W1).
+  `ui/index.ts`) and `apps/android/app/src/main/kotlin/dev/divehub/android/ui/components/` (Android). The Android gate
+  check that fails on raw platform components and literals in screens is `scripts/check-android.mjs` (the Android lane
+  of `pnpm check`), driven by `apps/android/gate/kit-registry.json` and its shrinking baseline
+  `apps/android/gate/baseline.json` (web: `none yet`, planned as W1).
 - Mappings from mockup to code: icons in [docs/design/icons.md](../design/icons.md) (proposed); tokens and components in
   the kit tables. A mapping row says what it was compared with; `exact` means equal to the approved mockup, side by side.
 

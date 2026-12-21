@@ -496,6 +496,38 @@ export function baselineGrowth(baselines, renames = new Map()) {
   });
 }
 
+const baselineGit = (cwd, args) => execFileSync('git', ['-c', 'core.quotepath=off', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], env: withoutRepoEnv() });
+
+/**
+ * The commit the shrinking baselines are compared with: BASELINE_REF (CI: the pull request's base, or the commit
+ * before a push), else HEAD. A BASELINE_REF that isn't in the history (a force-push) falls back to the commit before HEAD.
+ */
+export function baselineRef(cwd, env = process.env) {
+  const wanted = env.BASELINE_REF;
+  if (!wanted || /^0+$/.test(wanted)) return 'HEAD';
+  try {
+    baselineGit(cwd, ['rev-parse', '--verify', '--quiet', `${wanted}^{commit}`]);
+    return wanted;
+  } catch {
+    return 'HEAD^';
+  }
+}
+
+/** The files moved since the commit to compare with, old path → new (git's rename detection). */
+export function renamesSince(cwd, ref = baselineRef(cwd)) {
+  const out = baselineGit(cwd, ['diff', '-M', '--name-status', '--diff-filter=R', ref]);
+  return new Map(out.split('\n').filter(Boolean).map((line) => line.split('\t').slice(1, 3)));
+}
+
+/** The text of a repository file at `ref`, null when it is absent there. */
+export function fileAtRef(cwd, path, ref = baselineRef(cwd)) {
+  try {
+    return baselineGit(cwd, ['show', `${ref}:${path}`]);
+  } catch {
+    return null;
+  }
+}
+
 const git = (args, cwd, env) => execFileSync('git', ['-c', 'core.quotepath=off', ...args], { cwd, env: { ...withoutRepoEnv(), ...env }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const lines = (text) => text.split('\n').map((line) => line.trim()).filter(Boolean);
 
