@@ -48,8 +48,11 @@ object DiveHubText {
     /** A screen title where there is no top app bar; an empty-state title. */
     val title = style(28, 36, FontWeight.SemiBold, largeHeadingTracking)
 
-    /** A section heading, a top app bar title. */
+    /** A section heading. */
     val section = style(20, 28, FontWeight.SemiBold, largeHeadingTracking)
+
+    /** A top app bar title (kit row 3, approved frames): 20 sp / 500, no tracking. */
+    val topBarTitle = style(20, 24, FontWeight.Medium)
 
     /** Body, inputs, fact values. */
     val body = style(16, 24, FontWeight.Normal)

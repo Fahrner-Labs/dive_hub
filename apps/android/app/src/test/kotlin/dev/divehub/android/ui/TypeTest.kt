@@ -15,6 +15,7 @@ class TypeTest {
             "hero" to DiveHubText.hero,
             "title" to DiveHubText.title,
             "section" to DiveHubText.section,
+            "topBarTitle" to DiveHubText.topBarTitle,
             "body" to DiveHubText.body,
             "bodyStrong" to DiveHubText.bodyStrong,
             "label" to DiveHubText.label,
