@@ -33,8 +33,8 @@ only where the spec says disabled content stays readable (today `DisabledContent
 | 13 | Switch | mockup (on); off = new; K6b: 44 × 26 dp track, 20/16 dp thumbs, 52 × 48 dp target | new: 8 dp `press` halo around the thumb (K6b) | new: inset 2 dp ring (K6b) | new: `dis-fg` outline and thumb, `dis-bg` fill when on (K6b) | n/a: takes effect at once | new: revert and show the danger `Notice` if the change fails |
 | 14 | Badge, Avatar | mockup; K6b: 34 dp avatar (initials capped 1.2×), 26 dp stack three then +N (3 dp overlap, 2 dp page-background separator), badge neutral/success/danger | n/a: display only; `AvatarButton` target shows press overlay (F2, K6b) | n/a: display only; `AvatarButton` shows inset 2 dp ring (F2, K6b) | n/a | n/a | n/a |
 | 15 | ProfileChart | mockup (axes, reference line); scrub = exists (`ScrubReadout`) | exists: scrub | n/a: TalkBack reads the text summary | n/a | exists: `dive_profile_pending` golden | exists: `dive_profile_failed` golden |
-| 16 | Skeleton | spec; exists: `Skeleton.kt` | n/a | n/a | n/a | this is the loading state | n/a |
-| 17 | EmptyState | spec; exists: `EmptyState.kt` | n/a | n/a | n/a | n/a | exists: `LogbookScreen.kt` `Error`, `NoContent` (message + retry) |
+| 16 | Skeleton | spec; exists: `Skeleton.kt`; K6c builds `Skeleton` with flat `SkeletonBar`s in `DiveHubColors.skeleton`, real static labels beside them, and reserves the bars' layout while hidden during the delay; Dive detail's pre-S1 loading layout takes its content line heights rather than 12 dp bars | n/a | n/a | n/a | this is the loading state: 150 ms delay, 400 ms minimum display, pulse 1 600 ms, static with reduced motion; hidden "Loading…" label and busy state for TalkBack | n/a |
+| 17 | EmptyState | spec; K6c builds `EmptyState` start-aligned: optional `bodyStrong` title (heading), muted `body` message, one button below; the visible action edge shares the text edge; at 320 dp and 200% in German the primary label wraps to two lines and the button grows | n/a | n/a | n/a | n/a | exists: `EmptyState` used by the Logbook, Dive detail, Dive edit and Conflicts screens (message + retry) |
 | 18 | SyncLine | spec; exists: `SyncLine.kt` | n/a | n/a | n/a | exists: syncing text | exists: offline, cached text |
 | 19 | BrandMark | mockup | n/a | n/a | n/a | n/a | n/a |
 
@@ -73,6 +73,13 @@ are captured in the goldens; ripple and device behaviour stay for the S1 build a
 `dialog_pending_light.png`, `dialog_error_light.png`, `dialog_error_dark.png`, `dialog_error_narrow_2x_de_light.png`,
 `bottom_sheet_default_light.png`, `bottom_sheet_default_dark.png`, `bottom_sheet_search_light.png`,
 `bottom_sheet_loading_light.png` and `bottom_sheet_narrow_2x_de_light.png`.
+
+**Implemented in K6c (FAH-759).** `Skeleton` fills row 16 in code with its 150 ms delay, 400 ms minimum display,
+1 600 ms pulse, reduced-motion still bars, hidden "Loading…" label and busy state, captured in `skeleton_light.png`,
+`skeleton_dark.png` and `skeleton_narrow_2x_de_light.png`; `EmptyState` fills row 17, captured in `empty_state_light.png`,
+`empty_state_dark.png` and `empty_state_narrow_2x_de_light.png` (the action's visible edge shares the text edge; at
+320 dp and 200% in German the long primary label wraps to two lines and the button grows). The timing unit test is
+`SkeletonTest`.
 
 ## Screen-level states
 
