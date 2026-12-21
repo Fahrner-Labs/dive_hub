@@ -74,7 +74,6 @@ import dev.divehub.android.ui.components.Avatar
 import dev.divehub.android.ui.components.BottomSheet
 import dev.divehub.android.ui.components.BottomSheetRow
 import dev.divehub.android.ui.components.Button
-import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.ContentRevealMs
 import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.EmptyState
@@ -349,14 +348,12 @@ private fun DivePager(
                 page = previousPage,
                 state = state,
                 units = units,
-                onRetry = onRetry,
                 tag = "dive_previous_page",
             )
             else -> NeighbourPage(
                 page = nextPage,
                 state = state,
                 units = units,
-                onRetry = onRetry,
                 tag = "dive_next_page",
             )
         }
@@ -401,7 +398,6 @@ private fun NeighbourPage(
     page: NeighbourDive?,
     state: DiveDetailUiState,
     units: String?,
-    onRetry: () -> Unit,
     tag: String,
 ) {
     if (page == null) {
@@ -413,7 +409,6 @@ private fun NeighbourPage(
         state = state.copy(syncedAt = page.syncedAt),
         dive = page.dive,
         units = units,
-        onRetry = onRetry,
         includeProfile = false,
         scrollTag = tag,
     )
@@ -470,7 +465,7 @@ private fun DiveContent(
                     onAction = onRetry,
                 )
             }
-            DivePhase.Dive -> state.dive?.let { DiveBody(state, it, units, onRetry) }
+            DivePhase.Dive -> state.dive?.let { DiveBody(state, it, units) }
         }
     }
 }
@@ -713,7 +708,6 @@ private fun DiveBody(
     state: DiveDetailUiState,
     dive: DiveView,
     units: String?,
-    onRetry: () -> Unit,
     includeProfile: Boolean = true,
     scrollTag: String = "dive_scroll",
 ) {
@@ -732,7 +726,7 @@ private fun DiveBody(
         item { DiveHeader(dive, locale) }
         item { DiveSummary(dive, primary, locale, imperial) }
         if (primary != null && includeProfile) {
-            item { Profile(state, primary, locale, imperial, onRetry, Modifier.padding(horizontal = BodyGutter)) }
+            item { Profile(state, primary, locale, imperial, Modifier.padding(horizontal = BodyGutter)) }
         }
         val mismatch = dive.waterMismatch
         if (mismatch != null) {
@@ -1196,7 +1190,6 @@ private fun Profile(
     recording: DiveViewRecordingsItem,
     locale: Locale,
     imperial: Boolean,
-    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -1206,34 +1199,18 @@ private fun Profile(
     val summary = if (samples != null && depth != null) summarize(depth, temperatureSeries(samples)) else null
     if (depth == null || summary == null) {
         val pending = state.samplesPending
-        val failure = if (pending) {
-            null
-        } else {
-            when {
-                state.samplesError != null -> errorText(context, state.samplesError)
-                samples != null -> context.getString(R.string.dive_profile_failed)
-                else -> null
-            }
-        }
-        if (!pending && failure == null) return
+        val failed = state.samplesError != null || samples != null
+        if (!pending && !failed) return
         Tile(modifier) {
             TileHeading(title)
             if (pending) {
                 Notice(stringResource(R.string.dive_profile_pending), level = NoticeLevel.Info)
             } else {
                 Notice(
-                    failure!!,
-                    title = state.samplesError?.let { stringResource(R.string.dive_profile_failed) },
+                    stringResource(R.string.dive_profile_failed_unaffected),
+                    title = stringResource(R.string.dive_profile_failed),
                     level = NoticeLevel.Warning,
                     announce = true,
-                    action = {
-                        Button(
-                            stringResource(R.string.dive_retry),
-                            onClick = onRetry,
-                            variant = ButtonVariant.Quiet,
-                            small = true,
-                        )
-                    },
                 )
             }
         }

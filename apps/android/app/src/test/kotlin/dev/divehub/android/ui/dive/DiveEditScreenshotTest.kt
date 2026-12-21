@@ -156,7 +156,7 @@ class DiveEditScreenshotTest {
         render(state(draft = DiveEditDraft.of(dive())), fontScale = 2f)
 
         compose.onNodeWithTag("dive_edit_scroll")
-            .performScrollToNode(hasText("Durchschnittliche Tiefe (m)"))
+            .performScrollToNode(hasText("Mittlere Tiefe (m)"))
         capture("dive_edit_de_narrow_2x_values.png")
     }
 

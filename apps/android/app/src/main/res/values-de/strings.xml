@@ -64,7 +64,7 @@
     <string name="dive_start">Beginn</string>
     <string name="dive_duration">Dauer</string>
     <string name="dive_max_depth">Maximale Tiefe</string>
-    <string name="dive_avg_depth">Durchschnittliche Tiefe</string>
+    <string name="dive_avg_depth">Mittlere Tiefe</string>
     <string name="dive_gas_used">Gasverbrauch</string>
     <string name="dive_details">Details</string>
     <string name="dive_unit_hours">Std.</string>
@@ -125,6 +125,7 @@
     <string name="dive_depth">Tiefe</string>
     <string name="dive_temperature">Temperatur</string>
     <string name="dive_profile_failed">Das Tiefenprofil konnte nicht gezeichnet werden.</string>
+    <string name="dive_profile_failed_unaffected">Die Werte oben sind nicht betroffen.</string>
     <string name="dive_surface_break">Oberflächenpause %1$s</string>
     <string name="dive_temperature_celsius">%1$s °C</string>
     <string name="dive_temperature_fahrenheit">%1$s °F</string>

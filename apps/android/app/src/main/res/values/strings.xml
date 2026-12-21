@@ -126,6 +126,7 @@
     <string name="dive_depth">Depth</string>
     <string name="dive_temperature">Temperature</string>
     <string name="dive_profile_failed">The depth profile couldn’t be drawn.</string>
+    <string name="dive_profile_failed_unaffected">The values above are not affected.</string>
     <string name="dive_surface_break">Surface break %1$s</string>
     <string name="dive_temperature_celsius">%1$s °C</string>
     <string name="dive_temperature_fahrenheit">%1$s °F</string>

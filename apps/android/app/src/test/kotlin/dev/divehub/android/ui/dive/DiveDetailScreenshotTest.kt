@@ -893,12 +893,14 @@ class DiveDetailScreenshotTest {
     }
 
     @Test
-    fun `a failed profile leaves the rest of the page standing`() {
+    fun `a failed profile says so and keeps the values above`() {
         render(state(dive = dive(), profileSamples = null, samplesError = "internal_error"))
         compose.onNodeWithText("Dive 42").assertIsDisplayed()
-        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("The instance had a problem. Try again later."))
-        compose.onNodeWithText("The instance had a problem. Try again later.").assertIsDisplayed()
-        compose.onNodeWithText("Try again").assertIsDisplayed()
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("The values above are not affected."))
+        compose.onNodeWithText("The depth profile couldn’t be drawn.").assertIsDisplayed()
+        compose.onNodeWithText("The values above are not affected.").assertIsDisplayed()
+        compose.onNodeWithText("The instance had a problem. Try again later.").assertDoesNotExist()
+        compose.onNodeWithText("Try again").assertDoesNotExist()
         capture("dive_profile_failed.png")
     }
 
@@ -1066,6 +1068,15 @@ class DiveDetailScreenshotTest {
             fontScale = 2f,
         )
         compose.onNodeWithText("Tauchgang 42").assertIsDisplayed()
+        compose.onAllNodesWithText("MITTLERE TIEFE").onFirst().assertIsDisplayed()
+        compose.onNodeWithText("DURCHSCHNITTLICHE TIEFE").assertDoesNotExist()
+        val labels = listOf("MAXIMALE TIEFE", "DAUER", "GASVERBRAUCH", "MITTLERE TIEFE")
+        val first = compose.onNodeWithText(labels.first()).getBoundsInRoot()
+        val firstHeight = first.bottom.value - first.top.value
+        labels.drop(1).forEach { label ->
+            val bounds = compose.onNodeWithText(label).getBoundsInRoot()
+            assertEquals(firstHeight, bounds.bottom.value - bounds.top.value, 0.5f)
+        }
         capture("dive_de_narrow_2x.png")
         compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("Aufzeichnungen"))
         capture("dive_de_narrow_2x_recordings.png")
