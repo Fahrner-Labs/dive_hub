@@ -277,13 +277,14 @@ keeps clients consistent. Paths in *Web:* are under `apps/web/src`.
   logbook keeps the list's settings with it and asks `GET /api/dives/{id}/neighbours` with them (no `limit`/`offset`).
   "Previous" is the row above in that list (with the newest first, the newer dive), "next" the row below. *Web:* show the
   position (`position` of `total`), keep the control at the ends but say it is unavailable, and show nothing when
-  `position` is `null`. *Android:* the top bar's back arrow, the Dive's title centred and previous/next chevrons in the
-  trailing actions, disabled at the ends and absent when `position` is `null`; a horizontal swipe on the page opens the
-  same neighbour and springs back at the ends (FAH-344). "Back to the logbook" returns to the list as it was: scrolled
-  to that Dive's row in the continuous stored list, or on the page that shows it while a server-answered filter keeps
-  the pager. Without a list, the whole logbook newest first.
+  `position` is `null`. *Android:* the top bar's back arrow, the Dive's title, the Edit pencil when the server takes
+  writes, and the ⋮ menu opening a bottom sheet with Previous and Next dive, the unavailable end disabled with its
+  reason; the ⋮ menu is absent when `position` is `null`. A horizontal swipe on the page opens the same neighbour and
+  springs back at the ends (FAH-344). A Dive the server reports as not found offers "Back to the logbook". "Back to
+  the logbook" returns to the list as it was: scrolled to that Dive's row in the continuous stored list, or on the page
+  that shows it while a server-answered filter keeps the pager. Without a list, the whole logbook newest first.
   *Web:* `DivePage.tsx` (`Neighbours`), `lib/logbook.ts` (`diveHref`, `neighbourParams`). *Android:* `DiveDetailScreen.kt`
-  (`DivePager`, `NeighbourAction`).
+  (`DivePager`, `DiveMenu`).
 - **Follow merged sites:** a site with `mergedInto` is gone. Open the kept site instead (ADR 0022).
 - **Render Providers from `GET /api/providers`** ([ADR 0027](../decisions/0027-providers-as-adapters.md)): its list is
   the instance's, and it changes only with the server (cache it for the session). Offer a Connection panel per Provider

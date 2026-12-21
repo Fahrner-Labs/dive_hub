@@ -248,7 +248,7 @@ class ProfileTextTest {
     }
 
     @Test
-    fun `a surface break is said by its length and summed with the duration`() {
+    fun `a surface break is said by its length`() {
         val joined = recording(
             breaks = listOf(
                 DiveViewRecordingsItemSummarySurfaceBreaksItem(30.0, 270.0),
@@ -256,7 +256,6 @@ class ProfileTextTest {
             ),
         )
         assertEquals(listOf(240.0, 120.0), surfaceBreakSeconds(joined))
-        assertEquals(360.0, surfaceBreakTotalSeconds(joined))
         assertEquals(emptyList(), surfaceBreakSeconds(recording()))
     }
 

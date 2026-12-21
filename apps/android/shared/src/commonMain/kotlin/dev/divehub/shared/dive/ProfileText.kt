@@ -90,9 +90,6 @@ fun perMinute(depth: RecordingSamplesViewSeriesItem, temperature: RecordingSampl
 fun surfaceBreakSeconds(recording: DiveViewRecordingsItem): List<Double> =
     recording.summary.surfaceBreaks.orEmpty().map { (it.endS - it.startS).coerceAtLeast(0.0) }
 
-/** The time the Dive spent at the surface in its Surface breaks; the duration includes it. */
-fun surfaceBreakTotalSeconds(recording: DiveViewRecordingsItem): Double = surfaceBreakSeconds(recording).sum()
-
 /** The Surface breaks as fractions of the profile's span, for the band at the surface. Nothing spans a zero span. */
 fun surfaceBands(
     breaks: List<DiveViewRecordingsItemSummarySurfaceBreaksItem>,

@@ -58,6 +58,7 @@ and `different` meant same meaning, visibly different drawing. The **K2 verdict*
 | depth | Max depth figure | `arrow-down-to-line` | none | `ic_arrow_down_to_line.xml` | **exact** | mockup vs Lucide different (Lucide bar at the bottom, mockup at the top); direction matters: depth = down from the surface, the approved Lucide drawing puts the bar at the bottom |
 | clock | Duration | `clock` | none | `ic_clock.xml` | **exact** | mockup vs Lucide close |
 | temp | Temperature | `thermometer` | none | `ic_thermometer.xml` | **exact** | mockup vs Lucide close |
+| cpu | Dive recording (F1 Dive page) | `cpu` | none | `ic_cpu.xml` (built with S1b) | not in K2 | drawn on the F1 Dive page ([FAH-764/mockup.html](FAH-764/mockup.html?screen=dive)); added in S1b (FAH-773) |
 | user | Profile | `user` | none | `ic_user.xml` | **exact** | mockup vs Lucide close |
 | bell | Notifications | `bell` | none | `ic_bell.xml` | **exact** | mockup vs Lucide close |
 | ruler | Units | `ruler` | none | `ic_ruler.xml` | **exact** | mockup vs Lucide different (mockup horizontal, Lucide diagonal) |

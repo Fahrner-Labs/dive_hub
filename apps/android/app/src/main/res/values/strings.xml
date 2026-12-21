@@ -57,14 +57,20 @@
     <string name="dive_title_number">Dive %1$d</string>
     <string name="dive_previous">Previous dive</string>
     <string name="dive_next">Next dive</string>
-    <string name="dive_previous_unavailable">Previous dive (unavailable)</string>
-    <string name="dive_next_unavailable">Next dive (unavailable)</string>
+    <string name="dive_previous_unavailable_reason">This is your newest dive.</string>
+    <string name="dive_next_unavailable_reason">This is your oldest dive.</string>
+    <string name="dive_back_to_logbook">Back to the logbook</string>
 
     <string name="dive_number">Dive number</string>
     <string name="dive_start">Start</string>
     <string name="dive_duration">Duration</string>
     <string name="dive_max_depth">Max depth</string>
     <string name="dive_avg_depth">Average depth</string>
+    <string name="dive_gas_used">Gas used</string>
+    <string name="dive_details">Details</string>
+    <string name="dive_unit_hours">h</string>
+    <string name="dive_unit_bar">bar</string>
+    <string name="dive_unit_psi">psi</string>
     <string name="dive_water_temperature">Water temperature</string>
     <string name="dive_water_type">Water type</string>
     <string name="dive_no_water_type">None</string>
@@ -72,6 +78,7 @@
     <string name="dive_water_unknown">Not known for this dive site</string>
     <string name="dive_choose_site_for_water">The water type comes from the dive site. Choose a site to set it.</string>
     <string name="dive_water_mismatch">Your computer was set to %1$s; this site is %2$s.</string>
+    <string name="dive_water_mismatch_title">Water type differs from the site</string>
     <string name="dive_water_reads_shallow">Its depths read about %1$s %% shallow.</string>
     <string name="dive_water_reads_deep">Its depths read about %1$s %% deep.</string>
     <string name="dive_water_reads_off">Its depths may read a little off.</string>
@@ -119,7 +126,6 @@
     <string name="dive_depth">Depth</string>
     <string name="dive_temperature">Temperature</string>
     <string name="dive_profile_failed">The depth profile couldn’t be drawn.</string>
-    <string name="dive_at_surface">%1$s at the surface</string>
     <string name="dive_surface_break">Surface break %1$s</string>
     <string name="dive_temperature_celsius">%1$s °C</string>
     <string name="dive_temperature_fahrenheit">%1$s °F</string>
