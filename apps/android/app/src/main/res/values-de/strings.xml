@@ -26,9 +26,11 @@
     <string name="action_expanded">Ausgeklappt</string>
     <string name="action_collapsed">Eingeklappt</string>
     <string name="password_show">Anzeigen: %1$s</string>
+    <string name="dialog_close">Dialog schließen</string>
     <string name="password_show_short">Anzeigen</string>
     <string name="password_hide_short">Verbergen</string>
     <string name="form_password">Passwort</string>
+    <string name="search_clear">Suche löschen</string>
 
     <string name="signed_in_title">Angemeldet als %1$s</string>
     <string name="signed_in_about">Das Sitzungs-Token funktioniert gegen diese Instanz.</string>

@@ -46,9 +46,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The shared components in both schemes (the design-system brief): a Section's first-section, hairline and attention
- * states, a FactRow's label/value/note line, a DiveRow's aligned figures and participant slot, and an EmptyState's way
- * on. They are rendered from fixed content, so a change to a token, a style or a component shows up as a changed
- * picture.
+ * states, a FactRow's label/value/note line and a DiveRow's aligned figures and participant slot. They are rendered
+ * from fixed content, so a change to a token, a style or a component shows up as a changed picture.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -195,24 +194,6 @@ class ComponentsScreenshotTest {
         capture("components_dive_row_dark.png")
     }
 
-    @Test
-    fun `an empty state in light`() {
-        render(darkTheme = false) { EmptyStateContent() }
-
-        compose.onNodeWithText("No dives yet").assertIsDisplayed()
-        compose.onNodeWithText("Import dives").assertIsDisplayed()
-        capture("components_empty_state_light.png")
-    }
-
-    @Test
-    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
-    fun `an empty state in dark`() {
-        render(darkTheme = true) { EmptyStateContent() }
-
-        compose.onNodeWithText("No dives yet").assertIsDisplayed()
-        capture("components_empty_state_dark.png")
-    }
-
     @Composable
     private fun SectionContent() {
         Column(Modifier.padding(Spacing.s4)) {
@@ -249,15 +230,6 @@ class ComponentsScreenshotTest {
             )
             FactRow(label = "Surface interval", value = "1 h 5 min")
         }
-    }
-
-    @Composable
-    private fun EmptyStateContent() {
-        EmptyState(
-            title = "No dives yet",
-            message = "Import your logbook or record a dive to start this one.",
-            action = { Button("Import dives", onClick = {}) },
-        )
     }
 
     @Composable

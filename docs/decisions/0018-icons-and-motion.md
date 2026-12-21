@@ -123,3 +123,10 @@ keeps a full accessible name and a 48 dp target. The torch's icon says off or on
 `stateDescription`, and the app follows CameraX's torch state rather than only the last tap, so backgrounding or a
 refused request never leaves the icon claiming a light that is off. This exception is the Android live scanner only,
 and the web client keeps its icons beside text.
+
+## Amendment (2026-12-20): icon-only clear in the Android search field
+The Android kit's `SearchField` (kit sheet row 7, [FAH-761](/FAH/issues/FAH-761)) carries an icon-only clear control
+inside the field while it has text: the x icon, a 48 dp target and a full accessible name ("Clear the search", or a
+caller-supplied name where the field label must disambiguate). It sits inside the control it acts on, like the
+password field's eye, and clears only the typed text. This exception is the Android kit search field only, and the web
+client keeps its icons beside text.
