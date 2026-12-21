@@ -44,13 +44,15 @@ function hitLines(lines, regex) {
  */
 function ruleHits(lines, rule) {
   if (rule.match) return hitLines(lines, new RegExp(rule.match, 'g'));
-  const imported = new RegExp(`^\\s*import\\s+${escapeRegExp(rule.import)}(?:\\s+as\\s+(\\w+))?\\s*$`);
+  const name = rule.import.split('.').pop();
+  const pkg = rule.import.slice(0, rule.import.length - name.length - 1);
+  const imported = new RegExp(`^\\s*import\\s+(?:${escapeRegExp(rule.import)}(?:\\s+as\\s+(\\w+))?|${escapeRegExp(pkg)}\\.\\*)\\s*$`);
   let local = null;
   let importLine = null;
   for (const [index, line] of lines.entries()) {
     const match = imported.exec(line);
     if (match && local === null) {
-      local = match[1] ?? rule.import.split('.').pop();
+      local = match[1] ?? name;
       importLine = index + 1;
     }
   }

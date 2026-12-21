@@ -188,6 +188,34 @@ test('the kit gate scans screens: literals, icons and raw Material buttons, not 
   assert.deepEqual(lines(`${UI}/screen/Unused.kt`, 'material-text-button'), [1]);
 });
 
+test('the kit gate counts raw buttons imported through a wildcard import, but not the kit wildcard import', (t) => {
+  const root = fixture(t, {
+    [`${UI}/screen/Wildcard.kt`]: [
+      'package screen',
+      'import androidx.compose.material3.*',
+      'fun f() {',
+      '    Button(onClick = {})',
+      '    TextButton(onClick = {})',
+      '}',
+    ].join('\n'),
+    [`${UI}/screen/KitWildcard.kt`]: [
+      'package screen',
+      'import dev.divehub.android.ui.components.*',
+      'fun g() {',
+      '    Button(onClick = {})',
+      '}',
+    ].join('\n'),
+  });
+
+  const { counts, violations } = scanKitGate({ root, registry: REGISTRY });
+  assert.deepEqual(counts, {
+    [`${UI}/screen/Wildcard.kt`]: { 'material-button': 1, 'material-text-button': 1 },
+  });
+  const lines = (id) => violations.filter((v) => v.path === `${UI}/screen/Wildcard.kt` && v.rule.id === id).map((v) => v.line);
+  assert.deepEqual(lines('material-button'), [4]);
+  assert.deepEqual(lines('material-text-button'), [5]);
+});
+
 test('the kit gate fails on new violations, an unlowered baseline or a grown baseline, and allows the baseline to shrink', (t) => {
   const root = fixture(t, {
     [SCREEN]: 'import androidx.compose.material3.TextButton\nfun f() { TextButton() }\n',
