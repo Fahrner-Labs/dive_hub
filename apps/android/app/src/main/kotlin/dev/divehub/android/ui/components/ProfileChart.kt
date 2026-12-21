@@ -91,6 +91,8 @@ private val ChartStroke = 2.25.dp
 private val ReferenceStroke = 1.5.dp
 private val RefDashOn = 5.dp
 private val RefDashOff = 4.dp
+private val LabelHaloPadX = 3.dp
+private val LabelHaloPadY = 1.dp
 private val MarkerStroke = 1.dp
 private val MarkerOutline = 2.dp
 private val ScrubDot = 5.dp
@@ -431,6 +433,11 @@ private fun ProfilePlot(
             val layout = measurer.measure(line.label, axisStyle.copy(color = color))
             val x = (right - layout.size.width).coerceIn(0f, (size.width - layout.size.width).coerceAtLeast(0f))
             val textTop = (y - layout.size.height - 2.dp.toPx()).coerceAtLeast(0f)
+            val haloLeft = (x - LabelHaloPadX.toPx()).coerceAtLeast(0f)
+            val haloTop = (textTop - LabelHaloPadY.toPx()).coerceAtLeast(0f)
+            val haloRight = (x + layout.size.width + LabelHaloPadX.toPx()).coerceAtMost(size.width)
+            val haloBottom = (textTop + layout.size.height + LabelHaloPadY.toPx()).coerceAtMost(size.height)
+            drawRect(card, Offset(haloLeft, haloTop), Size(haloRight - haloLeft, haloBottom - haloTop))
             drawText(layout, topLeft = Offset(x, textTop))
         }
         val markerX = xOf(markerMs)
@@ -479,6 +486,7 @@ private fun ProfileTable(
                                 add("${tank.label}: $pressure")
                             }
                         },
+                        valueStyle = DiveHubText.figure,
                     )
                 }
             } else {

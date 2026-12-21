@@ -56,11 +56,11 @@ class ProfileChartScreenshotTest {
                             temperature = Temperature,
                             tanks = listOf(ProfileTank("EAN32, 12 L", Pressure)),
                             summary = Summary,
-                            summaryText = "Deepest point 30.0 m after 3 min; 5 min in total. Water 18 °C – 22 °C.",
-                            bands = listOf(SurfaceBand(0.3, 0.4)),
-                            ascentBands = listOf(AscentBand(200.0, 300.0, 3), AscentBand(0.0, 100.0, 1)),
+                            summaryText = "Deepest point 30.0 m after 2 min; 5 min in total. Water 18 °C – 22 °C.",
+                            bands = listOf(SurfaceBand(0.2, 0.4)),
+                            ascentBands = listOf(AscentBand(120.0, 240.0, 1), AscentBand(240.0, 300.0, 3)),
                             reference = ProfileReference(24.0, "Limit 24 m", ProfileReferenceLevel.Warning),
-                            surfaceBreaks = listOf(180.0),
+                            surfaceBreaks = listOf(60.0),
                             locale = Locale.US,
                             imperial = false,
                         )
@@ -75,10 +75,12 @@ class ProfileChartScreenshotTest {
     }
 
     private companion object {
-        private val offsets = listOf(0, 100_000, 200_000, 300_000)
-        private val Depth = RecordingSamplesViewSeriesItem("depth", offsets, listOf(0.0, 10.0, 30.0, 0.0))
-        private val Temperature = RecordingSamplesViewSeriesItem("temperature", offsets, listOf(20.0, 20.0, 18.0, 22.0))
-        private val Pressure = RecordingSamplesViewSeriesItem("tankPressure", offsets, listOf(200.0, 180.0, 150.0, 50.0))
+        private val offsets = listOf(0, 60_000, 120_000, 240_000, 300_000)
+        private val Depth = RecordingSamplesViewSeriesItem("depth", offsets, listOf(0.0, 10.0, 30.0, 20.0, 0.0))
+        private val Temperature =
+            RecordingSamplesViewSeriesItem("temperature", offsets, listOf(20.0, 20.0, 18.0, 18.0, 22.0))
+        private val Pressure =
+            RecordingSamplesViewSeriesItem("tankPressure", offsets, listOf(200.0, 180.0, 150.0, 120.0, 50.0))
         private val Summary: ProfileSummary = summarize(Depth, Temperature)!!
     }
 }
