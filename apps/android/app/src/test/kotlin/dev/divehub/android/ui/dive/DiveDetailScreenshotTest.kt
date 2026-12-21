@@ -9,12 +9,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -203,13 +205,15 @@ class DiveDetailScreenshotTest {
         compose.onNodeWithTag("dive_scroll").performScrollToNode(hasTestTag("dive_profile_chart"))
         val before = compose.onNodeWithTag("dive_profile_chart").getBoundsInRoot()
         compose.onNodeWithTag("dive_profile_chart").performTouchInput {
-            click(Offset(width * 0.25f, height / 2f))
+            click(Offset(width * 0.5f, height / 2f))
         }
         assertEquals(before, compose.onNodeWithTag("dive_profile_chart").getBoundsInRoot())
-        compose.onNodeWithText("12:40").assertIsDisplayed()
-        compose.onNodeWithText("23.1 m").assertIsDisplayed()
-        compose.onNodeWithText("19 °C").assertIsDisplayed()
-        compose.onNodeWithText("162 bar").assertIsDisplayed()
+        compose.onNodeWithText("Time").assertIsDisplayed()
+        compose.onNodeWithText("Depth").assertIsDisplayed()
+        compose.onNodeWithText("Temperature").assertIsDisplayed()
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("EAN32, 12 L"))
+        compose.onNodeWithText("EAN32, 12 L").assertIsDisplayed()
+        compose.onNodeWithText("Deepest point").assertDoesNotExist()
         capture("dive_profile_scrub.png")
     }
 
@@ -734,9 +738,19 @@ class DiveDetailScreenshotTest {
                 profileSamples = samples(twoTanks = true),
             ),
         )
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasTestTag("dive_profile_chart"))
+        compose.onNodeWithTag("dive_profile_chart").performSemanticsAction(SemanticsActions.SetProgress) { it(0.25f) }
         compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("Tank 2 (EAN50, 11.1 L)"))
         compose.onNodeWithText("Tank 1 (EAN32, 12 L)").assertIsDisplayed()
         compose.onNodeWithText("Tank 2 (EAN50, 11.1 L)").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the profile marks the average depth as its reference line`() {
+        render(state(dive = dive()))
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasTestTag("dive_profile_chart"))
+        compose.onNodeWithTag("dive_profile_chart")
+            .assert(hasContentDescription("Average 12.0 m", substring = true))
     }
 
     @Test

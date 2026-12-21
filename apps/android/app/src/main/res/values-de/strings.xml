@@ -104,6 +104,9 @@
 
     <string name="dive_profile">Tiefenprofil</string>
     <string name="dive_profile_summary">Tiefster Punkt %1$s nach %2$s; insgesamt %3$s.</string>
+    <string name="dive_profile_deepest">Tiefster Punkt</string>
+    <string name="dive_profile_after">nach</string>
+    <string name="dive_profile_reference_average">Mittel %1$s</string>
     <string name="dive_profile_temperature">Wasser %1$s.</string>
     <string name="dive_profile_temperature_range">%1$s – %2$s</string>
     <string name="dive_profile_table">Profil als Tabelle</string>

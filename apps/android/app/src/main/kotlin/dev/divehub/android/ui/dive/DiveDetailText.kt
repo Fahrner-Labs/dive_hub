@@ -10,7 +10,6 @@ import dev.divehub.shared.dive.RecordedValue
 import dev.divehub.shared.dive.diveLocalTime
 import dev.divehub.shared.dive.utcOffsetText
 import dev.divehub.shared.tools.massIn
-import dev.divehub.shared.tools.temperatureIn
 import java.text.NumberFormat
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -31,12 +30,6 @@ internal object DiveDetailText {
 
     fun duration(context: Context, seconds: Double): String = Formats.duration(context, seconds)
 
-    /** The time into the dive as minutes and seconds, "12:40" (FAH-337). */
-    fun elapsed(seconds: Double, locale: Locale): String {
-        val whole = seconds.toInt().coerceAtLeast(0)
-        return String.format(locale, "%d:%02d", whole / 60, whole % 60)
-    }
-
     fun depth(context: Context, metres: Double, locale: Locale, imperial: Boolean): String =
         Formats.depth(context, metres, locale, imperial)
 
@@ -53,14 +46,8 @@ internal object DiveDetailText {
     }
 
     /** "18 °C" or "64 °F", whole numbers as a dive page shows water temperature. */
-    fun temperature(context: Context, celsius: Double, locale: Locale, imperial: Boolean): String {
-        val value = temperatureIn(celsius, imperial)
-        val text = String.format(locale, "%.0f", value)
-        return context.getString(
-            if (imperial) R.string.dive_temperature_fahrenheit else R.string.dive_temperature_celsius,
-            text,
-        )
-    }
+    fun temperature(context: Context, celsius: Double, locale: Locale, imperial: Boolean): String =
+        Formats.temperature(context, celsius, locale, imperial)
 
     /** What a value set by hand says the recording had: "edited · recording: 20.0 m". */
     fun editedValue(

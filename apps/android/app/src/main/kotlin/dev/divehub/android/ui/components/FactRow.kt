@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -29,6 +30,7 @@ private val FactLabelStyle = DiveHubText.label.copy(fontWeight = FontWeight.Norm
  * [DiveHubText.meta]. It keeps [Spacing.s3] above and below, the one comfortable density; rows after the first inside
  * a [Tile] pass `showTopDivider = true` for the 1 px hairline. [notes] is for a value explained over several lines,
  * such as a water mismatch or a set of pressures, so each line stays its own readable text; a mark is one note too.
+ * `valueStyle` is the figure role for callers whose table uses Plex ([DiveHubText.figure] in the profile table).
  *
  * At large text the label takes the full width above the value, so "Duration" or "Water temperature" wraps at its
  * words instead of breaking inside one; the row grows, it is never squeezed to fit.
@@ -41,6 +43,7 @@ fun FactRow(
     mark: String? = null,
     notes: List<String> = emptyList(),
     showTopDivider: Boolean = false,
+    valueStyle: TextStyle = DiveHubText.label,
 ) {
     ListRowFrame(modifier = modifier, showTopDivider = showTopDivider) {
         if (LocalDensity.current.fontScale >= LargeTextFontScale) {
@@ -51,7 +54,7 @@ fun FactRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(Spacing.s1))
-                Text(value, style = DiveHubText.label)
+                Text(value, style = valueStyle)
                 mark?.let { StackedNoteText(it) }
                 notes.forEach { StackedNoteText(it) }
             }
@@ -68,7 +71,7 @@ fun FactRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Column(Modifier.weight(0.6f), horizontalAlignment = Alignment.End) {
-                    Text(value, style = DiveHubText.label, textAlign = TextAlign.End)
+                    Text(value, style = valueStyle, textAlign = TextAlign.End)
                     mark?.let { NoteText(it) }
                     notes.forEach { NoteText(it) }
                 }

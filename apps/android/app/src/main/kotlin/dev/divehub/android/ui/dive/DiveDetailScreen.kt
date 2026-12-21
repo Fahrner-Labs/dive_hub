@@ -4,18 +4,10 @@ import android.content.Context
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -48,16 +39,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -69,7 +54,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -88,10 +72,16 @@ import dev.divehub.android.ui.components.ContentRevealMs
 import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.EmptyState
 import dev.divehub.android.ui.components.FactRow
-import dev.divehub.android.ui.components.Radius
+import dev.divehub.android.ui.components.Notice
+import dev.divehub.android.ui.components.NoticeLevel
+import dev.divehub.android.ui.components.ProfileChart
+import dev.divehub.android.ui.components.ProfileChartTitleStyle
+import dev.divehub.android.ui.components.ProfileReference
+import dev.divehub.android.ui.components.ProfileTank
 import dev.divehub.android.ui.components.Section
 import dev.divehub.android.ui.components.SkeletonBar
 import dev.divehub.android.ui.components.SkeletonDelayMs
+import dev.divehub.android.ui.components.Tile
 import dev.divehub.android.ui.components.rememberReducedMotion
 import dev.divehub.android.ui.components.rememberSkeletonAlpha
 import dev.divehub.api.models.DiveView
@@ -101,7 +91,6 @@ import dev.divehub.api.models.DiveViewRecordingsItemSummaryGasesItem
 import dev.divehub.api.models.DiveViewSuit
 import dev.divehub.api.models.DiveViewWeightingFeedback
 import dev.divehub.api.models.RecordingSamplesView
-import dev.divehub.api.models.RecordingSamplesViewSeriesItem
 import dev.divehub.shared.ErrorCodes
 import dev.divehub.shared.dive.DepthReading
 import dev.divehub.shared.dive.DiveValue
@@ -111,10 +100,7 @@ import dev.divehub.shared.dive.depthReading
 import dev.divehub.shared.dive.depthSeries
 import dev.divehub.shared.dive.deviceName
 import dev.divehub.shared.dive.markOf
-import dev.divehub.shared.dive.nearest
-import dev.divehub.shared.dive.nearestIndex
 import dev.divehub.shared.dive.partsOf
-import dev.divehub.shared.dive.perMinute
 import dev.divehub.shared.dive.pressureSeries
 import dev.divehub.shared.dive.profileRecording
 import dev.divehub.shared.dive.startSetByHand
@@ -123,7 +109,6 @@ import dev.divehub.shared.dive.surfaceBands
 import dev.divehub.shared.dive.surfaceBreakSeconds
 import dev.divehub.shared.dive.surfaceBreakTotalSeconds
 import dev.divehub.shared.dive.temperatureSeries
-import dev.divehub.shared.dive.timeAtFraction
 import dev.divehub.shared.dive.TimeZoneOrigin
 import dev.divehub.shared.dive.timeZoneNote
 import dev.divehub.shared.logbook.ProviderDirectory
@@ -147,9 +132,6 @@ private val IconSize = 24.dp
 private val TopBarActionSize = 48.dp
 private val TopBarActionsReserve = TopBarActionSize * 2
 private val IconStroke = 2.dp
-private val ChartHeight = 160.dp
-private val ChartStroke = 2.dp
-private val ScrubDot = 5.dp
 
 private const val SkeletonFactRows = 5
 
@@ -1044,123 +1026,75 @@ private fun Profile(
     onRetry: () -> Unit,
 ) {
     val context = LocalContext.current
-    Section(
-        stringResource(R.string.dive_profile),
-        Modifier.fillMaxWidth().padding(horizontal = Spacing.s4),
-    ) {
-        val samples = state.samples
-        val depth = samples?.let(::depthSeries)
-        val summary = if (samples != null && depth != null) summarize(depth, temperatureSeries(samples)) else null
-        if (depth == null || summary == null) {
-            if (state.samplesPending) {
-                Text(
-                    stringResource(R.string.dive_profile_pending),
-                    style = DiveHubText.meta,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                return@Section
-            }
-            val failure = when {
+    val title = stringResource(R.string.dive_profile)
+    val tileModifier = Modifier.padding(horizontal = Spacing.s4).padding(top = Spacing.s5)
+    val samples = state.samples
+    val depth = samples?.let(::depthSeries)
+    val summary = if (samples != null && depth != null) summarize(depth, temperatureSeries(samples)) else null
+    if (depth == null || summary == null) {
+        val pending = state.samplesPending
+        val failure = if (pending) {
+            null
+        } else {
+            when {
                 state.samplesError != null -> errorText(context, state.samplesError)
                 samples != null -> context.getString(R.string.dive_profile_failed)
-                else -> return@Section
+                else -> null
             }
-            Text(failure, style = DiveHubText.meta, color = MaterialTheme.colorScheme.error)
-            Button(
-                stringResource(R.string.dive_retry),
-                onClick = onRetry,
-                modifier = Modifier.padding(top = Spacing.s1),
-                variant = ButtonVariant.Quiet,
-            )
-            return@Section
         }
-        val summaryText = profileSummaryText(context, summary, locale, imperial)
-        val temperature = temperatureSeries(samples)
-        val pressures = pressureSeries(samples)
-        val podGases = recording.summary.gases.orEmpty().filter { it.startPressureBar != null || it.endPressureBar != null }
-        val pressureTanks = pressures.mapIndexed { index, series ->
-            tankLabel(pressures.size, index, podGases.getOrNull(index), locale) to series
-        }
-        var scrubFraction by remember(depth) { mutableStateOf<Float?>(null) }
-        val spanMs = depth.offsetsMs.lastOrNull() ?: 0
-        val scrubIndex = scrubFraction?.let { nearestIndex(depth, timeAtFraction(it.toDouble(), spanMs)) }
-        val scrubOffsetMs = scrubIndex?.let { depth.offsetsMs[it] }
-        val readingMs = scrubOffsetMs ?: depth.offsetsMs.firstOrNull() ?: 0
-        ScrubReadout(
-            offsetMs = readingMs,
-            depthM = nearest(depth, readingMs),
-            temperatureC = nearest(temperature, readingMs),
-            tanks = pressureTanks,
-            locale = locale,
-            imperial = imperial,
-        )
-        ProfileChart(
-            depth = depth,
-            bands = surfaceBands(recording.summary.surfaceBreaks.orEmpty(), summary.durationSeconds),
-            description = summaryText,
-            scrubMs = scrubOffsetMs,
-            onScrub = { scrubFraction = it },
-        )
-        Text(
-            summaryText,
-            modifier = Modifier.padding(top = Spacing.s2),
-            style = DiveHubText.body,
-        )
-        surfaceBreakSeconds(recording).forEach { seconds ->
-            Text(
-                context.getString(R.string.dive_surface_break, DiveDetailText.duration(context, seconds)),
-                modifier = Modifier.padding(top = Spacing.s1),
-                style = DiveHubText.meta,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        ProfileTable(depth, temperature, pressureTanks, locale, imperial)
-    }
-}
-
-/** What the touched moment of the profile reads, announced as a live region for TalkBack (FAH-337). */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ScrubReadout(
-    offsetMs: Int,
-    depthM: Double?,
-    temperatureC: Double?,
-    tanks: List<Pair<String, RecordingSamplesViewSeriesItem>>,
-    locale: Locale,
-    imperial: Boolean,
-) {
-    val context = LocalContext.current
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(bottom = Spacing.s1)
-            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-    ) {
-        FlowRow(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
-            verticalArrangement = Arrangement.spacedBy(Spacing.s2),
-        ) {
-            Readout(
-                label = stringResource(R.string.dive_time),
-                value = DiveDetailText.elapsed(offsetMs / 1000.0, locale),
-            )
-            Readout(
-                label = stringResource(R.string.dive_depth),
-                value = depthM?.let { DiveDetailText.depth(context, it, locale, imperial) } ?: "–",
-            )
-            Readout(
-                label = stringResource(R.string.dive_temperature),
-                value = temperatureC?.let { DiveDetailText.temperature(context, it, locale, imperial) } ?: "–",
-            )
-            tanks.forEach { (label, series) ->
-                Readout(
-                    label = label,
-                    value = nearest(series, offsetMs)?.let { DiveDetailText.pressure(context, it, locale, imperial) } ?: "–",
+        if (!pending && failure == null) return
+        Tile(tileModifier) {
+            Text(title, style = ProfileChartTitleStyle)
+            if (pending) {
+                Notice(stringResource(R.string.dive_profile_pending), level = NoticeLevel.Info)
+            } else {
+                Notice(
+                    failure!!,
+                    level = NoticeLevel.Warning,
+                    announce = true,
+                    action = {
+                        Button(
+                            stringResource(R.string.dive_retry),
+                            onClick = onRetry,
+                            variant = ButtonVariant.Quiet,
+                            small = true,
+                        )
+                    },
                 )
             }
         }
+        return
     }
+    val summaryText = profileSummaryText(context, summary, locale, imperial)
+    val temperature = temperatureSeries(samples)
+    val pressures = pressureSeries(samples)
+    val podGases = recording.summary.gases.orEmpty().filter { it.startPressureBar != null || it.endPressureBar != null }
+    val tanks = pressures.mapIndexed { index, series ->
+        ProfileTank(tankLabel(pressures.size, index, podGases.getOrNull(index), locale), series)
+    }
+    val reference = state.dive?.values?.avgDepthM?.let { average ->
+        ProfileReference(
+            depthM = average,
+            label = context.getString(
+                R.string.dive_profile_reference_average,
+                DiveDetailText.depth(context, average, locale, imperial),
+            ),
+        )
+    }
+    ProfileChart(
+        title = title,
+        depth = depth,
+        summary = summary,
+        summaryText = summaryText,
+        locale = locale,
+        imperial = imperial,
+        modifier = tileModifier,
+        temperature = temperature,
+        tanks = tanks,
+        bands = surfaceBands(recording.summary.surfaceBreaks.orEmpty(), summary.durationSeconds),
+        reference = reference,
+        surfaceBreaks = surfaceBreakSeconds(recording),
+    )
 }
 
 /** A tank by the gas and size it holds, else by its pod or number; several also by their number (ADR 0045). */
@@ -1179,14 +1113,6 @@ private fun tankLabel(
         return if (count == 1) what else stringResource(R.string.dive_tank_numbered_gas, index + 1, what)
     }
     return if (count == 1) stringResource(R.string.dive_tank_pressure) else stringResource(R.string.dive_tank_numbered, index + 1)
-}
-
-@Composable
-private fun Readout(label: String, value: String) {
-    Column {
-        Text(label, style = DiveHubText.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = DiveHubText.figureStrong)
-    }
 }
 
 private fun profileSummaryText(context: Context, summary: ProfileSummary, locale: Locale, imperial: Boolean): String {
@@ -1208,195 +1134,6 @@ private fun profileSummaryText(context: Context, summary: ProfileSummary, locale
         )
     }
     return head + " " + context.getString(R.string.dive_profile_temperature, range)
-}
-
-@Composable
-private fun ProfileChart(
-    depth: RecordingSamplesViewSeriesItem,
-    bands: List<dev.divehub.shared.dive.SurfaceBand>,
-    description: String,
-    scrubMs: Int?,
-    onScrub: (Float) -> Unit,
-) {
-    // The profile is the one place the depth ramp is drawn (design-system-android.md): shallow at the surface,
-    // deep at the bottom, both the web's data tokens. In the dark the deep end is 1.73:1 against the chart, so the
-    // outline and the scrub dot take the shallow end (7.5:1) while the area keeps the ramp (FAH-366 critique).
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val line = if (dark) DiveHubColors.depthShallow else DiveHubColors.depthDeep
-    val area = Brush.verticalGradient(listOf(DiveHubColors.depthShallow, DiveHubColors.depthDeep))
-    val surface = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.32f)
-    val scrub = MaterialTheme.colorScheme.onSurface
-    val span = (depth.offsetsMs.lastOrNull() ?: 0).toFloat().takeIf { it > 0f } ?: 1f
-    val deepest = depth.values.maxOrNull()?.toFloat()?.takeIf { it > 0f } ?: 1f
-    Canvas(
-        Modifier
-            .fillMaxWidth()
-            .height(ChartHeight)
-            .clip(RoundedCornerShape(Radius.control))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .testTag("dive_profile_chart")
-            .pointerInput(depth) {
-                detectTapGestures { offset ->
-                    onScrub((offset.x / size.width).coerceIn(0f, 1f))
-                }
-            }
-            .pointerInput(depth) {
-                // Only a horizontal drag scrubs, so a vertical swipe still scrolls the page.
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    fun at(x: Float) {
-                        onScrub((x / size.width).coerceIn(0f, 1f))
-                    }
-                    val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ ->
-                        at(change.position.x)
-                        change.consume()
-                    } ?: return@awaitEachGesture
-                    at(drag.position.x)
-                    horizontalDrag(drag.id) { change ->
-                        at(change.position.x)
-                        change.consume()
-                    }
-                }
-            }
-            .semantics {
-                contentDescription = description
-                // TalkBack moves the scrub with the adjustable action and hears the readout's live region (FAH-337).
-                progressBarRangeInfo = ProgressBarRangeInfo(((scrubMs ?: 0) / span).coerceIn(0f, 1f), 0f..1f)
-                setProgress { fraction ->
-                    onScrub(fraction.coerceIn(0f, 1f))
-                    true
-                }
-            },
-    ) {
-        val width = size.width
-        val height = size.height
-        val points = depth.offsetsMs.mapIndexed { index, offset ->
-            Offset(
-                x = (offset / span).coerceIn(0f, 1f) * width,
-                // Deeper is lower on the chart, so the water's ramp runs shallow to deep down the page.
-                y = ((depth.values.getOrNull(index) ?: 0.0).toFloat() / deepest).coerceIn(0f, 1f) * (height - 2f),
-            )
-        }
-        if (points.size < 2) return@Canvas
-        val outline = Path().apply {
-            moveTo(points.first().x, points.first().y)
-            points.drop(1).forEach { lineTo(it.x, it.y) }
-        }
-        val filled = Path().apply {
-            moveTo(points.first().x, points.first().y)
-            points.drop(1).forEach { lineTo(it.x, it.y) }
-            lineTo(points.last().x, height)
-            lineTo(points.first().x, height)
-            close()
-        }
-        drawPath(filled, area)
-        // The band at the surface, under the dive's line so the profile stays readable (ADR 0063).
-        bands.forEach { band ->
-            drawRect(
-                color = surface,
-                topLeft = Offset(band.fromFraction.toFloat() * width, 0f),
-                size = Size((band.toFraction - band.fromFraction).toFloat() * width, height),
-            )
-        }
-        drawPath(outline, line, style = Stroke(width = ChartStroke.toPx()))
-        // The scrub line goes over the surface bands and the profile, on the sample the readout names (FAH-337).
-        if (scrubMs != null) {
-            val x = (scrubMs / span).coerceIn(0f, 1f) * width
-            drawLine(scrub, Offset(x, 0f), Offset(x, height), strokeWidth = ChartStroke.toPx())
-            val index = nearestIndex(depth, scrubMs)
-            if (index != null) {
-                val y = ((depth.values.getOrNull(index) ?: 0.0).toFloat() / deepest).coerceIn(0f, 1f) * (height - 2f)
-                drawCircle(line, radius = ScrubDot.toPx(), center = Offset(x, y))
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProfileTable(
-    depth: RecordingSamplesViewSeriesItem,
-    temperature: RecordingSamplesViewSeriesItem?,
-    tanks: List<Pair<String, RecordingSamplesViewSeriesItem>>,
-    locale: Locale,
-    imperial: Boolean,
-) {
-    val context = LocalContext.current
-    var open by remember { mutableStateOf(false) }
-    Button(
-        stringResource(R.string.dive_profile_table),
-        onClick = { open = !open },
-        variant = ButtonVariant.Quiet,
-        expanded = open,
-    )
-    if (!open) return
-    val rows = perMinute(depth, temperature)
-    Column(Modifier.fillMaxWidth().testTag("dive_profile_table")) {
-        // Four columns at 320 dp and 200 % squeeze a unit onto its own line and run neighbours together, so the
-        // text alternative becomes one readable fact line per minute instead (FAH-366 critique; the brief's
-        // "a table becomes fact rows at phone width").
-        if (LocalDensity.current.fontScale >= LargeTextFontScale) {
-            val temperatureLabel = stringResource(R.string.dive_temperature)
-            rows.forEach { row ->
-                FactRow(
-                    label = DiveDetailText.duration(context, row.minute * 60.0),
-                    value = DiveDetailText.depth(context, row.depthM, locale, imperial),
-                    notes = buildList {
-                        add(
-                            temperatureLabel + ": " +
-                                (row.temperatureC?.let { DiveDetailText.temperature(context, it, locale, imperial) } ?: "–"),
-                        )
-                        tanks.forEach { (label, series) ->
-                            val pressure = nearest(series, row.minute * 60_000)
-                                ?.let { DiveDetailText.pressure(context, it, locale, imperial) } ?: "–"
-                            add("$label: $pressure")
-                        }
-                    },
-                )
-            }
-            return
-        }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = Spacing.s2, bottom = Spacing.s1),
-        ) {
-            TableHead(stringResource(R.string.dive_time), Modifier.weight(1f))
-            TableHead(stringResource(R.string.dive_depth), Modifier.weight(1f))
-            TableHead(stringResource(R.string.dive_temperature), Modifier.weight(1f))
-            tanks.forEach { (label, _) -> TableHead(label, Modifier.weight(1f)) }
-        }
-        HorizontalDivider(color = DiveHubColors.border)
-        rows.forEach { row ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = Spacing.s1),
-            ) {
-                TableCell(DiveDetailText.duration(context, row.minute * 60.0), Modifier.weight(1f))
-                TableCell(DiveDetailText.depth(context, row.depthM, locale, imperial), Modifier.weight(1f))
-                TableCell(
-                    row.temperatureC?.let { DiveDetailText.temperature(context, it, locale, imperial) } ?: "–",
-                    Modifier.weight(1f),
-                )
-                tanks.forEach { (_, series) ->
-                    TableCell(
-                        nearest(series, row.minute * 60_000)?.let { DiveDetailText.pressure(context, it, locale, imperial) } ?: "–",
-                        Modifier.weight(1f),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TableHead(text: String, modifier: Modifier) {
-    Text(text, modifier = modifier, style = DiveHubText.metaStrong, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@Composable
-private fun TableCell(text: String, modifier: Modifier) {
-    Text(text, modifier = modifier, style = DiveHubText.figure)
 }
 
 @Composable
