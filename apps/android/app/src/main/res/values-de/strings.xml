@@ -315,7 +315,7 @@
     <string name="logbook_show_only">Nur anzeigen</string>
     <string name="logbook_only_no_recording">Keine Aufzeichnung</string>
     <string name="logbook_only_no_site">Kein Tauchplatz</string>
-    <string name="logbook_only_with_findings">Mit Hinweisen</string>
+    <string name="logbook_only_with_findings">Mit Befunden</string>
     <string name="logbook_only_not_at_provider">Nicht in %1$s</string>
     <string name="logbook_only_changed_since_sent">Seit dem Senden geändert</string>
     <string name="provider_some_service">der Dienst</string>
@@ -335,28 +335,47 @@
     <string name="logbook_depth_feet">%1$s ft</string>
     <string name="logbook_day_pattern">EEE d. MMM, HH:mm</string>
     <string name="logbook_month_pattern">LLLL yyyy</string>
-    <string name="logbook_more_people">+%1$d</string>
     <string name="logbook_duration_minutes">%1$d Min.</string>
     <string name="logbook_duration_hours_minutes">%1$d Std. %2$d Min.</string>
-    <string name="logbook_previous">Vorige Seite</string>
-    <string name="logbook_next">Nächste Seite</string>
+    <string name="logbook_previous">Vorherige</string>
+    <string name="logbook_next">Nächste</string>
     <string name="logbook_page_of">Seite %1$d von %2$d</string>
     <string name="logbook_offline">Prüfe deine Verbindung und versuche es erneut.</string>
-    <string name="logbook_offline_cached">Keine Verbindung. Die Tauchgänge sind synchronisiert bis %1$s.</string>
+    <string name="logbook_offline_cached">Keine Verbindung. Gezeigt werden Tauchgänge mit Stand %1$s.</string>
     <string name="logbook_filter_offline">Dieser Filter braucht eine Verbindung. Gezeigt werden die auf diesem Gerät synchronisierten Tauchgänge.</string>
     <string name="logbook_profile_pending">Profil wird synchronisiert</string>
     <string name="logbook_sync_progress_starting">Deine Tauchgänge werden synchronisiert…</string>
     <string name="logbook_sync_progress">Deine Tauchgänge werden synchronisiert… %1$d von %2$d</string>
     <string name="logbook_retry">Erneut versuchen</string>
     <string name="logbook_refresh_failed">Die Liste konnte nicht aktualisiert werden.</string>
+    <string name="logbook_clear_all">Alle löschen</string>
+    <string name="logbook_show_results">Tauchgänge zeigen</string>
+    <string name="logbook_no_match_title">Keine Tauchgänge passen zu diesen Filtern</string>
+    <string name="logbook_refresh_kept">Gezeigt werden die Tauchgänge der letzten Synchronisierung.</string>
+    <string name="logbook_sync_continue">Du kannst diesen Bildschirm verlassen; die Synchronisierung läuft weiter.</string>
+    <string name="logbook_figure_dives">Tauchgänge</string>
+    <string name="logbook_figure_water">Unter Wasser</string>
+    <string name="logbook_figure_deepest">Tiefster</string>
+    <string name="logbook_figure_last">Letzter</string>
+    <string name="logbook_last_dive_pattern">d. MMM</string>
+    <string name="logbook_unit_hours">h</string>
+    <string name="logbook_unit_minutes">Min.</string>
     <string name="dive_air">Luft</string>
     <string name="participant_role_buddy">Buddy</string>
     <string name="participant_role_guide">Guide</string>
     <string name="participant_role_instructor">Tauchlehrer</string>
 
-    <plurals name="logbook_summary">
-        <item quantity="one">%1$s Tauchgang · %2$s unter Wasser · am&#160;tiefsten&#160;%3$s</item>
-        <item quantity="other">%1$s Tauchgänge · %2$s unter Wasser · am&#160;tiefsten&#160;%3$s</item>
+    <plurals name="logbook_match_range">
+        <item quantity="one">%1$d von %2$d Tauchgang</item>
+        <item quantity="other">%1$d von %2$d Tauchgängen</item>
+    </plurals>
+    <plurals name="logbook_all_dives">
+        <item quantity="one">Alle Tauchgänge</item>
+        <item quantity="other">Alle %1$d Tauchgänge</item>
+    </plurals>
+    <plurals name="logbook_show_dives">
+        <item quantity="one">%1$d Tauchgang zeigen</item>
+        <item quantity="other">%1$d Tauchgänge zeigen</item>
     </plurals>
     <plurals name="logbook_range">
         <item quantity="one">%1$d–%2$d von %3$d Tauchgang</item>

@@ -72,8 +72,8 @@ and `different` meant same meaning, visibly different drawing. The **K2 verdict*
 | qr | Scan a code (Settings) | `qr-code` | none | `ic_qr_code.xml` (built with F2) | not in K2 | new in F2; drawn on the F2 sheet ([FAH-765/mockup.html](FAH-765/mockup.html)), not compared with a mockup symbol |
 | file | Open-source licences | `file-text` | none | `ic_file_text.xml` (built with F2) | not in K2 | new in F2; drawn on the F2 sheet |
 | bug | Debug | `bug` | none | `ic_bug.xml` (built with F2) | not in K2 | new in F2; drawn on the F2 sheet |
-| refresh | Sync now, Try again | `refresh-cw` | none | `ic_refresh_cw.xml` (built with F2) | not in K2 | new in F2; drawn on the F2 sheet |
-| cloud-off | Offline status | `cloud-off` | none | `ic_cloud_off.xml` (built with F2) | not in K2 | new in F2; drawn on the F2 sheet |
+| refresh | Sync now, Try again | `refresh-cw` | none | `ic_refresh_cw.xml` (built with S1a) | not in K2 | drawn on the F1 Logbook and F2 frames; added in S1a (FAH-772) |
+| cloud-off | Offline status | `cloud-off` | none | `ic_cloud_off.xml` (built with S1a) | not in K2 | drawn on the F1 Logbook and F2 frames; added in S1a (FAH-772) |
 | flag | Brand lockup | `flag` | `ic_launcher_foreground` | keep brand mark | n/a: brand mark kept | the diver-down flag is the brand mark, not a Lucide icon: **no mapping**, keep the mark; mockup vs Lucide different (Lucide waving) |
 | info | Info notice | `info` | none | `ic_info.xml` | **exact** | mockup vs Lucide close |
 | check | Good notice | `circle-check` | none | `ic_circle_check.xml` | **exact** | mockup vs Lucide close |

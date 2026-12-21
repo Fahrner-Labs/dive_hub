@@ -336,11 +336,10 @@
     <string name="logbook_depth_feet">%1$s ft</string>
     <string name="logbook_day_pattern">EEE d MMM, HH:mm</string>
     <string name="logbook_month_pattern">LLLL yyyy</string>
-    <string name="logbook_more_people">+%1$d</string>
     <string name="logbook_duration_minutes">%1$d min</string>
     <string name="logbook_duration_hours_minutes">%1$d h %2$d min</string>
-    <string name="logbook_previous">Previous page</string>
-    <string name="logbook_next">Next page</string>
+    <string name="logbook_previous">Previous</string>
+    <string name="logbook_next">Next</string>
     <string name="logbook_page_of">Page %1$d of %2$d</string>
     <string name="logbook_offline">Check your connection and try again.</string>
     <string name="logbook_offline_cached">No connection. Showing dives synced as of %1$s.</string>
@@ -350,14 +349,34 @@
     <string name="logbook_sync_progress">Syncing your dives… %1$d of %2$d</string>
     <string name="logbook_retry">Try again</string>
     <string name="logbook_refresh_failed">The list could not be refreshed.</string>
+    <string name="logbook_clear_all">Clear all</string>
+    <string name="logbook_show_results">Show dives</string>
+    <string name="logbook_no_match_title">No dives match these filters</string>
+    <string name="logbook_refresh_kept">Showing the dives from the last sync.</string>
+    <string name="logbook_sync_continue">You can leave this screen; the sync continues.</string>
+    <string name="logbook_figure_dives">Dives</string>
+    <string name="logbook_figure_water">Under water</string>
+    <string name="logbook_figure_deepest">Deepest</string>
+    <string name="logbook_figure_last">Last dive</string>
+    <string name="logbook_last_dive_pattern">d MMM</string>
+    <string name="logbook_unit_hours">h</string>
+    <string name="logbook_unit_minutes">min</string>
     <string name="dive_air">Air</string>
     <string name="participant_role_buddy">Buddy</string>
     <string name="participant_role_guide">Guide</string>
     <string name="participant_role_instructor">Instructor</string>
 
-    <plurals name="logbook_summary">
-        <item quantity="one">%1$s dive · %2$s under water · deepest&#160;%3$s</item>
-        <item quantity="other">%1$s dives · %2$s under water · deepest&#160;%3$s</item>
+    <plurals name="logbook_match_range">
+        <item quantity="one">%1$d of %2$d dive</item>
+        <item quantity="other">%1$d of %2$d dives</item>
+    </plurals>
+    <plurals name="logbook_all_dives">
+        <item quantity="one">All %1$d dive</item>
+        <item quantity="other">All %1$d dives</item>
+    </plurals>
+    <plurals name="logbook_show_dives">
+        <item quantity="one">Show %1$d dive</item>
+        <item quantity="other">Show %1$d dives</item>
     </plurals>
     <plurals name="logbook_range">
         <item quantity="one">%1$d–%2$d of %3$d dive</item>

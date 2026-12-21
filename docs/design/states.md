@@ -107,6 +107,16 @@ the screen states `dive_profile_scrub.png`, `dive_profile_dark.png`, `dive_profi
 320 dp and 200% in German the long primary label wraps to two lines and the button grows). The timing unit test is
 `SkeletonTest`.
 
+**Used in S1a (FAH-772).** The Logbook and its filter sheet use the kit states above: buttons (row 2), top bar with
+the 48 dp filter action (row 3), `SummaryCard` loading with real labels and no digits (row 6), `BottomSheet` for the
+filter sheet (row 9), `Notice` warning for a failed refresh (row 10), `FilterChip` selected check marks and disabled
+server-only chips offline (row 11), `DiveRow` hairlines, pressed state, skeleton rows and dashed profile line (row 12),
+`AvatarStack` in rows (row 14), `Skeleton` with its 150 ms delay and 400 ms minimum (row 16), and the compact in-tile
+empty block (row 17). Goldens: `logbook_loading`, `logbook_sync_progress`, `logbook_refresh_error`,
+`logbook_filters*`, `logbook_filter_badge*`, `logbook_offline_cached`, `logbook_offline_empty`, `logbook_empty`,
+`logbook_no_match`, `logbook_paged`, `logbook_paged_de`, `logbook_scrolled`, `logbook_profile_pending`,
+`logbook_narrow_2x_scrolled`, `logbook_de_narrow_2x`, `logbook_dark`, `logbook_default_light`.
+
 ## Screen-level states
 
 The seven screen states of the brief rules (loading, empty, little data, error, offline or stale, partial, success, plus
