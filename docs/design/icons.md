@@ -90,7 +90,9 @@ Icons the Android app has that the mockup does not draw (no mockup frame; the ap
 | `Icons.Filled.Check` | `check` | `ic_check.xml` | **exact** | chips (selected), save, role and site rows |
 | `Icons.Filled.Close` | `x` | `ic_x.xml` | **exact** | dialog close, scan close, search clear |
 | `Icons.Filled.KeyboardArrowDown/Right`, `ExitToApp` | `chevron-down`, `chevron-right`, `log-out` | `ic_chevron_down.xml`, `ic_chevron_right.xml`, `ic_log_out.xml` | **exact** | disclosure, sign out |
-| none | `circle-alert` | `ic_circle_alert.xml` (built with K6a) | not in K2 | kit sheet inline error row icon (distinct from the danger notice's octagon) |
+| none | `search` | `ic_search.xml` (built with K8) | not in K2 | kit sheet `SearchField` leading icon |
+| none | `eye`, `eye-off` | `ic_eye.xml`, `ic_eye_off.xml` (built with K8) | not in K2 | kit sheet `PasswordField` eye toggle (show / hide) |
+| none | `circle-alert` | `ic_circle_alert.xml` (built with K6a and K8) | not in K2 | kit sheet field error icon and inline error row icon (distinct from the danger notice's octagon) |
 
 ## What "exact" requires in the kit ticket (K2 result)
 

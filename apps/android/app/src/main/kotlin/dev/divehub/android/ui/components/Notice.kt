@@ -1,0 +1,126 @@
+package dev.divehub.android.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import dev.divehub.android.R
+import dev.divehub.android.ui.DiveHubColors
+import dev.divehub.android.ui.DiveHubText
+import dev.divehub.android.ui.Spacing
+
+/** The four notice levels of DESIGN.md, "Status colours and notices". */
+enum class NoticeLevel {
+    Info,
+    Good,
+    Warning,
+    Danger,
+}
+
+private val NoticeIcon = 20.dp
+private val NoticeIconMax = 28.dp
+private val NoticeVerticalPadding = 10.dp
+private val NoticeTitleGap = 2.dp
+
+/**
+ * The kit's notice (components.md row 10): a 12 dp box with padding 10 × 12, a 20 dp icon whose shape differs per
+ * level (circle-i, circle-check, triangle, octagon-!) and scales with the font scale up to 28 dp, a tone colour and
+ * its matching background. The text stays in
+ * the body colour, so the content is never colour alone. Warning and danger take their stronger loud fill when
+ * [loud] marks the screen's one loud element.
+ *
+ * The live role belongs only to notices that appear or change while the User is on the page, after a user action or a
+ * data change: pass [announce] for a planner result, a form error or a changed sync state, and leave it off for a
+ * notice that was already there when the page loaded. Danger is an assertive alert; the other levels are polite status
+ * messages. [title] and [action] follow the approved frames:
+ * a short tone-coloured lead line and a quiet action at the end of the row; the icon scales with the font scale up to
+ * 28 dp so it stays beside a large first line.
+ */
+@Composable
+fun Notice(
+    text: String,
+    level: NoticeLevel = NoticeLevel.Info,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    loud: Boolean = false,
+    announce: Boolean = false,
+    action: (@Composable () -> Unit)? = null,
+) {
+    val background = when (level) {
+        NoticeLevel.Info -> DiveHubColors.infoBg
+        NoticeLevel.Good -> DiveHubColors.goodBg
+        NoticeLevel.Warning -> if (loud) DiveHubColors.warnBgLoud else DiveHubColors.warnBg
+        NoticeLevel.Danger -> if (loud) DiveHubColors.dangerBgLoud else DiveHubColors.dangerBg
+    }
+    val tone = when (level) {
+        NoticeLevel.Info -> DiveHubColors.info
+        NoticeLevel.Good -> DiveHubColors.good
+        NoticeLevel.Warning -> DiveHubColors.warn
+        NoticeLevel.Danger -> DiveHubColors.danger
+    }
+    val icon = when (level) {
+        NoticeLevel.Info -> R.drawable.ic_info
+        NoticeLevel.Good -> R.drawable.ic_circle_check
+        NoticeLevel.Warning -> R.drawable.ic_triangle_alert
+        NoticeLevel.Danger -> R.drawable.ic_octagon_alert
+    }
+    val iconSize = NoticeIcon * LocalDensity.current.fontScale.coerceIn(1f, NoticeIconMax.value / NoticeIcon.value)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Radius.box))
+            .background(background)
+            .padding(horizontal = Spacing.s3, vertical = NoticeVerticalPadding),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
+        verticalAlignment = if (action != null) Alignment.CenterVertically else Alignment.Top,
+    ) {
+        DiveHubIcon(
+            icon = icon,
+            contentDescription = null,
+            modifier = Modifier.size(iconSize),
+            tint = tone,
+        )
+        Column(
+            Modifier
+                .weight(1f)
+                .semantics(mergeDescendants = true) {
+                    if (announce) setLiveRegion(level)
+                },
+        ) {
+            title?.let {
+                Text(it, style = DiveHubText.bodyStrong, color = tone)
+                Spacer(Modifier.height(NoticeTitleGap))
+            }
+            Text(
+                text,
+                style = DiveHubText.body,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Start,
+            )
+        }
+        action?.invoke()
+    }
+}
+
+private fun SemanticsPropertyReceiver.setLiveRegion(level: NoticeLevel) {
+    liveRegion = if (level == NoticeLevel.Danger) LiveRegionMode.Assertive else LiveRegionMode.Polite
+}

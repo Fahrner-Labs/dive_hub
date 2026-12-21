@@ -123,6 +123,9 @@ class IconsScreenshotTest {
             "x" to R.drawable.ic_x,
             "chevron-down" to R.drawable.ic_chevron_down,
             "log-out" to R.drawable.ic_log_out,
+            "search" to R.drawable.ic_search,
+            "eye" to R.drawable.ic_eye,
+            "eye-off" to R.drawable.ic_eye_off,
             "circle-alert" to R.drawable.ic_circle_alert,
         )
     }

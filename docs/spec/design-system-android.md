@@ -77,7 +77,8 @@ font family. Material's default type scale is not used.
 |---|---|---|---|---|
 | `hero` | 32 / 40 sp | 600 | a Dive's headline facts, a screen's one big number | `displaySmall` |
 | `title` | 28 / 36 sp | 600 | a screen title where there is no top app bar; an empty-state title | `headlineLarge` |
-| `section` | 20 / 28 sp | 600 | a section heading, a top app bar title | `titleLarge` |
+| `section` | 20 / 28 sp | 600 | a section heading | `titleLarge` |
+| `topBarTitle` | 20 / 24 sp | 500 | a top app bar title (kit sheet and approved frames; K4) | none |
 | `body` | 16 / 24 sp | 400 | body, inputs, fact values | `bodyLarge` |
 | `bodyStrong` | 16 / 24 sp | 500 | a row title, an emphasised value | `titleMedium` |
 | `label` | 14 / 20 sp | 500 | buttons, field labels, chips | `labelLarge` |
@@ -92,11 +93,11 @@ Rules:
 - Every Material slot is set. `displayLarge` and `displayMedium` alias `hero`; `headlineMedium` and
   `headlineSmall` alias `title` and `section`; `titleSmall` aliases `bodyStrong`; `bodyMedium` aliases `body`;
   `bodySmall` aliases `meta`. No slot falls back to a Material default. Screens use the semantic styles
-  (`DiveHubText.*`), not Material slot names. `labelCaps`, `figure` and `figureStrong` are semantic roles, not
-  Material slots.
+  (`DiveHubText.*`), not Material slot names. `labelCaps`, `topBarTitle`, `figure` and `figureStrong` are semantic
+  roles, not Material slots.
 - The sizes are the web's, not Material's defaults: `hero` 32 (not `displaySmall` 36), `title` 28 (not
   `headlineLarge` 32), `section` 20 (not `titleLarge` 22). A screen title is `title`, never a Material slot name.
-- Large headings use −0.01em tracking. Line height belongs to the style; a screen does not override it.
+- Large headings use −0.01em tracking, except `topBarTitle` (the kit sheet's 20 sp / 500 top bar title). Line height belongs to the style; a screen does not override it.
 - 700 is not part of the scale. Emphasis is 600 plus size, not a fourth weight. Do not use Poppins Bold for UI
   text.
 - Numbers in data (depths, durations, times, counts, temperatures, pressures, SAC and profile samples) line up by
@@ -241,23 +242,23 @@ heading or empty state. The table maps each one to the web component it translat
 | `Section` | `Panel` | A titled section of the sheet: heading, optional action, content. A hairline with `s5` above separates it from the section before. No card, outline or elevation. `attention` paints it with `accent-soft` for something waiting for the User; a single form uses the same section with a narrow content width. An action ends on the column's outer edge while it shares the heading's line, and starts the line below once it wraps; the heading's measured width and the action's 48 dp target decide it. |
 | `FactRow` | facts in `PageHeader`, table rows | A label–value line: label in `label` and muted, value in `body` and end-aligned. An edited mark and a note sit under the value in `meta`. Vertical padding `s3`. At 150 % and above the value starts under the label, so neither column has to break inside a word. |
 | `DiveRow` | `DiveList` | The logbook's row: title in `bodyStrong`, aligned depth, duration and facts, participant avatars. The whole row is the target; month headings sit above the rows. |
-| `EmptyState` | the empty and not-found rule | Says why it is empty and offers the way on. No dead end. The action is a kit `Button` (`Primary` or `Quiet`). |
+| `EmptyState` | the empty and not-found rule | Says why it is empty and offers the way on. No dead end. Start-aligned as the kit sheet draws it: optional title in `bodyStrong` (a heading), muted `body` message, and one kit `Button` (`Primary` or `Quiet`) below whose visible look (or quiet label) shares the text edge while its 48 dp target and focus ring extend into the gutter. A long primary label wraps at 320 dp and 200% and the button grows. |
 | `Button` | `Button` | `Primary` is ink; `Secondary` is the sheet tone with a 1 px `border-strong` outline on the button role, the same `label` type and 40 dp look as the primary (field-like actions use `Secondary`; the old `FieldButton` is replaced); `Quiet` is text-like in the accent label; `Danger` confirms a destructive action. A 12 dp rectangle (`Radius.control`), a 48 dp target and a 40 dp look; `small` is 13 sp / 500 with 12 dp side padding and the same 40 dp look, keeping the 48 dp target; icon 20 dp at start. Pending shows an 18 dp spinner at start (270° arc in the button's content colour) and keeps the label, size and focus; it is never disabled. Focus is a 2 dp `focus` ring with a 2 dp offset; pressing shows ripple, 0.97 scale and the `press` overlay on every variant (kit sheet). Disabled uses `dis-bg` / `dis-fg` at 4.5:1 plus a reason as text where not obvious (Q7). One primary per section. No Material pill. |
-| `IconButton` | the icon-only exceptions | Icon-only is the exception, and this brief owns the Android ones: the top app bar's back and previous/next are platform navigation, alongside a dialog's close, a password field's eye from the ADR 0018 amendment, the logbook's filter action, the settings account row's sign-out, the Dive page's edit action (the editor's pencil, from the FAH-501 reversal of the FAH-366 placement), and the live scanner's close and torch actions over the camera. Full accessible names and a 48 dp target. The Dive page keeps `s2` between its neighbour chevrons and the pencil, because a tap on a boundary must not page instead of edit. Chevrons say "(unavailable)" and are disabled at the ends. A selected-filter count sits on the filter action as a `Badge`, never colour alone; it counts the filters the Diver selected, and when a server-only filter cannot be applied offline the sheet's note says the list shows the stored Dives without it. |
+| `IconButton` | the icon-only exceptions | Icon-only is the exception, and this brief owns the Android ones: the top app bar's back and previous/next are platform navigation, alongside a dialog's close, a password field's eye and a search field's clear from the ADR 0018 amendments, the logbook's filter action, the settings account row's sign-out, the Dive page's edit action (the editor's pencil, from the FAH-501 reversal of the FAH-366 placement), and the live scanner's close and torch actions over the camera. Full accessible names and a 48 dp target. The Dive page keeps `s2` between its neighbour chevrons and the pencil, because a tap on a boundary must not page instead of edit. Chevrons say "(unavailable)" and are disabled at the ends. A selected-filter count sits on the filter action as a `Badge`, never colour alone; it counts the filters the Diver selected, and when a server-only filter cannot be applied offline the sheet's note says the list shows the stored Dives without it. |
 | `TextField` | `TextField` | Label, supporting text and error. `body` 16 sp, `Radius.control`, a visible focus ring. No floating-label-only field. |
 | `NumberField` | `NumberField` | Numeric keyboard, unit suffix, the UI language's format, value committed on blur. Figures end-aligned. |
 | `PasswordField` | `PasswordField` | A field with an eye toggle inside it, a full accessible name and autofill intact. Never a plain password field. |
-| `SearchField` | `SearchList` | A search field with results under it, the typed part marked, a status line, and a way on when nothing matches. Picking a row saves. |
+| `SearchField` | `SearchList` | A search field with a named clear control inside it, results under it, the typed part marked, a status line, and a way on when nothing matches. Picking a row saves. |
 | `ChoiceRow` | `Checkbox`, `RadioGroup`, `Switch` | A full-row target with label and supporting text. A switch takes effect at once; a checkbox is a form choice; radios are for up to five fixed options. 48 dp. |
 | `FilterChip` | `ToggleChip` | A pill with its count, pressed with a check mark and `selected`, never colour alone. The group wraps; a zero count is not offered unless pressed. |
 | `Badge` | `Badge` | A short state: neutral, success or danger. States never use the accent colour. |
 | `Avatar` | `Avatar` | Initials in one of three tones that tell people apart and mean nothing. Decorative: the name stands beside it as text. |
-| `Notice` | `Notice` | What just happened: info, success or danger, announced once. One line and an action. |
+| `Notice` | `Notice` | What just happened or what a result means: `info`, `good`, `warning` or `danger`, with an icon shape and colour per level (the icon scales up to 28 dp with the font scale), a text line, an optional tone-coloured title and an accent quiet action at the end of the row. A live region only when it appears or changes while the user is on the page, after a user action or a data change (`status`; danger is the assertive alert), never for a notice already on the loaded page. |
 | `Dialog` | `Dialog`, `ConfirmDialog` | `Radius.sheet`, a scrim, focus kept inside, a close button with a name. A destructive action asks first and says what will happen. |
 | `BottomSheet` | `ActionMenu` on a phone | Secondary actions in a sheet: 16 dp top corners, 48 dp rows, a hairline, a drag handle. The panel keeps only its main action. The logbook's filter panel is the other use: a heading with wrapped `FilterChip`s, padded `s5`, scrolling when the content is taller than the sheet, with no rows or hairline. |
-| `TopAppBar` | the web shell's top bar | Frame tone, flat, no shadow. Title in `section` (20 sp); a screen without a top bar uses `title` (28 sp). Navigation icons on the start; the main action does not live here, except the Dive page's edit pencil as a trailing action (ADR 0018, 2026-11-25 amendment). The Dive page keeps its title stable between the back arrow and the neighbour chevrons (ADR 0018, 2026-11-20 amendment): the pencil's slot is reserved whether or not the server takes writes, and while the page loads, so writability never moves the title. A long title such as the German "Tauchgang 42" is clamped toward the leading side of that band rather than staying on the screen's centre; at 150 % and above the title stacks under the icons, left-aligned to the gutter (ADR 0018, 2026-11-21 amendment). A stacked title reserves two lines and sits centred in them, so the one line it does not use reads as padding: a Dive with no number is titled by its start date, which wraps on a phone, and the bar must not change height when the title arrives. An empty state without a title (loading is not one: it keeps the slot for its skeleton) has no title row at all, so an error or offline bar ends at its icon row. |
+| `TopAppBar` | the web shell's top bar | 56 dp on the frame tone, flat, no shadow. Title in `topBarTitle` (20 sp / 500; kit sheet and approved frames; the older `section` 600 is replaced); a screen without a top bar uses `title` (28 sp). Back arrow at the start and the trailing ⋮ action slot (`onMenu`, 48 dp, `muted`) with an avatar slot, each opening the screen's bottom sheet (owner decision 2026-12-19: menus are bottom sheets, not dropdowns); 48 dp targets carry the 2 dp `focus` ring and the `press` overlay. The main action does not live here, except the Dive page's edit pencil as a trailing action (ADR 0018, 2026-11-25 amendment). The Dive page keeps its title stable between the back arrow and the neighbour chevrons (ADR 0018, 2026-11-20 amendment): the pencil's slot is reserved whether or not the server takes writes, and while the page loads, so writability never moves the title. A long title such as the German "Tauchgang 42" is clamped toward the leading side of that band rather than staying on the screen's centre; at 150 % and above the title stacks under the icons, left-aligned to the gutter (ADR 0018, 2026-11-21 amendment). A stacked title reserves two lines and sits centred in them, so the one line it does not use reads as padding: a Dive with no number is titled by its start date, which wraps on a phone, and the bar must not change height when the title arrives. An empty state without a title (loading is not one: it keeps the slot for its skeleton) has no title row at all, so an error or offline bar ends at its icon row. |
 | `BottomBar` | the web shell's bottom bar | The signed-in top-level places (Logbook, Tools, Settings today), flat 72 dp `card` bar with a 1 dp `line` on top, no pill, 5-item capable, labels always visible at 11 sp capped at 1.2×; current item in `text` with label weight 600, others `muted`; inset-aware. |
-| `Skeleton` | `Skeleton` | Flat bars in the final layout, shown after 150 ms. No "Loading…". A hidden label and a busy state for TalkBack; content fades in over the bars. |
+| `Skeleton` | `Skeleton` | Flat bars in the final layout, with the layout reserved while hidden during the 150 ms delay, shown after 150 ms and kept at least 400 ms once shown (Q6), pulsing over 1 600 ms and still with reduced motion. No visible "Loading…": a hidden label and a busy state for TalkBack. Static labels render as real text; content fades in over the bars. Pre-kit screen layouts may size bars to their content's line heights until S1. |
 | `ProfileChart` | the depth profile | The one bold element: depth ramp, ascent colours, a text summary and a "profile as a table" view. Scrubbable, with the scrub readout as text. |
 | `SyncLine` | the web's live-arrivals and sync rules | A quiet `meta` line for syncing, offline or cached. No badge, connection dot or toast. |
 | `BrandMark` | `BrandMark` | The diver-down flag. The mark only; never a UI accent. |
@@ -295,7 +296,8 @@ screen's `title`, and a table becomes `FactRow`/`DiveRow` lines or a card per ro
 11. **Everything works at 320 dp wide.** No horizontal scroll. Long names, e-mail addresses and device serials wrap
     or truncate with the full value reachable in the detail. Test 320, 360, 390 and 412 dp.
 12. **TalkBack is part of the screen.** Every control has a name, role and state; a field has its label and hint; a
-    notice is announced; a heading is a heading; decorative art is hidden.
+    notice that appears or changes while the User is on the page, after a user action or a data change, is announced
+    (danger as an alert), one already on the loaded page is not; a heading is a heading; decorative art is hidden.
 
 ## Touch and phone rules
 
@@ -340,8 +342,8 @@ WCAG 2.2 AA, as on the web, plus the Android platform rules:
 
 - Visible focus on everything interactive, with a `focus`-coloured indicator on both schemes.
 - 48 × 48 dp touch targets; 200% font scale; no sideways scroll at 320 dp.
-- TalkBack names, roles and states on every control; headings marked; errors and notices announced; decorative
-  icons hidden.
+- TalkBack names, roles and states on every control; headings marked; errors and notices that appear or change while
+  the User is on the page announced; decorative icons hidden.
 - Contrast measured for both schemes; control boundaries at least 3:1.
 - Reduced motion respected; nothing moves that carries meaning.
 

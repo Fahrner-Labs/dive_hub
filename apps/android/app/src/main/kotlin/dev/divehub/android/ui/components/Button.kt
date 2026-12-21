@@ -1,13 +1,8 @@
 package dev.divehub.android.ui.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,6 +11,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -41,16 +37,13 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextLayoutResult
@@ -73,11 +66,11 @@ private val QuietActionIcon = 18.dp
 /** The kit's button icon is 20 dp at the start of the label. */
 private val ButtonIcon = 20.dp
 
-/** The spinner in a pending button: the kit's 18 dp ring. */
-private val PendingSpinnerSize = 18.dp
-
 /** The target's 48 dp includes the 2 dp offset plus 2 dp focus ring around the 40 dp look. */
-private val ButtonRingSpace = 4.dp
+internal val ButtonRingSpace = 4.dp
+
+private val ButtonHorizontalPadding = 18.dp
+private val QuietHorizontalPadding = Spacing.s3
 
 /** The brief's 48 × 48 dp target: a quiet action may look smaller, but its target never does. */
 internal val QuietActionTarget = 48.dp
@@ -88,6 +81,13 @@ internal val QuietActionTarget = 48.dp
  * such as "Edit" ends on the column's right edge instead of centring in a minimum-width box (FAH-366 critique).
  */
 internal val LocalQuietActionAlignment = staticCompositionLocalOf<Alignment> { Alignment.CenterStart }
+
+/**
+ * Whether the button's visible start edge should sit on its parent's start edge instead of its 48 dp target's edge.
+ * An empty state asks for this so its title, message and action share one edge (FAH-759 design critique); the target
+ * and focus ring still extend around the look.
+ */
+internal val LocalButtonStartEdge = staticCompositionLocalOf { false }
 
 /**
  * The kit's button (components.md row 2): a 12 dp rectangle with [ButtonVariant.Primary], [ButtonVariant.Secondary],
@@ -116,6 +116,12 @@ fun Button(
     disabledReason: String? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
+    val edgeInset = when {
+        !LocalButtonStartEdge.current -> 0.dp
+        variant == ButtonVariant.Quiet -> ButtonRingSpace + QuietHorizontalPadding
+        else -> ButtonRingSpace
+    }
+    val alignedModifier = modifier.offset(x = -edgeInset)
     val reason = disabledReason?.takeIf { !enabled && !pending }
     if (reason == null) {
         ButtonBox(
@@ -129,11 +135,11 @@ fun Button(
             expanded = expanded,
             onClickLabel = onClickLabel,
             interactionSource = interactionSource,
-            modifier = modifier,
+            modifier = alignedModifier,
         )
         return
     }
-    SubcomposeLayout(modifier) { constraints ->
+    SubcomposeLayout(alignedModifier) { constraints ->
         val button = subcompose("button") {
             ButtonBox(
                 text = text,
@@ -150,7 +156,8 @@ fun Button(
             )
         }.first().measure(constraints)
         val inset = ButtonRingSpace.roundToPx()
-        val reasonWidth = (button.width - inset * 2).coerceAtLeast(0)
+        val reasonInset = maxOf(inset, edgeInset.roundToPx())
+        val reasonWidth = (button.width - reasonInset - inset).coerceAtLeast(0)
         val why = subcompose("reason") {
             Text(
                 reason,
@@ -159,9 +166,9 @@ fun Button(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }.first().measure(constraints.copy(minWidth = reasonWidth, maxWidth = reasonWidth))
-        layout(maxOf(button.width, why.width + inset * 2), button.height + why.height) {
+        layout(maxOf(button.width, why.width + reasonInset + inset), button.height + why.height) {
             button.place(0, 0)
-            why.place(inset, button.height)
+            why.place(reasonInset, button.height)
         }
     }
 }
@@ -234,7 +241,7 @@ private fun ButtonBox(
     }
     val loadingLabel = stringResource(R.string.loading)
     val shape = RoundedCornerShape(Radius.control)
-    val horizontalPadding = if (small || variant == ButtonVariant.Quiet) Spacing.s3 else 18.dp
+    val horizontalPadding = if (small || variant == ButtonVariant.Quiet) QuietHorizontalPadding else ButtonHorizontalPadding
     val contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 10.dp)
     val labelStyle = if (small) DiveHubText.label.copy(fontSize = 13.sp, lineHeight = 16.sp) else DiveHubText.label
     val arrangement = when {
@@ -328,7 +335,7 @@ private fun ButtonContent(
     Layout(
         content = {
             if (pending) {
-                PendingSpinner(color = contentColor, contentDescription = loadingLabel)
+                KitSpinner(color = contentColor, contentDescription = loadingLabel)
             } else if (icon != null) {
                 DiveHubIcon(
                     icon = icon,
@@ -400,40 +407,5 @@ private fun ButtonContent(
                 (layoutHeight - trailing.height) / 2,
             )
         }
-    }
-}
-
-/**
- * The pending indicator: a 270° arc in the button's content colour, so it reads against every variant's fill even
- * in a still capture. Material's indeterminate ring starts as a near-zero sweep, which disappeared on the ink fill.
- */
-@Composable
-private fun PendingSpinner(color: Color, contentDescription: String) {
-    val transition = rememberInfiniteTransition(label = "pendingSpinner")
-    val rotation by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 900, easing = LinearEasing)),
-        label = "pendingSpinnerRotation",
-    )
-    Canvas(
-        Modifier
-            .size(PendingSpinnerSize)
-            .semantics {
-                this.contentDescription = contentDescription
-                progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
-            },
-    ) {
-        val stroke = 2.5.dp.toPx()
-        val inset = stroke / 2f
-        drawArc(
-            color = color,
-            startAngle = rotation,
-            sweepAngle = 270f,
-            useCenter = false,
-            topLeft = Offset(inset, inset),
-            size = Size(size.width - stroke, size.height - stroke),
-            style = Stroke(width = stroke, cap = StrokeCap.Round),
-        )
     }
 }
