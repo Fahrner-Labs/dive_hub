@@ -868,7 +868,7 @@ class DiveDetailScreenshotTest {
         compose.onNodeWithText("Wetsuit, 5 mm, with hood").assertIsDisplayed()
         compose.onNodeWithText("4.0 kg on a belt\n1.0 kg trim\nTotal 5.0 kg").assertIsDisplayed()
         compose.onNodeWithText("Too heavy by 1.0 kg").assertIsDisplayed()
-        list.performScrollToNode(hasText("Notes"))
+        list.performScrollToNode(hasText("Drifted along the wall and met a turtle."))
         compose.onNodeWithText("Drifted along the wall and met a turtle.").assertIsDisplayed()
         capture("dive_gear_weighting_notes.png")
     }

@@ -1,0 +1,274 @@
+package dev.divehub.android.ui.components
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.divehub.android.R
+import dev.divehub.android.ui.DiveHubColors
+import dev.divehub.android.ui.DiveHubText
+import dev.divehub.android.ui.DiveHubTheme
+import dev.divehub.android.ui.Spacing
+
+private val RowMinHeight = 48.dp
+private val LeadIconSize = 22.dp
+private val ChevronSize = 18.dp
+private val PressInsetX = 6.dp
+private val PressInsetY = 2.dp
+private val FocusStroke = 2.dp
+private val FocusOffset = 2.dp
+private val SkeletonSecondLine = 8.dp
+private val SkeletonFigureWidth = 48.dp
+
+/**
+ * The shared list-row frame (components.md row 12): 12 dp vertical padding, a 48 dp minimum target, the optional 1 px
+ * `line` above it for rows after the first inside a [Tile], and the press and focus states. A row with [onClick] is
+ * one button target; [enabled] false keeps the disabled semantics and ignores taps. [FactRow] and [ListRowError] use
+ * the same frame without a row-wide click.
+ */
+@Composable
+internal fun ListRowFrame(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
+    showTopDivider: Boolean = false,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    content: @Composable () -> Unit,
+) {
+    val pressed by interactionSource.collectIsPressedAsState()
+    val sourceFocused by interactionSource.collectIsFocusedAsState()
+    var nativeFocused by remember { mutableStateOf(false) }
+    val focused = enabled && (sourceFocused || nativeFocused)
+    val clickAction = onClick
+    val active = clickAction != null && enabled
+    val pressColor = DiveHubColors.press
+    val focusColor = DiveHubColors.focus
+    val lineColor = DiveHubColors.border
+    val clickableModifier = if (clickAction != null) {
+        Modifier
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(),
+                enabled = enabled,
+                role = Role.Button,
+                onClick = clickAction,
+            )
+            .semantics(mergeDescendants = true) {}
+    } else {
+        Modifier.semantics(mergeDescendants = true) {}
+    }
+    Box(
+        modifier
+            .fillMaxWidth()
+            .onFocusChanged { nativeFocused = it.isFocused }
+            .then(clickableModifier)
+            .drawBehind {
+                if (showTopDivider) {
+                    val y = 0.5.dp.toPx()
+                    drawLine(lineColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                }
+                if (pressed && active) {
+                    val insetX = PressInsetX.toPx()
+                    val insetY = PressInsetY.toPx()
+                    drawRoundRect(
+                        color = pressColor,
+                        topLeft = Offset(-insetX, insetY),
+                        size = Size(size.width + insetX * 2, (size.height - insetY * 2).coerceAtLeast(0f)),
+                        cornerRadius = CornerRadius(Radius.control.toPx(), Radius.control.toPx()),
+                    )
+                }
+                if (focused) {
+                    // The ring sits outside the row, like Button's: it never paints over the first or last glyph.
+                    val stroke = FocusStroke.toPx()
+                    val center = FocusOffset.toPx() + stroke / 2f
+                    val radius = Radius.control.toPx() + center
+                    drawRoundRect(
+                        color = focusColor,
+                        topLeft = Offset(-center, -center),
+                        size = Size(size.width + center * 2, size.height + center * 2),
+                        cornerRadius = CornerRadius(radius, radius),
+                        style = Stroke(width = stroke),
+                    )
+                }
+            }
+            .defaultMinSize(minHeight = RowMinHeight)
+            .padding(vertical = Spacing.s3),
+    ) {
+        content()
+    }
+}
+
+/**
+ * A settings row (components.md row 12): a 22 dp muted leading icon, the title and its subtitle, and an 18 dp muted
+ * chevron that opens the next place. A group is one [Tile] with a heading above it. Disabled rows keep the `dis-fg`
+ * tone at 4.5:1 and show [disabledReason] as their supporting text instead of an action (Q7).
+ */
+@Composable
+fun SettingsRow(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    @DrawableRes icon: Int? = null,
+    enabled: Boolean = true,
+    disabledReason: String? = null,
+    showTopDivider: Boolean = false,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+) {
+    val titleColor = if (enabled) MaterialTheme.colorScheme.onSurface else DiveHubColors.disabledFg
+    val iconTint = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else DiveHubColors.disabledFg
+    val supporting = if (enabled) subtitle else disabledReason ?: subtitle
+    ListRowFrame(
+        modifier = modifier,
+        onClick = onClick,
+        enabled = enabled,
+        showTopDivider = showTopDivider,
+        interactionSource = interactionSource,
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            icon?.let {
+                DiveHubIcon(
+                    it,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(LeadIconSize),
+                )
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, style = DiveHubText.label, color = titleColor)
+                supporting?.let {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        it,
+                        style = DiveHubText.meta,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (enabled) {
+                DiveHubIcon(
+                    R.drawable.ic_chevron_right,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(ChevronSize),
+                )
+            }
+        }
+    }
+}
+
+/** One skeleton row in a list tile: a title and supporting line, and a short figure at the end. Decoration only. */
+@Composable
+fun ListRowSkeleton(
+    modifier: Modifier = Modifier,
+    showTopDivider: Boolean = false,
+    alpha: Float = 1f,
+) {
+    ListRowFrame(modifier = modifier, showTopDivider = showTopDivider) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                SkeletonBar(Modifier.fillMaxWidth(0.6f), alpha = alpha)
+                Spacer(Modifier.height(Spacing.s1))
+                SkeletonBar(Modifier.fillMaxWidth(0.38f), height = SkeletonSecondLine, alpha = alpha)
+            }
+            SkeletonBar(Modifier.width(SkeletonFigureWidth), alpha = alpha)
+        }
+    }
+}
+
+/**
+ * The inline error row of a list tile: a danger icon, what failed, and the quiet retry button. It is announced when it
+ * appears (role alert) and never replaces the whole tile.
+ */
+@Composable
+fun ListRowError(
+    message: String,
+    retry: String,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    showTopDivider: Boolean = false,
+) {
+    ListRowFrame(
+        modifier = modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+        showTopDivider = showTopDivider,
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DiveHubIcon(
+                R.drawable.ic_circle_alert,
+                contentDescription = null,
+                tint = DiveHubColors.danger,
+                modifier = Modifier.size(LeadIconSize),
+            )
+            Text(
+                message,
+                modifier = Modifier.weight(1f),
+                style = DiveHubText.label,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Button(retry, onRetry, variant = ButtonVariant.Quiet)
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SettingsRowPreview() {
+    DiveHubTheme {
+        Tile {
+            SettingsRow(
+                title = "Language",
+                subtitle = "English",
+                icon = R.drawable.ic_globe,
+                onClick = {},
+            )
+        }
+    }
+}

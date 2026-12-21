@@ -6,24 +6,29 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.sp
 import dev.divehub.android.ui.DiveHubText
+import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.android.ui.LargeTextFontScale
 import dev.divehub.android.ui.Spacing
 
+private val FactLabelStyle = DiveHubText.label.copy(fontWeight = FontWeight.Normal, lineHeight = 19.sp)
+
 /**
- * A label–value line: the label in [DiveHubText.label] and muted, the value in [DiveHubText.body] and end-aligned so
- * figures line up down the column. An edited mark and its notes sit under the value in [DiveHubText.meta]. It keeps
- * [Spacing.s3] above and below, the one comfortable density. [notes] is for a value explained over several lines, such
- * as a water mismatch or a set of pressures, so each line stays its own readable text; a mark is one note too.
+ * A label–value line (components.md row 12, [ListRow]): the label in 14 sp regular and muted, the value in 14 sp
+ * medium and end-aligned so figures line up down the column. An edited mark and its notes sit under the value in
+ * [DiveHubText.meta]. It keeps [Spacing.s3] above and below, the one comfortable density; rows after the first inside
+ * a [Tile] pass `showTopDivider = true` for the 1 px hairline. [notes] is for a value explained over several lines,
+ * such as a water mismatch or a set of pressures, so each line stays its own readable text; a mark is one note too.
  *
  * At large text the label takes the full width above the value, so "Duration" or "Water temperature" wraps at its
  * words instead of breaking inside one; the row grows, it is never squeezed to fit.
@@ -35,38 +40,38 @@ fun FactRow(
     modifier: Modifier = Modifier,
     mark: String? = null,
     notes: List<String> = emptyList(),
+    showTopDivider: Boolean = false,
 ) {
-    val row = modifier
-        .fillMaxWidth()
-        .padding(vertical = Spacing.s3)
-        .semantics(mergeDescendants = true) {}
-    if (LocalDensity.current.fontScale >= LargeTextFontScale) {
-        Column(row) {
-            Text(
-                label,
-                style = DiveHubText.label,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(Spacing.s1))
-            Text(value, style = DiveHubText.body)
-            mark?.let { StackedNoteText(it) }
-            notes.forEach { StackedNoteText(it) }
-        }
-    } else {
-        Row(
-            row,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s4),
-        ) {
-            Text(
-                label,
-                modifier = Modifier.weight(0.4f),
-                style = DiveHubText.label,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Column(Modifier.weight(0.6f), horizontalAlignment = Alignment.End) {
-                Text(value, style = DiveHubText.body, textAlign = TextAlign.End)
-                mark?.let { NoteText(it) }
-                notes.forEach { NoteText(it) }
+    ListRowFrame(modifier = modifier, showTopDivider = showTopDivider) {
+        if (LocalDensity.current.fontScale >= LargeTextFontScale) {
+            Column {
+                Text(
+                    label,
+                    style = FactLabelStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(Spacing.s1))
+                Text(value, style = DiveHubText.label)
+                mark?.let { StackedNoteText(it) }
+                notes.forEach { StackedNoteText(it) }
+            }
+        } else {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Text(
+                    label,
+                    modifier = Modifier.weight(0.4f),
+                    style = FactLabelStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Column(Modifier.weight(0.6f), horizontalAlignment = Alignment.End) {
+                    Text(value, style = DiveHubText.label, textAlign = TextAlign.End)
+                    mark?.let { NoteText(it) }
+                    notes.forEach { NoteText(it) }
+                }
             }
         }
     }
@@ -89,4 +94,12 @@ private fun StackedNoteText(text: String) {
         style = DiveHubText.meta,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun FactRowPreview() {
+    DiveHubTheme {
+        FactRow(label = "Max depth", value = "24.3 m")
+    }
 }

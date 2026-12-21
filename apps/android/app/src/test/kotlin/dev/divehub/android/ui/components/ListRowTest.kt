@@ -1,0 +1,163 @@
+package dev.divehub.android.ui.components
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import dev.divehub.android.R
+import dev.divehub.android.ui.DiveHubTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** `ListRow` (K6a, row 12): DiveRow, SettingsRow and the inline error row at their behaviour seams. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+class ListRowTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun `a dive row is one target and names its facts for TalkBack`() {
+        var clicks = 0
+        render {
+            DiveRow(
+                title = "Blue Hole",
+                depth = "32.4",
+                depthUnit = "m",
+                duration = "48 min",
+                facts = listOf("Dahab", "12 May"),
+                onClick = { clicks += 1 },
+            )
+        }
+
+        compose.onNodeWithText("Blue Hole").assertHasClickAction().performClick()
+        assertEquals(1, clicks)
+        compose.onNodeWithContentDescription("Dahab, 12 May").assertExists()
+        compose.onNodeWithText("32.4 m").assertExists()
+        compose.onNodeWithText("48 min").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `a dive row moves its figures under the title at 200 percent`() {
+        render(fontScale = 2f) {
+            DiveRow(
+                title = "Sha’ab Abu Nuhas",
+                depth = "32.4",
+                depthUnit = "m",
+                duration = "48 min",
+                facts = listOf("Dahab", "12. Mai"),
+                onClick = {},
+            )
+        }
+
+        val facts = compose.onNodeWithContentDescription("Dahab, 12. Mai", useUnmergedTree = true).getBoundsInRoot()
+        val duration = compose.onNodeWithText("48\u00A0min", useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("expected figures below facts: facts=$facts duration=$duration", duration.top >= facts.bottom - 0.5.dp)
+    }
+
+    @Test
+    fun `a settings row clicks and a disabled row keeps its reason and ignores taps`() {
+        var clicks = 0
+        render {
+            Column {
+                SettingsRow(
+                    title = "Language",
+                    subtitle = "English",
+                    icon = R.drawable.ic_globe,
+                    onClick = { clicks += 1 },
+                )
+                SettingsRow(
+                    title = "Export data",
+                    subtitle = "CSV",
+                    icon = R.drawable.ic_download,
+                    enabled = false,
+                    disabledReason = "Needs a connection.",
+                    onClick = { clicks += 10 },
+                )
+            }
+        }
+
+        compose.onNodeWithText("Language").performClick()
+        assertEquals(1, clicks)
+
+        compose.onNodeWithText("Export data").assertIsNotEnabled()
+        compose.onNodeWithText("Needs a connection.").assertIsDisplayed()
+        compose.onNodeWithText("Export data").performTouchInput { click() }
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun `an inline error row announces itself and retries`() {
+        var retries = 0
+        render {
+            ListRowError(
+                message = "Dives could not be loaded.",
+                retry = "Try again",
+                onRetry = { retries += 1 },
+            )
+        }
+
+        compose.onNodeWithText("Dives could not be loaded.")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Assertive))
+        compose.onNodeWithText("Try again").assertHasClickAction().performClick()
+        assertEquals(1, retries)
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `a fact row puts its value under its label at 200 percent`() {
+        render(fontScale = 2f) {
+            FactRow(label = "Wassertemperatur", value = "27 °C", notes = listOf("Kommt vom Tauchplatz"))
+        }
+
+        val label = compose.onNodeWithText("Wassertemperatur", useUnmergedTree = true).getBoundsInRoot()
+        val value = compose.onNodeWithText("27 °C", useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("expected the value below the label: label=$label value=$value", value.top >= label.bottom - 0.5.dp)
+    }
+
+    private fun render(fontScale: Float? = null, content: @Composable () -> Unit) {
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density.density, fontScale ?: density.fontScale),
+                ) {
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        Box(Modifier.padding(14.dp)) { content() }
+                    }
+                }
+            }
+        }
+    }
+}
