@@ -102,6 +102,38 @@ class DiveHubTopBarTest {
     }
 
     @Test
+    fun `the back target leaves a gap before the title`() {
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                DiveHubTopBar(title = "Dive 1 of 3", onBack = {})
+            }
+        }
+
+        val back = compose.onNodeWithContentDescription("Back").getBoundsInRoot()
+        val title = compose.onNodeWithText("Dive 1 of 3").getBoundsInRoot()
+
+        assertTrue(
+            "the title starts ${title.left - back.right} after the back target",
+            title.left - back.right >= Spacing.s2,
+        )
+    }
+
+    @Test
+    fun `the menu slot stays while the title loads`() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                DiveHubTopBar(title = "Dive 1 of 3", onBack = {}, onMenu = {}, loading = true)
+            }
+        }
+
+        compose.onNodeWithContentDescription("More actions").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(200)
+        compose.onNodeWithTag(TopBarTitleSkeletonTag).assertExists()
+        compose.onNodeWithContentDescription("More actions").assertIsDisplayed()
+    }
+
+    @Test
     fun `the title skeleton waits 150 ms before it appears`() {
         compose.mainClock.autoAdvance = false
         compose.setContent {

@@ -92,7 +92,7 @@ class TopBarScreenshotTest {
         Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         try {
             renderBar {
-                DiveHubTopBar(title = "Dive 1 of 3", onBack = {}, loading = true)
+                DiveHubTopBar(title = "Dive 1 of 3", onBack = {}, onMenu = {}, loading = true)
             }
             compose.mainClock.advanceTimeBy(200)
             captureBar("top_bar_loading.png")
