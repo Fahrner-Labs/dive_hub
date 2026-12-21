@@ -5,6 +5,7 @@ import dev.divehub.android.R
 import dev.divehub.shared.logbook.durationMinutes
 import dev.divehub.shared.tools.depthIn
 import dev.divehub.shared.tools.pressureIn
+import dev.divehub.shared.tools.temperatureIn
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -58,6 +59,22 @@ internal object Formats {
         } else {
             context.getString(R.string.tools_pressure_bar, decimal(locale, bar, 1))
         }
+
+    /** The time into the dive as minutes and seconds, "12:40" (FAH-337). */
+    fun elapsed(seconds: Double, locale: Locale): String {
+        val whole = seconds.toInt().coerceAtLeast(0)
+        return String.format(locale, "%d:%02d", whole / 60, whole % 60)
+    }
+
+    /** "18 °C" or "64 °F", whole numbers as a dive page shows water temperature. */
+    fun temperature(context: Context, celsius: Double, locale: Locale, imperial: Boolean): String {
+        val value = temperatureIn(celsius, imperial)
+        val text = String.format(locale, "%.0f", value)
+        return context.getString(
+            if (imperial) R.string.dive_temperature_fahrenheit else R.string.dive_temperature_celsius,
+            text,
+        )
+    }
 
     /** A number with the given decimals in the UI language. */
     fun decimal(locale: Locale, value: Double, places: Int): String =
