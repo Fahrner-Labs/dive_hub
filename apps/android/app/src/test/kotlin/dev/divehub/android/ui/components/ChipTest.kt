@@ -1,0 +1,125 @@
+package dev.divehub.android.ui.components
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import dev.divehub.android.ui.DiveHubTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** `FilterChip` and `Segment` (K6b, row 11): the selected mark, the count, the 48 dp target and disabled taps. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+class ChipTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun `a chip toggles its selected state and announces it as a checkbox`() {
+        var selected by mutableStateOf(false)
+        render {
+            FilterChip("Night dives", selected = selected, onClick = { selected = !selected })
+        }
+
+        compose.onNodeWithText("Night dives")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
+            .performClick()
+        compose.onNodeWithText("Night dives").assertIsSelected()
+    }
+
+    @Test
+    fun `a chip carries its count in the same label`() {
+        var clicks = 0
+        render {
+            FilterChip("No recording", selected = false, count = 14, onClick = { clicks += 1 })
+        }
+
+        compose.onNodeWithText("No recording\u00A014").performClick()
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun `a chip keeps a 48 dp target and a disabled chip ignores taps`() {
+        var clicks = 0
+        render {
+            Column {
+                FilterChip("Night dives", selected = true, onClick = { clicks += 1 })
+                FilterChip("Wreck", selected = false, count = 0, enabled = false, onClick = { clicks += 1 })
+            }
+        }
+
+        compose.onNodeWithText("Night dives").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithText("Wreck\u00A00").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+            .assertIsNotEnabled()
+            .performClick()
+        assertEquals(0, clicks)
+    }
+
+    @Test
+    fun `a segment selects an option and moves the selected mark`() {
+        var selected by mutableIntStateOf(0)
+        render {
+            Segment(
+                options = listOf("Mine", "Buddies"),
+                selectedIndex = selected,
+                onSelect = { selected = it },
+            )
+        }
+
+        compose.onNodeWithText("Mine")
+            .assertIsSelected()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+        compose.onNodeWithText("Buddies").performClick()
+
+        assertEquals(1, selected)
+        compose.onNodeWithText("Buddies").assertIsSelected()
+        compose.onNodeWithText("Mine")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
+    }
+
+    @Test
+    fun `every segment option keeps a 48 dp target`() {
+        render {
+            Segment(options = listOf("Mine", "Buddies"), selectedIndex = 0, onSelect = {})
+        }
+
+        compose.onNodeWithText("Mine").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithText("Buddies").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+    }
+
+    private fun render(content: @Composable () -> Unit) {
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                Surface(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize()) { content() }
+                }
+            }
+        }
+    }
+}

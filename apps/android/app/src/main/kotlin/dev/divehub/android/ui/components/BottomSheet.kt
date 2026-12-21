@@ -1,0 +1,180 @@
+package dev.divehub.android.ui.components
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.divehub.android.R
+import dev.divehub.android.ui.DiveHubColors
+import dev.divehub.android.ui.DiveHubText
+import dev.divehub.android.ui.DiveHubTheme
+import dev.divehub.android.ui.Spacing
+
+private val BottomSheetRowHeight = 48.dp
+private val BottomSheetRowGap = 14.dp
+private val BottomSheetRowIcon = 22.dp
+private val BottomSheetHandleWidth = 36.dp
+private val BottomSheetHandleHeight = 4.dp
+private val BottomSheetHandleBottomGap = 10.dp
+
+private val BottomSheetRowStyle: TextStyle = DiveHubText.body.copy(fontSize = 15.sp, lineHeight = 20.sp)
+
+/**
+ * The kit bottom sheet (components.md row 9): 16 dp top corners on the sheet tone, a 36 × 4 dp drag handle, 24 dp
+ * side padding and 48 dp rows, over a scrim. [loading] replaces the content with two skeleton rows and names the
+ * busy state for TalkBack; the sheet never flashes placeholder digits or "Loading…" text on screen. The content slot
+ * carries either action rows, the search field's status line and way on, or the account menu's header and rows.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BottomSheet(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    loading: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val shape = RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet)
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        sheetState = sheetState,
+        shape = shape,
+        containerColor = MaterialTheme.colorScheme.surface,
+        scrimColor = DiveHubColors.scrim,
+        dragHandle = { BottomSheetHandle() },
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = Spacing.s5, end = Spacing.s5, bottom = Spacing.s5),
+        ) {
+            if (loading) {
+                BottomSheetSkeleton()
+            } else {
+                content()
+            }
+        }
+    }
+}
+
+/** One 48 dp row of a sheet: an optional 22 dp leading icon and a label, the whole row one button target. */
+@Composable
+fun BottomSheetRow(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = null,
+    enabled: Boolean = true,
+) {
+    val contentColor = if (enabled) MaterialTheme.colorScheme.onSurface else DiveHubColors.disabledFg
+    val iconColor = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else DiveHubColors.disabledFg
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = BottomSheetRowHeight)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(BottomSheetRowGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            DiveHubIcon(
+                icon = icon,
+                contentDescription = null,
+                tint = iconColor,
+                modifier = Modifier.size(BottomSheetRowIcon),
+            )
+        }
+        Text(text, style = BottomSheetRowStyle, color = contentColor)
+    }
+}
+
+@Composable
+private fun BottomSheetHandle() {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = Spacing.s2, bottom = BottomSheetHandleBottomGap),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .size(BottomSheetHandleWidth, BottomSheetHandleHeight)
+                .clip(RoundedCornerShape(2.dp))
+                .background(MaterialTheme.colorScheme.outline),
+        )
+    }
+}
+
+@Composable
+private fun BottomSheetSkeleton() {
+    val label = stringResource(R.string.loading)
+    val alpha = rememberSkeletonAlpha("bottom sheet")
+    val barHeight = with(LocalDensity.current) { BottomSheetRowStyle.fontSize.toDp() }
+    Column(
+        Modifier.semantics {
+            contentDescription = label
+            progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+        },
+    ) {
+        listOf(0.6f, 0.45f).forEach { fraction ->
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = BottomSheetRowHeight),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                SkeletonBar(
+                    Modifier.fillMaxWidth(fraction),
+                    height = barHeight,
+                    alpha = alpha,
+                )
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun BottomSheetPreview() {
+    DiveHubTheme(darkTheme = false) {
+        BottomSheet(onDismissRequest = {}) {
+            BottomSheetRow("Add photo", onClick = {}, icon = R.drawable.ic_plus)
+            BottomSheetRow("Edit dive", onClick = {}, icon = R.drawable.ic_pencil)
+            BottomSheetRow("Export profile", onClick = {}, icon = R.drawable.ic_download)
+        }
+    }
+}
