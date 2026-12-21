@@ -34,6 +34,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -59,6 +60,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -255,77 +257,79 @@ fun LogbookScreen(
         onFocusHandled()
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-    ) {
-        DiveHubTopBar(
-            title = stringResource(R.string.logbook_title),
-            titleModifier = Modifier.semantics { heading() },
-            actions = {
-                if (chips.isNotEmpty()) {
-                    FilterAction(selectedCount = state.filters.size, onClick = { filtersOpen = true })
-                }
-            },
-        )
-        Skeleton(
-            loading = loading,
-            modifier = Modifier.fillMaxSize(),
-            skeleton = {
-                if (countable) SyncingSkeleton(done = doneSync, total = totalSync) else LoadingSkeleton()
-            },
-            content = {
-                val phase = when {
-                    state.offline && data == null -> LogbookPhase.Offline
-                    state.error != null && data == null -> LogbookPhase.Error
-                    else -> LogbookPhase.List
-                }
-                val reducedMotion = rememberReducedMotion()
-                Crossfade(
-                    targetState = phase,
-                    modifier = Modifier.fillMaxSize(),
-                    animationSpec = tween(if (reducedMotion) 0 else ContentRevealMs),
-                    label = "logbook content",
-                ) { shown ->
-                    when (shown) {
-                        LogbookPhase.Offline -> OfflineState(onRetry)
-                        LogbookPhase.Error -> ErrorState(state.error ?: ErrorCodes.SERVER_ERROR, onRetry)
-                        LogbookPhase.List -> PullToRefreshBox(
-                            isRefreshing = state.refreshing,
-                            onRefresh = onRefresh,
-                            modifier = Modifier.fillMaxSize(),
-                        ) {
-                            LogbookList(
-                                state = state,
-                                units = units,
-                                groups = groups,
-                                chips = chips,
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+        ) {
+            DiveHubTopBar(
+                title = stringResource(R.string.logbook_title),
+                titleModifier = Modifier.semantics { heading() },
+                actions = {
+                    if (chips.isNotEmpty()) {
+                        FilterAction(selectedCount = state.filters.size, onClick = { filtersOpen = true })
+                    }
+                },
+            )
+            Skeleton(
+                loading = loading,
+                modifier = Modifier.fillMaxSize(),
+                skeleton = {
+                    if (countable) SyncingSkeleton(done = doneSync, total = totalSync) else LoadingSkeleton()
+                },
+                content = {
+                    val phase = when {
+                        state.offline && data == null -> LogbookPhase.Offline
+                        state.error != null && data == null -> LogbookPhase.Error
+                        else -> LogbookPhase.List
+                    }
+                    val reducedMotion = rememberReducedMotion()
+                    Crossfade(
+                        targetState = phase,
+                        modifier = Modifier.fillMaxSize(),
+                        animationSpec = tween(if (reducedMotion) 0 else ContentRevealMs),
+                        label = "logbook content",
+                    ) { shown ->
+                        when (shown) {
+                            LogbookPhase.Offline -> OfflineState(onRetry)
+                            LogbookPhase.Error -> ErrorState(state.error ?: ErrorCodes.SERVER_ERROR, onRetry)
+                            LogbookPhase.List -> PullToRefreshBox(
+                                isRefreshing = state.refreshing,
                                 onRefresh = onRefresh,
-                                onRetry = onRetry,
-                                onShowAll = onShowAll,
-                                onToggleFilter = onToggleFilter,
-                                onPage = onPage,
-                                onOpenDive = onOpenDive,
-                                listState = listState,
-                                focusDiveId = focusDiveId,
-                                focusRequester = focusRequester,
-                            )
+                                modifier = Modifier.fillMaxSize(),
+                            ) {
+                                LogbookList(
+                                    state = state,
+                                    units = units,
+                                    groups = groups,
+                                    chips = chips,
+                                    onRefresh = onRefresh,
+                                    onRetry = onRetry,
+                                    onShowAll = onShowAll,
+                                    onToggleFilter = onToggleFilter,
+                                    onPage = onPage,
+                                    onOpenDive = onOpenDive,
+                                    listState = listState,
+                                    focusDiveId = focusDiveId,
+                                    focusRequester = focusRequester,
+                                )
+                            }
                         }
                     }
-                }
-            },
-        )
-    }
+                },
+            )
+        }
 
-    if (filtersOpen && chips.isNotEmpty()) {
-        FilterSheet(
-            state = state,
-            chips = chips,
-            onToggle = onToggleFilter,
-            onShowAll = onShowAll,
-            onDismiss = { filtersOpen = false },
-        )
+        if (filtersOpen && chips.isNotEmpty()) {
+            FilterSheet(
+                state = state,
+                chips = chips,
+                onToggle = onToggleFilter,
+                onShowAll = onShowAll,
+                onDismiss = { filtersOpen = false },
+            )
+        }
     }
 }
 
@@ -427,8 +431,8 @@ private fun FilterSheet(
                         pluralStringResource(R.plurals.logbook_all_dives, total, total)
                     },
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    style = DiveHubText.meta,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = DiveHubText.label,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
             FlowRow(
@@ -696,7 +700,10 @@ private fun LogbookList(
                     AppliedFilters(applied, state.providers.connected, onToggleFilter)
                 }
                 if (!empty) {
-                    SummaryCard(figures = summaryFigures(data, locale, imperial))
+                    SummaryCard(
+                        figures = summaryFigures(data, locale, imperial),
+                        modifier = Modifier.testTag("logbook-summary"),
+                    )
                     if (!filtersEmpty && !state.paged) {
                         ResultLine(data)
                     }

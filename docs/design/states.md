@@ -115,7 +115,8 @@ server-only chips offline (row 11), `DiveRow` hairlines, pressed state, skeleton
 empty block (row 17). Goldens: `logbook_loading`, `logbook_sync_progress`, `logbook_refresh_error`,
 `logbook_filters*`, `logbook_filter_badge*`, `logbook_offline_cached`, `logbook_offline_empty`, `logbook_empty`,
 `logbook_no_match`, `logbook_paged`, `logbook_paged_de`, `logbook_scrolled`, `logbook_profile_pending`,
-`logbook_narrow_2x_scrolled`, `logbook_de_narrow_2x`, `logbook_dark`, `logbook_default_light`.
+`logbook_narrow_2x_scrolled`, `logbook_de_narrow_2x`, `logbook_dark`, `logbook_dark_summary`,
+`logbook_filters_narrow_de_action`, `logbook_default_light`.
 
 ## Screen-level states
 

@@ -12,15 +12,18 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -46,8 +49,11 @@ import dev.divehub.shared.logbook.ProviderDirectory
 import dev.divehub.shared.logbook.toggleFilter
 import dev.divehub.shared.sync.SyncProgress
 import kotlinx.serialization.json.JsonPrimitive
+import java.io.File
 import java.util.TimeZone
+import javax.imageio.ImageIO
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -168,6 +174,15 @@ class LogbookScreenshotTest {
         chip.performScrollTo().assertIsDisplayed().assertIsSelected()
         chip.assertHeightIsAtLeast(48.dp)
         capture("logbook_filters_narrow_de.png")
+        val action = compose.onNodeWithText("3 Tauchgänge zeigen")
+        action.performScrollTo().assertIsDisplayed()
+        val root = compose.onAllNodes(isRoot()).onLast().getBoundsInRoot()
+        val bounds = action.getBoundsInRoot()
+        assertTrue(
+            "expected the primary action inside the sheet: $bounds in $root",
+            bounds.top >= 0.dp && bounds.bottom <= root.bottom + 0.5.dp,
+        )
+        capture("logbook_filters_narrow_de_action.png")
     }
 
     @Test
@@ -334,6 +349,30 @@ class LogbookScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    fun `the dark summary golden is drawn in the theme text tone`() {
+        render(page(dives = listOf(reef), filters = emptySet()), darkTheme = true)
+        compose.onNodeWithTag("logbook-summary").captureRoboImage("src/test/screenshots/logbook_dark_summary.png")
+        val image = ImageIO.read(File("src/test/screenshots/logbook_dark_summary.png"))
+        var brightest = 0.0
+        for (y in 0 until image.height) {
+            for (x in 0 until image.width) {
+                val rgb = image.getRGB(x, y)
+                val luminance = listOf(16, 8, 0).mapIndexed { index, shift ->
+                    val channel = ((rgb shr shift) and 0xFF) / 255.0
+                    val linear = if (channel <= 0.04045) channel / 12.92 else Math.pow((channel + 0.055) / 1.055, 2.4)
+                    linear * listOf(0.2126, 0.7152, 0.0722)[index]
+                }.sum()
+                if (luminance > brightest) brightest = luminance
+            }
+        }
+        assertTrue(
+            "dark summary figures should reach the theme text tone; brightest pixel was $brightest",
+            brightest > 0.6,
+        )
+    }
+
+    @Test
     @Config(qualifiers = "en-rUS-w320dp-h891dp-xxhdpi")
     fun `the logbook at 320 dp and 200 percent`() {
         render(page(dives = crowded, filters = emptySet()), fontScale = 2f)
@@ -461,7 +500,7 @@ class LogbookScreenshotTest {
     fun `a failed refresh keeps the list and says so`() {
         render(page(dives = listOf(reef), filters = emptySet()).copy(error = ErrorCodes.SERVER_ERROR))
         compose.onNodeWithText("The list could not be refreshed.").assertIsDisplayed()
-        compose.onNodeWithText("Showing the dives from the last sync.").assertIsDisplayed()
+        compose.onNodeWithText("Showing the last sync.").assertIsDisplayed()
         compose.onNodeWithText("Try again").assertIsDisplayed()
         capture("logbook_refresh_error.png")
     }

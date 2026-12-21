@@ -89,7 +89,11 @@ four-figure `SummaryCard`, month groups of `DiveRow`s with the flat data-tone `P
 `AvatarStack`, the kit `BottomSheet` with `FilterChip`s for the filter sheet, `Skeleton` for loading and syncing,
 `Notice` for a failed refresh, and the tile-based compact empty block. No kit value changed. One note for a later
 kit cut: `LogbookRowsTile` repeats the `Tile` surface with the F1 frame's 4 dp vertical inset; a `Tile` content-padding
-seam would absorb it. The first sync's 6 dp progress bar stays local to the Logbook.
+seam would absorb it. The first sync's 6 dp progress bar stays local to the Logbook. Design-critique follow-ups
+recorded for D1 / a kit cut: the kit `DiveRow` at 200 % leaves a trailing `·` when depth and duration wrap and keeps
+the number column beside the title, and its participant stack ends at the content column instead of the row edge with
+no gap above the sketch; the disabled secondary `Button` outline is close to the enabled tone; a selected `FilterChip`
+centres a two-line label away from its check mark.
 
 ## Used by the F2 frames (FAH-765)
 

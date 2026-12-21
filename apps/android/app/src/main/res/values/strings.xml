@@ -352,7 +352,7 @@
     <string name="logbook_clear_all">Clear all</string>
     <string name="logbook_show_results">Show dives</string>
     <string name="logbook_no_match_title">No dives match these filters</string>
-    <string name="logbook_refresh_kept">Showing the dives from the last sync.</string>
+    <string name="logbook_refresh_kept">Showing the last sync.</string>
     <string name="logbook_sync_continue">You can leave this screen; the sync continues.</string>
     <string name="logbook_figure_dives">Dives</string>
     <string name="logbook_figure_water">Under water</string>

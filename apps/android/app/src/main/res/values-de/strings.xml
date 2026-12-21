@@ -351,7 +351,7 @@
     <string name="logbook_clear_all">Alle löschen</string>
     <string name="logbook_show_results">Tauchgänge zeigen</string>
     <string name="logbook_no_match_title">Keine Tauchgänge passen zu diesen Filtern</string>
-    <string name="logbook_refresh_kept">Gezeigt werden die Tauchgänge der letzten Synchronisierung.</string>
+    <string name="logbook_refresh_kept">Gezeigt wird die letzte Synchronisierung.</string>
     <string name="logbook_sync_continue">Du kannst diesen Bildschirm verlassen; die Synchronisierung läuft weiter.</string>
     <string name="logbook_figure_dives">Tauchgänge</string>
     <string name="logbook_figure_water">Unter Wasser</string>
