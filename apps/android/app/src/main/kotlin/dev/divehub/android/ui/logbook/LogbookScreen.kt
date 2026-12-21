@@ -164,8 +164,6 @@ private val FilterBadgeStyle: TextStyle = TextStyle(
     fontWeight = FontWeight.SemiBold,
 )
 
-private val ServerOnlyFilters = setOf(LogbookFilter.NOT_AT_PROVIDER, LogbookFilter.CHANGED_SINCE_SENT)
-
 /** Which of the screen's non-loading states is on stage; [Crossfade] fades it in once data arrives. */
 private enum class LogbookPhase { Offline, Error, List }
 
@@ -879,7 +877,7 @@ private fun Filters(
         verticalArrangement = Arrangement.spacedBy(Spacing.s2),
     ) {
         chips.forEach { chip ->
-            val disabled = offline && chip.filter in ServerOnlyFilters && !chip.applied
+            val disabled = offline && chip.filter.needsServer && !chip.applied
             FilterChip(
                 label = LogbookText.filterName(context, chip.filter, connected),
                 selected = chip.applied,
