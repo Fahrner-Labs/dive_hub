@@ -6,12 +6,12 @@
 //   node scripts/check-lint.mjs a.ts b.tsx     these files (the edit hook)
 //   node scripts/check-lint.mjs --files-from list.txt   the files listed in a file, one per line (the check by what changed)
 //   node scripts/check-lint.mjs --shrink       take fixed problems out of both baselines (pnpm lint:baseline)
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { BASELINES, baselineGrowth, lintTargets } from './check-lib.mjs';
+import { BASELINES, baselineGrowth, baselineRef, fileAtRef, lintTargets, renamesSince } from './check-lib.mjs';
 
 const ESLINT = 'node_modules/eslint/bin/eslint.js';
 const DEPCRUISE = 'node_modules/dependency-cruiser/bin/dependency-cruiser.mjs';
@@ -44,39 +44,9 @@ function dependencyViolations(cwd, paths) {
 }
 const known = (cwd) => (existsSync(`${cwd}/${KNOWN}`) ? JSON.parse(readFileSync(`${cwd}/${KNOWN}`, 'utf8')) : []);
 
-const gitText = (cwd, args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-
-/**
- * The commit the baselines are compared with: BASELINE_REF (CI: the pull request's base, or the commit before a
- * push), else HEAD. A BASELINE_REF that isn't in the history (a force-push) falls back to the commit before HEAD.
- */
-function baselineRef(cwd) {
-  const wanted = process.env.BASELINE_REF;
-  if (!wanted || /^0+$/.test(wanted)) return 'HEAD';
-  try {
-    gitText(cwd, ['rev-parse', '--verify', '--quiet', `${wanted}^{commit}`]);
-    return wanted;
-  } catch {
-    return 'HEAD^';
-  }
-}
-
-/** The files moved since the commit to compare with, old path → new (git's rename detection). */
-function renamesSince(cwd) {
-  const out = gitText(cwd, ['-c', 'core.quotepath=off', 'diff', '-M', '--name-status', '--diff-filter=R', baselineRef(cwd)]);
-  return new Map(out.split('\n').filter(Boolean).map((line) => line.split('\t').slice(1, 3)));
-}
-
 /** Each baseline as it was at the commit to compare with, null when absent there. */
-function baselinesBefore(cwd) {
-  const ref = baselineRef(cwd);
-  return BASELINES.map((path) => {
-    let before = null;
-    try {
-      before = gitText(cwd, ['show', `${ref}:${path}`]);
-    } catch { /* not there at that commit */ }
-    return [path, before, existsSync(`${cwd}/${path}`) ? readFileSync(`${cwd}/${path}`, 'utf8') : null];
-  });
+function baselinesBefore(cwd, ref) {
+  return BASELINES.map((path) => [path, fileAtRef(cwd, path, ref), existsSync(`${cwd}/${path}`) ? readFileSync(`${cwd}/${path}`, 'utf8') : null]);
 }
 
 /**
@@ -109,7 +79,8 @@ export function lint({ all = false, files = [], cwd = process.cwd() } = {}) {
     }
   }
 
-  problems.push(...baselineGrowth(baselinesBefore(cwd), renamesSince(cwd)));
+  const ref = baselineRef(cwd);
+  problems.push(...baselineGrowth(baselinesBefore(cwd, ref), renamesSince(cwd, ref)));
   return problems.join('\n\n');
 }
 

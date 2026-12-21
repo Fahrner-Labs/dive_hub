@@ -1,0 +1,32 @@
+{
+  "root": "apps/android/app/src/main/kotlin/dev/divehub/android/ui",
+  "exclude": ["components/", "Theme.kt"],
+  "rules": [
+    {
+      "id": "literal-colour",
+      "match": "Color\\(0x",
+      "kit": "Theme.kt colour token"
+    },
+    {
+      "id": "literal-font-family",
+      "match": "\\bfontFamily\\s*=|\\bFontFamily\\(",
+      "kit": "DiveHubFont",
+      "allow": ["Type.kt"]
+    },
+    {
+      "id": "material-icon",
+      "match": "\\bIcons\\.",
+      "kit": "DiveHubIcon"
+    },
+    {
+      "id": "material-button",
+      "import": "androidx.compose.material3.Button",
+      "kit": "Button"
+    },
+    {
+      "id": "material-text-button",
+      "import": "androidx.compose.material3.TextButton",
+      "kit": "Button"
+    }
+  ]
+}
