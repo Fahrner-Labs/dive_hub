@@ -170,7 +170,6 @@ private fun SingleRowTopBar(
     actions: @Composable RowScope.() -> Unit,
 ) {
     val textColor = MaterialTheme.colorScheme.onBackground
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val lineBox = titleLineHeight()
     Layout(
         modifier = Modifier
@@ -201,23 +200,12 @@ private fun SingleRowTopBar(
                     )
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                actions()
-                if (avatar != null) {
-                    Spacer(Modifier.width(Spacing.s1))
-                    avatar()
-                }
-                if (onMenu != null) {
-                    Spacer(Modifier.width(Spacing.s1))
-                    TopBarActionButton(
-                        icon = R.drawable.ic_ellipsis_vertical,
-                        label = stringResource(R.string.more_actions),
-                        tint = muted,
-                        interactions = menuInteractionSource,
-                        onClick = onMenu,
-                    )
-                }
-            }
+            TopBarTrailingSlots(
+                actions = actions,
+                avatar = avatar,
+                onMenu = onMenu,
+                menuInteractionSource = menuInteractionSource,
+            )
         },
     ) { measurables, constraints ->
         val leading = measurables[0].measure(
@@ -229,7 +217,7 @@ private fun SingleRowTopBar(
         val width = constraints.maxWidth
         val startPad = if (leading.width > 0) Spacing.s1.roundToPx() else Spacing.s4.roundToPx()
         val endPad = if (trailing.width > 0) Spacing.s1.roundToPx() else Spacing.s4.roundToPx()
-        val gap = Spacing.s1.roundToPx()
+        val gap = Spacing.s2.roundToPx()
         val leadingEnd = if (leading.width > 0) startPad + leading.width + gap else startPad
         val trailingStart = if (trailing.width > 0) width - endPad - trailing.width - gap else width - endPad
         val bandWidth = (trailingStart - leadingEnd).coerceAtLeast(0)
@@ -264,7 +252,6 @@ private fun StackedTopBar(
     actions: @Composable RowScope.() -> Unit,
 ) {
     val textColor = MaterialTheme.colorScheme.onBackground
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val lineBox = titleLineHeight()
     Column(Modifier.fillMaxWidth().testTag(TopBarTag)) {
         Row(
@@ -285,23 +272,12 @@ private fun StackedTopBar(
                 )
             }
             Spacer(Modifier.weight(1f))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                actions()
-                if (avatar != null) {
-                    Spacer(Modifier.width(Spacing.s1))
-                    avatar()
-                }
-                if (onMenu != null) {
-                    Spacer(Modifier.width(Spacing.s1))
-                    TopBarActionButton(
-                        icon = R.drawable.ic_ellipsis_vertical,
-                        label = stringResource(R.string.more_actions),
-                        tint = muted,
-                        interactions = menuInteractionSource,
-                        onClick = onMenu,
-                    )
-                }
-            }
+            TopBarTrailingSlots(
+                actions = actions,
+                avatar = avatar,
+                onMenu = onMenu,
+                menuInteractionSource = menuInteractionSource,
+            )
             // Match the single-row bar's inset so the stacked icons are not edge-to-edge against the guttered title
             // below (FAH-506 critique).
             Spacer(Modifier.width(Spacing.s1))
@@ -329,6 +305,33 @@ private fun StackedTopBar(
                     }
                 }
             }
+        }
+    }
+}
+
+/** The trailing action, avatar and ⋮ slots shared by the single-row and stacked bars. */
+@Composable
+private fun TopBarTrailingSlots(
+    actions: @Composable RowScope.() -> Unit,
+    avatar: (@Composable () -> Unit)?,
+    onMenu: (() -> Unit)?,
+    menuInteractionSource: MutableInteractionSource,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        actions()
+        if (avatar != null) {
+            Spacer(Modifier.width(Spacing.s1))
+            avatar()
+        }
+        if (onMenu != null) {
+            Spacer(Modifier.width(Spacing.s1))
+            TopBarActionButton(
+                icon = R.drawable.ic_ellipsis_vertical,
+                label = stringResource(R.string.more_actions),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                interactions = menuInteractionSource,
+                onClick = onMenu,
+            )
         }
     }
 }
