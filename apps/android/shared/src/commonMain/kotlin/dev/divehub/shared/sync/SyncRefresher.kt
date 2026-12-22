@@ -84,7 +84,13 @@ class SyncRefresher(
     val progress: StateFlow<SyncProgress> = _progress.asStateFlow()
 
     init {
-        engine.onProgress = { _progress.value = it }
+        engine.onProgress = { progress ->
+            val previous = _progress.value
+            _progress.value = progress
+            // A dive whose profiles arrived moves the revision now, so its row leaves the pending state without
+            // waiting for the whole background phase to end.
+            if (progress.divesAwaitingProfiles < previous.divesAwaitingProfiles) _revision.update { it + 1 }
+        }
     }
 
     private val _streamHealthy = MutableStateFlow(false)

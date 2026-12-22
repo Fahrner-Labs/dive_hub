@@ -247,7 +247,8 @@ class LogbookViewModel(
         val paged = !store.canAnswer(filters)
         _state.update {
             it.copy(
-                loading = if (keepData) it.loading && it.data == null else it.data == null,
+                // A read that drops the list shows the loading state until the new list lands, never an empty page.
+                loading = if (keepData) it.loading || it.data == null else true,
                 refreshing = refreshing,
                 paged = paged,
                 filters = filters,
@@ -293,8 +294,8 @@ class LogbookViewModel(
         }
         // A page change, filter change or newer read owns the state now.
         if (currentRead != generation) return
-        // Before the first sync there is nothing to show: keep the loading state, or the pre-sync offline state.
-        if (result.read.syncedAt == null && result.read.data.total == 0) {
+        // Until the first sync has finished the list stays in the syncing state, even once phase one has written rows.
+        if (result.read.syncedAt == null && (result.read.data.total == 0 || syncProgress.value.syncing)) {
             _state.update {
                 it.copy(
                     loading = !offlineState.value,
@@ -382,7 +383,14 @@ class LogbookViewModel(
             }
         }
         offlineJob = viewModelScope.launch {
-            offlineState.collect { offline -> _state.update { it.copy(offline = offline) } }
+            offlineState.collect { offline ->
+                _state.update { current ->
+                    // Coming back online with nothing to show returns to the loading state, never an empty background.
+                    val loading = current.loading ||
+                        (!offline && current.data == null && current.error == null)
+                    current.copy(offline = offline, loading = loading)
+                }
+            }
         }
         connectedJob = viewModelScope.launch {
             connectedState.collect { connected -> _state.update { it.copy(connected = connected) } }

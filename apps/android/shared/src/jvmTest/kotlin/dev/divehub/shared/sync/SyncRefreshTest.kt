@@ -886,6 +886,66 @@ class SyncRefreshTest {
 
     @Test
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun `a refresh on an empty store reports progress as the dives and details land`() = runTest {
+        val harness = RefreshHarness(store, ::refreshRoutes)
+        val seen = mutableListOf<SyncProgress>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            harness.refresher.progress.collect { seen += it }
+        }
+
+        assertEquals(SyncResult.Complete, harness.engine.refresh())
+
+        // The live stream's connect refresh can run the first sync; it reports the same phases as sync().
+        assertTrue(
+            seen.any { it.storedDives == 1L && it.detailedDives == 0L && it.syncing },
+            "phase one reports the dives before their details: $seen",
+        )
+        assertTrue(
+            seen.any { it.storedDives == 1L && it.detailedDives == 1L && it.syncing },
+            "the details phase advances the count while syncing: $seen",
+        )
+        assertFalse(seen.last().syncing, "a finished run is no longer syncing")
+        assertEquals(RefreshNow, seen.last().lastFullSyncAt)
+    }
+
+    @Test
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun `the revision moves as each dive's profiles arrive`() = runTest {
+        RefreshData.dives += refreshDiveListItem(id = "dive-2", startsAt = "2026-10-01T10:00:00Z", number = 2)
+        RefreshData.details["dive-2"] = refreshDetailJson(
+            id = "dive-2",
+            startsAt = "2026-10-01T10:00:00Z",
+            recordings = listOf(refreshRecordingJson("recording-dive-2")),
+        )
+        val gate = CompletableDeferred<Unit>()
+        val secondRequested = CompletableDeferred<Unit>()
+        val harness = seeded { path ->
+            if (path.startsWith("/api/recordings/recording-dive-2/samples")) {
+                secondRequested.complete(Unit)
+                RefreshReply.Hold(gate)
+            } else {
+                refreshRoutes(path)
+            }
+        }
+        val before = harness.refresher.revision.value
+
+        val job = launch { harness.engine.syncProfiles() }
+        secondRequested.await()
+        advanceUntilIdle()
+
+        // Dive 1's profiles are in the store and only dive 2 is still waiting; open screens must be told now.
+        assertEquals(1L, harness.refresher.progress.value.divesAwaitingProfiles)
+        assertTrue(harness.engine.profileSynced("dive-1"))
+        assertTrue(
+            harness.refresher.revision.value > before,
+            "the revision must move when a dive's profile arrives before the phase ends",
+        )
+        gate.complete(Unit)
+        job.join()
+    }
+
+    @Test
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun `the progress flow follows the initial sync from phase one to the details`() = runTest {
         val harness = RefreshHarness(store, ::refreshRoutes)
         val seen = mutableListOf<SyncProgress>()

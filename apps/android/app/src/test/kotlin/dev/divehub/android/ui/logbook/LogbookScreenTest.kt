@@ -1,17 +1,25 @@
 package dev.divehub.android.ui.logbook
 
+import android.os.Looper
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -20,7 +28,9 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.unit.dp
+import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.api.models.DiveListView
 import dev.divehub.api.models.DiveListViewCounts
@@ -28,15 +38,33 @@ import dev.divehub.api.models.DiveListViewDivesItem
 import dev.divehub.api.models.DiveListViewDivesItemSite
 import dev.divehub.api.models.DiveListViewMonthsItem
 import dev.divehub.api.models.DiveListViewTotals
+import dev.divehub.shared.ApiClient
 import dev.divehub.shared.logbook.LogbookFilter
 import dev.divehub.shared.logbook.LogbookPaging
+import dev.divehub.shared.logbook.LogbookRepository
 import dev.divehub.shared.logbook.ProviderDirectory
+import dev.divehub.shared.logbook.StoreLogbook
+import dev.divehub.shared.store.Dive
+import dev.divehub.shared.store.DiveStore
+import dev.divehub.shared.store.SyncState
+import dev.divehub.shared.sync.SyncProgress
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
@@ -270,6 +298,30 @@ class LogbookScreenTest {
     }
 
     @Test
+    fun `the syncing state shows before any dive count is known`() {
+        render(
+            LogbookUiState(
+                loading = true,
+                syncProgress = SyncProgress.EMPTY.copy(syncing = true),
+            ),
+        )
+        compose.mainClock.advanceTimeBy(250)
+
+        compose.onNodeWithText("Syncing your dives…").assertIsDisplayed()
+        compose.onNodeWithText("You can leave this screen; the sync continues.").assertIsDisplayed()
+        compose.onNodeWithTag(LogbookSyncProgressTag)
+            .assert(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+    }
+
+    @Test
+    fun `a state without a list draws the loading skeleton and never an empty background`() {
+        render(LogbookUiState(loading = false, data = null))
+        compose.mainClock.advanceTimeBy(250)
+
+        compose.onAllNodesWithContentDescription("Loading…").onFirst().assertExists()
+    }
+
+    @Test
     fun `the stored list has no page footer`() {
         render(state(listOf(dive("apr", "2026-04-02T09:00:00Z", "April Reef")), total = 60))
 
@@ -356,6 +408,142 @@ class LogbookScreenTest {
         assertTrue("expected the action inside the screen: $bounds", bounds.left >= 0.dp && bounds.right <= 320.dp)
     }
 
+    @Test
+    fun `a server-answered filter with a slow response shows the skeleton after 150 ms and never blanks the list`() {
+        Class.forName("org.sqlite.JDBC")
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val store = DiveStore.create(driver)
+        val gate = CompletableDeferred<Unit>()
+        val requests = mutableListOf<String>()
+        val headers = headersOf(HttpHeaders.ContentType, "application/json")
+        val engine = MockEngine { request ->
+            when (request.url.encodedPath) {
+                "/api/providers", "/api/connections" -> respond("[]", HttpStatusCode.OK, headers)
+                "/api/dives" -> {
+                    requests += request.url.encodedQuery.orEmpty()
+                    gate.await()
+                    respond(filteredPageJson(), HttpStatusCode.OK, headers)
+                }
+                else -> respond("{}", HttpStatusCode.OK, headers)
+            }
+        }
+        val api = ApiClient(engine, "test", { null }, {}, Json { ignoreUnknownKeys = true }).also {
+            it.baseUrl = "http://test"
+        }
+        val viewModel = LogbookViewModel(
+            store = StoreLogbook(store),
+            api = LogbookRepository(api),
+            revision = MutableStateFlow(0L),
+            offlineState = MutableStateFlow(false),
+            connectedState = MutableStateFlow(false),
+            syncProgress = MutableStateFlow(SyncProgress.EMPTY),
+            refreshSync = {},
+            ioDispatcher = Dispatchers.Main,
+        )
+        try {
+            store.upsertDive(storedDive("stored-1", "2026-10-01T10:00:00.000Z"))
+            store.saveSyncState(SyncState(lastFullSyncAt = "2026-11-19T10:00:00Z", schemaVersion = DiveStore.schemaVersion))
+            viewModel.start("diver-1")
+            var uiState by mutableStateOf(LogbookUiState())
+            compose.setContent {
+                DiveHubTheme(darkTheme = false) {
+                    LogbookScreen(
+                        state = uiState,
+                        units = "metric",
+                        onRefresh = {},
+                        onRetry = {},
+                        onShowAll = {},
+                        onLoadMore = {},
+                        onToggleFilter = viewModel::toggle,
+                        onOpenDive = {},
+                    )
+                }
+            }
+            compose.waitForIdle()
+            uiState = viewModel.state.value
+            compose.waitForIdle()
+            assertEquals(1, uiState.data?.total)
+
+            compose.mainClock.autoAdvance = false
+            viewModel.toggle(LogbookFilter.NOT_AT_PROVIDER)
+            compose.waitForIdle()
+            assertEquals("state=${viewModel.state.value}", 1, requests.size)
+            uiState = viewModel.state.value
+            Snapshot.sendApplyNotifications()
+            compose.mainClock.advanceTimeByFrame()
+            val startedAt = compose.mainClock.currentTime
+            fun elapsed() = compose.mainClock.currentTime - startedAt
+            fun advance(ms: Long) {
+                compose.mainClock.advanceTimeBy(ms)
+            }
+
+            fun assertNotBlank() {
+                val loading = compose.onAllNodesWithContentDescription("Loading…").fetchSemanticsNodes().isNotEmpty()
+                val skeleton = compose.onAllNodesWithTag(LogbookLoadingSkeletonTag).fetchSemanticsNodes().isNotEmpty()
+                val list = compose.onAllNodesWithText("DIVES").fetchSemanticsNodes().isNotEmpty()
+                val content = compose.onAllNodesWithText("Filtered Reef").fetchSemanticsNodes().isNotEmpty()
+                assertTrue(
+                    "the logbook is blank ${elapsed()} ms into the filter read: ${viewModel.state.value}",
+                    loading || skeleton || list || content,
+                )
+            }
+
+            fun skeletonBars() =
+                compose.onAllNodesWithTag(LogbookLoadingSkeletonTag).fetchSemanticsNodes().isNotEmpty()
+
+            assertNotBlank()
+            assertTrue("a filter toggle shows loading while the read drops the old list", viewModel.state.value.loading)
+            assertTrue("the skeleton must wait 150 ms", !skeletonBars())
+            while (elapsed() < 149) {
+                advance(minOf(10, 149 - elapsed()))
+                assertNotBlank()
+                assertTrue("the skeleton must wait 150 ms, shown at ${elapsed()} ms", !skeletonBars())
+            }
+            advance(2)
+            assertNotBlank()
+            assertTrue("the skeleton must show after 150 ms", skeletonBars())
+
+            // The response lands well inside the 400 ms minimum; the skeleton must stay until it is met.
+            while (elapsed() < 250) {
+                advance(minOf(20, 250 - elapsed()))
+                assertNotBlank()
+                assertTrue("the skeleton must show after 150 ms", skeletonBars())
+            }
+            gate.complete(Unit)
+            var frames = 0
+            while (viewModel.state.value.data == null && frames < 8) {
+                shadowOf(Looper.getMainLooper()).idle()
+                compose.mainClock.advanceTimeByFrame()
+                frames += 1
+            }
+            assertTrue("the delayed response did not land, state=${viewModel.state.value}", viewModel.state.value.data != null)
+            uiState = viewModel.state.value
+            Snapshot.sendApplyNotifications()
+            compose.mainClock.advanceTimeByFrame()
+            assertNotBlank()
+            assertTrue("the skeleton must hold for at least 400 ms", skeletonBars())
+
+            while (elapsed() < 549) {
+                advance(minOf(20, 549 - elapsed()))
+                assertNotBlank()
+                assertTrue("the skeleton must hold for at least 400 ms once shown", skeletonBars())
+                assertTrue(
+                    "the new rows must not replace the skeleton before 400 ms",
+                    compose.onAllNodesWithText("Filtered Reef").fetchSemanticsNodes().isEmpty(),
+                )
+            }
+            repeat(6) {
+                advance(50)
+                assertNotBlank()
+            }
+            compose.onNodeWithText("Filtered Reef").assertIsDisplayed()
+            assertTrue("the skeletons must clear once the rows arrive", !skeletonBars())
+        } finally {
+            viewModel.forget()
+            driver.close()
+        }
+    }
+
     private fun render(
         state: LogbookUiState,
         focusDiveId: String? = null,
@@ -412,6 +600,32 @@ class LogbookScreenTest {
             providers = ProviderDirectory.EMPTY,
         )
     }
+
+    private fun filteredPageJson(): String = Json.encodeToString(
+        DiveListView(
+            dives = listOf(dive("filtered", "2026-11-01T10:00:00Z", "Filtered Reef")),
+            total = 1,
+            counts = DiveListViewCounts(0, 0, 0, 0, 0),
+            totals = DiveListViewTotals(
+                dives = 1,
+                durationSeconds = 3_000.0,
+                deepestM = 20.0,
+                lastDiveAt = "2026-11-01T10:00:00Z",
+            ),
+            months = listOf(DiveListViewMonthsItem("2026-11", 1, 3_000.0)),
+        ),
+    )
+
+    private fun storedDive(id: String, startsAt: String) = Dive(
+        id = id,
+        diverId = "diver-1",
+        version = 1,
+        startsAt = startsAt,
+        durationSeconds = 3_000,
+        maxDepthM = 20.0,
+        utcOffsetSeconds = 3_600,
+        utcOffsetSource = "device",
+    )
 
     private fun fortyDives(): List<DiveListViewDivesItem> = (1..40).map { index ->
         val april = index <= 20

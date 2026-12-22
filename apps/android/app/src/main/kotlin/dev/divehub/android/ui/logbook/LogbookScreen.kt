@@ -2,6 +2,11 @@ package dev.divehub.android.ui.logbook
 
 import android.content.Context
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -152,6 +157,15 @@ private val MonthSkeletonWidth = 60.dp
 private val FocusReveal = 32.dp
 private val LoadingRowInset = 26.dp
 
+/** The pre-count sync bar: a short ink segment that slides across the track (static at the start with reduced motion). */
+private const val SyncIndeterminateSegment = 0.18f
+private const val SyncIndeterminateMs = 1_200
+
+/** Handles for the arrival tests; the skeleton's bars stay decorative for TalkBack. */
+internal const val LogbookLoadingSkeletonTag = "logbook_loading_skeleton"
+internal const val LogbookSyncingSkeletonTag = "logbook_syncing_skeleton"
+internal const val LogbookSyncProgressTag = "logbook_sync_progress"
+
 private val SectionTitleStyle: TextStyle = DiveHubText.bodyStrong.copy(fontSize = 15.sp, lineHeight = 20.sp)
 private val NumberStyle: TextStyle = DiveHubText.meta.copy(lineHeight = 19.sp)
 private val SheetTitleStyle: TextStyle = DiveHubText.bodyStrong.copy(
@@ -234,8 +248,9 @@ fun LogbookScreen(
     val progress = state.syncProgress
     val totalSync = (progress?.storedDives ?: 0L).toInt()
     val doneSync = (progress?.detailedDives ?: 0L).toInt()
-    val countable = totalSync > 0 && doneSync > 0
-    val loading = state.loading && data == null && state.error == null && !state.offline
+    // Every state without a list, an error or the offline notice is a loading state; none draws an empty background.
+    val loading = data == null && state.error == null && !state.offline
+    val syncing = loading && progress?.syncing == true
     val focusRequester = remember { BringIntoViewRequester() }
     val revealPx = with(LocalDensity.current) { FocusReveal.toPx() }
 
@@ -278,7 +293,7 @@ fun LogbookScreen(
                 loading = loading,
                 modifier = Modifier.fillMaxSize(),
                 skeleton = {
-                    if (countable) SyncingSkeleton(done = doneSync, total = totalSync) else LoadingSkeleton()
+                    if (syncing) SyncingSkeleton(done = doneSync, total = totalSync) else LoadingSkeleton()
                 },
                 content = {
                     val phase = when {
@@ -474,6 +489,7 @@ private fun LoadingSkeleton() {
     Column(
         Modifier
             .fillMaxSize()
+            .testTag(LogbookLoadingSkeletonTag)
             .verticalScroll(rememberScrollState())
             .padding(start = LogbookGutter, end = LogbookGutter, bottom = BodyBottom),
     ) {
@@ -497,20 +513,26 @@ private fun LoadingSkeleton() {
 
 @Composable
 private fun SyncingSkeleton(done: Int, total: Int) {
+    val countable = total > 0 && done > 0
     Column(
         Modifier
             .fillMaxSize()
+            .testTag(LogbookSyncingSkeletonTag)
             .verticalScroll(rememberScrollState())
             .padding(start = LogbookGutter, end = LogbookGutter, bottom = BodyBottom),
     ) {
         Tile {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
                 Text(
-                    stringResource(R.string.logbook_sync_progress, done, total),
+                    if (countable) {
+                        stringResource(R.string.logbook_sync_progress, done, total)
+                    } else {
+                        stringResource(R.string.logbook_sync_progress_starting)
+                    },
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = SectionTitleStyle,
                 )
-                SyncProgressBar(done = done, total = total)
+                SyncProgressBar(done = if (countable) done else 0, total = if (countable) total else 0)
                 Text(
                     stringResource(R.string.logbook_sync_continue),
                     style = DiveHubText.meta,
@@ -534,15 +556,55 @@ private fun SyncProgressBar(done: Int, total: Int) {
             .height(ProgressBarHeight)
             .clip(RoundedCornerShape(ProgressBarRadius))
             .background(DiveHubColors.border)
-            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(done.toFloat(), 0f..total.toFloat().coerceAtLeast(1f)) },
+            .testTag(LogbookSyncProgressTag)
+            .semantics {
+                progressBarRangeInfo = if (total > 0) {
+                    ProgressBarRangeInfo(done.toFloat(), 0f..total.toFloat())
+                } else {
+                    ProgressBarRangeInfo.Indeterminate
+                }
+            },
     ) {
-        Box(
-            Modifier
-                .fillMaxWidth(fraction)
-                .fillMaxHeight()
-                .background(DiveHubColors.ink),
-        )
+        if (total > 0) {
+            Box(
+                Modifier
+                    .fillMaxWidth(fraction)
+                    .fillMaxHeight()
+                    .background(DiveHubColors.ink),
+            )
+        } else {
+            val offset = rememberSyncSegmentOffset()
+            val segmentColor = DiveHubColors.ink
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .drawBehind {
+                        val width = size.width * SyncIndeterminateSegment
+                        val x = (size.width - width) * offset
+                        drawRoundRect(
+                            color = segmentColor,
+                            topLeft = Offset(x, 0f),
+                            size = Size(width, size.height),
+                            cornerRadius = CornerRadius(ProgressBarRadius.toPx()),
+                        )
+                    },
+            )
+        }
     }
+}
+
+@Composable
+private fun rememberSyncSegmentOffset(): Float {
+    if (rememberReducedMotion()) return 0f
+    return rememberInfiniteTransition(label = "sync progress").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(SyncIndeterminateMs, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "sync segment offset",
+    ).value
 }
 
 @Composable
