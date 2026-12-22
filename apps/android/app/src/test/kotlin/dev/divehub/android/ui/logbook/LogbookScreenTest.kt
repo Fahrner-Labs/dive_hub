@@ -319,8 +319,18 @@ class LogbookScreenTest {
     @Test
     fun `sync progress reaches TalkBack at the start, each tenth and the end, while the focused title keeps the exact count`() {
         assertSyncAnnouncements(
+            total = 20,
             starting = "Syncing your dives…",
-            progress = { done -> "Syncing your dives… $done of 20" },
+            progress = { done, total -> "Syncing your dives… $done of $total" },
+        )
+    }
+
+    @Test
+    fun `sync announcements round a tenth up to the next whole dive when the total is not a multiple of ten`() {
+        assertSyncAnnouncements(
+            total = 130,
+            starting = "Syncing your dives…",
+            progress = { done, total -> "Syncing your dives… $done of $total" },
         )
     }
 
@@ -328,13 +338,13 @@ class LogbookScreenTest {
     @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
     fun `in German sync progress reaches TalkBack at the start, each tenth and the end, while the focused title keeps the exact count`() {
         assertSyncAnnouncements(
+            total = 20,
             starting = "Deine Tauchgänge werden synchronisiert…",
-            progress = { done -> "Deine Tauchgänge werden synchronisiert… $done von 20" },
+            progress = { done, total -> "Deine Tauchgänge werden synchronisiert… $done von $total" },
         )
     }
 
-    private fun assertSyncAnnouncements(starting: String, progress: (Int) -> String) {
-        val total = 20
+    private fun assertSyncAnnouncements(starting: String, total: Int, progress: (Int, Int) -> String) {
         var current by mutableStateOf(
             LogbookUiState(
                 loading = true,
@@ -379,19 +389,25 @@ class LogbookScreenTest {
                 compose.onNodeWithTag(LogbookSyncProgressTag)
                     .assert(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
             } else {
-                compose.onNodeWithText(progress(done))
+                compose.onNodeWithText(progress(done, total))
                     .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
             }
         }
 
         assertEquals(starting, announced.first())
-        assertEquals(progress(total), announced.last())
+        assertEquals(progress(total, total), announced.last())
         assertEquals("starting value plus one per tenth", 11, announced.distinct().size)
         for (done in 1..total) {
-            if (done * 10 / total == (done - 1) * 10 / total) {
+            val tenth = done * 10 / total
+            if (tenth == (done - 1) * 10 / total) {
                 assertEquals("unchanged inside the same tenth at $done", announced[done - 1], announced[done])
             } else {
-                assertEquals("announces the count entering a new tenth at $done", progress(done), announced[done])
+                val announcedDone = (tenth * total + 9) / 10
+                assertEquals(
+                    "announces the count entering a new tenth at $done",
+                    progress(announcedDone, total),
+                    announced[done],
+                )
             }
         }
     }
