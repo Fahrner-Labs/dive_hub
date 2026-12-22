@@ -1,14 +1,24 @@
 ---
 title: Design system
 summary: Visual direction, tokens, components, writing, localization and units of the web client; the brief every screen follows.
-status: living
-date: 2026-11-02
+status: superseded in part by ADR 0093, ADR 0094 and DESIGN.md
+date: 2026-12-22
 ---
 
 # Design system
 
+> **Partly superseded.** Where this file contradicts the **Direction** and **Decisions** in
+> [DESIGN.md](../../DESIGN.md), or [ADR 0093](../decisions/0093-one-surface-model-tiles.md) (one surface model,
+> tiles with soft shadow) and [ADR 0094](../decisions/0094-exceeded-limit-is-danger.md) (an exceeded user-set limit
+> is danger), those win. Until the web redesign replaces them, these sections are superseded: surface and elevation,
+> colour palette and status colours, shapes/radii, navigation, notice levels and touch targets. Current rules and
+> mockups: [DESIGN.md](../../DESIGN.md), [docs/design/](../design/README.md) (mockup, [contrast](../design/contrast.md)
+> and [touch-target](../design/touch-targets.md) reports).
+
 Decided in [ADR 0014](../decisions/0014-design-system-and-localization.md), surfaces and density amended by
-[ADR 0019](../decisions/0019-tonal-surfaces.md) (visual refresh, 2026-10-04). Code:
+[ADR 0019](../decisions/0019-tonal-surfaces.md) (visual refresh, 2026-10-04); partly superseded by
+[ADR 0093](../decisions/0093-one-surface-model-tiles.md) (one surface model, tiles with soft shadow) and
+[ADR 0094](../decisions/0094-exceeded-limit-is-danger.md) (an exceeded user-set limit is danger). Code:
 `apps/web/src/design/` (tokens, base styles), `apps/web/src/ui/` (components), `apps/web/src/i18n/`
 (translations), `apps/web/src/lib/units.ts` (units and formatting).
 
@@ -30,6 +40,9 @@ element. The diver-down flag is the brand mark. The primary button is ink (near-
 the accent colour means only "link, focus or data". One typeface, no decoration that carries no information.
 Design of the overhaul: spec.
 
+> **Superseded by [ADR 0093](../decisions/0093-one-surface-model-tiles.md):** the framed sheet and slate frame are
+> rejected; see [DESIGN.md](../../DESIGN.md) for the one surface model (tiles with soft shadow).
+
 Checked against generic defaults (frontend-design skill). No cream background, no all-caps labels,
 no identical shadowed cards, no gradients as decoration (the only gradient encodes depth), no
 monospace for data (tabular figures instead).
@@ -50,6 +63,9 @@ Defined once in `design/tokens.css`. Components use only the **semantic** tokens
 | Surface light | `#8fd3e8` | shallow end of the depth ramp |
 | Dive flag | `#c8102e` | brand mark only |
 | Kelp | `#2a7150` | success |
+
+> **Superseded:** the working palette and status colours are in [DESIGN.md](../../DESIGN.md) (ADR 0094: an
+> exceeded user-set limit is danger); the tokens below describe today's code until the web redesign.
 
 Dark mode follows `prefers-color-scheme` and is a near-neutral with a faint cool tint, not navy. Frame
 `#0b0d0f`, sheet `#131619`, text `#e9eef2`, primary `#e9eef2` with `#0b0d0f` on it, accent `#62b6e6`.
@@ -74,6 +90,9 @@ New semantic tokens: `--color-active` (the navigation pill), `--color-primary` a
 `--color-border` (dividers between rows) is decorative and lighter; anything that marks a control's
 boundary uses `--color-border-strong`. A panel is a section of the sheet, divided from the section before by a hairline, with no outline of its own (the overhaul design, "Surfaces").
 
+> **Superseded by [ADR 0093](../decisions/0093-one-surface-model-tiles.md):** sections are tiles with a soft shadow,
+> not hairlines; see [DESIGN.md](../../DESIGN.md).
+
 When a palette colour changes or a ramp grows (for example more steps in the depth ramp), derive and
 check the new steps with [Adobe Leonardo](https://leonardocolor.io) — it builds palettes from a target
 contrast ratio, which is how the pairs above stay at WCAG 2.2 AA. `contrast.test.ts` remains the gate;
@@ -89,7 +108,8 @@ Leonardo is the dev-time aid, never a runtime dependency.
 - **Space:** 4 px steps, `--space-1` (4 px) … `--space-7` (48 px).
 - **Radius by hierarchy:** `--radius-sm` 2 px (small marks), `--radius-control` 8 px (controls; `--radius-md`),
   `--radius-box` 10 px (boxes inside the sheet; `--radius-lg`), `--radius-sheet` 16 px (the sheet); chips, badges
-  and avatars are fully round.
+  and avatars are fully round. *(Superseded by [ADR 0093](../decisions/0093-one-surface-model-tiles.md): tiles use a
+  large radius; shapes are part of the redesign, see [DESIGN.md](../../DESIGN.md).)*
 - **Shell and durations:** `--shell-sidebar` 14.5 rem, `--shell-topbar` 3.25 rem; `--duration-hover` 120 ms,
   `--duration-reveal` 150 ms, `--duration-disclosure` 200 ms (all 0 with reduced motion).
 - **Surfaces** (the overhaul design, which replaces ADR 0019's white panels): the page is one
@@ -97,10 +117,13 @@ Leonardo is the dev-time aid, never a runtime dependency.
   the sheet's padding holds it, and a hairline with `--space-5` above sets it off from the section before. A box inside
   the sheet is one tone step (the candidate cards, `.terms`). Something that waits for the User (Duplicate
   candidates) is tinted with `--color-accent-soft` (`Panel attention`). Terms to confirm before going on (the ODbL before an OSM import) use the same tint in a box (`.terms`), not a `Notice`, which announces itself. One comfortable density: table rows
-  keep `--space-3` vertical padding.
+  keep `--space-3` vertical padding. *(Superseded by [ADR 0093](../decisions/0093-one-surface-model-tiles.md):
+  sections are tiles with a soft shadow, not hairlines; "no shadows" no longer holds, see [DESIGN.md](../../DESIGN.md).)*
 - **Text roles:** `.muted` is colour only, so leads and sentences stay at body size; `.meta` is small, muted
   secondary text (counts, entry dates). Large headings use `--tracking-heading` (−0.01em).
-- **Elevation:** only things floating above the page (dialogs) get `--shadow-overlay`.
+- **Elevation:** only things floating above the page (dialogs) get `--shadow-overlay`. *(Superseded by
+  [ADR 0093](../decisions/0093-one-surface-model-tiles.md): elevation returns as one soft shadow level for tiles; see
+  [DESIGN.md](../../DESIGN.md).)*
 - **Motion** ([ADR 0018](../decisions/0018-icons-and-motion.md), extended by the overhaul design): only entries that explain where
   something came from. Menus and selects grow from their trigger (`--duration-popover`, 150 ms),
   dialogs fade and scale in (200 ms), notices rise in (200 ms), a phone menu rises from the bottom as a sheet.
@@ -121,10 +144,14 @@ Leonardo is the dev-time aid, never a runtime dependency.
 - **Touch** (mobile-native skill): links and buttons have `touch-action: manipulation` and no tap highlight;
   buttons, tabs and menu items don't select their label on a long press. Inputs stay at 16 px or more (iOS zooms
   into smaller ones). The browser bar (`theme-color`) has the frame's colour per scheme. Quiet buttons are 32 px tall.
+  *(Superseded: web chips and small buttons are 32 px today and move to 44 px touch targets; see
+  [DESIGN.md](../../DESIGN.md) and [touch targets](../design/touch-targets.md).)*
 - **Layout:** content up to `--width-content` (72 rem) on the sheet, centered. Every page starts with `PageHeader`
   (h1, meta, lead, the page's actions), then its sections (`Panel`), set off by hairlines. Single forms (sign-in,
   setup) are a narrow centered section (`--width-form`, 28 rem) whose title is the h1. The shell is a sidebar from
-  64 rem; below, a top bar and a bottom bar.
+  64 rem; below, a top bar and a bottom bar. *(Superseded: navigation is five destinations (Home, Logbook, Plan,
+  Places, Gear), bottom bar on phone and Android, icon rail on tablet, sidebar on desktop; see
+  [DESIGN.md](../../DESIGN.md).)*
 
 ## Components
 
@@ -133,18 +160,18 @@ In `apps/web/src/ui/`, built on React Aria Components (behaviour, keyboard, ARIA
 
 | Component | Use |
 |---|---|
-| `Button` | `primary`: the one main action of a form or panel. `secondary`: other actions. `quiet`: inline, text-like (table actions). `danger`: destructive confirmation. `size="small"` (32 px) for an action inside a row (Add to this dive, pager). |
+| `Button` | `primary`: the one main action of a form or panel. `secondary`: other actions. `quiet`: inline, text-like (table actions). `danger`: destructive confirmation. `size="small"` (32 px) for an action inside a row (Add to this dive, pager). *(Superseded: [DESIGN.md](../../DESIGN.md) sets 44 px web touch targets; small buttons are 32 px today.)* |
 | `TextField` | Label, input, description and error. Validation messages come from our translations. |
 | `PasswordField` | Every password or secret (sign-in, new and current password, a Provider's password or token): a `TextField` with an eye button inside the field that shows the text and hides it again. The button keeps its name, "Show: <label>" (with the account in a sign-in dialog, whose form can show the same field behind it), and says its state with `aria-pressed`; the input keeps its `name` and `autocomplete`, so password managers still fill it; sending or resetting the form hides it. Never `type="password"` on a plain `TextField` (`source-rules.test.ts`). |
 | `Checkbox`, `RadioGroup` | Choices. A radio group saves immediately where that is expected (display settings). |
 | `Switch` | A setting that takes effect at once (role `switch`, `apps/web/src/ui/Choice.tsx`). `Checkbox` is for a choice submitted with a form. |
 | `Form` | React Aria's form with native validation on submit, and the line "* required" at its top while a field carries the mark (hidden in one-line `form-inline` forms). |
 | `PageHeader` | The page's h1 with optional meta (a dive's date and Diver), a lead sentence and the page's actions. |
-| `Shell` (`ui/Shell.tsx`) | The tinted frame around the sheet: a sidebar (Logbook, Divers, Dive sites, Dive centres, Tools; Settings and the user menu at its foot) from 64 rem; below it a top bar (brand, user menu) and a bottom bar with the five places. `PlainShell` is the frame without navigation (sign-in, invitation). |
+| `Shell` (`ui/Shell.tsx`) | The tinted frame around the sheet: a sidebar (Logbook, Divers, Dive sites, Dive centres, Tools; Settings and the user menu at its foot) from 64 rem; below it a top bar (brand, user menu) and a bottom bar with the five places. `PlainShell` is the frame without navigation (sign-in, invitation). *(Superseded: the web navigation becomes five destinations (Home, Logbook, Plan, Places, Gear); see [DESIGN.md](../../DESIGN.md).)* |
 | `Panel` | A titled section of the sheet; `narrow` for single forms; `attention` for something waiting for the User (a tinted box). |
 | `Skeleton`, `RowsSkeleton`, `LogbookSkeleton`, `DiveSkeleton` (`ui/Skeleton.tsx`) | Loading: flat bars in the final layout instead of "Loading…", shown after 150 ms so a fast load shows nothing. One hidden "Loading…" for screen readers and `aria-busy`; the bars are decoration. Labels and headings that don't depend on the data render at once. The data fades in over them (`.reveal`). |
 | Settings (`SettingsPage`) | One area at `#/settings/<section>` (Display, Sign-in and security, Connections, AI access, Devices, Report a problem, Administration). From 90 rem the sections are a list beside the view; from 64 rem a row of tabs above it; on a phone `#/settings` is the list and each section its own view. A kept Diver has a page at `#/divers/<id>`. |
-| `Notice` | What just happened: `info`, `success`, `danger` (announced at once). |
+| `Notice` | What just happened: `info`, `success`, `danger` (announced at once). *(Superseded: [DESIGN.md](../../DESIGN.md) defines levels info, good, warning and danger with icon, text and colour; [ADR 0094](../decisions/0094-exceeded-limit-is-danger.md) makes an exceeded user-set limit danger.)* |
 | `Table` | Data tables (`className` adds a class to the table); numeric columns are right-aligned, header included. The first and last columns line up with the panel's text. A table switches layout by its own width (container query), not the window's: `cards` (tables with an actions column) below 48rem, which a narrow sheet (the page next to the sidebar, up to about 1100px of window) is, become blocks of label–value lines separated by dividers, and below 22rem the label sits above its value; `stacked` (the Dive sites list) below 40rem becomes two lines per row (`cell-lead` and `cell-main`, then the `cell-sub` cells). Date cells (`date`) don't wrap; e-mail cells (`email`) may break anywhere. |
 | `Dialog` | Modal with focus kept inside, for confirmations that need input (deleting a User). Its title row has a close button ("Close dialog"), so no dialog is closed only by Esc or a tap on the rim. |
 | `Disclosure` | One line that opens what is behind it (a finding's details, the Dive at a Provider, a Dive's history): the title is the button, with an arrow as the cue; a `summary` stays in sight beside it; the whole line can be pressed. Only the arrow moves. For what most Users need now and then; what waits for the User opens by itself. |
@@ -157,7 +184,7 @@ In `apps/web/src/ui/`, built on React Aria Components (behaviour, keyboard, ARIA
 | `TextArea` | Multi-line text (notes). |
 | `DateTimeField` | Date and time typed by segment, in the UI language's order. |
 | `Badge` | A short state: `neutral` ("edited", "open", "processing"), `success` ("done", "accepted"), `danger` ("failed"). States never use the accent colour, which means "you can click this". |
-| `ToggleChip` | A filter that is on or off (the logbook's "Show only"): a pill with its count, pressed with a check mark and `aria-pressed`, never by colour alone. Chips stand in a labelled group (`chips`) that wraps; a chip whose count is 0 is not offered unless it is pressed. |
+| `ToggleChip` | A filter that is on or off (the logbook's "Show only"): a pill with its count, pressed with a check mark and `aria-pressed`, never by colour alone. Chips stand in a labelled group (`chips`) that wraps; a chip whose count is 0 is not offered unless it is pressed. *(Superseded: chips are 32 px today and move to 44 px touch targets; see [DESIGN.md](../../DESIGN.md).)* |
 | `Avatar` | A person as a circle with two letters (`initials` in `lib/avatar.ts`), in one of three tones that tell people apart and mean nothing. Always `aria-hidden`: the name stands beside it as text, visible or for screen readers only. Several overlap as an `avatar-stack`, at most three and then "+N". Used in the logbook's rows, beside the names of the dive page's Participants and on the Divers page (`DiverAvatar`, `inline` for body text). |
 | Dive rows (`DiveList`) | The logbook is a list, not a table: one row per Dive under month headings, on one grid so numbers, depth and duration line up down the page. The title is the row's link and the whole row can be pressed. Below 38rem of its own width the title keeps the row, and depth, duration and the circles share the line under the facts. |
 | `ErrorBoundary` | Keeps a failing part (e.g. the chart) from blanking the page. |
@@ -273,7 +300,8 @@ pointers, no `transition: all`, "…" instead of "...", no line break before "�
   sign out everywhere, demoting yourself. Easily undone actions offer "Undo" instead (discarding a
   Recording).
 - **Results are announced.** `Notice` (info, success) and `announce()` (`lib/announce.ts`) speak
-  through one polite live region that is always in the page; errors are `role=alert`.
+  through one polite live region that is always in the page; errors are `role=alert`. *(Notice levels
+  superseded: see [DESIGN.md](../../DESIGN.md).)*
 - **Unsaved edits aren't lost silently.** A form with changes calls `useLeaveGuard`
   (`lib/leave-guard.ts`); leaving the page or cancelling then asks first.
 - **One main action per panel; the rest in a menu** (`ActionMenu`). Tables whose last column

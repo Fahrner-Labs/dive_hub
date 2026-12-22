@@ -2,7 +2,7 @@
 title: Design review
 summary: What the Design Consultant reviews Dive Hub's UI against and which material it uses - design rules, web review capture, Android goldens.
 status: living
-date: 2026-12-18
+date: 2026-12-22
 ---
 
 # Design review
@@ -35,12 +35,15 @@ Read these first; they are the project's design record, and the rest of this pag
 
 ## What it checks against
 
-- [DESIGN.md](../../DESIGN.md) (Decisions) first, then the [design system](../spec/design-system.md), its page rules and
-  the [Android design system](../spec/design-system-android.md), with [ADR 0019](../decisions/0019-tonal-surfaces.md)
-  and [ADR 0064](../decisions/0064-ui-overhaul.md). The DESIGN.md **Direction** (the owner's rules, references and
-  anti-references) comes before them. Palette, typeface, tokens and the surface model are **open**: a review
-  critiques a plan against the Direction and may propose a replacement, shown as a mockup in light and dark (dark
-  first); only a decision marked **fixed** is not reopened.
+- [DESIGN.md](../../DESIGN.md) (Direction and Decisions) first, then the [design system](../spec/design-system.md),
+  its page rules and the [Android design system](../spec/design-system-android.md), which are partly superseded by
+  DESIGN.md and [ADR 0093](../decisions/0093-one-surface-model-tiles.md) and
+  [ADR 0094](../decisions/0094-exceeded-limit-is-danger.md) (with [ADR 0019](../decisions/0019-tonal-surfaces.md) and
+  [ADR 0064](../decisions/0064-ui-overhaul.md) partly superseded by ADR 0093). The DESIGN.md **Direction** (the
+  owner's rules, references and anti-references) comes before them. The surface model, working palette, navigation,
+  status colours, notice levels and touch targets are **fixed**; the typeface, remaining tokens and components stay
+  **open**: a review critiques a plan against the Direction and may propose a replacement, shown as a mockup in light
+  and dark (dark first); only a decision marked **fixed** is not reopened.
 - The override in [docs/skills.md](../skills.md#overrides) for `frontend-design`, and WCAG 2.2 AA with the React
   Aria components in `apps/web/src/ui/` ([accessibility baseline](../spec/design-system.md#accessibility-baseline)).
 
