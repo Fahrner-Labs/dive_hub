@@ -73,9 +73,9 @@ async function tabOrder(page: Page, name: string, steps = 25) {
 }
 
 test('review material', async ({ page, request, browser }) => {
-  // A full run writes findings.json once, so the areas cannot be assembled from separate REVIEW_AREAS runs. On a loaded
-  // 4-core agent machine the areas sum to about 12 min (FAH-649) against development.md's ~2 min; 480 s timed the run
-  // out in the dives area before it reached equipment. Leave room for that load but still fail a real hang.
+  // A full run writes findings.json once, so the areas cannot be assembled from separate REVIEW_AREAS runs. All areas
+  // measured about 12 min on a 4-core agent machine (FAH-649); 480 s timed the run out in the dives area before it
+  // reached equipment. 900 s leaves room while still failing a real hang.
   test.setTimeout(900_000);
   await trackRequests(page);
   await setPreferences(request, { language: null, units: null });
