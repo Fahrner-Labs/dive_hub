@@ -184,6 +184,17 @@ SELECT * FROM dive ORDER BY startsAt DESC, id DESC;
 selectActiveDiveCount:
 SELECT count(*) FROM dive WHERE deletedAt IS NULL;
 
+selectDetailedDiveCount:
+SELECT count(*) FROM dive WHERE deletedAt IS NULL AND version IS NOT NULL;
+
+selectDivesAwaitingProfilesCount:
+SELECT count(*) FROM dive
+WHERE deletedAt IS NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM sync_checkpoint
+    WHERE entity = :profileEntityPrefix || dive.id AND phase = :profilePhase AND done = 1
+  );
+
 selectDiveCount:
 SELECT count(*) FROM dive;
 
@@ -282,6 +293,9 @@ SELECT * FROM dive_site WHERE deletedAt IS NULL ORDER BY name, id;
 selectAllDiveSites:
 SELECT * FROM dive_site ORDER BY name, id;
 
+selectLiveDiveSiteCount:
+SELECT count(*) FROM dive_site WHERE deletedAt IS NULL;
+
 upsertDiveSite:
 INSERT OR REPLACE INTO dive_site(
     id, version, name, waterType, positionJson, countryCode, mergedInto, deletedAt, payloadJson
@@ -307,6 +321,9 @@ SELECT * FROM diver WHERE deletedAt IS NULL ORDER BY name, id;
 selectAllDivers:
 SELECT * FROM diver ORDER BY name, id;
 
+selectLiveDiverCount:
+SELECT count(*) FROM diver WHERE deletedAt IS NULL;
+
 upsertDiver:
 INSERT OR REPLACE INTO diver(
     id, name, isOwn, external, apneaCounts, divesBefore, mergedInto, deletedAt, payloadJson
@@ -326,6 +343,9 @@ SELECT * FROM body_weight WHERE diverId = ? ORDER BY date;
 selectAllBodyWeights:
 SELECT * FROM body_weight ORDER BY diverId, date;
 
+selectBodyWeightCount:
+SELECT count(*) FROM body_weight;
+
 upsertBodyWeight:
 INSERT OR REPLACE INTO body_weight(diverId, date, kg) VALUES (:diverId, :date, :kg);
 
@@ -337,6 +357,11 @@ SELECT * FROM sync_checkpoint WHERE entity = ? AND phase = ?;
 
 selectAllCheckpoints:
 SELECT * FROM sync_checkpoint ORDER BY entity, phase;
+
+countDoneCheckpoints:
+SELECT count(*) FROM sync_checkpoint
+WHERE phase = :phase AND done = 1
+  AND entity IN (:entity1, :entity2, :entity3, :entity4);
 
 upsertCheckpoint:
 INSERT OR REPLACE INTO sync_checkpoint(entity, phase, cursor, pageOffset, done, updatedAt)

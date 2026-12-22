@@ -42,6 +42,11 @@ class DiveStore internal constructor(private val database: DiveHubDatabase) : Us
 
     fun activeDiveCount(): Long = queries.selectActiveDiveCount().executeAsOne()
 
+    fun detailedDiveCount(): Long = queries.selectDetailedDiveCount().executeAsOne()
+
+    fun divesAwaitingProfilesCount(profileEntityPrefix: String, profilePhase: String): Long =
+        queries.selectDivesAwaitingProfilesCount(profileEntityPrefix, profilePhase).executeAsOne()
+
     fun upsertDive(dive: Dive) {
         queries.upsertDive(
             id = dive.id,
@@ -172,6 +177,8 @@ class DiveStore internal constructor(private val database: DiveHubDatabase) : Us
 
     fun allDiveSites(): List<DiveSite> = queries.selectAllDiveSites().executeAsList().map(Dive_site::toModel)
 
+    fun liveDiveSiteCount(): Long = queries.selectLiveDiveSiteCount().executeAsOne()
+
     /** Hide a site the feed reported gone: a tombstone, never a hard delete (ADR 0083 D1). */
     fun markDiveSiteDeleted(id: String, deletedAt: String) {
         queries.markDiveSiteDeleted(deletedAt = deletedAt, id = id)
@@ -200,6 +207,8 @@ class DiveStore internal constructor(private val database: DiveHubDatabase) : Us
 
     fun allDivers(): List<Diver> = queries.selectAllDivers().executeAsList().map(DiverRow::toModel)
 
+    fun liveDiverCount(): Long = queries.selectLiveDiverCount().executeAsOne()
+
     /** Hide a Diver the feed reported gone: a tombstone, never a hard delete (ADR 0083 D1). */
     fun markDiverDeleted(id: String, deletedAt: String) {
         queries.markDiverDeleted(deletedAt = deletedAt, id = id)
@@ -224,6 +233,8 @@ class DiveStore internal constructor(private val database: DiveHubDatabase) : Us
 
     fun allBodyWeights(): List<BodyWeight> = queries.selectAllBodyWeights().executeAsList().map(Body_weight::toModel)
 
+    fun bodyWeightCount(): Long = queries.selectBodyWeightCount().executeAsOne()
+
     fun upsertBodyWeight(weight: BodyWeight) {
         queries.upsertBodyWeight(weight.diverId, weight.date, weight.kg)
     }
@@ -233,6 +244,9 @@ class DiveStore internal constructor(private val database: DiveHubDatabase) : Us
 
     fun checkpoints(): List<SyncCheckpoint> =
         queries.selectAllCheckpoints().executeAsList().map(Sync_checkpoint::toModel)
+
+    fun doneCheckpointCount(phase: String, entity1: String, entity2: String, entity3: String, entity4: String): Long =
+        queries.countDoneCheckpoints(phase, entity1, entity2, entity3, entity4).executeAsOne()
 
     fun saveCheckpoint(checkpoint: SyncCheckpoint) {
         queries.upsertCheckpoint(
