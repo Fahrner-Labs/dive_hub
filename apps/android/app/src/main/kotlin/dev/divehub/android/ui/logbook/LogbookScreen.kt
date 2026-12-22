@@ -152,6 +152,10 @@ private val MonthSkeletonWidth = 60.dp
 private val FocusReveal = 32.dp
 private val LoadingRowInset = 26.dp
 
+/** Handles for the arrival tests; the skeleton's bars stay decorative for TalkBack. */
+internal const val LogbookLoadingSkeletonTag = "logbook_loading_skeleton"
+internal const val LogbookSyncingSkeletonTag = "logbook_syncing_skeleton"
+
 private val SectionTitleStyle: TextStyle = DiveHubText.bodyStrong.copy(fontSize = 15.sp, lineHeight = 20.sp)
 private val NumberStyle: TextStyle = DiveHubText.meta.copy(lineHeight = 19.sp)
 private val SheetTitleStyle: TextStyle = DiveHubText.bodyStrong.copy(
@@ -475,6 +479,7 @@ private fun LoadingSkeleton() {
     Column(
         Modifier
             .fillMaxSize()
+            .testTag(LogbookLoadingSkeletonTag)
             .verticalScroll(rememberScrollState())
             .padding(start = LogbookGutter, end = LogbookGutter, bottom = BodyBottom),
     ) {
@@ -502,6 +507,7 @@ private fun SyncingSkeleton(done: Int, total: Int) {
     Column(
         Modifier
             .fillMaxSize()
+            .testTag(LogbookSyncingSkeletonTag)
             .verticalScroll(rememberScrollState())
             .padding(start = LogbookGutter, end = LogbookGutter, bottom = BodyBottom),
     ) {

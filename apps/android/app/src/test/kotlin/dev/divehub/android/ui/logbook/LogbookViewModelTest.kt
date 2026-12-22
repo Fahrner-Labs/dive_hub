@@ -55,7 +55,10 @@ class LogbookViewModelTest {
     private val dispatcher = StandardTestDispatcher()
 
     @Before
-    fun setUp() = Dispatchers.setMain(dispatcher)
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        Class.forName("org.sqlite.JDBC")
+    }
 
     @After
     fun tearDown() = Dispatchers.resetMain()

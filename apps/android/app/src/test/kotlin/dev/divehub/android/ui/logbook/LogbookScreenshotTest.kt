@@ -451,6 +451,80 @@ class LogbookScreenshotTest {
     }
 
     @Test
+    fun `the syncing state before any dive count is known`() {
+        render(
+            LogbookUiState(
+                loading = true,
+                syncProgress = SyncProgress.EMPTY.copy(syncing = true),
+            ),
+        )
+        compose.mainClock.advanceTimeBy(250)
+        compose.onNodeWithText("Syncing your dives…").assertIsDisplayed()
+        compose.onNodeWithText("You can leave this screen; the sync continues.").assertIsDisplayed()
+        capture("logbook_sync_starting.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    fun `the syncing state before any dive count in dark`() {
+        render(
+            LogbookUiState(
+                loading = true,
+                syncProgress = SyncProgress.EMPTY.copy(syncing = true),
+            ),
+            darkTheme = true,
+        )
+        compose.mainClock.advanceTimeBy(250)
+        compose.onNodeWithText("Syncing your dives…").assertIsDisplayed()
+        capture("logbook_sync_starting_dark.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    fun `the counted sync progress in dark`() {
+        render(
+            LogbookUiState(
+                loading = true,
+                syncProgress = SyncProgress.EMPTY.copy(syncing = true, storedDives = 130, detailedDives = 42),
+            ),
+            darkTheme = true,
+        )
+        compose.mainClock.advanceTimeBy(250)
+        compose.onNodeWithText("Syncing your dives… 42 of 130").assertIsDisplayed()
+        capture("logbook_sync_progress_dark.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the syncing state before any dive count at 320 dp and 200 percent in German`() {
+        render(
+            LogbookUiState(
+                loading = true,
+                syncProgress = SyncProgress.EMPTY.copy(syncing = true),
+            ),
+            fontScale = 2f,
+        )
+        compose.mainClock.advanceTimeBy(250)
+        compose.onNodeWithText("Deine Tauchgänge werden synchronisiert…").assertIsDisplayed()
+        capture("logbook_sync_starting_narrow_de.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the counted sync progress at 320 dp and 200 percent in German`() {
+        render(
+            LogbookUiState(
+                loading = true,
+                syncProgress = SyncProgress.EMPTY.copy(syncing = true, storedDives = 130, detailedDives = 42),
+            ),
+            fontScale = 2f,
+        )
+        compose.mainClock.advanceTimeBy(250)
+        compose.onNodeWithText("Deine Tauchgänge werden synchronisiert… 42 von 130").assertIsDisplayed()
+        capture("logbook_sync_progress_narrow_de.png")
+    }
+
+    @Test
     fun `a dive whose profiles are still syncing carries its own marker`() {
         render(page(dives = listOf(reef), filters = emptySet()).copy(profilePending = setOf(reef.id)))
         compose.onNodeWithContentDescription("Profile syncing", substring = true, useUnmergedTree = true).assertIsDisplayed()
