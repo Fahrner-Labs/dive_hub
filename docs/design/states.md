@@ -123,9 +123,10 @@ empty block (row 17). Goldens: `logbook_loading`, `logbook_sync_starting`, `logb
 `logbook_filters*`, `logbook_filter_badge*`, `logbook_offline_cached`, `logbook_offline_empty`, `logbook_empty`,
 `logbook_no_match`, `logbook_scrolled`, `logbook_profile_pending`, `logbook_de_narrow_2x`, `logbook_dark`,
 `logbook_dark_summary`, `logbook_filters_narrow_de_action`, `logbook_default_light`. The syncing tile stays on screen
-for the whole first sync, starting with "Syncing your dives…" and an indeterminate bar before phase counts exist, then
-the counted bar; a delayed server-answered filter shows the loading skeleton on the same 150 ms / 400 ms rule and
-never leaves the list area blank (`LogbookScreenTest`).
+for the whole first sync, starting with "Syncing your dives…" and an indeterminate bar before phase counts exist (a
+short ink segment sliding along the 6 dp track, static at the start with reduced motion; the approved FAH-764 frame
+only draws the counted state), then the counted bar; a delayed server-answered filter shows the loading skeleton on
+the same 150 ms / 400 ms rule and never leaves the list area blank (`LogbookScreenTest`).
 
 **Appending pages (FAH-824).** A server-answered logbook filter keeps scrolling like the stored list: `PageFooter`
 draws a loading row (`KitSpinner` plus real text) while the next page is in flight, the `Notice` warning with the

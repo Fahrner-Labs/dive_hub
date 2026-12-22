@@ -1,12 +1,15 @@
 package dev.divehub.android.ui.logbook
 
 import android.os.Looper
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -16,6 +19,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -305,6 +309,8 @@ class LogbookScreenTest {
 
         compose.onNodeWithText("Syncing your dives…").assertIsDisplayed()
         compose.onNodeWithText("You can leave this screen; the sync continues.").assertIsDisplayed()
+        compose.onNodeWithTag(LogbookSyncProgressTag)
+            .assert(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
     }
 
     @Test

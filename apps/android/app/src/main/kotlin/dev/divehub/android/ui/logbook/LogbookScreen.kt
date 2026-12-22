@@ -2,6 +2,11 @@ package dev.divehub.android.ui.logbook
 
 import android.content.Context
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -152,9 +157,14 @@ private val MonthSkeletonWidth = 60.dp
 private val FocusReveal = 32.dp
 private val LoadingRowInset = 26.dp
 
+/** The pre-count sync bar: a short ink segment that slides across the track (static at the start with reduced motion). */
+private const val SyncIndeterminateSegment = 0.18f
+private const val SyncIndeterminateMs = 1_200
+
 /** Handles for the arrival tests; the skeleton's bars stay decorative for TalkBack. */
 internal const val LogbookLoadingSkeletonTag = "logbook_loading_skeleton"
 internal const val LogbookSyncingSkeletonTag = "logbook_syncing_skeleton"
+internal const val LogbookSyncProgressTag = "logbook_sync_progress"
 
 private val SectionTitleStyle: TextStyle = DiveHubText.bodyStrong.copy(fontSize = 15.sp, lineHeight = 20.sp)
 private val NumberStyle: TextStyle = DiveHubText.meta.copy(lineHeight = 19.sp)
@@ -546,6 +556,7 @@ private fun SyncProgressBar(done: Int, total: Int) {
             .height(ProgressBarHeight)
             .clip(RoundedCornerShape(ProgressBarRadius))
             .background(DiveHubColors.border)
+            .testTag(LogbookSyncProgressTag)
             .semantics {
                 progressBarRangeInfo = if (total > 0) {
                     ProgressBarRangeInfo(done.toFloat(), 0f..total.toFloat())
@@ -554,13 +565,46 @@ private fun SyncProgressBar(done: Int, total: Int) {
                 }
             },
     ) {
-        Box(
-            Modifier
-                .fillMaxWidth(fraction)
-                .fillMaxHeight()
-                .background(DiveHubColors.ink),
-        )
+        if (total > 0) {
+            Box(
+                Modifier
+                    .fillMaxWidth(fraction)
+                    .fillMaxHeight()
+                    .background(DiveHubColors.ink),
+            )
+        } else {
+            val offset = rememberSyncSegmentOffset()
+            val segmentColor = DiveHubColors.ink
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .drawBehind {
+                        val width = size.width * SyncIndeterminateSegment
+                        val x = (size.width - width) * offset
+                        drawRoundRect(
+                            color = segmentColor,
+                            topLeft = Offset(x, 0f),
+                            size = Size(width, size.height),
+                            cornerRadius = CornerRadius(ProgressBarRadius.toPx()),
+                        )
+                    },
+            )
+        }
     }
+}
+
+@Composable
+private fun rememberSyncSegmentOffset(): Float {
+    if (rememberReducedMotion()) return 0f
+    return rememberInfiniteTransition(label = "sync progress").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(SyncIndeterminateMs, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "sync segment offset",
+    ).value
 }
 
 @Composable
