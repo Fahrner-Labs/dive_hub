@@ -130,3 +130,33 @@ inside the field while it has text: the x icon, a 48 dp target and a full access
 caller-supplied name where the field label must disambiguate). It sits inside the control it acts on, like the
 password field's eye, and clears only the typed text. This exception is the Android kit search field only, and the web
 client keeps its icons beside text.
+
+## Amendment (2026-12-21): the Android dive page's top bar drops the centred title and reserved pencil slot
+Following the approved F1 frame ([FAH-764](/FAH/issues/FAH-764)) and the owner's decision of 2026-12-21 on
+[FAH-773](/FAH/issues/FAH-773), the Android dive page's top bar is the kit's `DiveHubTopBar` (K4): back arrow, the
+Dive's title at the start, Previous and Next dive as visible ‹ › controls, then the Edit pencil when the server
+takes writes. There is no ⋮ menu on the Dive page. Swiping between dives stays.
+
+Still true from the 2026-11-20, 2026-11-21 and 2026-11-25 amendments, as built in `DiveDetailScreen.kt`:
+- The back arrow, Previous/Next dive chevrons and Edit pencil are icon-only controls with full accessible names
+  ("Back", "Previous dive", "Next dive", "Edit") and 48 dp targets. The chevrons are disabled and muted at the ends
+  of the list, carry the list-neutral "No previous dive in this list" / "No next dive in this list" as their
+  TalkBack state (not "(unavailable)"), and the swipe's spring-back at the ends stays the gesture's end-stop
+  feedback, not a page-change transition.
+- The Edit pencil appears only when the server takes writes, and the bar still holds the title and navigation with
+  that one main action.
+- The large-text layout stands: at 150 % and above the title stacks on its own full-width row under the icons,
+  left-aligned to the gutter, and facts keep their label/value columns.
+- The title stays stable: its left-aligned place does not move while loading, when the data arrives or when the
+  Edit pencil appears.
+
+No longer followed on the Dive page:
+- The centred title and the clamped-band rule from the 2026-11-20, 2026-11-21 and 2026-11-25 amendments: below
+  150 % the title is left-aligned at the start, after the back arrow, as the K4 bar draws it.
+- The reserved pencil slot from the 2026-11-25 amendment: the Edit pencil is only in the trailing actions when the
+  server takes writes and the page is not loading, so nothing is reserved for it; the title keeps its place because
+  it starts at the leading side. The `s2` gap between the neighbour chevrons and the Edit pencil remains where the
+  pencil shows.
+
+This amendment adds no ⋮ exception: the Dive page has no overflow menu. The kit's ⋮ slot (`onMenu`, named "More
+actions", 48 dp) stays on `DiveHubTopBar` for screens that use it. The web client keeps its icons beside text.
