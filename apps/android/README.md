@@ -275,9 +275,10 @@ removes the notices.
 Read-only, from the synced store ([ADR 0040](../../docs/decisions/0040-logbook-rows-and-filters.md)); the rows and
 counts are the API's own, read from the store (see slice D4 above):
 
-- One continuous list (`LazyColumn`) of the whole stored list, newest first, under sticky month headings. Only the two
-  server-answered filters (`changed-since-sent`, `not-at-provider`) keep 25-Dive pages with `limit`/`offset`, the pager
-  and the "1–25 of 312" range (ADR 0017).
+- One continuous list (`LazyColumn`) of the whole stored list, newest first, under sticky month headings. The two
+  server-answered filters (`changed-since-sent`, `not-at-provider`) still read 25-Dive pages with `limit`/`offset`
+  (ADR 0017), appended as the list nears its end: a loading row while the page is in flight, an inline warning with a
+  quiet Try again for a failed page (the rows already shown stay) and the end of the list stated by its total.
 - The top bar's filter action opens a `ModalBottomSheet` with the "Show only" toggles and their `counts`; a filter
   whose count is 0 is hidden unless it is applied. With filters applied the action carries their count as a badge, so
   the state stays visible while the sheet is closed. Offline, the sheet says a server-only filter needs a connection.
@@ -395,9 +396,9 @@ estimate beside a real zero (`loadings_missing_zero.png`).
 
 The signed-in shell has three bottom-bar places — Logbook, Tools and Settings (`ui/navigation/DiveHubBottomBar.kt`) —
 and a Dive is pushed above the place that opened it, never into the bar; the bar stays on that place selected. A switch uses `saveState`/`restoreState`, so
-the logbook comes back where the User left it: its saved scroll position, or the page that shows the Dive a
-server-answered filter was stepped from. Back from the logbook (the `main` graph's start destination) leaves the app
-and never walks back through sign-in.
+the logbook comes back where the User left it: its saved scroll position, or the Dive's row when a server-answered
+filter still has pages to append (loaded up to that row, then scrolled to it). Back from the logbook (the `main`
+graph's start destination) leaves the app and never walks back through sign-in.
 
 The settings screen (`ui/settings/`) is a grouped M3 list: **Connection** shows the instance from
 `PreferencesInstanceUrlStore`, its live sync state (FAH-342), and "Sync now", which reuses the logbook's `SyncLine`

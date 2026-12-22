@@ -28,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.unit.Density
@@ -196,7 +197,7 @@ class LogbookScreenshotTest {
                     onRefresh = {},
                     onRetry = {},
                     onShowAll = {},
-                    onPage = {},
+                    onLoadMore = {},
                     onToggleFilter = { filter ->
                         state = state.copy(
                             loading = false,
@@ -225,7 +226,7 @@ class LogbookScreenshotTest {
                     onRefresh = {},
                     onRetry = {},
                     onShowAll = {},
-                    onPage = {},
+                    onLoadMore = {},
                     onToggleFilter = {},
                     onOpenDive = {},
                 )
@@ -267,13 +268,129 @@ class LogbookScreenshotTest {
     }
 
     @Test
-    fun `a server-answered filter keeps the pager and its range`() {
+    fun `a server-answered filter shows a loading row while the next page appends`() {
         render(
-            page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT)),
+            page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT), matching = 7)
+                .copy(loadingPage = true),
         )
-        compose.onNodeWithText("1–25 of 312 dives").assertIsDisplayed()
-        compose.onNodeWithText("Next").assertIsDisplayed()
-        capture("logbook_paged.png")
+        compose.onNodeWithText("7 of 312 dives").assertIsDisplayed()
+        compose.onNodeWithText("Loading more dives…").assertIsDisplayed()
+        capture("logbook_appending.png")
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    fun `the appending row in dark`() {
+        render(
+            page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT), matching = 7)
+                .copy(loadingPage = true),
+            darkTheme = true,
+        )
+        compose.onNodeWithText("Loading more dives…").assertIsDisplayed()
+        capture("logbook_appending_dark.png")
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the appending row at 320 dp and 200 percent in German`() {
+        render(
+            page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT), matching = 7)
+                .copy(loadingPage = true),
+            fontScale = 2f,
+        )
+        compose.onNode(hasScrollToIndexAction())
+            .performScrollToNode(hasText("Weitere Tauchgänge werden geladen…"))
+        compose.onNodeWithText("Weitere Tauchgänge werden geladen…").assertIsDisplayed()
+        capture("logbook_appending_narrow_de.png")
+    }
+
+    @Test
+    fun `a failed page keeps the rows and offers a retry inline`() {
+        render(
+            page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT), matching = 7)
+                .copy(pageError = true),
+        )
+        compose.onNodeWithText("7 of 312 dives").assertIsDisplayed()
+        compose.onNodeWithText("Lighthouse Reef").assertIsDisplayed()
+        compose.onNodeWithText("Couldn’t load more dives.").assertIsDisplayed()
+        compose.onNodeWithText("The dives already shown stay on screen.").assertIsDisplayed()
+        compose.onNodeWithText("Try again").assertIsDisplayed()
+        capture("logbook_page_error.png")
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    fun `the failed page in dark`() {
+        render(
+            page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT), matching = 7)
+                .copy(pageError = true),
+            darkTheme = true,
+        )
+        compose.onNodeWithText("Couldn’t load more dives.").assertIsDisplayed()
+        capture("logbook_page_error_dark.png")
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the failed page at 320 dp and 200 percent in German`() {
+        render(
+            page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT), matching = 7)
+                .copy(pageError = true),
+            fontScale = 2f,
+        )
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(3)
+        compose.onNodeWithText("Weitere Tauchgänge konnten nicht geladen werden.").assertExists()
+        capture("logbook_page_error_narrow_de.png")
+    }
+
+    @Test
+    fun `the end of a server-answered list states its total`() {
+        render(
+            page(
+                dives = sevenMatching,
+                filters = setOf(LogbookFilter.CHANGED_SINCE_SENT),
+                total = 7,
+                matching = 7,
+            ),
+        )
+        compose.onNodeWithText("7 of 312 dives").assertIsDisplayed()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("7 dives in all"))
+        compose.onNodeWithText("7 dives in all").assertIsDisplayed()
+        capture("logbook_page_end.png")
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    fun `the end of the list in dark`() {
+        render(
+            page(
+                dives = sevenMatching,
+                filters = setOf(LogbookFilter.CHANGED_SINCE_SENT),
+                total = 7,
+                matching = 7,
+            ),
+            darkTheme = true,
+        )
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("7 dives in all"))
+        compose.onNodeWithText("7 dives in all").assertIsDisplayed()
+        capture("logbook_page_end_dark.png")
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the end of the list at 320 dp and 200 percent in German`() {
+        render(
+            page(
+                dives = sevenMatching,
+                filters = setOf(LogbookFilter.CHANGED_SINCE_SENT),
+                total = 7,
+                matching = 7,
+            ),
+            fontScale = 2f,
+        )
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("7 Tauchgänge insgesamt"))
+        compose.onNodeWithText("7 Tauchgänge insgesamt").assertIsDisplayed()
+        capture("logbook_page_end_narrow_de.png")
     }
 
     @Test
@@ -435,18 +552,6 @@ class LogbookScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = "en-rUS-w320dp-h891dp-xxhdpi")
-    fun `the 320 dp 200 percent logbook reaches its pager`() {
-        render(
-            page(dives = numbers, filters = setOf(LogbookFilter.CHANGED_SINCE_SENT)),
-            fontScale = 2f,
-        )
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Next"))
-        compose.onNodeWithText("Page 1 of 13").assertIsDisplayed()
-        capture("logbook_narrow_2x_scrolled.png")
-    }
-
-    @Test
     fun `the list scrolls under a stuck month heading`() {
         val dives = (1..16).map { index ->
             val april = index <= 8
@@ -505,16 +610,6 @@ class LogbookScreenshotTest {
         capture("logbook_refresh_error.png")
     }
 
-    @Test
-    @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
-    fun `the German pager at 1x stays on one line`() {
-        render(page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT)))
-        compose.onNodeWithText("Vorherige").assertIsDisplayed()
-        compose.onNodeWithText("Seite 1 von 13").assertIsDisplayed()
-        compose.onNodeWithText("Nächste").assertIsDisplayed()
-        capture("logbook_paged_de.png")
-    }
-
     private fun render(
         state: LogbookUiState,
         darkTheme: Boolean = false,
@@ -535,7 +630,7 @@ class LogbookScreenshotTest {
                         onRefresh = onRefresh,
                         onRetry = {},
                         onShowAll = {},
-                        onPage = {},
+                        onLoadMore = {},
                         onToggleFilter = {},
                         onOpenDive = {},
                         listState = listState
@@ -605,7 +700,6 @@ class LogbookScreenshotTest {
         )
         return LogbookUiState(
             loading = false,
-            page = 1,
             filters = emptySet(),
             data = data,
             lastCounts = data.counts,
@@ -641,11 +735,10 @@ class LogbookScreenshotTest {
         )
         return LogbookUiState(
             loading = false,
-            // The two Push-backed filters are answered by the API, which still pages; the others are the store's.
+            // The two Push-backed filters are answered by the API, which appends pages; the others are the store's.
             paged = filters.any { filter ->
                 filter == LogbookFilter.CHANGED_SINCE_SENT || filter == LogbookFilter.NOT_AT_PROVIDER
             },
-            page = 1,
             filters = filters,
             data = data,
             lastCounts = data.counts,
@@ -672,6 +765,17 @@ class LogbookScreenshotTest {
             ),
         ),
     )
+
+    private val sevenMatching = (1..7).map { index ->
+        dive(
+            id = "match-$index",
+            number = 43 - index,
+            startsAt = "2026-04-%02dT09:00:00Z".format(9 - index),
+            site = if (index == 1) "Lighthouse Reef" else "Site $index",
+            maxDepthM = 24.3 - index,
+            profile = null,
+        )
+    }
 
     private val noRecording = dive(
         id = "typed",

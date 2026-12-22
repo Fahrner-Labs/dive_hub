@@ -1,6 +1,7 @@
 package dev.divehub.android.ui.logbook
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -14,6 +15,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.api.models.DiveListView
@@ -22,6 +26,8 @@ import dev.divehub.api.models.DiveListViewDivesItem
 import dev.divehub.api.models.DiveListViewDivesItemSite
 import dev.divehub.api.models.DiveListViewMonthsItem
 import dev.divehub.api.models.DiveListViewTotals
+import dev.divehub.shared.logbook.LogbookFilter
+import dev.divehub.shared.logbook.LogbookPaging
 import dev.divehub.shared.logbook.ProviderDirectory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -32,8 +38,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The continuous logbook list (FAH-341): month headings separate the groups, a Dive the User came back from is scrolled
- * into view, and only the server-answered filters keep a pager.
+ * The continuous logbook list (FAH-341, FAH-824): month headings separate the groups, a Dive the User came back from is
+ * scrolled into view, and a server-answered filter appends pages, reports a failed page inline and states its end.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
@@ -89,7 +95,7 @@ class LogbookScreenTest {
                     onRefresh = {},
                     onRetry = {},
                     onShowAll = {},
-                    onPage = {},
+                    onLoadMore = {},
                     onToggleFilter = {},
                     onOpenDive = {},
                 )
@@ -120,50 +126,137 @@ class LogbookScreenTest {
     }
 
     @Test
-    fun `a server-answered filter returns to the dive's page`() {
+    fun `a server-answered filter loads up to the dive's row before scrolling`() {
+        val first = state(monthDives(1..25), total = 60, paged = true, filters = setOf(LogbookFilter.CHANGED_SINCE_SENT))
+        var current by mutableStateOf(first)
         var handled = false
-        var requested: Int? = null
-        render(
-            state(listOf(dive("apr", "2026-04-02T09:00:00Z", "April Reef")), total = 60, paged = true),
-            focusDiveId = "on-page-3",
-            focusPage = 3,
-            onFocusHandled = { handled = true },
-            onPage = { requested = it },
-        )
+        var calls = 0
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                LogbookScreen(
+                    state = current,
+                    units = "metric",
+                    onRefresh = {},
+                    onRetry = {},
+                    onShowAll = {},
+                    onLoadMore = {
+                        calls += 1
+                        val next = state(
+                            monthDives(26..50),
+                            total = 60,
+                            paged = true,
+                            filters = setOf(LogbookFilter.CHANGED_SINCE_SENT),
+                        )
+                        current = current.copy(data = LogbookPaging.append(current.data!!, next.data!!))
+                    },
+                    onToggleFilter = {},
+                    onOpenDive = {},
+                    focusDiveId = "d30",
+                    focusPosition = 30,
+                    onFocusHandled = { handled = true },
+                )
+            }
+        }
         compose.waitForIdle()
 
-        assertEquals(3, requested)
+        assertEquals(1, calls)
         assertTrue(handled)
+        compose.onNodeWithText("Site 30").assertIsDisplayed()
     }
 
     @Test
-    fun `the stored list has no pager`() {
+    fun `a server-answered filter appends the next page when the list is scrolled to its end`() {
+        val filters = setOf(LogbookFilter.CHANGED_SINCE_SENT)
+        val first = state(monthDives(1..25), total = 50, paged = true, filters = filters)
+        var current by mutableStateOf(first)
+        var calls = 0
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                LogbookScreen(
+                    state = current,
+                    units = "metric",
+                    onRefresh = {},
+                    onRetry = {},
+                    onShowAll = {},
+                    onLoadMore = {
+                        calls += 1
+                        val next = state(monthDives(26..50), total = 50, paged = true, filters = filters)
+                        current = current.copy(data = LogbookPaging.append(current.data!!, next.data!!))
+                    },
+                    onToggleFilter = {},
+                    onOpenDive = {},
+                )
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(25, current.data?.dives?.size)
+
+        compose.onNode(hasScrollAction()).performScrollToIndex(3)
+        compose.waitForIdle()
+
+        assertEquals(1, calls)
+        assertEquals(50, current.data?.dives?.size)
+        compose.onNode(hasScrollAction()).performScrollToIndex(2)
+        compose.onNodeWithText("Site 26").assertExists()
+        compose.onNode(hasScrollAction()).performScrollToIndex(3)
+        compose.onNodeWithText("50 dives in all").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a server-answered filter states the end of the list with its total`() {
+        render(state(listOf(dive("apr", "2026-04-02T09:00:00Z", "April Reef")), total = 1, paged = true))
+
+        compose.onNodeWithText("1 dive in all").assertExists()
+        compose.onNodeWithText("Loading more dives…").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a failed page keeps the rows already shown and offers a retry`() {
+        var retried = 0
+        render(
+            state(
+                listOf(dive("apr", "2026-04-02T09:00:00Z", "April Reef")),
+                total = 60,
+                paged = true,
+            ).copy(pageError = true),
+            onLoadMore = { retried++ },
+        )
+
+        compose.onNodeWithText("April Reef").assertIsDisplayed()
+        compose.onNodeWithText("Couldn’t load more dives.").assertIsDisplayed()
+        compose.onNodeWithText("The dives already shown stay on screen.").assertIsDisplayed()
+        val retry = compose.onNodeWithText("Try again")
+        retry.assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(1, retried)
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `the failed page retry keeps a 48 dp target at 200 percent text`() {
+        render(
+            state(
+                listOf(dive("apr", "2026-04-02T09:00:00Z", "April Reef")),
+                total = 60,
+                paged = true,
+            ).copy(pageError = true),
+        )
+
+        compose.onNodeWithText("Erneut versuchen").performScrollTo().assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun `a server-answered filter shows a loading row while the next page is in flight`() {
+        render(state(listOf(dive("apr", "2026-04-02T09:00:00Z", "April Reef")), total = 60, paged = true).copy(loadingPage = true))
+
+        compose.onNodeWithText("Loading more dives…").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the stored list has no page footer`() {
         render(state(listOf(dive("apr", "2026-04-02T09:00:00Z", "April Reef")), total = 60))
 
-        compose.onNodeWithText("Next").assertDoesNotExist()
-    }
-
-    @Test
-    fun `a server-answered filter keeps its pager`() {
-        render(state(listOf(dive("apr", "2026-04-02T09:00:00Z", "April Reef")), total = 60, paged = true))
-
-        compose.onNodeWithText("Next").assertIsDisplayed()
-        compose.onNodeWithText("Page 1 of 3").assertIsDisplayed()
-    }
-
-    @Test
-    @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
-    fun `the German pager keeps its buttons on one line and the counter legible`() {
-        render(state(listOf(dive("apr", "2026-04-02T09:00:00Z", "April Reef")), total = 60, paged = true))
-
-        val previous = compose.onNodeWithText("Vorherige").assertIsDisplayed().getBoundsInRoot()
-        val page = compose.onNodeWithText("Seite 1 von 3").assertIsDisplayed().getBoundsInRoot()
-        val next = compose.onNodeWithText("Nächste").assertIsDisplayed().getBoundsInRoot()
-        assertTrue("expected one-line Previous button: $previous", previous.bottom - previous.top <= 48.5.dp)
-        assertTrue("expected one-line Next button: $next", next.bottom - next.top <= 48.5.dp)
-        assertTrue("expected the page counter to have room: $page", page.right - page.left >= 60.dp)
-        assertTrue("expected the page counter on one line: $page", page.bottom - page.top <= 22.dp)
-        assertTrue("expected the counter between the buttons", previous.right <= page.left && page.right <= next.left)
+        compose.onNodeWithText("Loading more dives…").assertDoesNotExist()
+        compose.onNodeWithText("60 dives in all").assertDoesNotExist()
     }
 
     @Test
@@ -248,9 +341,9 @@ class LogbookScreenTest {
     private fun render(
         state: LogbookUiState,
         focusDiveId: String? = null,
-        focusPage: Int? = null,
+        focusPosition: Int? = null,
         onFocusHandled: () -> Unit = {},
-        onPage: (Int) -> Unit = {},
+        onLoadMore: () -> Unit = {},
         onShowAll: () -> Unit = {},
     ) {
         compose.setContent {
@@ -261,11 +354,11 @@ class LogbookScreenTest {
                     onRefresh = {},
                     onRetry = {},
                     onShowAll = onShowAll,
-                    onPage = onPage,
+                    onLoadMore = onLoadMore,
                     onToggleFilter = {},
                     onOpenDive = {},
                     focusDiveId = focusDiveId,
-                    focusPage = focusPage,
+                    focusPosition = focusPosition,
                     onFocusHandled = onFocusHandled,
                 )
             }
@@ -307,6 +400,10 @@ class LogbookScreenTest {
         val month = if (april) "04" else "03"
         val day = if (april) 21 - index else 41 - index
         dive("d$index", "2026-$month-%02dT09:00:00Z".format(day), "Site $index")
+    }
+
+    private fun monthDives(range: IntRange): List<DiveListViewDivesItem> = range.map { index ->
+        dive("d$index", "2026-04-%02dT09:00:00Z".format(28 - index.coerceAtMost(27)), "Site $index")
     }
 
     private fun dive(id: String, startsAt: String, site: String) = DiveListViewDivesItem(

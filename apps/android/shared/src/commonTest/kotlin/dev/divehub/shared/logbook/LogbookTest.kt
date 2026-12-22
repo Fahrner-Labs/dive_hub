@@ -66,24 +66,34 @@ class LogbookPagingTest {
         assertEquals(0, LogbookPaging.offset(0))
         assertEquals(0, LogbookPaging.offset(1))
         assertEquals(25, LogbookPaging.offset(2))
-        assertEquals(3, LogbookPaging.pageCount(51))
-        assertEquals(0, LogbookPaging.pageCount(0))
+        assertEquals(1, LogbookPaging.nextPage(0))
+        assertEquals(2, LogbookPaging.nextPage(25))
+        assertEquals(3, LogbookPaging.nextPage(50))
     }
 
     @Test
-    fun `a position says which page shows it`() {
-        assertEquals(1, LogbookPaging.pageOf(1))
-        assertEquals(1, LogbookPaging.pageOf(25))
-        assertEquals(2, LogbookPaging.pageOf(26))
-        assertEquals(13, LogbookPaging.pageOf(312))
-        assertEquals(1, LogbookPaging.pageOf(0))
-    }
-
-    @Test
-    fun `a range names the positions a server-answered page shows`() {
-        assertEquals(1..25, LogbookPaging.range(1, 312))
-        assertEquals(301..312, LogbookPaging.range(13, 312))
-        assertNull(LogbookPaging.range(1, 0))
+    fun `a later page appends its dives and keeps a month that spans the boundary`() {
+        val april = DiveListViewMonthsItem("2026-04", 30, 90_000.0)
+        val march = DiveListViewMonthsItem("2026-03", 12, 36_000.0)
+        val first = DiveListView(
+            dives = listOf(dive("a"), dive("b")),
+            total = 60,
+            counts = counts(noRecording = 3),
+            totals = DiveListViewTotals(312, 648_000.0, 40.2, "2026-04-02T09:00:00Z"),
+            months = listOf(april),
+        )
+        val second = DiveListView(
+            dives = listOf(dive("c", startsAt = "2026-03-30T09:00:00Z")),
+            total = 60,
+            counts = counts(noRecording = 3),
+            totals = DiveListViewTotals(312, 648_000.0, 40.2, "2026-04-02T09:00:00Z"),
+            months = listOf(april, march),
+        )
+        val merged = LogbookPaging.append(first, second)
+        assertEquals(listOf("a", "b", "c"), merged.dives.map { it.id })
+        assertEquals(60, merged.total)
+        assertEquals(listOf(april, march), merged.months)
+        assertEquals(counts(noRecording = 3), merged.counts)
     }
 
     @Test
