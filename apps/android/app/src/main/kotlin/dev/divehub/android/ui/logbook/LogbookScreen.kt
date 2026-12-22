@@ -521,8 +521,12 @@ private fun SyncingSkeleton(done: Int, total: Int) {
         startingText
     }
     val tenth = if (countable) ((done.toLong() * 10) / total).toInt().coerceIn(0, 10) else 0
+    val announcedDone = if (tenth > 0) {
+        (((tenth.toLong() * total) + 9) / 10).toInt().coerceAtMost(done).coerceAtMost(total)
+    } else {
+        0
+    }
     val announcedText = if (tenth > 0) {
-        val announcedDone = (((tenth.toLong() * total) + 9) / 10).toInt().coerceAtMost(done).coerceAtMost(total)
         stringResource(R.string.logbook_sync_progress, announcedDone, total)
     } else {
         startingText
@@ -536,21 +540,16 @@ private fun SyncingSkeleton(done: Int, total: Int) {
     ) {
         Tile {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
-                Box {
-                    Text(
-                        exactText,
-                        style = SectionTitleStyle,
-                    )
-                    Box(
-                        Modifier
-                            .size(0.dp)
-                            .semantics {
-                                liveRegion = LiveRegionMode.Polite
-                                contentDescription = announcedText
-                            },
-                    )
-                }
-                SyncProgressBar(done = if (countable) done else 0, total = if (countable) total else 0)
+                Text(
+                    exactText,
+                    style = SectionTitleStyle,
+                )
+                SyncProgressBar(
+                    done = if (countable) done else 0,
+                    total = if (countable) total else 0,
+                    announcedDone = announcedDone,
+                    announcedText = announcedText,
+                )
                 Text(
                     stringResource(R.string.logbook_sync_continue),
                     style = DiveHubText.meta,
@@ -566,7 +565,7 @@ private fun SyncingSkeleton(done: Int, total: Int) {
 }
 
 @Composable
-private fun SyncProgressBar(done: Int, total: Int) {
+private fun SyncProgressBar(done: Int, total: Int, announcedDone: Int, announcedText: String) {
     val fraction = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
     Box(
         Modifier
@@ -576,8 +575,10 @@ private fun SyncProgressBar(done: Int, total: Int) {
             .background(DiveHubColors.border)
             .testTag(LogbookSyncProgressTag)
             .semantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = announcedText
                 progressBarRangeInfo = if (total > 0) {
-                    ProgressBarRangeInfo(done.toFloat(), 0f..total.toFloat())
+                    ProgressBarRangeInfo(announcedDone.toFloat(), 0f..total.toFloat())
                 } else {
                     ProgressBarRangeInfo.Indeterminate
                 }
