@@ -338,9 +338,9 @@
     <string name="logbook_month_pattern">LLLL yyyy</string>
     <string name="logbook_duration_minutes">%1$d min</string>
     <string name="logbook_duration_hours_minutes">%1$d h %2$d min</string>
-    <string name="logbook_previous">Previous</string>
-    <string name="logbook_next">Next</string>
-    <string name="logbook_page_of">Page %1$d of %2$d</string>
+    <string name="logbook_loading_more">Loading more dives…</string>
+    <string name="logbook_page_failed">Couldn’t load more dives.</string>
+    <string name="logbook_page_kept">The dives already shown stay on screen.</string>
     <string name="logbook_offline">Check your connection and try again.</string>
     <string name="logbook_offline_cached">No connection. Showing dives synced as of %1$s.</string>
     <string name="logbook_filter_offline">This filter needs a connection. Showing the dives synced on this device.</string>
@@ -378,9 +378,9 @@
         <item quantity="one">Show %1$d dive</item>
         <item quantity="other">Show %1$d dives</item>
     </plurals>
-    <plurals name="logbook_range">
-        <item quantity="one">%1$d–%2$d of %3$d dive</item>
-        <item quantity="other">%1$d–%2$d of %3$d dives</item>
+    <plurals name="logbook_end_of_list">
+        <item quantity="one">%1$d dive in all</item>
+        <item quantity="other">%1$d dives in all</item>
     </plurals>
     <plurals name="logbook_month_figures">
         <item quantity="one">%1$d dive · %2$s</item>

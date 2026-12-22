@@ -337,9 +337,9 @@
     <string name="logbook_month_pattern">LLLL yyyy</string>
     <string name="logbook_duration_minutes">%1$d Min.</string>
     <string name="logbook_duration_hours_minutes">%1$d Std. %2$d Min.</string>
-    <string name="logbook_previous">Vorherige</string>
-    <string name="logbook_next">Nächste</string>
-    <string name="logbook_page_of">Seite %1$d von %2$d</string>
+    <string name="logbook_loading_more">Weitere Tauchgänge werden geladen…</string>
+    <string name="logbook_page_failed">Weitere Tauchgänge konnten nicht geladen werden.</string>
+    <string name="logbook_page_kept">Die bisher angezeigten Tauchgänge bleiben auf dem Bildschirm.</string>
     <string name="logbook_offline">Prüfe deine Verbindung und versuche es erneut.</string>
     <string name="logbook_offline_cached">Keine Verbindung. Gezeigt werden Tauchgänge mit Stand %1$s.</string>
     <string name="logbook_filter_offline">Dieser Filter braucht eine Verbindung. Gezeigt werden die auf diesem Gerät synchronisierten Tauchgänge.</string>
@@ -377,9 +377,9 @@
         <item quantity="one">%1$d Tauchgang zeigen</item>
         <item quantity="other">%1$d Tauchgänge zeigen</item>
     </plurals>
-    <plurals name="logbook_range">
-        <item quantity="one">%1$d–%2$d von %3$d Tauchgang</item>
-        <item quantity="other">%1$d–%2$d von %3$d Tauchgängen</item>
+    <plurals name="logbook_end_of_list">
+        <item quantity="one">%1$d Tauchgang insgesamt</item>
+        <item quantity="other">%1$d Tauchgänge insgesamt</item>
     </plurals>
     <plurals name="logbook_month_figures">
         <item quantity="one">%1$d Tauchgang · %2$s</item>

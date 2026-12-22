@@ -114,9 +114,15 @@ server-only chips offline (row 11), `DiveRow` hairlines, pressed state, skeleton
 `AvatarStack` in rows (row 14), `Skeleton` with its 150 ms delay and 400 ms minimum (row 16), and the compact in-tile
 empty block (row 17). Goldens: `logbook_loading`, `logbook_sync_progress`, `logbook_refresh_error`,
 `logbook_filters*`, `logbook_filter_badge*`, `logbook_offline_cached`, `logbook_offline_empty`, `logbook_empty`,
-`logbook_no_match`, `logbook_paged`, `logbook_paged_de`, `logbook_scrolled`, `logbook_profile_pending`,
-`logbook_narrow_2x_scrolled`, `logbook_de_narrow_2x`, `logbook_dark`, `logbook_dark_summary`,
-`logbook_filters_narrow_de_action`, `logbook_default_light`.
+`logbook_no_match`, `logbook_scrolled`, `logbook_profile_pending`, `logbook_de_narrow_2x`, `logbook_dark`,
+`logbook_dark_summary`, `logbook_filters_narrow_de_action`, `logbook_default_light`.
+
+**Appending pages (FAH-824).** A server-answered logbook filter keeps scrolling like the stored list: `PageFooter`
+draws a loading row (`KitSpinner` plus real text) while the next page is in flight, the `Notice` warning with the
+compact block below for a failed page (rows already shown stay; Try again retries the same offset), and the
+end-of-list line with the total once every page is appended. Goldens `logbook_appending`, `logbook_appending_dark`,
+`logbook_appending_narrow_de`, `logbook_page_error`, `logbook_page_error_dark`, `logbook_page_error_narrow_de`,
+`logbook_page_end`, `logbook_page_end_dark`, `logbook_page_end_narrow_de`.
 
 ## Screen-level states
 

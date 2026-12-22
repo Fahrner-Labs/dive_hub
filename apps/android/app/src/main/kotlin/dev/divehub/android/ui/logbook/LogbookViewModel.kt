@@ -35,11 +35,10 @@ data class LogbookUiState(
     val loading: Boolean = true,
     val refreshing: Boolean = false,
     /**
-     * The active filters must be answered by the API, which still reads a page at a time; the list shows a pager then.
-     * Every filter the store holds is read whole, so the list is continuous.
+     * The active filters must be answered by the API, which still reads a page at a time; the list appends the next
+     * page as the User nears the end. Every filter the store holds is read whole, so the list is continuous.
      */
     val paged: Boolean = false,
-    val page: Int = 1,
     val filters: Set<LogbookFilter> = emptySet(),
     val data: DiveListView? = null,
     /**
@@ -61,16 +60,20 @@ data class LogbookUiState(
     val filterUnavailable: Boolean = false,
     /** The sync's phase counts while the first page is still syncing; null until the first report. */
     val syncProgress: SyncProgress? = null,
+    /** A later API page is in flight for a server-answered filter. */
+    val loadingPage: Boolean = false,
+    /** The last later-page request failed; the rows already shown stay and the footer offers a retry. */
+    val pageError: Boolean = false,
 ) {
-    val pageCount: Int get() = if (paged) data?.let { LogbookPaging.pageCount(it.total) } ?: 0 else 0
-    val range: IntRange? get() = if (paged) data?.let { LogbookPaging.range(page, it.total) } else null
+    /** Whether a server-answered filter has rows the API has not sent yet. */
+    val hasMore: Boolean get() = paged && data != null && data.dives.size < data.total
 }
 
 /**
  * The read-only logbook (ADR 0040): the Diver's whole stored list under its month groups, the "Show only" filters and
  * the Provider names they and the rows show. The store is the source (FAH-277), read whole; the two Push-backed
- * filters are fetched online one page at a time and said unavailable offline. All list maths is in `shared/logbook`;
- * this only holds what the screen last read.
+ * filters are fetched online one page at a time and said unavailable offline, appending each page as the list nears
+ * its end. All list maths is in `shared/logbook`; this only holds what the screen last read.
  */
 class LogbookViewModel(
     private val store: StoreLogbook,
@@ -86,6 +89,7 @@ class LogbookViewModel(
     val state: StateFlow<LogbookUiState> = _state.asStateFlow()
 
     private var loadJob: Job? = null
+    private var moreJob: Job? = null
     private var observing: Job? = null
     private var offlineJob: Job? = null
     private var connectedJob: Job? = null
@@ -111,7 +115,7 @@ class LogbookViewModel(
         activeGesture = 0L
         _state.value = LogbookUiState()
         observe()
-        load(page = 1, filters = emptySet())
+        load(filters = emptySet())
     }
 
     /** Forgets everything about the previous User (client contract §1 Security). */
@@ -121,6 +125,7 @@ class LogbookViewModel(
         activeGesture = 0L
         currentRead = ++readSeq
         loadJob?.cancel()
+        moreJob?.cancel()
         observing?.cancel()
         offlineJob?.cancel()
         connectedJob?.cancel()
@@ -130,11 +135,12 @@ class LogbookViewModel(
 
     fun refresh() {
         loadJob?.cancel()
+        moreJob?.cancel()
         // Claim the spinner before the job runs, so a follow that arrives meanwhile cannot replace the gesture.
         val token = ++gestureSeq
         activeGesture = token
         loadJob = viewModelScope.launch {
-            _state.update { it.copy(refreshing = true, error = null) }
+            _state.update { it.copy(refreshing = true, error = null, loadingPage = false, pageError = false) }
             try {
                 refreshSync()
             } catch (cancelled: CancellationException) {
@@ -146,58 +152,102 @@ class LogbookViewModel(
             // Everything this gesture wrote is read below; the debounced follow-up would read it again.
             followedRevision = revision.value
             try {
-                read(_state.value.page, _state.value.filters, refreshing = true, keepData = true)
+                read(_state.value.filters, refreshing = true, keepData = true)
             } finally {
                 if (activeGesture == token) activeGesture = 0L
             }
             // A write that landed while this gesture's read ran was skipped by the guard; reread it once.
             if (revision.value > followedRevision) {
                 followedRevision = revision.value
-                read(_state.value.page, _state.value.filters, refreshing = false, keepData = true)
+                read(_state.value.filters, refreshing = false, keepData = true)
             }
         }
     }
 
     fun retry() = refresh()
 
-    fun showPage(page: Int) {
-        if (_state.value.paged) load(page, _state.value.filters)
+    fun toggle(filter: LogbookFilter) = load(filters = toggleFilter(_state.value.filters, filter))
+
+    fun showAll() = load(filters = emptySet())
+
+    /**
+     * Appends the next API page for a server-answered filter, or retries the failed one. The rows already shown stay
+     * on screen while it reads and when it fails.
+     */
+    fun loadMore() {
+        val snapshot = _state.value
+        val data = snapshot.data ?: return
+        if (!snapshot.paged || snapshot.loadingPage || data.dives.size >= data.total) return
+        val filters = snapshot.filters
+        val page = LogbookPaging.nextPage(data.dives.size)
+        val generation = currentRead
+        _state.update { it.copy(loadingPage = true, pageError = false) }
+        moreJob?.cancel()
+        moreJob = viewModelScope.launch {
+            val result = try {
+                withContext(ioDispatcher) { readServerFiltered(page, filters) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: DiveHubException) {
+                if (currentRead == generation) _state.update { it.copy(loadingPage = false, pageError = true) }
+                return@launch
+            } catch (_: NoAnswerException) {
+                if (currentRead == generation) _state.update { it.copy(loadingPage = false, pageError = true) }
+                return@launch
+            }
+            if (currentRead != generation) return@launch
+            val current = _state.value.data ?: return@launch
+            if (result.data.dives.isEmpty()) {
+                _state.update { it.copy(loadingPage = false, pageError = true) }
+                return@launch
+            }
+            val merged = LogbookPaging.append(current, result.data)
+            _state.update {
+                it.copy(
+                    data = merged,
+                    lastCounts = merged.counts,
+                    syncedAt = result.syncedAt,
+                    profilePending = result.profilePending,
+                    offline = offlineState.value,
+                    loadingPage = false,
+                    pageError = false,
+                )
+            }
+        }
     }
 
-    fun toggle(filter: LogbookFilter) = load(page = 1, filters = toggleFilter(_state.value.filters, filter))
-
-    fun showAll() = load(page = 1, filters = emptySet())
-
-    private fun load(page: Int, filters: Set<LogbookFilter>) {
+    private fun load(filters: Set<LogbookFilter>) {
         loadJob?.cancel()
+        moreJob?.cancel()
         activeGesture = 0L
-        loadJob = viewModelScope.launch { read(page, filters, refreshing = false, keepData = false) }
+        loadJob = viewModelScope.launch { read(filters, refreshing = false, keepData = false) }
     }
 
-    private suspend fun read(page: Int, filters: Set<LogbookFilter>, refreshing: Boolean, keepData: Boolean) {
+    private suspend fun read(filters: Set<LogbookFilter>, refreshing: Boolean, keepData: Boolean) {
+        moreJob?.cancel()
         // A newer read replaces this one; nothing this read lands may overwrite the page that replaced it.
         val generation = ++readSeq
         currentRead = generation
         val keepNotice = keepData && _state.value.data == null
         // The store answers every filter it holds with the whole list; only the two Push-backed ones page.
         val paged = !store.canAnswer(filters)
-        val firstPage = if (paged) page.coerceAtLeast(1) else 1
         _state.update {
             it.copy(
                 loading = if (keepData) it.loading && it.data == null else it.data == null,
                 refreshing = refreshing,
                 paged = paged,
-                page = firstPage,
                 filters = filters,
                 data = if (keepData) it.data else null,
                 // A silent reread must not turn an error or offline notice into an empty list.
                 error = if (keepNotice) it.error else null,
                 filterUnavailable = if (keepNotice) it.filterUnavailable else false,
+                loadingPage = false,
+                pageError = false,
             )
         }
         val result = try {
             withContext(ioDispatcher) {
-                if (paged) readServerFiltered(firstPage, filters) else store.list(filters)
+                if (paged) readServerFiltered(1, filters) else store.list(filters)
             }
         } catch (error: DiveHubException) {
             if (currentRead != generation) return
@@ -213,8 +263,9 @@ class LogbookViewModel(
                     loading = false,
                     refreshing = false,
                     paged = false,
-                    page = 1,
                     data = if (preSync) null else cached.data,
+                    loadingPage = false,
+                    pageError = false,
                     lastCounts = if (preSync) it.lastCounts else cached.data.counts,
                     syncedAt = if (preSync) null else cached.syncedAt,
                     profilePending = cached.profilePending,
@@ -236,6 +287,8 @@ class LogbookViewModel(
                     syncedAt = null,
                     profilePending = result.profilePending,
                     offline = offlineState.value,
+                    loadingPage = false,
+                    pageError = false,
                 )
             }
             return
@@ -251,6 +304,8 @@ class LogbookViewModel(
                 offline = offlineState.value,
                 error = null,
                 filterUnavailable = false,
+                loadingPage = false,
+                pageError = false,
             )
         }
         val directory = providers ?: api.providers().also {
@@ -280,7 +335,7 @@ class LogbookViewModel(
                 // One read path: a follow read replaces the one in flight, so an older snapshot cannot land last.
                 loadJob?.cancel()
                 loadJob = viewModelScope.launch {
-                    read(_state.value.page, _state.value.filters, refreshing = false, keepData = true)
+                    read(_state.value.filters, refreshing = false, keepData = true)
                 }
             }
         }

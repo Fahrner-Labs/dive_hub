@@ -92,6 +92,7 @@ import dev.divehub.android.ui.components.ContentRevealMs
 import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.DiveRow
 import dev.divehub.android.ui.components.FilterChip
+import dev.divehub.android.ui.components.KitSpinner
 import dev.divehub.android.ui.components.LocalButtonStartEdge
 import dev.divehub.android.ui.components.LocalQuietActionAlignment
 import dev.divehub.android.ui.components.Notice
@@ -112,7 +113,6 @@ import dev.divehub.shared.ErrorCodes
 import dev.divehub.shared.logbook.FilterChip as FilterChipState
 import dev.divehub.shared.logbook.LogbookFilter
 import dev.divehub.shared.logbook.LogbookMonth
-import dev.divehub.shared.logbook.LogbookPaging
 import dev.divehub.shared.logbook.SAME_DAY_SECONDS
 import dev.divehub.shared.logbook.filterChips
 import dev.divehub.shared.logbook.initials
@@ -169,8 +169,8 @@ private enum class LogbookPhase { Offline, Error, List }
 
 /**
  * The logbook route: the list keeps its filters in the view model and its scroll position in the destination's saved
- * state. [focusDiveId] and [focusPosition] are a Dive the User came back from; the list scrolls to its row, or pages to
- * it when a server-answered filter keeps the pager, then [onFocusHandled] clears them.
+ * state. [focusDiveId] and [focusPosition] are a Dive the User came back from; the list loads up to its row when a
+ * server-answered filter still has pages to append, scrolls to it, then [onFocusHandled] clears them.
  */
 @Composable
 fun LogbookRoute(
@@ -188,10 +188,10 @@ fun LogbookRoute(
         onRefresh = viewModel::refresh,
         onRetry = viewModel::retry,
         onShowAll = viewModel::showAll,
-        onPage = viewModel::showPage,
+        onLoadMore = viewModel::loadMore,
         onToggleFilter = viewModel::toggle,
         focusDiveId = focusDiveId,
-        focusPage = focusPosition?.let(LogbookPaging::pageOf),
+        focusPosition = focusPosition,
         onFocusHandled = onFocusHandled,
         onOpenDive = { dive -> onOpenDive(dive.id, state.filters) },
     )
@@ -200,8 +200,9 @@ fun LogbookRoute(
 /**
  * The logbook's one screen (ADR 0040; F1 frames A-11 to A-12): the four-figure summary card above month groups of
  * tiles, "Show only" filters behind the top bar's filter action, the applied filters as selected chips above the
- * summary, and pull-to-refresh. The stored filters read the whole list; the two server-answered ones keep a pager.
- * Everything here is drawn from [state], so the contract-visible states have screenshot tests.
+ * summary, and pull-to-refresh. The stored filters read the whole list; the two server-answered ones append their
+ * pages as the list nears its end. Everything here is drawn from [state], so the contract-visible states have
+ * screenshot tests.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -211,12 +212,12 @@ fun LogbookScreen(
     onRefresh: () -> Unit,
     onRetry: () -> Unit,
     onShowAll: () -> Unit,
-    onPage: (Int) -> Unit,
+    onLoadMore: () -> Unit,
     onToggleFilter: (LogbookFilter) -> Unit,
     onOpenDive: (DiveListViewDivesItem) -> Unit,
     listState: LazyListState = rememberLazyListState(),
     focusDiveId: String? = null,
-    focusPage: Int? = null,
+    focusPosition: Int? = null,
     onFocusHandled: () -> Unit = {},
 ) {
     val data = state.data
@@ -237,12 +238,14 @@ fun LogbookScreen(
     val focusRequester = remember { BringIntoViewRequester() }
     val revealPx = with(LocalDensity.current) { FocusReveal.toPx() }
 
-    LaunchedEffect(focusDiveId, focusPage, state.paged, groups) {
-        if (data == null || (focusDiveId == null && focusPage == null)) return@LaunchedEffect
-        if (state.paged) {
-            // The server-answered filters keep a pager; the row may sit on another page, so turn the position into one.
-            focusPage?.let { page -> if (page != state.page) onPage(page) }
-        } else if (focusDiveId != null) {
+    LaunchedEffect(focusDiveId, focusPosition, state.paged, groups, state.loadingPage, state.pageError) {
+        if (data == null || (focusDiveId == null && focusPosition == null)) return@LaunchedEffect
+        // A server-answered filter appends pages; load up to the Dive's position before looking for its row.
+        if (state.paged && focusPosition != null && data.dives.size < focusPosition && data.dives.size < data.total) {
+            if (!state.loadingPage && !state.pageError) onLoadMore()
+            return@LaunchedEffect
+        }
+        if (focusDiveId != null) {
             val index = logbookTileItemIndex(groups, focusDiveId)
             if (index != null) {
                 listState.scrollToItem(index)
@@ -305,8 +308,8 @@ fun LogbookScreen(
                                     onRefresh = onRefresh,
                                     onRetry = onRetry,
                                     onShowAll = onShowAll,
+                                    onLoadMore = onLoadMore,
                                     onToggleFilter = onToggleFilter,
-                                    onPage = onPage,
                                     onOpenDive = onOpenDive,
                                     listState = listState,
                                     focusDiveId = focusDiveId,
@@ -661,8 +664,8 @@ private fun LogbookList(
     onRefresh: () -> Unit,
     onRetry: () -> Unit,
     onShowAll: () -> Unit,
+    onLoadMore: () -> Unit,
     onToggleFilter: (LogbookFilter) -> Unit,
-    onPage: (Int) -> Unit,
     onOpenDive: (DiveListViewDivesItem) -> Unit,
     listState: LazyListState,
     focusDiveId: String?,
@@ -702,7 +705,7 @@ private fun LogbookList(
                         figures = summaryFigures(data, locale, imperial),
                         modifier = Modifier.testTag("logbook-summary"),
                     )
-                    if (!filtersEmpty && !state.paged) {
+                    if (!filtersEmpty) {
                         ResultLine(data)
                     }
                 } else if (filtersEmpty) {
@@ -769,8 +772,8 @@ private fun LogbookList(
             }
         }
 
-        if (state.paged && state.pageCount > 1) {
-            item(key = "pager") { Pager(state, onPage) }
+        if (state.paged && !empty) {
+            item(key = "page-footer") { PageFooter(state, onLoadMore) }
         }
     }
 }
@@ -1043,75 +1046,68 @@ private fun Participants(people: List<DiveListViewDivesItemParticipantsItem>) {
     }
 }
 
+/** The end of a server-answered filter's list: a loading row, an inline retry for a failed page, or the total. */
 @Composable
-private fun Pager(state: LogbookUiState, onPage: (Int) -> Unit) {
-    val pages = state.pageCount
-    val range = state.range ?: return
+private fun PageFooter(state: LogbookUiState, onLoadMore: () -> Unit) {
     val total = state.data?.total ?: return
-    val context = LocalContext.current
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = Spacing.s1),
-        verticalArrangement = Arrangement.spacedBy(BodyGap),
-    ) {
-        Text(
-            context.resources.getQuantityString(
-                R.plurals.logbook_range,
-                total,
-                range.first,
-                range.last,
-                total,
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { liveRegion = LiveRegionMode.Polite },
-            style = DiveHubText.meta,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Row(
+    when {
+        state.pageError -> Column(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(Spacing.s2),
         ) {
-            Box(Modifier.weight(1f)) {
-                Button(
-                    text = stringResource(R.string.logbook_previous),
-                    onClick = { onPage(state.page - 1) },
-                    modifier = Modifier.fillMaxWidth(),
-                    variant = ButtonVariant.Secondary,
-                    small = true,
-                    enabled = state.page > 1,
-                    icon = R.drawable.ic_chevron_left,
-                )
-            }
-            Box(
-                Modifier
-                    .weight(0.9f)
-                    .padding(horizontal = Spacing.s1),
-                contentAlignment = Alignment.Center,
+            Notice(
+                text = stringResource(R.string.logbook_page_kept),
+                level = NoticeLevel.Warning,
+                title = stringResource(R.string.logbook_page_failed),
+                announce = true,
+            )
+            CompositionLocalProvider(
+                LocalButtonStartEdge provides true,
+                LocalQuietActionAlignment provides Alignment.CenterStart,
             ) {
-                Text(
-                    stringResource(R.string.logbook_page_of, state.page, pages),
-                    modifier = Modifier.fillMaxWidth(),
-                    style = DiveHubText.label,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            Box(Modifier.weight(1f)) {
                 Button(
-                    text = stringResource(R.string.logbook_next),
-                    onClick = { onPage(state.page + 1) },
-                    modifier = Modifier.fillMaxWidth(),
-                    variant = ButtonVariant.Secondary,
+                    text = stringResource(R.string.logbook_retry),
+                    onClick = onLoadMore,
+                    variant = ButtonVariant.Quiet,
                     small = true,
-                    enabled = state.page < pages,
-                    icon = R.drawable.ic_chevron_right,
                 )
             }
         }
+        state.hasMore -> {
+            LoadingMoreRow()
+            LaunchedEffect(state.data.dives.size, state.loadingPage) {
+                if (!state.loadingPage) onLoadMore()
+            }
+        }
+        else -> {
+            Text(
+                pluralStringResource(R.plurals.logbook_end_of_list, total, total),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = Spacing.s1)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                style = DiveHubText.meta,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LoadingMoreRow() {
+    val label = stringResource(R.string.logbook_loading_more)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = Spacing.s3)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        KitSpinner(color = MaterialTheme.colorScheme.onSurfaceVariant, contentDescription = label)
+        Spacer(Modifier.width(Spacing.s2))
+        Text(label, style = DiveHubText.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

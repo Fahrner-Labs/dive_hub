@@ -87,7 +87,7 @@ class LogbookViewModelTest {
     }
 
     @Test
-    fun `a server-answered filter keeps the paged fallback`() = runTest(dispatcher) {
+    fun `a server-answered filter appends the next page`() = runTest(dispatcher) {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         val store = DiveStore.create(driver)
         try {
@@ -99,7 +99,8 @@ class LogbookViewModelTest {
                     "/api/providers", "/api/connections" -> respond("[]", HttpStatusCode.OK, headers)
                     "/api/dives" -> {
                         queries += request.url.encodedQuery
-                        respond(listJson("page-dive", total = 60), HttpStatusCode.OK, headers)
+                        val offset = request.url.parameters["offset"]?.toInt() ?: 0
+                        respond(pageJson(offset, total = 60), HttpStatusCode.OK, headers)
                     }
                     else -> respond("{}", HttpStatusCode.OK, headers)
                 }
@@ -113,17 +114,82 @@ class LogbookViewModelTest {
             assertFalse(viewModel.state.value.paged)
 
             viewModel.toggle(LogbookFilter.CHANGED_SINCE_SENT)
-            awaitState { viewModel.state.value.data?.total == 60 }
+            awaitState { viewModel.state.value.data?.dives?.size == 25 }
 
             assertTrue(viewModel.state.value.paged)
-            assertEquals(1, viewModel.state.value.page)
-            assertEquals(3, viewModel.state.value.pageCount)
+            assertTrue(viewModel.state.value.hasMore)
+            assertFalse(viewModel.state.value.loadingPage)
+            assertFalse(viewModel.state.value.pageError)
             assertTrue(queries.last().orEmpty().contains("offset=0"))
 
-            viewModel.showPage(2)
-            awaitState { queries.last().orEmpty().contains("offset=25") }
+            viewModel.loadMore()
+            awaitState { viewModel.state.value.data?.dives?.size == 50 }
 
-            assertEquals(2, viewModel.state.value.page)
+            assertTrue(queries.last().orEmpty().contains("offset=25"))
+            val data = viewModel.state.value.data!!
+            assertEquals(listOf("page-0", "page-49"), listOf(data.dives.first().id, data.dives.last().id))
+            assertEquals(60, data.total)
+            assertTrue(viewModel.state.value.hasMore)
+
+            viewModel.loadMore()
+            awaitState { viewModel.state.value.data?.dives?.size == 60 }
+            assertTrue(queries.last().orEmpty().contains("offset=50"))
+            assertFalse(viewModel.state.value.hasMore)
+            viewModel.forget()
+        } finally {
+            driver.close()
+        }
+    }
+
+    @Test
+    fun `a failed next page keeps the rows and retries the same offset`() = runTest(dispatcher) {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val store = DiveStore.create(driver)
+        try {
+            store.upsertDive(dive("dive-1", "2026-11-01T10:00:00.000Z"))
+            val queries = mutableListOf<String?>()
+            var failed = false
+            val headers = headersOf(HttpHeaders.ContentType, "application/json")
+            val engine = MockEngine { request ->
+                when (request.url.encodedPath) {
+                    "/api/providers", "/api/connections" -> respond("[]", HttpStatusCode.OK, headers)
+                    "/api/dives" -> {
+                        queries += request.url.encodedQuery
+                        val offset = request.url.parameters["offset"]?.toInt() ?: 0
+                        if (offset == 25 && !failed) {
+                            failed = true
+                            respond("{\"code\":\"server_error\"}", HttpStatusCode.BadRequest, headers)
+                        } else {
+                            respond(pageJson(offset, total = 60), HttpStatusCode.OK, headers)
+                        }
+                    }
+                    else -> respond("{}", HttpStatusCode.OK, headers)
+                }
+            }
+            val api = ApiClient(engine, "test", { null }, {}, Json { ignoreUnknownKeys = true }).also {
+                it.baseUrl = "http://test"
+            }
+            val viewModel = viewModel(StoreLogbook(store), api = api)
+            viewModel.start("diver-1")
+            advanceUntilIdle()
+            viewModel.toggle(LogbookFilter.CHANGED_SINCE_SENT)
+            awaitState { viewModel.state.value.data?.dives?.size == 25 }
+
+            viewModel.loadMore()
+            awaitState { viewModel.state.value.pageError }
+
+            assertFalse(viewModel.state.value.loadingPage)
+            assertNotNull(viewModel.state.value.data)
+            assertEquals(25, viewModel.state.value.data?.dives?.size)
+            assertNull(viewModel.state.value.error)
+            assertTrue(queries.last().orEmpty().contains("offset=25"))
+
+            viewModel.loadMore()
+            awaitState { viewModel.state.value.data?.dives?.size == 50 }
+
+            assertFalse(viewModel.state.value.pageError)
+            assertFalse(viewModel.state.value.loadingPage)
+            assertTrue(queries.last().orEmpty().contains("offset=25"))
             viewModel.forget()
         } finally {
             driver.close()
@@ -482,6 +548,26 @@ class LogbookViewModelTest {
             months = emptyList(),
         ),
     )
+
+    private fun pageJson(offset: Int, total: Int): String {
+        val count = (total - offset).coerceAtMost(25).coerceAtLeast(0)
+        val dives = (0 until count).map { index -> listItem("page-${offset + index}") }
+        return Json.encodeToString(
+            DiveListView(
+                dives = dives,
+                total = total,
+                counts = DiveListViewCounts(
+                    noRecording = 0,
+                    noSite = 0,
+                    withFindings = 0,
+                    notAtProvider = 0,
+                    changedSinceSent = 0,
+                ),
+                totals = DiveListViewTotals(dives = 312, durationSeconds = 648_000.0, deepestM = 40.2, lastDiveAt = null),
+                months = emptyList(),
+            ),
+        )
+    }
 
     private fun listItem(id: String) = DiveListViewDivesItem(
         id = id,
