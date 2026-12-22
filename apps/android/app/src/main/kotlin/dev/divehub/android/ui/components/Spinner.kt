@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -22,28 +23,20 @@ import androidx.compose.ui.unit.dp
 
 private val KitSpinnerSize = 18.dp
 
-/** The spinner's turn, or 0° with the system's animations off. */
+/**
+ * The kit's 18 dp busy indicator: a 270° arc in [color] rotating at 900 ms per turn, so it reads against every fill
+ * even in a still capture (Material's indeterminate ring starts as a near-zero sweep). [contentDescription] names the
+ * busy state for TalkBack and the node carries an indeterminate progress range.
+ */
 @Composable
-internal fun rememberKitSpinnerRotation(): Float {
-    if (rememberReducedMotion()) return 0f
+internal fun KitSpinner(color: Color, contentDescription: String) {
     val transition = rememberInfiniteTransition(label = "kitSpinner")
-    return transition.animateFloat(
+    val rotation by transition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(tween(durationMillis = 900, easing = LinearEasing)),
         label = "kitSpinnerRotation",
-    ).value
-}
-
-/**
- * The kit's 18 dp busy indicator: a 270° arc in [color] rotating at 900 ms per turn, so it reads against every fill
- * even in a still capture (Material's indeterminate ring starts as a near-zero sweep). With reduced motion the arc
- * stands still. [contentDescription] names the busy state for TalkBack and the node carries an indeterminate progress
- * range.
- */
-@Composable
-internal fun KitSpinner(color: Color, contentDescription: String) {
-    val rotation = rememberKitSpinnerRotation()
+    )
     Canvas(
         Modifier
             .size(KitSpinnerSize)

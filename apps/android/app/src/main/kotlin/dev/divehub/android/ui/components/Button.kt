@@ -1,8 +1,13 @@
 package dev.divehub.android.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -37,6 +42,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
@@ -44,8 +50,10 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextLayoutResult
@@ -67,6 +75,46 @@ private val QuietActionIcon = 18.dp
 
 /** The kit's button icon is 20 dp at the start of the label. */
 private val ButtonIcon = 20.dp
+
+private val ButtonSpinnerSize = 18.dp
+
+/** The pending spinner's turn, or 0° with the system's animations off. */
+@Composable
+internal fun rememberButtonSpinnerRotation(): Float {
+    if (rememberReducedMotion()) return 0f
+    val transition = rememberInfiniteTransition(label = "buttonSpinner")
+    return transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 900, easing = LinearEasing)),
+        label = "buttonSpinnerRotation",
+    ).value
+}
+
+@Composable
+private fun ButtonSpinner(color: Color, contentDescription: String) {
+    val rotation = rememberButtonSpinnerRotation()
+    Canvas(
+        Modifier
+            .size(ButtonSpinnerSize)
+            .semantics {
+                this.contentDescription = contentDescription
+                progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+            },
+    ) {
+        val stroke = 2.5.dp.toPx()
+        val inset = stroke / 2f
+        drawArc(
+            color = color,
+            startAngle = rotation,
+            sweepAngle = 270f,
+            useCenter = false,
+            topLeft = Offset(inset, inset),
+            size = Size(size.width - stroke, size.height - stroke),
+            style = Stroke(width = stroke, cap = StrokeCap.Round),
+        )
+    }
+}
 
 /** The target's 48 dp includes the 2 dp offset plus 2 dp focus ring around the 40 dp look. */
 internal val ButtonRingSpace = 4.dp
@@ -359,7 +407,7 @@ private fun ButtonContent(
     Layout(
         content = {
             if (pending) {
-                KitSpinner(color = contentColor, contentDescription = loadingLabel)
+                ButtonSpinner(color = contentColor, contentDescription = loadingLabel)
             } else if (icon != null) {
                 DiveHubIcon(
                     icon = icon,

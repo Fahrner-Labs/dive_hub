@@ -250,7 +250,7 @@ class ButtonTest {
         Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         try {
             compose.mainClock.autoAdvance = false
-            compose.setContent { Text("angle=${rememberKitSpinnerRotation().toInt()}") }
+            compose.setContent { Text("angle=${rememberButtonSpinnerRotation().toInt()}") }
             compose.mainClock.advanceTimeBy(450)
             compose.onNodeWithText("angle=0").assertExists()
             compose.mainClock.advanceTimeBy(450)
@@ -263,7 +263,7 @@ class ButtonTest {
     @Test
     fun `the pending spinner rotates while animations are on`() {
         compose.mainClock.autoAdvance = false
-        compose.setContent { Text("angle=${rememberKitSpinnerRotation().toInt()}") }
+        compose.setContent { Text("angle=${rememberButtonSpinnerRotation().toInt()}") }
         compose.mainClock.advanceTimeBy(450)
         compose.onNodeWithText("angle=0").assertDoesNotExist()
     }
