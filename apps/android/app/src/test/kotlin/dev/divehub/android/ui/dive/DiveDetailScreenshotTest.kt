@@ -887,6 +887,13 @@ class DiveDetailScreenshotTest {
     }
 
     @Test
+    fun `a writable server shows no edit action when the dive failed to load`() {
+        render(DiveDetailUiState(loading = false, error = "not_found"), showEdit = true)
+        compose.onNodeWithText("Dive not found").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Edit").assertDoesNotExist()
+    }
+
+    @Test
     fun `adding the edit action does not move the title`() {
         val shown = mutableStateOf(false)
         compose.setContent {

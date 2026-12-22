@@ -179,7 +179,10 @@ fun DiveDetailScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onOpenDive: (String) -> Unit,
-    /** `null` while writability is still loading, `true` when writable, `false` when read-only. */
+    /**
+     * `null` while writability is still loading, `true` when writable, `false` when read-only. Ignored while no Dive
+     * is shown, so a failed or missing Dive has no Edit action or reserved slot even on a writable server (FAH-840).
+     */
     showEdit: Boolean? = false,
     onEdit: () -> Unit = {},
 ) {
@@ -188,6 +191,7 @@ fun DiveDetailScreen(
     val neighbours = state.neighbours
     val inList = neighbours?.position != null
     val loading = state.loading && state.dive == null
+    val editAction = if (state.dive != null) showEdit else false
     val previous = neighbours?.previous?.id
     val next = neighbours?.next?.id
     Scaffold(
@@ -201,7 +205,7 @@ fun DiveDetailScreen(
                 next = next,
                 loading = loading,
                 onOpenDive = onOpenDive,
-                showEdit = showEdit,
+                showEdit = editAction,
                 onEdit = onEdit,
             )
         },
