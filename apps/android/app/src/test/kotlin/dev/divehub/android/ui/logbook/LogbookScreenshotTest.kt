@@ -10,12 +10,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -41,8 +49,11 @@ import dev.divehub.shared.logbook.ProviderDirectory
 import dev.divehub.shared.logbook.toggleFilter
 import dev.divehub.shared.sync.SyncProgress
 import kotlinx.serialization.json.JsonPrimitive
+import java.io.File
 import java.util.TimeZone
+import javax.imageio.ImageIO
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -103,31 +114,36 @@ class LogbookScreenshotTest {
             page(
                 dives = listOf(withFindings),
                 filters = setOf(LogbookFilter.WITH_FINDINGS, LogbookFilter.CHANGED_SINCE_SENT),
+                matching = 3,
             ),
         )
-        compose.onNodeWithText("With findings\u00A02").assertDoesNotExist()
+        compose.onNodeWithText("With findings\u00A02").assertIsSelected()
+        compose.onAllNodesWithText("With findings\u00A02").onFirst().assertIsDisplayed()
         compose.onNodeWithContentDescription("Filters, 2 selected").assertIsDisplayed()
         capture("logbook_filter_badge.png")
     }
 
     @Test
     fun `an applied filter is checked in the sheet`() {
-        render(page(dives = listOf(noRecording), filters = setOf(LogbookFilter.NO_RECORDING)))
+        render(page(dives = listOf(noRecording), filters = setOf(LogbookFilter.NO_RECORDING), matching = 3))
         compose.onNodeWithContentDescription("Filters, 1 selected").performClick()
-        compose.onNodeWithText("No recording\u00A03").assertIsSelected()
+        compose.onAllNodesWithText("No recording\u00A03").onLast().assertIsSelected()
+        compose.onNodeWithText("Show 3 dives").assertIsDisplayed()
+        compose.onNodeWithText("Clear all").assertIsDisplayed()
         capture("logbook_filters_applied.png")
     }
 
     @Test
     fun `the offline filter note lives in the sheet`() {
         render(
-            page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT))
+            page(dives = listOf(reef), filters = emptySet())
                 .copy(paged = false, filterUnavailable = true),
         )
         val note = "This filter needs a connection. Showing the dives synced on this device."
         compose.onNodeWithText(note).assertDoesNotExist()
-        compose.onNodeWithContentDescription("Filters, 1 selected").performClick()
+        compose.onNodeWithContentDescription("Filters").performClick()
         compose.onNodeWithText(note).assertIsDisplayed()
+        compose.onNodeWithText("Not in SSI\u00A05").assertIsNotEnabled()
         capture("logbook_filters_offline.png")
     }
 
@@ -137,26 +153,36 @@ class LogbookScreenshotTest {
         val state = page(
             dives = listOf(withFindings),
             filters = setOf(LogbookFilter.WITH_FINDINGS, LogbookFilter.CHANGED_SINCE_SENT),
+            matching = 3,
         )
         render(state, darkTheme = true)
         compose.onNodeWithContentDescription("Filters, 2 selected").assertIsDisplayed()
         capture("logbook_filter_badge_dark.png")
         compose.onNodeWithContentDescription("Filters, 2 selected").performClick()
-        compose.onNodeWithText("With findings\u00A02").assertIsSelected()
+        compose.onAllNodesWithText("With findings\u00A02").onLast().assertIsSelected()
         capture("logbook_filters_dark.png")
     }
 
     @Test
     @Config(sdk = [36], qualifiers = "de-rDE-w320dp-h640dp-xxhdpi", fontScale = 2f)
     fun `the sheet at 320 dp and 200 percent text in German`() {
-        render(page(dives = listOf(reef), filters = setOf(LogbookFilter.NO_RECORDING)))
+        render(page(dives = listOf(reef), filters = setOf(LogbookFilter.NO_RECORDING), matching = 3))
         compose.onNodeWithContentDescription("Filter, 1 ausgewählt").assertIsDisplayed()
         capture("logbook_filter_badge_narrow_de.png")
         compose.onNodeWithContentDescription("Filter, 1 ausgewählt").performClick()
-        val chip = compose.onNodeWithText("Keine Aufzeichnung\u00A03")
+        val chip = compose.onAllNodesWithText("Keine Aufzeichnung\u00A03").onLast()
         chip.performScrollTo().assertIsDisplayed().assertIsSelected()
         chip.assertHeightIsAtLeast(48.dp)
         capture("logbook_filters_narrow_de.png")
+        val action = compose.onNodeWithText("3 Tauchgänge zeigen")
+        action.performScrollTo().assertIsDisplayed()
+        val root = compose.onAllNodes(isRoot()).onLast().getBoundsInRoot()
+        val bounds = action.getBoundsInRoot()
+        assertTrue(
+            "expected the primary action inside the sheet: $bounds in $root",
+            bounds.top >= 0.dp && bounds.bottom <= root.bottom + 0.5.dp,
+        )
+        capture("logbook_filters_narrow_de_action.png")
     }
 
     @Test
@@ -246,7 +272,7 @@ class LogbookScreenshotTest {
             page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT)),
         )
         compose.onNodeWithText("1–25 of 312 dives").assertIsDisplayed()
-        compose.onNodeWithText("Next page").assertIsDisplayed()
+        compose.onNodeWithText("Next").assertIsDisplayed()
         capture("logbook_paged.png")
     }
 
@@ -302,8 +328,8 @@ class LogbookScreenshotTest {
                 syncProgress = SyncProgress.EMPTY.copy(storedDives = 130, detailedDives = 42),
             ),
         )
-        compose.onNodeWithText("Syncing your dives… 42 of 130").assertIsDisplayed()
         compose.mainClock.advanceTimeBy(250)
+        compose.onNodeWithText("Syncing your dives… 42 of 130").assertIsDisplayed()
         capture("logbook_sync_progress.png")
     }
 
@@ -320,6 +346,30 @@ class LogbookScreenshotTest {
         render(page(dives = listOf(reef), filters = emptySet()), darkTheme = true)
         compose.onNodeWithText("Lighthouse Reef").assertIsDisplayed()
         capture("logbook_dark.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    fun `the dark summary golden is drawn in the theme text tone`() {
+        render(page(dives = listOf(reef), filters = emptySet()), darkTheme = true)
+        compose.onNodeWithTag("logbook-summary").captureRoboImage("src/test/screenshots/logbook_dark_summary.png")
+        val image = ImageIO.read(File("src/test/screenshots/logbook_dark_summary.png"))
+        var brightest = 0.0
+        for (y in 0 until image.height) {
+            for (x in 0 until image.width) {
+                val rgb = image.getRGB(x, y)
+                val luminance = listOf(16, 8, 0).mapIndexed { index, shift ->
+                    val channel = ((rgb shr shift) and 0xFF) / 255.0
+                    val linear = if (channel <= 0.04045) channel / 12.92 else Math.pow((channel + 0.055) / 1.055, 2.4)
+                    linear * listOf(0.2126, 0.7152, 0.0722)[index]
+                }.sum()
+                if (luminance > brightest) brightest = luminance
+            }
+        }
+        assertTrue(
+            "dark summary figures should reach the theme text tone; brightest pixel was $brightest",
+            brightest > 0.6,
+        )
     }
 
     @Test
@@ -391,7 +441,7 @@ class LogbookScreenshotTest {
             page(dives = numbers, filters = setOf(LogbookFilter.CHANGED_SINCE_SENT)),
             fontScale = 2f,
         )
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Next page"))
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Next"))
         compose.onNodeWithText("Page 1 of 13").assertIsDisplayed()
         capture("logbook_narrow_2x_scrolled.png")
     }
@@ -411,7 +461,7 @@ class LogbookScreenshotTest {
                 profile = null,
             )
         }
-        render(list(dives), initialFirstVisibleItemIndex = 12)
+        render(list(dives), initialFirstVisibleItemIndex = 4)
         compose.waitForIdle()
 
         compose.onNodeWithText("Site 1").assertDoesNotExist()
@@ -429,6 +479,40 @@ class LogbookScreenshotTest {
     fun `a sync write does not put the refresh spinner on screen`() {
         render(page(dives = listOf(reef), filters = emptySet()))
         compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the logbook while it loads`() {
+        render(LogbookUiState(loading = true))
+        compose.mainClock.advanceTimeBy(250)
+        compose.onAllNodesWithContentDescription("Loading…").onFirst().assertExists()
+        capture("logbook_loading.png")
+    }
+
+    @Test
+    fun `the default logbook in light`() {
+        render(page(dives = listOf(reef), filters = emptySet()))
+        compose.onNodeWithText("Lighthouse Reef").assertIsDisplayed()
+        capture("logbook_default_light.png")
+    }
+
+    @Test
+    fun `a failed refresh keeps the list and says so`() {
+        render(page(dives = listOf(reef), filters = emptySet()).copy(error = ErrorCodes.SERVER_ERROR))
+        compose.onNodeWithText("The list could not be refreshed.").assertIsDisplayed()
+        compose.onNodeWithText("Showing the last sync.").assertIsDisplayed()
+        compose.onNodeWithText("Try again").assertIsDisplayed()
+        capture("logbook_refresh_error.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
+    fun `the German pager at 1x stays on one line`() {
+        render(page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT)))
+        compose.onNodeWithText("Vorherige").assertIsDisplayed()
+        compose.onNodeWithText("Seite 1 von 13").assertIsDisplayed()
+        compose.onNodeWithText("Nächste").assertIsDisplayed()
+        capture("logbook_paged_de.png")
     }
 
     private fun render(
@@ -532,10 +616,11 @@ class LogbookScreenshotTest {
         dives: List<DiveListViewDivesItem>,
         filters: Set<LogbookFilter>,
         total: Int = 312,
+        matching: Int = total,
     ): LogbookUiState {
         val data = DiveListView(
             dives = dives,
-            total = total,
+            total = matching,
             counts = DiveListViewCounts(
                 noRecording = 3,
                 noSite = 1,

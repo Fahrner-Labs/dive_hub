@@ -82,13 +82,10 @@ class StoreLogbook(private val store: DiveStore) {
     }
 
     /** Whether every filter can be answered from the store; false means the caller needs the API. */
-    fun canAnswer(filters: Set<LogbookFilter>): Boolean = filters.none(::needsApi)
+    fun canAnswer(filters: Set<LogbookFilter>): Boolean = filters.none { it.needsServer }
 
     /** The filters the store can still apply when a server-only one cannot be fetched offline. */
-    fun storedFilters(filters: Set<LogbookFilter>): Set<LogbookFilter> = filters.filterNot(::needsApi).toSet()
-
-    private fun needsApi(filter: LogbookFilter): Boolean =
-        filter == LogbookFilter.CHANGED_SINCE_SENT || filter == LogbookFilter.NOT_AT_PROVIDER
+    fun storedFilters(filters: Set<LogbookFilter>): Set<LogbookFilter> = filters.filterNot { it.needsServer }.toSet()
 
     fun list(filters: Set<LogbookFilter>): LogbookRead = store.transaction {
         val rows = store.allDives().filter { it.deletedAt == null }

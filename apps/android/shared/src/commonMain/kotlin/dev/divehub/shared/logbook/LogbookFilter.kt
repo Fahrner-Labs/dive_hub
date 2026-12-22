@@ -10,6 +10,10 @@ enum class LogbookFilter(val wire: String) {
     NOT_AT_PROVIDER("not-at-provider"),
     CHANGED_SINCE_SENT("changed-since-sent"),
     ;
+
+    /** Whether this filter depends on server-side Push state the offline store does not hold. */
+    val needsServer: Boolean
+        get() = this == CHANGED_SINCE_SENT || this == NOT_AT_PROVIDER
 }
 
 /** How many Dives this filter would show, whatever filters are pressed (ADR 0040): the counts never narrow. */
