@@ -234,8 +234,9 @@ fun LogbookScreen(
     val progress = state.syncProgress
     val totalSync = (progress?.storedDives ?: 0L).toInt()
     val doneSync = (progress?.detailedDives ?: 0L).toInt()
-    val countable = totalSync > 0 && doneSync > 0
-    val loading = state.loading && data == null && state.error == null && !state.offline
+    // Every state without a list, an error or the offline notice is a loading state; none draws an empty background.
+    val loading = data == null && state.error == null && !state.offline
+    val syncing = loading && progress?.syncing == true
     val focusRequester = remember { BringIntoViewRequester() }
     val revealPx = with(LocalDensity.current) { FocusReveal.toPx() }
 
@@ -278,7 +279,7 @@ fun LogbookScreen(
                 loading = loading,
                 modifier = Modifier.fillMaxSize(),
                 skeleton = {
-                    if (countable) SyncingSkeleton(done = doneSync, total = totalSync) else LoadingSkeleton()
+                    if (syncing) SyncingSkeleton(done = doneSync, total = totalSync) else LoadingSkeleton()
                 },
                 content = {
                     val phase = when {
@@ -497,6 +498,7 @@ private fun LoadingSkeleton() {
 
 @Composable
 private fun SyncingSkeleton(done: Int, total: Int) {
+    val countable = total > 0 && done > 0
     Column(
         Modifier
             .fillMaxSize()
@@ -506,11 +508,15 @@ private fun SyncingSkeleton(done: Int, total: Int) {
         Tile {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
                 Text(
-                    stringResource(R.string.logbook_sync_progress, done, total),
+                    if (countable) {
+                        stringResource(R.string.logbook_sync_progress, done, total)
+                    } else {
+                        stringResource(R.string.logbook_sync_progress_starting)
+                    },
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = SectionTitleStyle,
                 )
-                SyncProgressBar(done = done, total = total)
+                SyncProgressBar(done = if (countable) done else 0, total = if (countable) total else 0)
                 Text(
                     stringResource(R.string.logbook_sync_continue),
                     style = DiveHubText.meta,
@@ -534,7 +540,13 @@ private fun SyncProgressBar(done: Int, total: Int) {
             .height(ProgressBarHeight)
             .clip(RoundedCornerShape(ProgressBarRadius))
             .background(DiveHubColors.border)
-            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(done.toFloat(), 0f..total.toFloat().coerceAtLeast(1f)) },
+            .semantics {
+                progressBarRangeInfo = if (total > 0) {
+                    ProgressBarRangeInfo(done.toFloat(), 0f..total.toFloat())
+                } else {
+                    ProgressBarRangeInfo.Indeterminate
+                }
+            },
     ) {
         Box(
             Modifier

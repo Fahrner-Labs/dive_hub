@@ -10,7 +10,9 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -31,6 +33,7 @@ import dev.divehub.api.models.DiveListViewTotals
 import dev.divehub.shared.logbook.LogbookFilter
 import dev.divehub.shared.logbook.LogbookPaging
 import dev.divehub.shared.logbook.ProviderDirectory
+import dev.divehub.shared.sync.SyncProgress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -267,6 +270,28 @@ class LogbookScreenTest {
         compose.onNodeWithText("60 of 312 dives").assertExists()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("60 dives in all"))
         compose.onNodeWithText("60 dives in all").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the syncing state shows before any dive count is known`() {
+        render(
+            LogbookUiState(
+                loading = true,
+                syncProgress = SyncProgress.EMPTY.copy(syncing = true),
+            ),
+        )
+        compose.mainClock.advanceTimeBy(250)
+
+        compose.onNodeWithText("Syncing your dives…").assertIsDisplayed()
+        compose.onNodeWithText("You can leave this screen; the sync continues.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a state without a list draws the loading skeleton and never an empty background`() {
+        render(LogbookUiState(loading = false, data = null))
+        compose.mainClock.advanceTimeBy(250)
+
+        compose.onAllNodesWithContentDescription("Loading…").onFirst().assertExists()
     }
 
     @Test

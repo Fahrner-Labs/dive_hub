@@ -11,6 +11,9 @@ import dev.divehub.shared.logbook.LogbookRepository
 import dev.divehub.shared.logbook.StoreLogbook
 import dev.divehub.shared.store.Dive
 import dev.divehub.shared.store.DiveStore
+import dev.divehub.shared.store.Recording
+import dev.divehub.shared.store.SyncCheckpoint
+import dev.divehub.shared.store.SyncState
 import dev.divehub.shared.sync.SyncProgress
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -508,8 +511,9 @@ class LogbookViewModelTest {
             viewModel.toggle(LogbookFilter.NO_RECORDING)
             runCurrent()
 
+            // A read in flight shows the loading skeleton; it never leaves the screen with an empty background.
             assertNull(viewModel.state.value.data)
-            assertFalse(viewModel.state.value.loading)
+            assertTrue(viewModel.state.value.loading)
             assertEquals(counts, viewModel.state.value.lastCounts)
 
             counting.releaseHeld()
@@ -518,6 +522,43 @@ class LogbookViewModelTest {
             val data = viewModel.state.value.data!!
             assertEquals(data.counts, viewModel.state.value.lastCounts)
             assertEquals(1, data.counts.noRecording)
+            viewModel.forget()
+        } finally {
+            driver.close()
+        }
+    }
+
+    @Test
+    fun `coming online before the first sync never leaves the logbook blank`() = runTest(dispatcher) {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val store = DiveStore.create(driver)
+        try {
+            val revision = MutableStateFlow(0L)
+            val offline = MutableStateFlow(true)
+            val viewModel = viewModel(StoreLogbook(store), revision = revision, offlineState = offline)
+            viewModel.start("diver-1")
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.offline)
+            assertNull(viewModel.state.value.data)
+            val states = mutableListOf<LogbookUiState>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.state.collect { states += it }
+            }
+
+            // The stream connects and the first sync lands; the follow read waits for the write burst to settle.
+            store.upsertDive(dive("dive-1", "2026-11-01T10:00:00.000Z"))
+            store.saveSyncState(SyncState(lastFullSyncAt = "2026-11-19T10:00:00Z", schemaVersion = DiveStore.schemaVersion))
+            offline.value = false
+            revision.value = 1
+            runCurrent()
+
+            assertTrue(
+                "no state may draw an empty background: $states",
+                states.none { it.data == null && !it.loading && it.error == null && !it.offline },
+            )
+            advanceTimeBy(300)
+            advanceUntilIdle()
+            assertEquals(1, viewModel.state.value.data?.total)
             viewModel.forget()
         } finally {
             driver.close()
@@ -595,19 +636,131 @@ class LogbookViewModelTest {
         }
     }
 
+    @Test
+    fun `the syncing state holds while the first sync has written only part of the store`() = runTest(dispatcher) {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val store = DiveStore.create(driver)
+        try {
+            val revision = MutableStateFlow(0L)
+            val syncProgress = MutableStateFlow(SyncProgress.EMPTY)
+            val viewModel = viewModel(
+                StoreLogbook(store),
+                revision = revision,
+                api = api(),
+                syncProgress = syncProgress,
+            )
+            viewModel.start("diver-1")
+            advanceUntilIdle()
+
+            // Phase one wrote the dives but the first sync has not finished; the List must stay on syncing.
+            store.upsertDive(dive("dive-1", "2026-11-01T10:00:00.000Z"))
+            syncProgress.value = SyncProgress.EMPTY.copy(syncing = true, storedDives = 1, detailedDives = 0)
+            revision.value = 1
+            advanceTimeBy(300)
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.loading)
+            assertNull(viewModel.state.value.data)
+            assertTrue(viewModel.state.value.syncProgress?.syncing == true)
+
+            // The sync ends: the list reads the stored rows without a restart.
+            store.saveSyncState(SyncState(lastFullSyncAt = "2026-11-19T10:00:00Z", schemaVersion = DiveStore.schemaVersion))
+            syncProgress.value = SyncProgress.EMPTY.copy(syncing = false, storedDives = 1, detailedDives = 1)
+            revision.value = 2
+            advanceTimeBy(300)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.state.value.loading)
+            assertEquals(1, viewModel.state.value.data?.total)
+            assertEquals("2026-11-19T10:00:00Z", viewModel.state.value.syncedAt)
+            viewModel.forget()
+        } finally {
+            driver.close()
+        }
+    }
+
+    @Test
+    fun `profile sketches replace the dashed markers as the profiles arrive and the list survives a dive round trip`() = runTest(dispatcher) {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val store = DiveStore.create(driver)
+        try {
+            val revision = MutableStateFlow(0L)
+            val viewModel = viewModel(StoreLogbook(store), revision = revision, api = api())
+            viewModel.start("diver-1")
+            advanceUntilIdle()
+            val states = mutableListOf<LogbookUiState>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.state.collect { states += it }
+            }
+
+            // First sync finished; both dives have recordings whose profiles are still coming.
+            store.upsertDive(dive("dive-1", "2026-11-01T10:00:00.000Z"))
+            store.upsertDive(dive("dive-2", "2026-10-01T10:00:00.000Z"))
+            store.upsertRecording(recording("recording-dive-1", "dive-1"))
+            store.upsertRecording(recording("recording-dive-2", "dive-2"))
+            store.saveSyncState(SyncState(lastFullSyncAt = "2026-11-19T10:00:00Z", schemaVersion = DiveStore.schemaVersion))
+            revision.value = 1
+            advanceTimeBy(300)
+            advanceUntilIdle()
+            assertEquals(2, viewModel.state.value.data?.total)
+            assertEquals(setOf("dive-1", "dive-2"), viewModel.state.value.profilePending)
+
+            // Dive 1's profile arrives (per-dive checkpoint): its dashed marker clears before dive 2's.
+            store.saveCheckpoint(SyncCheckpoint("profiles:dive-1", "profiles", done = true, updatedAt = "2026-11-19T10:00:00Z"))
+            revision.value = 2
+            advanceTimeBy(300)
+            advanceUntilIdle()
+            assertEquals(setOf("dive-2"), viewModel.state.value.profilePending)
+
+            // Dive 2's profile arrives; the list shows its sketch marker cleared.
+            store.saveCheckpoint(SyncCheckpoint("profiles:dive-2", "profiles", done = true, updatedAt = "2026-11-19T10:00:00Z"))
+            revision.value = 3
+            advanceTimeBy(300)
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.profilePending.isEmpty())
+
+            // Opening a dive refetches its detail (its profile goes pending again) and its profile comes back.
+            store.saveCheckpoint(SyncCheckpoint("profiles:dive-1", "profiles", done = false, updatedAt = "2026-11-19T10:01:00Z"))
+            revision.value = 4
+            advanceTimeBy(300)
+            advanceUntilIdle()
+            assertEquals(setOf("dive-1"), viewModel.state.value.profilePending)
+            store.saveCheckpoint(SyncCheckpoint("profiles:dive-1", "profiles", done = true, updatedAt = "2026-11-19T10:02:00Z"))
+            revision.value = 5
+            advanceTimeBy(300)
+            advanceUntilIdle()
+
+            // Back on the Logbook route the screen calls start() again; the list stays and is never blank.
+            viewModel.start("diver-1")
+            advanceUntilIdle()
+            assertEquals(2, viewModel.state.value.data?.total)
+            assertTrue(viewModel.state.value.profilePending.isEmpty())
+            assertFalse(viewModel.state.value.loading)
+            assertTrue(
+                "no state may draw an empty background: $states",
+                states.none { it.data == null && !it.loading && it.error == null && !it.offline },
+            )
+            viewModel.forget()
+        } finally {
+            driver.close()
+        }
+    }
+
     private fun viewModel(
         store: StoreLogbook,
         revision: MutableStateFlow<Long> = MutableStateFlow(0L),
         refreshSync: suspend () -> Unit = {},
         api: ApiClient = api(),
         ioDispatcher: CoroutineDispatcher = dispatcher,
+        offlineState: MutableStateFlow<Boolean> = MutableStateFlow(false),
+        syncProgress: MutableStateFlow<SyncProgress> = MutableStateFlow(SyncProgress.EMPTY),
     ) = LogbookViewModel(
         store = store,
         api = LogbookRepository(api),
         revision = revision,
-        offlineState = MutableStateFlow(false),
+        offlineState = offlineState,
         connectedState = MutableStateFlow(false),
-        syncProgress = MutableStateFlow(SyncProgress.EMPTY),
+        syncProgress = syncProgress,
         refreshSync = refreshSync,
         ioDispatcher = ioDispatcher,
     )
@@ -778,6 +931,15 @@ class LogbookViewModelTest {
         advanceUntilIdle()
         assertTrue(predicate())
     }
+
+    private fun recording(id: String, diveId: String) = Recording(
+        id = id,
+        diveId = diveId,
+        isPrimary = true,
+        startsAt = "2026-11-01T10:00:00.000Z",
+        durationSeconds = 3_000,
+        parser = "fit",
+    )
 
     private fun dive(id: String, startsAt: String) = Dive(
         id = id,

@@ -60,6 +60,8 @@ data class SyncProgress(
     val storedDives: Long,
     val detailedDives: Long,
     val divesAwaitingProfiles: Long,
+    /** A sync run (initial phases, refresh, hint or profiles) is in progress. */
+    val syncing: Boolean = false,
 ) {
     companion object {
         /** Nothing is in the store yet; the flow's value before the first phase writes anything. */
@@ -75,6 +77,7 @@ data class SyncProgress(
             storedDives = 0,
             detailedDives = 0,
             divesAwaitingProfiles = 0,
+            syncing = false,
         )
     }
 }
@@ -99,6 +102,9 @@ class SyncEngine(
     private val lock = Mutex()
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
 
+    /** True while a public sync run holds [lock]; reported in [SyncProgress.syncing]. */
+    private var syncing = false
+
     /**
      * Called with the store's new counts after a phase advances, so the app can show determinate progress. The
      * callback runs on the sync coroutine, after the write's transaction, and must not suspend.
@@ -110,24 +116,30 @@ class SyncEngine(
      * payloads; [refresh] owns the later triggers.
      */
     suspend fun sync(): SyncResult = lock.withLock {
+        syncing = true
         emitProgress()
-        if (store.syncState().lastFullSyncAt != null) return@withLock backfillPayloadsIfMissing()
-        var phase = SyncPhase.Meta
-        return@withLock try {
-            syncMeta(now = clock())
+        try {
+            if (store.syncState().lastFullSyncAt != null) return@withLock backfillPayloadsIfMissing()
+            var phase = SyncPhase.Meta
+            return@withLock try {
+                syncMeta(now = clock())
+                emitProgress()
+                phase = SyncPhase.Details
+                syncDetails(now = clock())
+                emitProgress()
+                markFullSync(now = clock())
+                emitProgress()
+                SyncResult.Complete
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: DiveHubException) {
+                if (error.status == 401) SyncResult.SessionEnded else SyncResult.Stopped(phase, error)
+            } catch (error: NoAnswerException) {
+                SyncResult.Stopped(phase, error)
+            }
+        } finally {
+            syncing = false
             emitProgress()
-            phase = SyncPhase.Details
-            syncDetails(now = clock())
-            emitProgress()
-            markFullSync(now = clock())
-            emitProgress()
-            SyncResult.Complete
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: DiveHubException) {
-            if (error.status == 401) SyncResult.SessionEnded else SyncResult.Stopped(phase, error)
-        } catch (error: NoAnswerException) {
-            SyncResult.Stopped(phase, error)
         }
     }
 
@@ -157,17 +169,23 @@ class SyncEngine(
      * recordings are stored, so the UI can mark profiles "not yet synced" per Dive and the next run resumes there.
      */
     suspend fun syncProfiles(): SyncResult = lock.withLock {
+        syncing = true
         emitProgress()
         try {
-            syncProfilesInternal(now = clock())
+            try {
+                syncProfilesInternal(now = clock())
+                emitProgress()
+                SyncResult.Complete
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: DiveHubException) {
+                if (error.status == 401) SyncResult.SessionEnded else SyncResult.Stopped(SyncPhase.Profiles, error)
+            } catch (error: NoAnswerException) {
+                SyncResult.Stopped(SyncPhase.Profiles, error)
+            }
+        } finally {
+            syncing = false
             emitProgress()
-            SyncResult.Complete
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: DiveHubException) {
-            if (error.status == 401) SyncResult.SessionEnded else SyncResult.Stopped(SyncPhase.Profiles, error)
-        } catch (error: NoAnswerException) {
-            SyncResult.Stopped(SyncPhase.Profiles, error)
         }
     }
 
@@ -178,7 +196,16 @@ class SyncEngine(
      * refresh, and a 410 answers with the paged resync. It marks a full sync when it ends, because the store is then
      * current as of now.
      */
-    suspend fun refresh(): SyncResult = lock.withLock { refreshLocked() }
+    suspend fun refresh(): SyncResult = lock.withLock {
+        syncing = true
+        emitProgress()
+        try {
+            refreshLocked()
+        } finally {
+            syncing = false
+            emitProgress()
+        }
+    }
 
     /**
      * A live hint (ADR 0066). With the change feed it drains the feed from the durable cursor, which covers every
@@ -187,10 +214,17 @@ class SyncEngine(
      */
     suspend fun applyHint(kind: String, id: String): SyncResult = lock.withLock {
         if (kind != "dive" && kind != "site") return@withLock SyncResult.Complete
-        if (store.syncState().feedCursor != null) return@withLock refreshLocked()
-        return@withLock when (kind) {
-            "dive" -> applyDiveHintLocked(id)
-            else -> applySiteHintLocked(id)
+        syncing = true
+        emitProgress()
+        try {
+            if (store.syncState().feedCursor != null) return@withLock refreshLocked()
+            return@withLock when (kind) {
+                "dive" -> applyDiveHintLocked(id)
+                else -> applySiteHintLocked(id)
+            }
+        } finally {
+            syncing = false
+            emitProgress()
         }
     }
 
@@ -214,7 +248,15 @@ class SyncEngine(
      * the Dive's profile checkpoint goes back to pending so the background phase refetches its samples. A 404 means the
      * Dive was deleted meanwhile; it becomes a tombstone, never a local hard delete.
      */
-    suspend fun applyDiveHint(id: String): SyncResult = lock.withLock { applyDiveHintLocked(id) }
+    suspend fun applyDiveHint(id: String): SyncResult = lock.withLock {
+        syncing = true
+        try {
+            applyDiveHintLocked(id)
+        } finally {
+            syncing = false
+            emitProgress()
+        }
+    }
 
     private suspend fun applyDiveHintLocked(id: String): SyncResult {
         val now = clock()
@@ -235,7 +277,15 @@ class SyncEngine(
     }
 
     /** A `site` hint: refetch that one Dive site through the normal API. A site gone meanwhile leaves the cache as is. */
-    suspend fun applySiteHint(id: String): SyncResult = lock.withLock { applySiteHintLocked(id) }
+    suspend fun applySiteHint(id: String): SyncResult = lock.withLock {
+        syncing = true
+        try {
+            applySiteHintLocked(id)
+        } finally {
+            syncing = false
+            emitProgress()
+        }
+    }
 
     private suspend fun applySiteHintLocked(id: String): SyncResult {
         val now = clock()
@@ -284,6 +334,7 @@ class SyncEngine(
             storedDives = store.activeDiveCount(),
             detailedDives = active.count { it.version != null }.toLong(),
             divesAwaitingProfiles = awaiting.toLong(),
+            syncing = syncing,
         )
     }
 
@@ -708,6 +759,7 @@ class SyncEngine(
                 store.saveLogbookCounts(json.encodeToString(page.counts))
                 store.saveCheckpoint(checkpoint(ENTITY_DIVES, PHASE_META, cursor = null, pageOffset = next, done = done, now = now))
             }
+            emitProgress()
             if (done) return
             offset = next
         }
@@ -747,7 +799,10 @@ class SyncEngine(
 
     private suspend fun refreshNewDetails(now: String) {
         val pending = store.allDives().filter { it.deletedAt == null && (it.version == null || it.detailJson == null) }
-        for (dive in pending) fetchAndStoreDetail(dive.id, now)
+        for (dive in pending) {
+            fetchAndStoreDetail(dive.id, now)
+            emitProgress()
+        }
         store.transaction {
             store.saveCheckpoint(
                 checkpoint(ENTITY_DIVE_DETAILS, PHASE_DETAILS, cursor = null, pageOffset = store.activeDiveCount(), done = true, now = now),

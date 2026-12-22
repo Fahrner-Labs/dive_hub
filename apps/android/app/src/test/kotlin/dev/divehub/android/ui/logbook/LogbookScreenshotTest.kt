@@ -442,7 +442,7 @@ class LogbookScreenshotTest {
         render(
             LogbookUiState(
                 loading = true,
-                syncProgress = SyncProgress.EMPTY.copy(storedDives = 130, detailedDives = 42),
+                syncProgress = SyncProgress.EMPTY.copy(syncing = true, storedDives = 130, detailedDives = 42),
             ),
         )
         compose.mainClock.advanceTimeBy(250)
