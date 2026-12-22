@@ -2,7 +2,7 @@
 // accessibility trees and Tab orders of every page and state. Not a test; run it on purpose:
 //   pnpm --filter @dive-hub/web review:capture        (output: apps/web/review-output/, git-ignored)
 //   REVIEW_AREAS=sites,admin pnpm --filter @dive-hub/web review:capture   only those areas (ADR 0023):
-//   dives, divers, account, admin, sites
+//   dives, divers, account, admin, equipment, sites, tools
 // It changes the seeded data (adds a Duplicate candidate, a Diver, invitations), so run it alone.
 import AxeBuilder from '@axe-core/playwright';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -73,7 +73,10 @@ async function tabOrder(page: Page, name: string, steps = 25) {
 }
 
 test('review material', async ({ page, request, browser }) => {
-  test.setTimeout(480_000);
+  // A full run writes findings.json once, so the areas cannot be assembled from separate REVIEW_AREAS runs. On a loaded
+  // 4-core agent machine the areas sum to about 12 min (FAH-649) against development.md's ~2 min; 480 s timed the run
+  // out in the dives area before it reached equipment. Leave room for that load but still fail a real hang.
+  test.setTimeout(900_000);
   await trackRequests(page);
   await setPreferences(request, { language: null, units: null });
   const upload = await request.post('/api/imports', {
@@ -1211,7 +1214,8 @@ test('review material', async ({ page, request, browser }) => {
     await setPreferences(request, { language: 'de' });
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/#/equipment'); await page.getByRole('heading', { name: 'Ausrüstung', level: 1 }).waitFor();
+    // A new language needs a full load; moving by hash afterwards keeps the one the app started with.
+    await page.goto('/#/equipment'); await page.reload(); await page.getByRole('heading', { name: 'Ausrüstung', level: 1 }).waitFor();
     await capture(page, '80g-equipment-de-dark-390', { aria: false });
     await setPreferences(request, { language: null });
     await page.emulateMedia({ colorScheme: 'light' });
