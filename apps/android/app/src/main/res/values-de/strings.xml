@@ -56,14 +56,20 @@
     <string name="dive_title_number">Tauchgang %1$d</string>
     <string name="dive_previous">Vorheriger Tauchgang</string>
     <string name="dive_next">Nächster Tauchgang</string>
-    <string name="dive_previous_unavailable">Vorheriger Tauchgang (nicht verfügbar)</string>
-    <string name="dive_next_unavailable">Nächster Tauchgang (nicht verfügbar)</string>
+    <string name="dive_previous_unavailable">Kein vorheriger Tauchgang in dieser Liste</string>
+    <string name="dive_next_unavailable">Kein nächster Tauchgang in dieser Liste</string>
+    <string name="dive_back_to_logbook">Zurück zum Logbuch</string>
 
     <string name="dive_number">Tauchgangsnummer</string>
     <string name="dive_start">Beginn</string>
     <string name="dive_duration">Dauer</string>
     <string name="dive_max_depth">Maximale Tiefe</string>
-    <string name="dive_avg_depth">Durchschnittliche Tiefe</string>
+    <string name="dive_avg_depth">Mittlere Tiefe</string>
+    <string name="dive_gas_used">Gasverbrauch</string>
+    <string name="dive_details">Details</string>
+    <string name="dive_unit_hours">Std.</string>
+    <string name="dive_unit_bar">bar</string>
+    <string name="dive_unit_psi">psi</string>
     <string name="dive_water_temperature">Wassertemperatur</string>
     <string name="dive_water_type">Wasserart</string>
     <string name="dive_no_water_type">Keine</string>
@@ -71,6 +77,7 @@
     <string name="dive_water_unknown">Für diesen Tauchplatz nicht bekannt</string>
     <string name="dive_choose_site_for_water">Die Wasserart kommt vom Tauchplatz. Wähle einen Tauchplatz, um sie festzulegen.</string>
     <string name="dive_water_mismatch">Dein Computer war auf %1$s eingestellt; dieser Platz ist %2$s.</string>
+    <string name="dive_water_mismatch_title">Wasserart weicht vom Tauchplatz ab</string>
     <string name="dive_water_reads_shallow">Die Tiefen lesen sich etwa %1$s %% zu flach.</string>
     <string name="dive_water_reads_deep">Die Tiefen lesen sich etwa %1$s %% zu tief.</string>
     <string name="dive_water_reads_off">Die Tiefen können etwas danebenliegen.</string>
@@ -118,7 +125,7 @@
     <string name="dive_depth">Tiefe</string>
     <string name="dive_temperature">Temperatur</string>
     <string name="dive_profile_failed">Das Tiefenprofil konnte nicht gezeichnet werden.</string>
-    <string name="dive_at_surface">%1$s an der Oberfläche</string>
+    <string name="dive_profile_failed_unaffected">Die Werte oben sind nicht betroffen.</string>
     <string name="dive_surface_break">Oberflächenpause %1$s</string>
     <string name="dive_temperature_celsius">%1$s °C</string>
     <string name="dive_temperature_fahrenheit">%1$s °F</string>

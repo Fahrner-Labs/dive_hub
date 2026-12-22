@@ -1,10 +1,15 @@
 package dev.divehub.android.ui.dive
 
 import android.content.Context
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,14 +26,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,23 +42,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubColors
@@ -66,24 +71,24 @@ import dev.divehub.android.ui.LargeTextFontScale
 import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.SyncLine
 import dev.divehub.android.ui.writes.WriteQueueLine
+import dev.divehub.android.ui.components.Avatar
 import dev.divehub.android.ui.components.Button
-import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.ContentRevealMs
 import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.EmptyState
 import dev.divehub.android.ui.components.FactRow
+import dev.divehub.android.ui.components.ListRowFrame
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.android.ui.components.ProfileChart
-import dev.divehub.android.ui.components.ProfileChartTitleStyle
 import dev.divehub.android.ui.components.ProfileReference
 import dev.divehub.android.ui.components.ProfileTank
-import dev.divehub.android.ui.components.Section
+import dev.divehub.android.ui.components.Skeleton
 import dev.divehub.android.ui.components.SkeletonBar
-import dev.divehub.android.ui.components.SkeletonDelayMs
+import dev.divehub.android.ui.components.SummaryCard
+import dev.divehub.android.ui.components.SummaryFigure
 import dev.divehub.android.ui.components.Tile
 import dev.divehub.android.ui.components.rememberReducedMotion
-import dev.divehub.android.ui.components.rememberSkeletonAlpha
 import dev.divehub.api.models.DiveView
 import dev.divehub.api.models.DiveViewCylindersItem
 import dev.divehub.api.models.DiveViewRecordingsItem
@@ -92,7 +97,6 @@ import dev.divehub.api.models.DiveViewSuit
 import dev.divehub.api.models.DiveViewWeightingFeedback
 import dev.divehub.api.models.RecordingSamplesView
 import dev.divehub.shared.ErrorCodes
-import dev.divehub.shared.dive.DepthReading
 import dev.divehub.shared.dive.DiveValue
 import dev.divehub.shared.dive.ProfileSummary
 import dev.divehub.shared.dive.computerRecordings
@@ -107,20 +111,23 @@ import dev.divehub.shared.dive.startSetByHand
 import dev.divehub.shared.dive.summarize
 import dev.divehub.shared.dive.surfaceBands
 import dev.divehub.shared.dive.surfaceBreakSeconds
-import dev.divehub.shared.dive.surfaceBreakTotalSeconds
 import dev.divehub.shared.dive.temperatureSeries
 import dev.divehub.shared.dive.TimeZoneOrigin
 import dev.divehub.shared.dive.timeZoneNote
 import dev.divehub.shared.logbook.ProviderDirectory
+import dev.divehub.shared.logbook.durationMinutes
+import dev.divehub.shared.logbook.initials
 import dev.divehub.shared.logbook.mixName
+import dev.divehub.shared.tools.depthIn
+import dev.divehub.shared.tools.pressureIn
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import java.text.NumberFormat
 import java.util.Locale
 
 /** The pager draws the current Dive in the middle, so either adjacent page is one swipe away. (FAH-344) */
@@ -128,12 +135,19 @@ private const val CURRENT_DIVE_PAGE = 1
 private const val PAGER_PAGES = 3
 
 /** The brief's named fixed dimensions, which are not spacing steps. */
-private val IconSize = 24.dp
+private val BodyGutter = 14.dp
+private val TileGap = 14.dp
+internal val DiveBodyBottomPadding = 20.dp
 private val TopBarActionSize = 48.dp
-private val TopBarActionsReserve = TopBarActionSize * 2
-private val IconStroke = 2.dp
+private val TopBarFocusInset = 2.dp
+private val TopBarFocusWidth = 2.dp
+private val RecordingIconSize = 22.dp
+private val LoadingChartHeight = 150.dp
 
-private const val SkeletonFactRows = 5
+private val HeaderTitleStyle = DiveHubText.section.copy(lineHeight = 25.sp)
+private val TileTitleStyle = DiveHubText.bodyStrong.copy(fontSize = 15.sp, lineHeight = 20.sp)
+private val NotesStyle = DiveHubText.label.copy(fontWeight = FontWeight.Normal, lineHeight = 21.sp)
+private val LoadingFactLabelStyle = DiveHubText.label.copy(fontWeight = FontWeight.Normal, lineHeight = 19.sp)
 
 /**
  * The dive page route: the page itself holds no navigation state; back returns the logbook as it was.
@@ -164,8 +178,9 @@ fun DiveDetailRoute(
  * states — an edited value with what the recording says, the time-zone note, a Dive without a Recording, a water
  * mismatch and Surface breaks — have screenshot tests.
  *
- * One sheet under the frame's top bar (design-system-android.md): the facts lead, then titled sections separated by a
- * hairline, with the profile as the one bold element.
+ * The approved F1 frame leads with the four-figure summary card and the profile under it, then the details and gear
+ * tiles. Previous and Next dive stay visible in the top bar as ‹ › controls (owner decision 2026-12-21), overriding
+ * the F1 frame's overflow menu.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -201,13 +216,11 @@ fun DiveDetailScreen(
             )
         },
     ) { padding ->
-        Surface(
-            modifier = Modifier.padding(padding).fillMaxSize(),
-            color = MaterialTheme.colorScheme.surface,
-        ) {
+        Box(Modifier.padding(padding).fillMaxSize()) {
             DivePager(
                 state = state,
                 units = units,
+                onBack = onBack,
                 onRetry = onRetry,
                 onOpenDive = onOpenDive,
                 modifier = Modifier.fillMaxSize(),
@@ -220,12 +233,13 @@ fun DiveDetailScreen(
  * The Dive page as a three-page pager: the current Dive in the middle and the previous/next Dive's own page on either
  * side, read ahead from the store, so a swipe drags the next Dive in instead of a blank page (FAH-421). Once a swipe
  * settles, [onOpenDive] moves the page and the pager snaps back to the middle; at either end of the list the
- * spring-back is the end-stop hint. The buttons in the top bar open the same neighbour directly.
+ * spring-back is the end-stop hint. The top bar's ‹ › controls open the same neighbours directly.
  */
 @Composable
 private fun DivePager(
     state: DiveDetailUiState,
     units: String?,
+    onBack: () -> Unit,
     onRetry: () -> Unit,
     onOpenDive: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -310,19 +324,17 @@ private fun DivePager(
         modifier = modifier.testTag("dive_pager"),
     ) { page ->
         when (page) {
-            CURRENT_DIVE_PAGE -> DiveContent(state, units, onRetry, Modifier.fillMaxSize())
+            CURRENT_DIVE_PAGE -> DiveContent(state, units, onBack, onRetry, Modifier.fillMaxSize())
             0 -> NeighbourPage(
                 page = previousPage,
                 state = state,
                 units = units,
-                onRetry = onRetry,
                 tag = "dive_previous_page",
             )
             else -> NeighbourPage(
                 page = nextPage,
                 state = state,
                 units = units,
-                onRetry = onRetry,
                 tag = "dive_next_page",
             )
         }
@@ -367,7 +379,6 @@ private fun NeighbourPage(
     page: NeighbourDive?,
     state: DiveDetailUiState,
     units: String?,
-    onRetry: () -> Unit,
     tag: String,
 ) {
     if (page == null) {
@@ -379,7 +390,6 @@ private fun NeighbourPage(
         state = state.copy(syncedAt = page.syncedAt),
         dive = page.dive,
         units = units,
-        onRetry = onRetry,
         includeProfile = false,
         scrollTag = tag,
     )
@@ -392,6 +402,7 @@ private enum class DivePhase { Loading, Offline, Error, Dive }
 private fun DiveContent(
     state: DiveDetailUiState,
     units: String?,
+    onBack: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier,
 ) {
@@ -414,21 +425,28 @@ private fun DiveContent(
                 modifier = Modifier.fillMaxSize(),
                 title = stringResource(R.string.dive_offline_title),
                 message = stringResource(R.string.dive_offline),
-                retry = stringResource(R.string.dive_retry),
-                onRetry = onRetry,
+                actionLabel = stringResource(R.string.dive_retry),
+                onAction = onRetry,
             )
-            DivePhase.Error -> NoContent(
-                modifier = Modifier.fillMaxSize(),
-                title = if (isNotFound(state.error)) {
-                    stringResource(R.string.dive_not_found_title)
-                } else {
-                    stringResource(R.string.dive_error_title)
-                },
-                message = errorText(LocalContext.current, state.error),
-                retry = stringResource(R.string.dive_retry),
-                onRetry = onRetry,
-            )
-            DivePhase.Dive -> state.dive?.let { DiveBody(state, it, units, onRetry) }
+            DivePhase.Error -> if (isNotFound(state.error)) {
+                NoContent(
+                    modifier = Modifier.fillMaxSize(),
+                    title = stringResource(R.string.dive_not_found_title),
+                    message = errorText(LocalContext.current, state.error),
+                    actionLabel = stringResource(R.string.dive_back_to_logbook),
+                    icon = R.drawable.ic_chevron_left,
+                    onAction = onBack,
+                )
+            } else {
+                NoContent(
+                    modifier = Modifier.fillMaxSize(),
+                    title = stringResource(R.string.dive_error_title),
+                    message = errorText(LocalContext.current, state.error),
+                    actionLabel = stringResource(R.string.dive_retry),
+                    onAction = onRetry,
+                )
+            }
+            DivePhase.Dive -> state.dive?.let { DiveBody(state, it, units) }
         }
     }
 }
@@ -438,11 +456,12 @@ private fun title(context: Context, dive: DiveView, locale: Locale): String = di
 } ?: DiveDetailText.start(context, dive.values.startsAt.at, dive.values.startsAt.utcOffsetSeconds, locale)
 
 /**
- * The Dive page's top bar: the title centred between the back arrow and the neighbour chevrons (ADR 0018, 2026-11-20
- * amendment), with the editor's pencil as the trailing action (FAH-501). The pencil's slot is reserved whether the
- * server takes writes or not, so the title is stable across writability; it is separated from the chevrons by the
- * design system's `s2` because it is a different kind of action. At 150 % and above the title stacks under the icons,
- * because "Tauchgang 42" at 200 % no longer fits between them; the page title grows instead of breaking inside a word.
+ * The Dive page's top bar (owner decision 2026-12-21): back, the title at the start, the Previous and Next dive
+ * controls as 48 dp ‹ › buttons, then the editor's pencil when the server takes writes. The title is left-aligned
+ * and stacks under the icons at 150 % and above (K4). A Dive outside the list it was opened from has no neighbours
+ * to name, so it shows no arrows (ADR 0042). At the ends of the list the unavailable arrow is disabled and muted and
+ * names the missing neighbour as its TalkBack state. The kit's ⋮ slot stays on [DiveHubTopBar] for screens that use
+ * it; this page has no overflow menu.
  */
 @Composable
 private fun DiveTopBar(
@@ -457,44 +476,106 @@ private fun DiveTopBar(
     onEdit: () -> Unit,
 ) {
     val titleModifier = Modifier.semantics { heading() }
-    val neighbours: @Composable () -> Unit = {
-        // A Dive outside the list the page was opened from has no neighbours to name (ADR 0042).
-        if (inList) {
-            NeighbourAction(
-                direction = Direction.Left,
-                target = previous,
-                label = stringResource(R.string.dive_previous),
-                unavailable = stringResource(R.string.dive_previous_unavailable),
-                onOpenDive = onOpenDive,
-            )
-            NeighbourAction(
-                direction = Direction.Right,
-                target = next,
-                label = stringResource(R.string.dive_next),
-                unavailable = stringResource(R.string.dive_next_unavailable),
-                onOpenDive = onOpenDive,
-            )
-        }
-    }
     DiveHubTopBar(
         title = title,
         onBack = onBack,
-        centerTitle = true,
         stackedTitle = true,
         loading = loading,
         titleModifier = titleModifier,
-        // The chevrons, then the design system's gap, then the editor's slot. The slot is kept at every writability
-        // and while loading, so the title never moves when the pencil appears (FAH-506 critique).
         actions = {
-            if (loading) {
-                Spacer(Modifier.width(TopBarActionsReserve + Spacing.s2 + TopBarActionSize))
-            } else {
-                neighbours()
-                if (inList) Spacer(Modifier.width(Spacing.s2))
-                if (showEdit) EditAction(onEdit) else Spacer(Modifier.width(TopBarActionSize))
+            if (!loading) {
+                if (inList) {
+                    TopBarIconAction(
+                        icon = R.drawable.ic_chevron_left,
+                        label = stringResource(R.string.dive_previous),
+                        onClick = { previous?.let(onOpenDive) },
+                        enabled = previous != null,
+                        stateText = if (previous == null) {
+                            stringResource(R.string.dive_previous_unavailable)
+                        } else {
+                            null
+                        },
+                    )
+                    TopBarIconAction(
+                        icon = R.drawable.ic_chevron_right,
+                        label = stringResource(R.string.dive_next),
+                        onClick = { next?.let(onOpenDive) },
+                        enabled = next != null,
+                        stateText = if (next == null) {
+                            stringResource(R.string.dive_next_unavailable)
+                        } else {
+                            null
+                        },
+                    )
+                    // Keep s2 between the neighbour controls and the editor's pencil: a tap on the boundary must page
+                    // or edit, never the wrong one (ADR 0018, 2026-11-25 amendment).
+                    if (showEdit) Spacer(Modifier.width(Spacing.s2))
+                }
+                if (showEdit) {
+                    TopBarIconAction(
+                        icon = R.drawable.ic_pencil,
+                        label = stringResource(R.string.dive_edit),
+                        onClick = onEdit,
+                    )
+                }
             }
         },
     )
+}
+
+/** A top-bar icon action: 48 dp target, ripple, press overlay and the kit's 2 dp focus ring; disabled uses dis-fg. */
+@Composable
+private fun TopBarIconAction(
+    @DrawableRes icon: Int,
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    stateText: String? = null,
+) {
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
+    val pressed by interactions.collectIsPressedAsState()
+    var nativeFocused by remember { mutableStateOf(false) }
+    val focusColor = DiveHubColors.focus
+    val pressColor = DiveHubColors.press
+    val tint = if (enabled) MaterialTheme.colorScheme.onSurface else DiveHubColors.disabledFg
+    Box(
+        Modifier
+            .size(TopBarActionSize)
+            .onFocusChanged { nativeFocused = it.isFocused }
+            .clickable(
+                interactionSource = interactions,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .semantics {
+                contentDescription = label
+                if (stateText != null) stateDescription = stateText
+            }
+            .drawBehind {
+                if (pressed) drawCircle(color = pressColor)
+                if (focused || nativeFocused) {
+                    val stroke = TopBarFocusWidth.toPx()
+                    val inset = TopBarFocusInset.toPx()
+                    drawCircle(
+                        color = focusColor,
+                        radius = size.minDimension / 2f + inset + stroke / 2f,
+                        style = Stroke(width = stroke),
+                    )
+                }
+            }
+            .clip(CircleShape)
+            .indication(interactions, ripple()),
+        contentAlignment = Alignment.Center,
+    ) {
+        DiveHubIcon(
+            icon = icon,
+            contentDescription = null,
+            tint = tint,
+        )
+    }
 }
 
 private fun isNotFound(code: String?): Boolean = code == "dive_not_found" || code == "not_found"
@@ -506,76 +587,104 @@ private fun errorText(context: Context, code: String?): String = when {
     else -> context.getString(R.string.error_unknown)
 }
 
-/** The page's settling shape in flat bars: the facts lead, then a section and its rows. */
+/** The approved F1 loading frame: real labels in the final layout, grey bars after the kit's 150 ms delay. */
 @Composable
 private fun Loading(modifier: Modifier) {
-    val label = stringResource(R.string.loading)
-    var showBars by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(SkeletonDelayMs)
-        showBars = true
-    }
-    val alpha = rememberSkeletonAlpha("dive skeleton")
-    // The bars take the final text's line boxes, so the skeleton is the page's layout and never reflows on arrival.
-    val sectionHeight = with(LocalDensity.current) { DiveHubText.section.lineHeight.toDp() }
-    val labelHeight = with(LocalDensity.current) { DiveHubText.label.lineHeight.toDp() }
-    val bodyHeight = with(LocalDensity.current) { DiveHubText.body.lineHeight.toDp() }
-    Column(
-        modifier
-            .fillMaxSize()
-            .padding(horizontal = Spacing.s4)
-            .semantics {
-                contentDescription = label
-                progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
-            },
-    ) {
-        if (showBars) {
-            Column(Modifier.testTag("dive_skeleton_bars")) {
-                // The page opens on its facts, not a heading; the first row takes its own s3, so nothing moves on arrival.
-                repeat(SkeletonFactRows) { SkeletonFactRow(alpha, labelHeight, bodyHeight) }
-                Spacer(Modifier.height(Spacing.s5))
-                SkeletonBar(Modifier.fillMaxWidth(0.45f), height = sectionHeight, alpha = alpha)
-                Spacer(Modifier.height(Spacing.s2))
-                repeat(2) { SkeletonFactRow(alpha, labelHeight, bodyHeight) }
+    val density = LocalDensity.current
+    val titleHeight = with(density) { HeaderTitleStyle.lineHeight.toDp() }
+    val metaHeight = with(density) { DiveHubText.meta.lineHeight.toDp() }
+    Skeleton(
+        loading = true,
+        modifier = modifier.fillMaxSize(),
+        skeleton = {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .testTag("dive_skeleton_bars")
+                    .padding(horizontal = BodyGutter, vertical = BodyGutter),
+                verticalArrangement = Arrangement.spacedBy(TileGap),
+            ) {
+                Column {
+                    SkeletonBar(Modifier.fillMaxWidth(0.6f), height = titleHeight)
+                    Spacer(Modifier.height(Spacing.s1))
+                    SkeletonBar(Modifier.fillMaxWidth(0.45f), height = metaHeight)
+                }
+                Box(Modifier.clearAndSetSemantics {}) {
+                    SummaryCard(
+                        figures = listOf(
+                            SummaryFigure(stringResource(R.string.dive_max_depth), ""),
+                            SummaryFigure(stringResource(R.string.dive_duration), ""),
+                            SummaryFigure(stringResource(R.string.dive_gas_used), ""),
+                            SummaryFigure(stringResource(R.string.dive_avg_depth), ""),
+                        ),
+                        loading = true,
+                    )
+                }
+                Tile {
+                    TileHeading(stringResource(R.string.dive_profile))
+                    SkeletonBar(Modifier.fillMaxWidth(), height = LoadingChartHeight)
+                }
+                Tile {
+                    TileHeading(stringResource(R.string.dive_details))
+                    LoadingFactRow(stringResource(R.string.dive_start), showTopDivider = false)
+                    LoadingFactRow(stringResource(R.string.dive_edit_site), showTopDivider = true)
+                    LoadingFactRow(stringResource(R.string.dive_water_temperature), showTopDivider = true)
+                    LoadingFactRow(stringResource(R.string.dive_water_type), showTopDivider = true)
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun LoadingFactRow(label: String, showTopDivider: Boolean) {
+    ListRowFrame(showTopDivider = showTopDivider) {
+        if (LocalDensity.current.fontScale >= LargeTextFontScale) {
+            Column(Modifier.fillMaxWidth()) {
+                Text(
+                    label,
+                    style = LoadingFactLabelStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(Spacing.s1))
+                SkeletonBar(Modifier.fillMaxWidth(0.55f))
+            }
+        } else {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    label,
+                    modifier = Modifier.weight(0.4f),
+                    style = LoadingFactLabelStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SkeletonBar(Modifier.weight(0.6f))
             }
         }
     }
 }
 
 @Composable
-private fun SkeletonFactRow(alpha: Float, labelHeight: Dp, bodyHeight: Dp) {
-    if (LocalDensity.current.fontScale >= LargeTextFontScale) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = Spacing.s3),
-        ) {
-            SkeletonBar(Modifier.fillMaxWidth(0.35f), height = labelHeight, alpha = alpha)
-            Spacer(Modifier.height(Spacing.s1))
-            SkeletonBar(Modifier.fillMaxWidth(0.55f), height = bodyHeight, alpha = alpha)
+private fun NoContent(
+    modifier: Modifier,
+    title: String,
+    message: String,
+    actionLabel: String,
+    onAction: () -> Unit,
+    @DrawableRes icon: Int? = null,
+) {
+    Column(modifier.fillMaxSize().padding(horizontal = BodyGutter)) {
+        Tile {
+            EmptyState(
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                title = title,
+                message = message,
+                action = { Button(actionLabel, onAction, icon = icon) },
+            )
         }
-    } else {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = Spacing.s3),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s4),
-        ) {
-            SkeletonBar(Modifier.weight(0.4f), height = bodyHeight, alpha = alpha)
-            SkeletonBar(Modifier.weight(0.6f), height = bodyHeight, alpha = alpha)
-        }
-    }
-}
-
-@Composable
-private fun NoContent(modifier: Modifier, title: String, message: String, retry: String, onRetry: () -> Unit) {
-    Box(modifier, contentAlignment = Alignment.Center) {
-        EmptyState(
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            title = title,
-            message = message,
-            action = { Button(retry, onRetry) },
-        )
     }
 }
 
@@ -584,7 +693,6 @@ private fun DiveBody(
     state: DiveDetailUiState,
     dive: DiveView,
     units: String?,
-    onRetry: () -> Unit,
     includeProfile: Boolean = true,
     scrollTag: String = "dive_scroll",
 ) {
@@ -595,18 +703,30 @@ private fun DiveBody(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().testTag(scrollTag),
-        // The last section is plain text: leave the rhythm between sections above the bottom bar (FAH-424).
-        contentPadding = PaddingValues(bottom = Spacing.s5),
+        contentPadding = PaddingValues(bottom = DiveBodyBottomPadding),
+        verticalArrangement = Arrangement.spacedBy(TileGap),
     ) {
         item { SyncLine(state.syncedAt, state.connected, state.offline, R.string.dive_offline_cached) }
         item { WriteQueueLine() }
-        item { Facts(dive, locale, imperial) }
-        item { Cylinders(dive, locale, imperial) }
-        item { Weighting(dive, locale, imperial) }
-        item { Notes(dive.notes) }
-        item { Recordings(dive, locale, state.providers) }
+        item { DiveHeader(dive, locale) }
+        item { DiveSummary(dive, primary, locale, imperial) }
         if (primary != null && includeProfile) {
-            item { Profile(state, primary, locale, imperial, onRetry) }
+            item { Profile(state, primary, locale, imperial, Modifier.padding(horizontal = BodyGutter)) }
+        }
+        val mismatch = dive.waterMismatch
+        if (mismatch != null) {
+            item { WaterMismatchNotice(mismatch, locale) }
+        }
+        item { Details(dive, locale, imperial) }
+        if (dive.cylinders.isNotEmpty()) {
+            item { Cylinders(dive, locale, imperial) }
+        }
+        if (hasWeighting(dive)) {
+            item { Weighting(dive, locale, imperial) }
+        }
+        item { Recordings(dive, locale, imperial, state.providers) }
+        if (!dive.notes.isNullOrBlank()) {
+            item { Notes(dive.notes) }
         }
         if (dive.participants.isNotEmpty()) {
             item { Participants(dive) }
@@ -617,95 +737,68 @@ private fun DiveBody(
     }
 }
 
-/** A neighbour in the top bar: enabled by its id, so at the ends of the list the greying is the end-stop (FAH-344). */
+private fun hasWeighting(dive: DiveView): Boolean =
+    dive.suit != null || dive.lead.isNotEmpty() || dive.weightingFeedback != null
+
 @Composable
-private fun NeighbourAction(
-    direction: Direction,
-    target: String?,
-    label: String,
-    unavailable: String,
-    onOpenDive: (String) -> Unit,
-) {
-    IconButton(
-        onClick = { target?.let(onOpenDive) },
-        enabled = target != null,
-        modifier = Modifier.semantics { contentDescription = if (target == null) unavailable else label },
-    ) {
-        DirectionIcon(direction)
-    }
+private fun TileHeading(text: String) {
+    Text(
+        text,
+        modifier = Modifier.semantics { heading() },
+        style = TileTitleStyle,
+    )
 }
 
-private enum class Direction { Back, Left, Right }
-
-/** The header's arrows, drawn here so the app needs no separate icon dependency. */
+/** The Dive's site as the page heading and its start line, with the time zone note when the zone is unknown. */
 @Composable
-private fun DirectionIcon(direction: Direction) {
-    val color = LocalContentColor.current
-    Canvas(Modifier.size(IconSize)) {
-        val stroke = Stroke(width = IconStroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        val width = size.width
-        val height = size.height
-        val path = Path().apply {
-            when (direction) {
-                Direction.Back -> {
-                    moveTo(width * 0.72f, height * 0.5f)
-                    lineTo(width * 0.28f, height * 0.5f)
-                    moveTo(width * 0.46f, height * 0.28f)
-                    lineTo(width * 0.28f, height * 0.5f)
-                    lineTo(width * 0.46f, height * 0.72f)
-                }
-                Direction.Left -> {
-                    moveTo(width * 0.62f, height * 0.25f)
-                    lineTo(width * 0.38f, height * 0.5f)
-                    lineTo(width * 0.62f, height * 0.75f)
-                }
-                Direction.Right -> {
-                    moveTo(width * 0.38f, height * 0.25f)
-                    lineTo(width * 0.62f, height * 0.5f)
-                    lineTo(width * 0.38f, height * 0.75f)
-                }
-            }
+private fun DiveHeader(dive: DiveView, locale: Locale) {
+    val context = LocalContext.current
+    val note = timeZoneNote(dive.utcOffsetSource, dive.startSetByHand)
+    val noteText = note?.let { timeZoneText(context, it) }?.takeIf { it.isNotEmpty() }
+    val meta = if (note == TimeZoneOrigin.UNKNOWN) {
+        noteText.orEmpty()
+    } else {
+        DiveDetailText.start(context, dive.values.startsAt.at, dive.values.startsAt.utcOffsetSeconds, locale)
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = BodyGutter)) {
+        Text(
+            dive.site?.name ?: stringResource(R.string.logbook_no_site),
+            modifier = Modifier.semantics { heading() },
+            style = HeaderTitleStyle,
+        )
+        if (meta.isNotEmpty()) {
+            Text(
+                meta,
+                style = DiveHubText.meta,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        drawPath(path, color, style = stroke)
     }
 }
 
-/** The editor's way in: the dive page's main action, a pencil at the top bar's trailing edge (FAH-501). */
+/** The four-figure summary card that leads the approved F1 dive page: max depth, duration, gas used, average depth. */
 @Composable
-private fun EditAction(onEdit: () -> Unit) {
-    IconButton(onClick = onEdit) {
-        DiveHubIcon(R.drawable.ic_pencil, contentDescription = stringResource(R.string.dive_edit))
-    }
-}
-
-/**
- * What the Dive was, at a glance: the page's lead, before the first section's hairline. Every value is a [FactRow],
- * so figures line up down the column and an edited value keeps its mark and note under it.
- */
-@Composable
-private fun Facts(dive: DiveView, locale: Locale, imperial: Boolean) {
+private fun DiveSummary(dive: DiveView, primary: DiveViewRecordingsItem?, locale: Locale, imperial: Boolean) {
     val context = LocalContext.current
     val values = dive.values
-    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.s4)) {
-        FactRow(
-            label = stringResource(R.string.dive_number),
-            value = values.number?.let { Formats.number(locale, it) } ?: "–",
-        )
-        FactRow(
-            label = stringResource(R.string.dive_start),
-            value = DiveDetailText.start(context, values.startsAt.at, values.startsAt.utcOffsetSeconds, locale),
-            mark = DiveDetailText.editedValue(context, dive.markOf(DiveValue.STARTS_AT), DiveValue.STARTS_AT, locale, imperial),
-            notes = listOfNotNull(
-                timeZoneNote(dive.utcOffsetSource, dive.startSetByHand)?.let { timeZoneText(context, it) }
-                    ?.takeIf { it.isNotEmpty() },
+    val depthUnit = stringResource(if (imperial) R.string.dive_edit_unit_feet else R.string.dive_edit_unit_metres)
+    val minutesUnit = stringResource(R.string.dive_edit_unit_minutes)
+    val maxDepth = values.maxDepthM?.let { depthNumber(locale, it, imperial) } ?: "–"
+    val duration = durationFigure(context, values.durationSeconds, minutesUnit)
+    val gasUsed = gasUsedFigure(dive, primary, context, locale, imperial)
+    val averageDepth = values.avgDepthM?.let { depthNumber(locale, it, imperial) } ?: "–"
+    Column(Modifier.fillMaxWidth().padding(horizontal = BodyGutter)) {
+        SummaryCard(
+            figures = listOf(
+                SummaryFigure(stringResource(R.string.dive_max_depth), maxDepth, if (values.maxDepthM != null) depthUnit else null),
+                SummaryFigure(stringResource(R.string.dive_duration), duration.first, duration.second),
+                SummaryFigure(stringResource(R.string.dive_gas_used), gasUsed.first, gasUsed.second),
+                SummaryFigure(stringResource(R.string.dive_avg_depth), averageDepth, if (values.avgDepthM != null) depthUnit else null),
             ),
         )
-        val surface = profileRecording(dive.recordings)?.let(::surfaceBreakTotalSeconds) ?: 0.0
-        FactRow(
-            label = stringResource(R.string.dive_duration),
-            value = DiveDetailText.duration(context, values.durationSeconds) +
-                if (surface > 0) " · " + context.getString(R.string.dive_at_surface, DiveDetailText.duration(context, surface)) else "",
-            mark = DiveDetailText.editedValue(
+        val marks = listOfNotNull(
+            DiveDetailText.editedValue(context, dive.markOf(DiveValue.MAX_DEPTH_M), DiveValue.MAX_DEPTH_M, locale, imperial),
+            DiveDetailText.editedValue(
                 context,
                 dive.markOf(DiveValue.DURATION_SECONDS),
                 DiveValue.DURATION_SECONDS,
@@ -713,15 +806,103 @@ private fun Facts(dive: DiveView, locale: Locale, imperial: Boolean) {
                 imperial,
             ),
         )
+        if (marks.isNotEmpty()) {
+            Spacer(Modifier.height(Spacing.s1))
+            marks.forEach { mark ->
+                Text(
+                    mark,
+                    style = DiveHubText.meta,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+private fun depthNumber(locale: Locale, metres: Double, imperial: Boolean): String =
+    String.format(locale, "%.1f", depthIn(metres, imperial))
+
+private fun durationFigure(context: Context, seconds: Double, minutesUnit: String): Pair<String, String> {
+    val minutes = durationMinutes(seconds)
+    val hours = minutes / 60
+    val rest = minutes % 60
+    val value = if (hours > 0) {
+        "$hours ${context.getString(R.string.dive_unit_hours)} $rest"
+    } else {
+        rest.toString()
+    }
+    return value to minutesUnit
+}
+
+private fun gasUsedFigure(
+    dive: DiveView,
+    primary: DiveViewRecordingsItem?,
+    context: Context,
+    locale: Locale,
+    imperial: Boolean,
+): Pair<String, String?> {
+    val usedBar = dive.cylinders.firstNotNullOfOrNull { cylinder ->
+        val start = cylinder.startPressureBar
+        val end = cylinder.endPressureBar
+        if (start != null && end != null && start > end) start - end else null
+    } ?: primary?.summary?.gases?.firstNotNullOfOrNull { gas ->
+        val start = gas.startPressureBar
+        val end = gas.endPressureBar
+        if (start != null && end != null && start > end) start - end else null
+    } ?: return "–" to null
+    val value = NumberFormat.getIntegerInstance(locale).format(pressureIn(usedBar, imperial))
+    val unit = context.getString(if (imperial) R.string.dive_unit_psi else R.string.dive_unit_bar)
+    return value to unit
+}
+
+@Composable
+private fun WaterMismatchNotice(mismatch: dev.divehub.api.models.DiveViewWaterMismatch, locale: Locale) {
+    val context = LocalContext.current
+    val body = listOf(
+        context.getString(
+            R.string.dive_water_mismatch,
+            DiveDetailText.waterInSentence(context, mismatch.computer),
+            DiveDetailText.waterInSentence(context, mismatch.site),
+        ),
+        DiveDetailText.depthReadingText(context, depthReading(mismatch.depthPercent), locale),
+    ).joinToString(" ")
+    Notice(
+        text = body,
+        title = stringResource(R.string.dive_water_mismatch_title),
+        level = NoticeLevel.Warning,
+        modifier = Modifier.padding(horizontal = BodyGutter),
+    )
+}
+
+@Composable
+private fun Details(dive: DiveView, locale: Locale, imperial: Boolean) {
+    val context = LocalContext.current
+    val values = dive.values
+    val note = timeZoneNote(dive.utcOffsetSource, dive.startSetByHand)
+    val noteText = note?.let { timeZoneText(context, it) }?.takeIf { it.isNotEmpty() }
+    val waterNote = when {
+        dive.site == null -> context.getString(R.string.dive_choose_site_for_water)
+        dive.waterType == null -> context.getString(R.string.dive_water_unknown)
+        else -> context.getString(R.string.dive_water_from_site)
+    }
+    Tile(Modifier.fillMaxWidth().padding(horizontal = BodyGutter)) {
+        TileHeading(stringResource(R.string.dive_details))
         FactRow(
-            label = stringResource(R.string.dive_max_depth),
-            value = values.maxDepthM?.let { DiveDetailText.depth(context, it, locale, imperial) } ?: "–",
-            mark = DiveDetailText.editedValue(context, dive.markOf(DiveValue.MAX_DEPTH_M), DiveValue.MAX_DEPTH_M, locale, imperial),
+            label = stringResource(R.string.dive_start),
+            value = DiveDetailText.start(context, values.startsAt.at, values.startsAt.utcOffsetSeconds, locale),
+            mark = DiveDetailText.editedValue(context, dive.markOf(DiveValue.STARTS_AT), DiveValue.STARTS_AT, locale, imperial),
+            notes = listOfNotNull(noteText),
+        )
+        FactRow(
+            label = stringResource(R.string.dive_edit_site),
+            value = dive.site?.name ?: stringResource(R.string.logbook_no_site),
+            showTopDivider = true,
         )
         FactRow(
             label = stringResource(R.string.dive_avg_depth),
             value = values.avgDepthM?.let { DiveDetailText.depth(context, it, locale, imperial) } ?: "–",
             mark = DiveDetailText.editedValue(context, dive.markOf(DiveValue.AVG_DEPTH_M), DiveValue.AVG_DEPTH_M, locale, imperial),
+            showTopDivider = true,
         )
         FactRow(
             label = stringResource(R.string.dive_water_temperature),
@@ -733,59 +914,14 @@ private fun Facts(dive: DiveView, locale: Locale, imperial: Boolean) {
                 locale,
                 imperial,
             ),
+            showTopDivider = true,
         )
-        Water(dive, locale)
-    }
-}
-
-@Composable
-private fun Water(dive: DiveView, locale: Locale) {
-    val context = LocalContext.current
-    val mismatch = dive.waterMismatch
-    val notes = if (mismatch != null) {
-        listOf(
-            context.getString(
-                R.string.dive_water_mismatch,
-                DiveDetailText.waterInSentence(context, mismatch.computer),
-                DiveDetailText.waterInSentence(context, mismatch.site),
-            ),
-            DiveDetailText.depthReadingText(context, depthReading(mismatch.depthPercent), locale),
+        FactRow(
+            label = stringResource(R.string.dive_water_type),
+            value = dive.waterType?.let { DiveDetailText.waterName(context, it) } ?: stringResource(R.string.dive_no_water_type),
+            notes = listOf(waterNote),
+            showTopDivider = true,
         )
-    } else {
-        listOf(
-            when {
-                dive.site == null -> context.getString(R.string.dive_choose_site_for_water)
-                dive.waterType == null -> context.getString(R.string.dive_water_unknown)
-                else -> context.getString(R.string.dive_water_from_site)
-            },
-        )
-    }
-    FactRow(
-        label = stringResource(R.string.dive_water_type),
-        value = dive.waterType?.let { DiveDetailText.waterName(context, it) } ?: stringResource(R.string.dive_no_water_type),
-        notes = notes,
-    )
-}
-
-/** The Dive's Cylinders in their order with the SAC the server computed (ADR 0045), or why it has none. */
-@Composable
-private fun Cylinders(dive: DiveView, locale: Locale, imperial: Boolean) {
-    if (dive.cylinders.isEmpty() && dive.sac == null && dive.sacMissing == null) return
-    val context = LocalContext.current
-    Section(
-        stringResource(R.string.dive_cylinders),
-        Modifier.fillMaxWidth().padding(horizontal = Spacing.s4),
-    ) {
-        dive.cylinders.forEachIndexed { index, cylinder ->
-            FactRow(
-                label = stringResource(R.string.dive_cylinder_n, index + 1),
-                value = cylinderLine(context, cylinder, locale, imperial),
-                notes = buildList {
-                    add(cylinderPressures(context, cylinder, locale, imperial))
-                    if (cylinder.fromPod) add(stringResource(R.string.dive_cylinder_from_pod))
-                },
-            )
-        }
         val sac = dive.sac
         val sacMissing = dive.sacMissing
         when {
@@ -803,10 +939,34 @@ private fun Cylinders(dive: DiveView, locale: Locale, imperial: Boolean) {
                         )
                     },
                 ),
+                showTopDivider = true,
             )
             sacMissing != null -> FactRow(
                 label = stringResource(R.string.dive_sac),
-                value = sacMissingText(context, sacMissing),
+                value = stringResource(R.string.dive_sac_missing),
+                notes = listOf(sacMissingText(context, sacMissing)),
+                showTopDivider = true,
+            )
+        }
+    }
+}
+
+/** The Dive's Cylinders in their order (ADR 0045); the SAC is one of the Details rows. */
+@Composable
+private fun Cylinders(dive: DiveView, locale: Locale, imperial: Boolean) {
+    if (dive.cylinders.isEmpty()) return
+    val context = LocalContext.current
+    Tile(Modifier.fillMaxWidth().padding(horizontal = BodyGutter)) {
+        TileHeading(stringResource(R.string.dive_cylinders))
+        dive.cylinders.forEachIndexed { index, cylinder ->
+            FactRow(
+                label = stringResource(R.string.dive_cylinder_n, index + 1),
+                value = cylinderLine(context, cylinder, locale, imperial),
+                notes = buildList {
+                    add(cylinderPressures(context, cylinder, locale, imperial))
+                    if (cylinder.fromPod) add(stringResource(R.string.dive_cylinder_from_pod))
+                },
+                showTopDivider = index > 0,
             )
         }
     }
@@ -854,21 +1014,19 @@ private fun sacMissingText(context: Context, missing: String): String = when (mi
 /** The suit, the Lead entries and how the weighting felt (ADR 0031); nothing when the Dive has none of them. */
 @Composable
 private fun Weighting(dive: DiveView, locale: Locale, imperial: Boolean) {
-    val suit = dive.suit
-    val lead = dive.lead
-    val feedback = dive.weightingFeedback
-    if (suit == null && lead.isEmpty() && feedback == null) return
     val context = LocalContext.current
-    Section(
-        stringResource(R.string.dive_weighting),
-        Modifier.fillMaxWidth().padding(horizontal = Spacing.s4),
-    ) {
-        suit?.let {
-            FactRow(label = stringResource(R.string.dive_suit), value = suitText(context, locale, it))
+    val rows = buildList {
+        dive.suit?.let { add(stringResource(R.string.dive_suit) to suitText(context, locale, it)) }
+        add(stringResource(R.string.dive_lead) to leadText(context, dive, locale, imperial))
+        dive.weightingFeedback?.let {
+            add(stringResource(R.string.dive_feedback) to feedbackText(context, it, locale, imperial))
         }
-        FactRow(label = stringResource(R.string.dive_lead), value = leadText(context, dive, locale, imperial))
-        feedback?.let {
-            FactRow(label = stringResource(R.string.dive_feedback), value = feedbackText(context, it, locale, imperial))
+    }
+    if (rows.isEmpty()) return
+    Tile(Modifier.fillMaxWidth().padding(horizontal = BodyGutter)) {
+        TileHeading(stringResource(R.string.dive_weighting))
+        rows.forEachIndexed { index, (label, value) ->
+            FactRow(label = label, value = value, showTopDivider = index > 0)
         }
     }
 }
@@ -908,11 +1066,9 @@ private fun feedbackText(
 @Composable
 private fun Notes(notes: String?) {
     if (notes.isNullOrBlank()) return
-    Section(
-        stringResource(R.string.dive_notes),
-        Modifier.fillMaxWidth().padding(horizontal = Spacing.s4),
-    ) {
-        Text(notes, style = DiveHubText.body)
+    Tile(Modifier.fillMaxWidth().padding(horizontal = BodyGutter)) {
+        TileHeading(stringResource(R.string.dive_notes))
+        Text(notes, style = NotesStyle)
     }
 }
 
@@ -926,86 +1082,82 @@ internal fun timeZoneText(context: Context, origin: TimeZoneOrigin): String = wh
 
 /** The Recordings by Device, the Primary marked and a joined Recording's parts listed under it (ADR 0016, ADR 0063). */
 @Composable
-private fun Recordings(dive: DiveView, locale: Locale, providers: ProviderDirectory) {
+private fun Recordings(dive: DiveView, locale: Locale, imperial: Boolean, providers: ProviderDirectory) {
     val context = LocalContext.current
-    Section(
-        stringResource(R.string.dive_recordings),
-        Modifier.fillMaxWidth().padding(horizontal = Spacing.s4),
-    ) {
+    Tile(Modifier.fillMaxWidth().padding(horizontal = BodyGutter)) {
+        TileHeading(stringResource(R.string.dive_recordings))
         val computers = computerRecordings(dive.recordings)
         if (computers.isEmpty()) {
-            Text(
+            val body = listOfNotNull(
                 dive.fromProvider?.let { provider ->
                     context.getString(R.string.dive_no_recording_from, providers.nameOf(provider))
-                } ?: context.getString(R.string.dive_no_recording),
-                style = DiveHubText.body,
+                },
+                context.getString(R.string.dive_no_recording_next),
+            ).joinToString(" ")
+            Notice(
+                text = body,
+                title = stringResource(R.string.dive_no_recording),
+                level = NoticeLevel.Info,
             )
-            Text(
-                stringResource(R.string.dive_no_recording_next),
-                modifier = Modifier.padding(top = Spacing.s1),
-                style = DiveHubText.meta,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            return@Section
+            return@Tile
         }
         computers.forEachIndexed { index, recording ->
-            if (index > 0) {
-                Spacer(Modifier.height(Spacing.s3))
-                HorizontalDivider(color = DiveHubColors.border)
-                Spacer(Modifier.height(Spacing.s3))
-            }
-            val name = recordingName(context, dive, recording)
-            if (LocalDensity.current.fontScale >= LargeTextFontScale) {
-                // The marker goes under the name, so a long device name keeps the whole width at 200 %.
-                Column {
-                    Text(name, style = DiveHubText.bodyStrong)
-                    if (recording.isPrimary) {
-                        Text(
-                            stringResource(R.string.dive_primary),
-                            modifier = Modifier.padding(top = Spacing.s1),
-                            style = DiveHubText.metaStrong,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            } else {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(name, modifier = Modifier.weight(1f), style = DiveHubText.bodyStrong)
-                    if (recording.isPrimary) {
-                        Text(
-                            stringResource(R.string.dive_primary),
-                            style = DiveHubText.metaStrong,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-            recording.summary.waterType?.let {
-                Text(
-                    stringResource(R.string.dive_computer_water) + ": " + DiveDetailText.waterName(context, it),
-                    modifier = Modifier.padding(top = Spacing.s1),
-                    style = DiveHubText.meta,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            val parts = partsOf(recording, dive.recordings)
-            if (parts.isNotEmpty()) {
-                Text(
-                    stringResource(R.string.dive_parts),
-                    modifier = Modifier.padding(top = Spacing.s3),
-                    style = DiveHubText.label,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                parts.forEach { part ->
-                    Text(
-                        context.getString(
-                            R.string.dive_recording_line,
-                            recordingName(context, dive, part),
-                            DiveDetailText.start(context, part.startsAt, dive.values.startsAt.utcOffsetSeconds, locale),
-                            DiveDetailText.duration(context, part.durationSeconds),
-                        ),
-                        style = DiveHubText.meta,
+            ListRowFrame(showTopDivider = index > 0) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
+                ) {
+                    DiveHubIcon(
+                        R.drawable.ic_cpu,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(RecordingIconSize),
                     )
+                    Column(Modifier.weight(1f)) {
+                        val title = listOfNotNull(
+                            context.getString(R.string.dive_recording_n, dive.recordings.indexOf(recording) + 1),
+                            if (recording.isPrimary) context.getString(R.string.dive_primary) else null,
+                        ).joinToString(" · ")
+                        Text(title, style = DiveHubText.label)
+                        val meta = listOfNotNull(
+                            recording.device?.let { deviceName(it.manufacturer, it.product) },
+                            DiveDetailText.duration(context, recording.durationSeconds),
+                            recording.maxDepthM?.let { DiveDetailText.depth(context, it, locale, imperial) },
+                        ).joinToString(" · ")
+                        Text(
+                            meta,
+                            style = DiveHubText.meta,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        recording.summary.waterType?.let {
+                            Text(
+                                stringResource(R.string.dive_computer_water) + ": " + DiveDetailText.waterName(context, it),
+                                modifier = Modifier.padding(top = Spacing.s1),
+                                style = DiveHubText.meta,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        val parts = partsOf(recording, dive.recordings)
+                        if (parts.isNotEmpty()) {
+                            Text(
+                                stringResource(R.string.dive_parts),
+                                modifier = Modifier.padding(top = Spacing.s3),
+                                style = DiveHubText.label,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            parts.forEach { part ->
+                                Text(
+                                    context.getString(
+                                        R.string.dive_recording_line,
+                                        recordingName(context, dive, part),
+                                        DiveDetailText.start(context, part.startsAt, dive.values.startsAt.utcOffsetSeconds, locale),
+                                        DiveDetailText.duration(context, part.durationSeconds),
+                                    ),
+                                    style = DiveHubText.meta,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1023,43 +1175,27 @@ private fun Profile(
     recording: DiveViewRecordingsItem,
     locale: Locale,
     imperial: Boolean,
-    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val title = stringResource(R.string.dive_profile)
-    val tileModifier = Modifier.padding(horizontal = Spacing.s4).padding(top = Spacing.s5)
     val samples = state.samples
     val depth = samples?.let(::depthSeries)
     val summary = if (samples != null && depth != null) summarize(depth, temperatureSeries(samples)) else null
     if (depth == null || summary == null) {
         val pending = state.samplesPending
-        val failure = if (pending) {
-            null
-        } else {
-            when {
-                state.samplesError != null -> errorText(context, state.samplesError)
-                samples != null -> context.getString(R.string.dive_profile_failed)
-                else -> null
-            }
-        }
-        if (!pending && failure == null) return
-        Tile(tileModifier) {
-            Text(title, style = ProfileChartTitleStyle)
+        val failed = state.samplesError != null || samples != null
+        if (!pending && !failed) return
+        Tile(modifier) {
+            TileHeading(title)
             if (pending) {
                 Notice(stringResource(R.string.dive_profile_pending), level = NoticeLevel.Info)
             } else {
                 Notice(
-                    failure!!,
+                    stringResource(R.string.dive_profile_failed_unaffected),
+                    title = stringResource(R.string.dive_profile_failed),
                     level = NoticeLevel.Warning,
                     announce = true,
-                    action = {
-                        Button(
-                            stringResource(R.string.dive_retry),
-                            onClick = onRetry,
-                            variant = ButtonVariant.Quiet,
-                            small = true,
-                        )
-                    },
                 )
             }
         }
@@ -1088,7 +1224,7 @@ private fun Profile(
         summaryText = summaryText,
         locale = locale,
         imperial = imperial,
-        modifier = tileModifier,
+        modifier = modifier,
         temperature = temperature,
         tanks = tanks,
         bands = surfaceBands(recording.summary.surfaceBreaks.orEmpty(), summary.durationSeconds),
@@ -1139,15 +1275,26 @@ private fun profileSummaryText(context: Context, summary: ProfileSummary, locale
 @Composable
 private fun Participants(dive: DiveView) {
     val context = LocalContext.current
-    Section(
-        stringResource(R.string.dive_participants),
-        Modifier.fillMaxWidth().padding(horizontal = Spacing.s4),
-    ) {
-        dive.participants.forEach { person ->
-            Text(
-                context.getString(R.string.dive_participant, person.name, DiveDetailText.role(context, person.role)),
-                style = DiveHubText.body,
-            )
+    Tile(Modifier.fillMaxWidth().padding(horizontal = BodyGutter)) {
+        TileHeading(stringResource(R.string.dive_participants))
+        dive.participants.forEachIndexed { index, person ->
+            ListRowFrame(showTopDivider = index > 0) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Avatar(initials(person.name))
+                    Column(Modifier.weight(1f)) {
+                        Text(person.name, style = DiveHubText.label)
+                        Text(
+                            DiveDetailText.role(context, person.role),
+                            style = DiveHubText.meta,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -1156,10 +1303,25 @@ private fun Participants(dive: DiveView) {
 @Composable
 private fun Position(latitude: Double, longitude: Double, locale: Locale) {
     val context = LocalContext.current
-    Section(
-        stringResource(R.string.dive_position),
-        Modifier.fillMaxWidth().padding(horizontal = Spacing.s4).testTag("dive_position"),
-    ) {
-        Text(DiveDetailText.position(context, latitude, longitude, locale), style = DiveHubText.body)
+    Tile(Modifier.fillMaxWidth().padding(horizontal = BodyGutter).testTag("dive_position")) {
+        TileHeading(stringResource(R.string.dive_position))
+        ListRowFrame {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DiveHubIcon(
+                    R.drawable.ic_map_pin,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(RecordingIconSize),
+                )
+                Text(
+                    DiveDetailText.position(context, latitude, longitude, locale),
+                    style = DiveHubText.label,
+                )
+            }
+        }
     }
 }

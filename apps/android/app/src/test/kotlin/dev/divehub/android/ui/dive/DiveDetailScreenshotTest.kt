@@ -9,11 +9,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
@@ -33,6 +38,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.android.ui.Spacing
@@ -50,6 +56,7 @@ import dev.divehub.api.models.DiveViewRecordingsItemDevice
 import dev.divehub.api.models.DiveViewRecordingsItemSummary
 import dev.divehub.api.models.DiveViewRecordingsItemSummaryGasesItem
 import dev.divehub.api.models.DiveViewRecordingsItemSummarySurfaceBreaksItem
+import dev.divehub.api.models.DiveViewSite
 import dev.divehub.api.models.DiveViewSuit
 import dev.divehub.api.models.DiveViewValues
 import dev.divehub.api.models.DiveViewValuesStartsAt
@@ -127,8 +134,22 @@ class DiveDetailScreenshotTest {
     }
 
     @Test
+    fun `the summary card leads with four figures including gas used`() {
+        render(state(dive = dive()))
+        compose.onNodeWithText("MAX DEPTH").assertIsDisplayed()
+        compose.onNodeWithText("DURATION").assertIsDisplayed()
+        compose.onNodeWithText("GAS USED").assertIsDisplayed()
+        compose.onNodeWithText("AVERAGE DEPTH").assertIsDisplayed()
+        compose.onNodeWithText("24.3").assertIsDisplayed()
+        compose.onNodeWithText("50").assertIsDisplayed()
+        compose.onNodeWithText("150").assertIsDisplayed()
+        capture("dive_default.png")
+    }
+
+    @Test
     fun `the time zone note says where the offset came from`() {
         render(state(dive = dive(source = "position")))
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("Time zone from the dive’s position"))
         compose.onNodeWithText("Time zone from the dive’s position").assertIsDisplayed()
         capture("dive_time_zone_note.png")
     }
@@ -141,12 +162,17 @@ class DiveDetailScreenshotTest {
                 neighbours = null,
             ),
         )
+        compose.onNodeWithText("This dive has no recording.").assertIsDisplayed()
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(
+            hasText("When you import the dive computer’s file", substring = true),
+        )
         compose.onNodeWithText(
-            "No recording yet: this dive comes from your SSI logbook, typed in by hand.",
+            "No recording yet: this dive comes from your SSI logbook, typed in by hand. " +
+                "When you import the dive computer’s file, its recording is added, and its values replace these.",
         ).assertIsDisplayed()
-        compose.onNodeWithText(
-            "When you import the dive computer’s file, its recording is added, and its values replace these.",
-        ).assertIsDisplayed()
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(
+            hasText("The water type comes from the dive site. Choose a site to set it."),
+        )
         compose.onNodeWithText(
             "The water type comes from the dive site. Choose a site to set it.",
         ).assertIsDisplayed()
@@ -163,8 +189,14 @@ class DiveDetailScreenshotTest {
                 ),
             ),
         )
-        compose.onNodeWithText("Your computer was set to salt water; this site is fresh water.").assertIsDisplayed()
-        compose.onNodeWithText("Its depths read about 2 % shallow.").assertIsDisplayed()
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(
+            hasText("Water type differs from the site"),
+        )
+        compose.onNodeWithText("Water type differs from the site").assertIsDisplayed()
+        compose.onNodeWithText(
+            "Your computer was set to salt water; this site is fresh water. " +
+                "Its depths read about 2 % shallow.",
+        ).assertIsDisplayed()
         capture("dive_water_mismatch.png")
     }
 
@@ -191,7 +223,6 @@ class DiveDetailScreenshotTest {
             ),
         )
         compose.onNodeWithText("Dive 42").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Previous dive (unavailable)").assertIsDisplayed()
         compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("Surface break 4 min"))
         compose.onNodeWithText("Surface break 4 min").assertIsDisplayed()
         compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("Surface break 2 min"))
@@ -234,7 +265,7 @@ class DiveDetailScreenshotTest {
     @Test
     fun `swiping to a neighbour opens it and re-anchors on the new dive`() {
         val opened = mutableListOf<String>()
-        val next = dive(number = 43).copy(id = "d2")
+        val next = dive(number = 43).copy(id = "d2", site = DiveViewSite("site-2", "Canyon"))
         val first = state(dive = dive(), nextDive = next)
         val second = state(
             dive = next,
@@ -265,16 +296,16 @@ class DiveDetailScreenshotTest {
         // Hold the finger mid-swipe: the next Dive's own page is already under it, not an empty page (FAH-421).
         compose.mainClock.autoAdvance = false
         compose.onNodeWithTag("dive_pager").performTouchInput {
-            down(Offset(width * 0.9f, height / 2f))
-            moveTo(Offset(width * 0.7f, height / 2f))
-            moveTo(Offset(width * 0.5f, height / 2f))
-            moveTo(Offset(width * 0.3f, height / 2f))
-            moveTo(Offset(width * 0.1f, height / 2f))
+            down(Offset(width * 0.9f, height * 0.25f))
+            moveTo(Offset(width * 0.7f, height * 0.25f))
+            moveTo(Offset(width * 0.5f, height * 0.25f))
+            moveTo(Offset(width * 0.3f, height * 0.25f))
+            moveTo(Offset(width * 0.1f, height * 0.25f))
         }
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeBy(64)
         compose.onNodeWithTag("dive_next_page").assertIsDisplayed()
-        compose.onNodeWithText("43").assertIsDisplayed()
+        compose.onAllNodesWithText("Canyon").onFirst().assertIsDisplayed()
         compose.onNodeWithTag("dive_pager").performTouchInput { up() }
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
@@ -283,7 +314,7 @@ class DiveDetailScreenshotTest {
 
         // The second swipe uses the new Dive's neighbours: it opens d3, not d2 again.
         compose.onNodeWithTag("dive_pager").performTouchInput {
-            swipe(start = Offset(width * 0.9f, height / 2f), end = Offset(width * 0.1f, height / 2f), durationMillis = 200)
+            swipe(start = Offset(width * 0.9f, height * 0.25f), end = Offset(width * 0.1f, height * 0.25f), durationMillis = 200)
         }
         compose.waitForIdle()
         assertEquals(listOf("d2", "d3"), opened)
@@ -292,7 +323,7 @@ class DiveDetailScreenshotTest {
     @Test
     fun `a released swipe keeps the new dive under the finger until its page is read`() {
         val opened = mutableListOf<String>()
-        val next = dive(number = 43).copy(id = "d2")
+        val next = dive(number = 43).copy(id = "d2", site = DiveViewSite("site-2", "Canyon"))
         val first = state(dive = dive(), nextDive = next)
         val second = state(
             dive = next,
@@ -318,13 +349,13 @@ class DiveDetailScreenshotTest {
             }
         }
         compose.onNodeWithTag("dive_pager").performTouchInput {
-            swipe(start = Offset(width * 0.9f, height / 2f), end = Offset(width * 0.1f, height / 2f), durationMillis = 200)
+            swipe(start = Offset(width * 0.9f, height * 0.25f), end = Offset(width * 0.1f, height * 0.25f), durationMillis = 200)
         }
         compose.waitForIdle()
         assertEquals(listOf("d2"), opened)
         // The page is not read yet: the pager still holds the dragged page, not the middle page of the departed Dive.
         compose.onNodeWithTag("dive_next_page").assertIsDisplayed()
-        compose.onNodeWithText("43").assertIsDisplayed()
+        compose.onAllNodesWithText("Canyon").onFirst().assertIsDisplayed()
 
         // The page arrives: the re-anchor lands on the same Dive, so the departed page is never shown again.
         compose.runOnIdle { current.value = second }
@@ -336,8 +367,8 @@ class DiveDetailScreenshotTest {
     @Test
     fun `a store write during the drag keeps the page and opens the dive the drag started on`() {
         val opened = mutableListOf<String>()
-        val d2 = dive(number = 43).copy(id = "d2")
-        val d3 = dive(number = 44).copy(id = "d3")
+        val d2 = dive(number = 43).copy(id = "d2", site = DiveViewSite("site-2", "Canyon"))
+        val d3 = dive(number = 44).copy(id = "d3", site = DiveViewSite("site-2", "Deep Reef"))
         val first = state(
             dive = dive(),
             neighbours = NeighboursView(
@@ -366,9 +397,9 @@ class DiveDetailScreenshotTest {
         }
         compose.mainClock.autoAdvance = false
         compose.onNodeWithTag("dive_pager").performTouchInput {
-            down(Offset(width * 0.9f, height / 2f))
-            moveTo(Offset(width * 0.7f, height / 2f))
-            moveTo(Offset(width * 0.5f, height / 2f))
+            down(Offset(width * 0.9f, height * 0.25f))
+            moveTo(Offset(width * 0.7f, height * 0.25f))
+            moveTo(Offset(width * 0.5f, height * 0.25f))
         }
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeBy(64)
@@ -377,9 +408,9 @@ class DiveDetailScreenshotTest {
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeBy(64)
         compose.onNodeWithTag("dive_next_page").assertIsDisplayed()
-        compose.onNodeWithText("43").assertIsDisplayed()
+        compose.onAllNodesWithText("Canyon").onFirst().assertIsDisplayed()
         compose.onNodeWithTag("dive_pager").performTouchInput {
-            moveTo(Offset(width * 0.1f, height / 2f))
+            moveTo(Offset(width * 0.1f, height * 0.25f))
             up()
         }
         compose.mainClock.autoAdvance = true
@@ -387,8 +418,8 @@ class DiveDetailScreenshotTest {
         assertEquals(listOf("d2"), opened)
         // Still the Dive the drag started on, not the d3 the store write put in the live list.
         compose.onNodeWithTag("dive_next_page").assertIsDisplayed()
-        compose.onNodeWithText("43").assertIsDisplayed()
-        compose.onNodeWithText("44").assertDoesNotExist()
+        compose.onAllNodesWithText("Canyon").onFirst().assertIsDisplayed()
+        compose.onNodeWithText("Deep Reef").assertDoesNotExist()
     }
 
     @Test
@@ -409,7 +440,7 @@ class DiveDetailScreenshotTest {
             opened = opened,
         )
         compose.onNodeWithTag("dive_pager").performTouchInput {
-            swipe(start = Offset(width * 0.9f, height / 2f), end = Offset(width * 0.1f, height / 2f), durationMillis = 200)
+            swipe(start = Offset(width * 0.9f, height * 0.25f), end = Offset(width * 0.1f, height * 0.25f), durationMillis = 200)
         }
         compose.waitForIdle()
         assertTrue(opened.isEmpty())
@@ -425,7 +456,7 @@ class DiveDetailScreenshotTest {
             opened = opened,
         )
         compose.onNodeWithTag("dive_pager").performTouchInput {
-            swipe(start = Offset(width * 0.1f, height / 2f), end = Offset(width * 0.9f, height / 2f), durationMillis = 200)
+            swipe(start = Offset(width * 0.1f, height * 0.25f), end = Offset(width * 0.9f, height * 0.25f), durationMillis = 200)
         }
         compose.waitForIdle()
         assertEquals(listOf("d0"), opened)
@@ -449,7 +480,7 @@ class DiveDetailScreenshotTest {
             opened = opened,
         )
         compose.onNodeWithTag("dive_pager").performTouchInput {
-            swipe(start = Offset(width * 0.1f, height / 2f), end = Offset(width * 0.9f, height / 2f), durationMillis = 200)
+            swipe(start = Offset(width * 0.1f, height * 0.25f), end = Offset(width * 0.9f, height * 0.25f), durationMillis = 200)
         }
         compose.waitForIdle()
         assertTrue(opened.isEmpty())
@@ -472,7 +503,7 @@ class DiveDetailScreenshotTest {
             onOpenDive = opened::add,
         )
         compose.onNodeWithTag("dive_pager").performTouchInput {
-            swipe(start = Offset(width * 0.9f, height / 2f), end = Offset(width * 0.1f, height / 2f), durationMillis = 200)
+            swipe(start = Offset(width * 0.9f, height * 0.25f), end = Offset(width * 0.1f, height * 0.25f), durationMillis = 200)
         }
         compose.waitForIdle()
         assertTrue(opened.isEmpty())
@@ -498,7 +529,7 @@ class DiveDetailScreenshotTest {
         )
         // The start-of-list end-stop: swipe right, let it spring back.
         compose.onNodeWithTag("dive_pager").performTouchInput {
-            swipe(start = Offset(width * 0.1f, height / 2f), end = Offset(width * 0.9f, height / 2f), durationMillis = 200)
+            swipe(start = Offset(width * 0.1f, height * 0.25f), end = Offset(width * 0.9f, height * 0.25f), durationMillis = 200)
         }
         compose.waitForIdle()
         assertTrue(opened.isEmpty())
@@ -506,7 +537,7 @@ class DiveDetailScreenshotTest {
 
         // The collector survived the spring-back: the valid direction still opens the next Dive.
         compose.onNodeWithTag("dive_pager").performTouchInput {
-            swipe(start = Offset(width * 0.9f, height / 2f), end = Offset(width * 0.1f, height / 2f), durationMillis = 200)
+            swipe(start = Offset(width * 0.9f, height * 0.25f), end = Offset(width * 0.1f, height * 0.25f), durationMillis = 200)
         }
         compose.waitForIdle()
         assertEquals(listOf("d2"), opened)
@@ -532,12 +563,12 @@ class DiveDetailScreenshotTest {
         compose.mainClock.autoAdvance = false
         // The start-of-list end-stop; stop the clock while its spring-back is under way.
         compose.onNodeWithTag("dive_pager").performTouchInput {
-            swipe(start = Offset(width * 0.1f, height / 2f), end = Offset(width * 0.9f, height / 2f), durationMillis = 200)
+            swipe(start = Offset(width * 0.1f, height * 0.25f), end = Offset(width * 0.9f, height * 0.25f), durationMillis = 200)
         }
         compose.mainClock.advanceTimeBy(250)
         // A second end-stop drag interrupts the spring-back and settles back on the same empty page.
         compose.onNodeWithTag("dive_pager").performTouchInput {
-            swipe(start = Offset(width * 0.1f, height / 2f), end = Offset(width * 0.9f, height / 2f), durationMillis = 200)
+            swipe(start = Offset(width * 0.1f, height * 0.25f), end = Offset(width * 0.9f, height * 0.25f), durationMillis = 200)
         }
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
@@ -546,7 +577,7 @@ class DiveDetailScreenshotTest {
 
         // The interrupted spring-back still leaves the gesture listener alive.
         compose.onNodeWithTag("dive_pager").performTouchInput {
-            swipe(start = Offset(width * 0.9f, height / 2f), end = Offset(width * 0.1f, height / 2f), durationMillis = 200)
+            swipe(start = Offset(width * 0.9f, height * 0.25f), end = Offset(width * 0.1f, height * 0.25f), durationMillis = 200)
         }
         compose.waitForIdle()
         assertEquals(listOf("d2"), opened)
@@ -562,28 +593,80 @@ class DiveDetailScreenshotTest {
     }
 
     @Test
-    fun `the header's arrows are disabled at the ends and the back arrow is there`() {
+    fun `the first dive disables Previous with a list-neutral state and keeps Next enabled`() {
+        render(
+            state(
+                dive = dive(),
+                neighbours = NeighboursView(
+                    previous = null,
+                    next = NeighboursViewNext("d2"),
+                    position = 1,
+                    total = 312,
+                ),
+            ),
+        )
+        compose.onNodeWithContentDescription("Previous dive")
+            .assertIsNotEnabled()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "No previous dive in this list"))
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithContentDescription("Next dive")
+            .assertIsEnabled()
+            .assertHasClickAction()
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
+        capture("dive_first.png")
+    }
+
+    @Test
+    fun `the last dive disables Next with a list-neutral state and keeps Previous enabled`() {
+        render(
+            state(
+                dive = dive(),
+                neighbours = NeighboursView(
+                    previous = NeighboursViewPrevious("d0"),
+                    next = null,
+                    position = 312,
+                    total = 312,
+                ),
+            ),
+        )
+        compose.onNodeWithContentDescription("Previous dive").assertIsEnabled()
+        compose.onNodeWithContentDescription("Next dive")
+            .assertIsNotEnabled()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "No next dive in this list"))
+        capture("dive_last.png")
+    }
+
+    @Test
+    fun `a one-dive list disables both arrows and the back arrow is there`() {
         render(
             state(
                 dive = dive(),
                 neighbours = NeighboursView(previous = null, next = null, position = 1, total = 1),
             ),
         )
-        compose.onNodeWithContentDescription("Previous dive (unavailable)").assertIsNotEnabled()
-        compose.onNodeWithContentDescription("Next dive (unavailable)").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Back").assertIsEnabled()
+        compose.onNodeWithContentDescription("Previous dive")
+            .assertIsNotEnabled()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "No previous dive in this list"))
+        compose.onNodeWithContentDescription("Next dive")
+            .assertIsNotEnabled()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "No next dive in this list"))
+        compose.onNodeWithContentDescription("More actions").assertDoesNotExist()
     }
 
     @Test
-    fun `a dive outside the list shows no neighbour arrows`() {
+    fun `a dive outside the list shows no neighbour arrows or overflow menu`() {
         render(
             state(
                 dive = dive(),
                 neighbours = NeighboursView(previous = null, next = null, position = null, total = 0),
             ),
         )
-        compose.onNodeWithContentDescription("Previous dive (unavailable)").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Next dive (unavailable)").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Previous dive").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Next dive").assertDoesNotExist()
+        compose.onNodeWithContentDescription("More actions").assertDoesNotExist()
     }
 
     @Test
@@ -603,12 +686,34 @@ class DiveDetailScreenshotTest {
         // The app bar sits above the scrolling page: the action keeps the same place whatever the content does.
         val pagerTop = compose.onNodeWithTag("dive_pager").getBoundsInRoot().top.value
         assertTrue(edit.getBoundsInRoot().bottom.value <= pagerTop)
-        // A different kind of action: the design system's s2 keeps a tap on the boundary from paging instead (FAH-506).
         val next = compose.onNodeWithContentDescription("Next dive").getBoundsInRoot()
-        assertTrue(edit.getBoundsInRoot().left - next.right >= Spacing.s2)
+        assertTrue(
+            "Edit keeps s2 from Next: $next ${edit.getBoundsInRoot()}",
+            edit.getBoundsInRoot().left - next.right >= Spacing.s2,
+        )
         edit.performClick()
         assertEquals(1, edits)
         capture("dive_edit_action.png")
+    }
+
+    @Test
+    fun `the top bar lays out back, title, Previous, Next and Edit in order with 48 dp targets`() {
+        render(state(dive = dive()), showEdit = true)
+        val back = compose.onNodeWithContentDescription("Back").getBoundsInRoot()
+        val title = compose.onNodeWithText("Dive 42").getBoundsInRoot()
+        val previous = compose.onNodeWithContentDescription("Previous dive").getBoundsInRoot()
+        val next = compose.onNodeWithContentDescription("Next dive").getBoundsInRoot()
+        val edit = compose.onNodeWithContentDescription("Edit").getBoundsInRoot()
+        assertTrue("the title starts after the back target: $back $title", title.left >= back.right)
+        assertTrue("Previous follows the title: $title $previous", previous.left >= title.right)
+        assertTrue("Next follows Previous: $previous $next", next.left >= previous.right)
+        assertTrue("Edit keeps s2 from Next: $next $edit", edit.left - next.right >= Spacing.s2)
+        listOf("Previous dive", "Next dive", "Edit").forEach { label ->
+            compose.onNodeWithContentDescription(label)
+                .assertHasClickAction()
+                .assertWidthIsAtLeast(48.dp)
+                .assertHeightIsAtLeast(48.dp)
+        }
     }
 
     @Test
@@ -639,11 +744,34 @@ class DiveDetailScreenshotTest {
     @Config(qualifiers = "en-rUS-w320dp-h891dp-xxhdpi")
     fun `the edit action at 320 dp and 200 percent`() {
         render(state(dive = dive()), showEdit = true, fontScale = 2f)
-        val edit = compose.onNodeWithContentDescription("Edit")
-        edit.assertIsDisplayed()
-        val next = compose.onNodeWithContentDescription("Next dive").getBoundsInRoot()
-        assertTrue(edit.getBoundsInRoot().left - next.right >= Spacing.s2)
+        compose.onNodeWithContentDescription("Edit").assertIsDisplayed()
         capture("dive_edit_action_narrow_2x.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the german top bar at 320 dp and 200 percent fits the back arrow, arrows and Edit in the stacked icon row`() {
+        render(state(dive = dive()), showEdit = true, fontScale = 2f)
+        listOf("Zurück", "Vorheriger Tauchgang", "Nächster Tauchgang", "Bearbeiten").forEach { label ->
+            compose.onNodeWithContentDescription(label)
+                .assertIsDisplayed()
+                .assertHasClickAction()
+                .assertWidthIsAtLeast(48.dp)
+                .assertHeightIsAtLeast(48.dp)
+        }
+        val back = compose.onNodeWithContentDescription("Zurück").getBoundsInRoot()
+        val previous = compose.onNodeWithContentDescription("Vorheriger Tauchgang").getBoundsInRoot()
+        val next = compose.onNodeWithContentDescription("Nächster Tauchgang").getBoundsInRoot()
+        val edit = compose.onNodeWithContentDescription("Bearbeiten").getBoundsInRoot()
+        val title = compose.onNodeWithText("Tauchgang 42").getBoundsInRoot()
+        val root = compose.onRoot().getBoundsInRoot()
+        assertTrue("the back arrow starts the row: $back $root", back.left >= root.left)
+        assertTrue("the chevrons follow each other: $previous $next", previous.right <= next.left)
+        assertTrue("Edit follows Next: $next $edit", next.right <= edit.left)
+        assertTrue("Edit fits the width: $edit $root", edit.right <= root.right)
+        assertTrue("the title stacks under the back arrow: $title $back", title.top >= back.bottom)
+        assertTrue("the title stacks under the icons: $title $edit", title.top >= edit.bottom)
+        capture("dive_edit_action_de_narrow_2x.png")
     }
 
     @Test
@@ -651,7 +779,9 @@ class DiveDetailScreenshotTest {
         render(state(dive = dive()))
         compose.onNodeWithContentDescription("Edit").assertDoesNotExist()
         compose.onNodeWithContentDescription("Back").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Previous dive").assertIsDisplayed()
         compose.onNodeWithContentDescription("Next dive").assertIsDisplayed()
+        compose.onNodeWithContentDescription("More actions").assertDoesNotExist()
     }
 
     @Test
@@ -754,6 +884,16 @@ class DiveDetailScreenshotTest {
     }
 
     @Test
+    fun `the profile summary sentence is the TalkBack text`() {
+        render(state(dive = dive()))
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasTestTag("dive_profile_chart"))
+        compose.onNodeWithTag("dive_profile_chart")
+            .assert(hasContentDescription("Deepest point 24.3 m after 27 min; 50 min in total.", substring = true))
+        compose.onNodeWithText("Deepest point 24.3 m after 27 min; 50 min in total.", substring = true)
+            .assertExists()
+    }
+
+    @Test
     fun `the sync line says it is polling and when the store was last filled`() {
         render(state(dive = dive(), syncedAt = "2026-11-18T12:00:00Z"))
         compose.onNodeWithText("Polling — last synced 18 Nov 2026, 13:00.").assertIsDisplayed()
@@ -800,16 +940,24 @@ class DiveDetailScreenshotTest {
     }
 
     @Test
-    fun `a missing dive says it is not there`() {
-        render(DiveDetailUiState(loading = false, error = "not_found"))
+    fun `a missing dive says it is not there and goes back to the logbook`() {
+        var backs = 0
+        render(DiveDetailUiState(loading = false, error = "not_found"), onBack = { backs++ })
         compose.onNodeWithText("Dive not found").assertIsDisplayed()
         compose.onNodeWithText("This dive doesn’t exist or isn’t yours.").assertIsDisplayed()
+        compose.onNodeWithText("Back to the logbook").performClick()
+        assertEquals(1, backs)
     }
 
     @Test
     fun `the first load is the page's skeleton, not a spinner`() {
         render(DiveDetailUiState(loading = true))
         compose.onNodeWithContentDescription("Loading…").assertExists()
+        compose.onNodeWithContentDescription("Back").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Previous dive").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Next dive").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Edit").assertDoesNotExist()
+        compose.onNodeWithContentDescription("More actions").assertDoesNotExist()
         compose.mainClock.advanceTimeBy(250)
         capture("dive_loading.png")
     }
@@ -834,12 +982,14 @@ class DiveDetailScreenshotTest {
     }
 
     @Test
-    fun `a failed profile leaves the rest of the page standing`() {
+    fun `a failed profile says so and keeps the values above`() {
         render(state(dive = dive(), profileSamples = null, samplesError = "internal_error"))
         compose.onNodeWithText("Dive 42").assertIsDisplayed()
-        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("The instance had a problem. Try again later."))
-        compose.onNodeWithText("The instance had a problem. Try again later.").assertIsDisplayed()
-        compose.onNodeWithText("Try again").assertIsDisplayed()
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("The values above are not affected."))
+        compose.onNodeWithText("The depth profile couldn’t be drawn.").assertIsDisplayed()
+        compose.onNodeWithText("The values above are not affected.").assertIsDisplayed()
+        compose.onNodeWithText("The instance had a problem. Try again later.").assertDoesNotExist()
+        compose.onNodeWithText("Try again").assertDoesNotExist()
         capture("dive_profile_failed.png")
     }
 
@@ -876,6 +1026,7 @@ class DiveDetailScreenshotTest {
         list.performScrollToNode(hasText("Cylinder 1"))
         compose.onNodeWithText("12 L · Steel · 232 bar working pressure · Air").assertIsDisplayed()
         compose.onNodeWithText("200 bar → 50 bar (150 bar used)").assertIsDisplayed()
+        list.performScrollToNode(hasText("16.5 L/min"))
         compose.onNodeWithText("16.5 L/min").assertIsDisplayed()
         compose.onNodeWithText("11.0 bar/min").assertIsDisplayed()
         list.performScrollToNode(hasText("Weighting"))
@@ -936,7 +1087,8 @@ class DiveDetailScreenshotTest {
             ),
         )
         compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("The dive is shorter than 15 minutes."))
-        compose.onNodeWithText("SAC").assertTextEquals("SAC", "The dive is shorter than 15 minutes.")
+        compose.onNodeWithText("SAC")
+            .assertTextEquals("SAC", "Not known", "The dive is shorter than 15 minutes.")
         compose.onNodeWithText("The dive is shorter than 15 minutes.").assertIsDisplayed()
         capture("dive_sac_missing.png")
     }
@@ -967,7 +1119,7 @@ class DiveDetailScreenshotTest {
         )
         compose.onNodeWithText("Dive 42").assertIsDisplayed()
         capture("dive_narrow_2x.png")
-        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("Its depths read about 2 % shallow."))
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("Water type differs from the site"))
         capture("dive_narrow_2x_water.png")
         compose.onNodeWithTag("dive_scroll").performScrollToNode(hasTestTag("dive_profile_chart"))
         capture("dive_narrow_2x_profile.png")
@@ -1005,6 +1157,15 @@ class DiveDetailScreenshotTest {
             fontScale = 2f,
         )
         compose.onNodeWithText("Tauchgang 42").assertIsDisplayed()
+        compose.onAllNodesWithText("MITTLERE TIEFE").onFirst().assertIsDisplayed()
+        compose.onNodeWithText("DURCHSCHNITTLICHE TIEFE").assertDoesNotExist()
+        val labels = listOf("MAXIMALE TIEFE", "DAUER", "GASVERBRAUCH", "MITTLERE TIEFE")
+        val first = compose.onNodeWithText(labels.first()).getBoundsInRoot()
+        val firstHeight = first.bottom.value - first.top.value
+        labels.drop(1).forEach { label ->
+            val bounds = compose.onNodeWithText(label).getBoundsInRoot()
+            assertEquals(firstHeight, bounds.bottom.value - bounds.top.value, 0.5f)
+        }
         capture("dive_de_narrow_2x.png")
         compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("Aufzeichnungen"))
         capture("dive_de_narrow_2x_recordings.png")
@@ -1113,23 +1274,23 @@ class DiveDetailScreenshotTest {
     @Test
     fun `the primary recording is marked`() {
         render(state(dive = dive()))
-        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("Primary"))
-        compose.onNodeWithText("Primary").assertIsDisplayed()
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("Primary", substring = true))
+        compose.onNodeWithText("Recording 1 · Primary").assertIsDisplayed()
     }
 
     @Test
-    fun `the last section keeps the section rhythm above the bottom bar`() {
+    fun `the last section keeps the body rhythm above the bottom of the page`() {
         render(state(dive = dive(position = DiveViewPosition(52.1, 4.3))))
         val scroll = compose.onNodeWithTag("dive_scroll")
         scroll.performScrollToNode(hasTestTag("dive_position"))
-        // Past the end, the list stops with the content padding showing: one section rhythm above the bar.
+        // Past the end, the list stops with the content padding showing: the body's bottom rhythm.
         scroll.performTouchInput {
             swipe(start = Offset(width / 2f, height * 0.9f), end = Offset(width / 2f, 0f), durationMillis = 200)
         }
         compose.waitForIdle()
         val gap = compose.onNodeWithTag("dive_scroll").getBoundsInRoot().bottom -
             compose.onNodeWithTag("dive_position").getBoundsInRoot().bottom
-        assertEquals(Spacing.s5.value, gap.value, 0.5f)
+        assertEquals(DiveBodyBottomPadding.value, gap.value, 0.5f)
         capture("dive_bottom_spacing.png")
     }
 
