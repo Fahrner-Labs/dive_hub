@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -50,11 +51,15 @@ private val BottomSheetHandleBottomGap = 10.dp
 
 private val BottomSheetRowStyle: TextStyle = DiveHubText.body.copy(fontSize = 15.sp, lineHeight = 20.sp)
 
+/** The loading skeleton's node, so tests can tell the shown rows from the hidden waiting slot. */
+internal const val BottomSheetSkeletonTag = "bottom_sheet_skeleton"
+
 /**
  * The kit bottom sheet (components.md row 9): 16 dp top corners on the sheet tone, a 36 × 4 dp drag handle, 24 dp
  * side padding and 48 dp rows, over a scrim. [loading] replaces the content with two skeleton rows and names the
- * busy state for TalkBack; the sheet never flashes placeholder digits or "Loading…" text on screen. The content slot
- * carries either action rows, the search field's status line and way on, or the account menu's header and rows.
+ * busy state for TalkBack; the sheet never flashes placeholder digits or "Loading…" text on screen. The rows wait
+ * 150 ms and stay at least 400 ms once shown, like [Skeleton]. The content slot carries either action rows, the
+ * search field's status line and way on, or the account menu's header and rows.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,6 +71,7 @@ fun BottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val shape = RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet)
+    val skeletonVisible = rememberSkeletonVisible(loading)
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
@@ -81,10 +87,10 @@ fun BottomSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(start = Spacing.s5, end = Spacing.s5, bottom = Spacing.s5),
         ) {
-            if (loading) {
-                BottomSheetSkeleton()
-            } else {
-                content()
+            when {
+                skeletonVisible -> BottomSheetSkeleton()
+                loading -> BottomSheetSkeletonWaiting()
+                else -> content()
             }
         }
     }
@@ -141,11 +147,23 @@ private fun BottomSheetHandle() {
 
 @Composable
 private fun BottomSheetSkeleton() {
+    BottomSheetSkeletonRows(
+        alpha = rememberSkeletonAlpha("bottom sheet"),
+        modifier = Modifier.testTag(BottomSheetSkeletonTag),
+    )
+}
+
+@Composable
+private fun BottomSheetSkeletonWaiting() {
+    BottomSheetSkeletonRows(alpha = 0f, modifier = Modifier)
+}
+
+@Composable
+private fun BottomSheetSkeletonRows(alpha: Float, modifier: Modifier) {
     val label = stringResource(R.string.loading)
-    val alpha = rememberSkeletonAlpha("bottom sheet")
     val barHeight = with(LocalDensity.current) { BottomSheetRowStyle.fontSize.toDp() }
     Column(
-        Modifier.semantics {
+        modifier.semantics {
             contentDescription = label
             progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
         },
