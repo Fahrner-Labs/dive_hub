@@ -64,10 +64,21 @@ data class LogbookUiState(
     val loadingPage: Boolean = false,
     /** The last later-page request failed; the rows already shown stay and the footer offers a retry. */
     val pageError: Boolean = false,
+    /**
+     * The offset of the next API page for a server-answered filter; null before the first read and for the stored
+     * list.
+     */
+    val nextPageOffset: Int? = null,
 ) {
-    /** Whether a server-answered filter has rows the API has not sent yet. */
-    val hasMore: Boolean get() = paged && data != null && data.dives.size < data.total
+    /** Whether a server-answered filter has pages the API has not sent yet. */
+    val hasMore: Boolean
+        get() {
+            val view = data ?: return false
+            return paged && (nextPageOffset ?: view.dives.size) < view.total
+        }
 }
+
+private data class LogbookReadResult(val read: LogbookRead, val pagesRead: Int = 0)
 
 /**
  * The read-only logbook (ADR 0040): the Diver's whole stored list under its month groups, the "Show only" filters and
@@ -177,9 +188,10 @@ class LogbookViewModel(
     fun loadMore() {
         val snapshot = _state.value
         val data = snapshot.data ?: return
-        if (!snapshot.paged || snapshot.loadingPage || data.dives.size >= data.total) return
+        if (!snapshot.paged || snapshot.loadingPage || !snapshot.hasMore) return
         val filters = snapshot.filters
-        val page = LogbookPaging.nextPage(data.dives.size)
+        val page = snapshot.nextPageOffset?.let(LogbookPaging::nextPage)
+            ?: LogbookPaging.nextPage(data.dives.size)
         val generation = currentRead
         _state.update { it.copy(loadingPage = true, pageError = false) }
         moreJob?.cancel()
@@ -211,6 +223,7 @@ class LogbookViewModel(
                     offline = offlineState.value,
                     loadingPage = false,
                     pageError = false,
+                    nextPageOffset = LogbookPaging.offset(page + 1),
                 )
             }
         }
@@ -244,11 +257,12 @@ class LogbookViewModel(
                 filterUnavailable = if (keepNotice) it.filterUnavailable else false,
                 loadingPage = false,
                 pageError = false,
+                nextPageOffset = if (keepData) it.nextPageOffset else null,
             )
         }
         val result = try {
             withContext(ioDispatcher) {
-                if (paged) readServerFiltered(filters, keepRows) else store.list(filters)
+                if (paged) readServerFiltered(filters, keepRows) else LogbookReadResult(store.list(filters))
             }
         } catch (error: DiveHubException) {
             if (currentRead != generation) return
@@ -267,6 +281,7 @@ class LogbookViewModel(
                     data = if (preSync) null else cached.data,
                     loadingPage = false,
                     pageError = false,
+                    nextPageOffset = null,
                     lastCounts = if (preSync) it.lastCounts else cached.data.counts,
                     syncedAt = if (preSync) null else cached.syncedAt,
                     profilePending = cached.profilePending,
@@ -279,17 +294,18 @@ class LogbookViewModel(
         // A page change, filter change or newer read owns the state now.
         if (currentRead != generation) return
         // Before the first sync there is nothing to show: keep the loading state, or the pre-sync offline state.
-        if (result.syncedAt == null && result.data.total == 0) {
+        if (result.read.syncedAt == null && result.read.data.total == 0) {
             _state.update {
                 it.copy(
                     loading = !offlineState.value,
                     refreshing = false,
                     data = null,
                     syncedAt = null,
-                    profilePending = result.profilePending,
+                    profilePending = result.read.profilePending,
                     offline = offlineState.value,
                     loadingPage = false,
                     pageError = false,
+                    nextPageOffset = if (paged) LogbookPaging.offset(result.pagesRead + 1) else null,
                 )
             }
             return
@@ -298,15 +314,16 @@ class LogbookViewModel(
             it.copy(
                 loading = false,
                 refreshing = false,
-                data = result.data,
-                lastCounts = result.data.counts,
-                syncedAt = result.syncedAt,
-                profilePending = result.profilePending,
+                data = result.read.data,
+                lastCounts = result.read.data.counts,
+                syncedAt = result.read.syncedAt,
+                profilePending = result.read.profilePending,
                 offline = offlineState.value,
                 error = null,
                 filterUnavailable = false,
                 loadingPage = false,
                 pageError = false,
+                nextPageOffset = if (paged) LogbookPaging.offset(result.pagesRead + 1) else null,
             )
         }
         val directory = providers ?: api.providers().also {
@@ -320,24 +337,25 @@ class LogbookViewModel(
      * The two Push-backed filters go to the API, which still pages; everything else comes from the store whole.
      * A keep-data reread (a follow or refresh) reads at least [minRows] rows so appended pages stay on screen.
      */
-    private suspend fun readServerFiltered(filters: Set<LogbookFilter>, minRows: Int): LogbookRead {
-        var page = 1
-        var read = readServerFilteredPage(page, filters)
+    private suspend fun readServerFiltered(filters: Set<LogbookFilter>, minRows: Int): LogbookReadResult {
+        var pagesRead = 1
+        var read = readServerFilteredPage(pagesRead, filters)
         while (
             read.data.dives.isNotEmpty() &&
             read.data.dives.size < minRows &&
             read.data.dives.size < read.data.total
         ) {
-            page += 1
-            val next = readServerFilteredPage(page, filters)
+            val nextPage = pagesRead + 1
+            val next = readServerFilteredPage(nextPage, filters)
             if (next.data.dives.isEmpty()) break
+            pagesRead = nextPage
             read = read.copy(
                 data = LogbookPaging.append(read.data, next.data),
                 syncedAt = next.syncedAt,
                 profilePending = next.profilePending,
             )
         }
-        return read
+        return LogbookReadResult(read, pagesRead)
     }
 
     private suspend fun readServerFilteredPage(page: Int, filters: Set<LogbookFilter>): LogbookRead {

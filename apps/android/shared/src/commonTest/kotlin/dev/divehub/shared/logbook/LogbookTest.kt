@@ -68,6 +68,7 @@ class LogbookPagingTest {
         assertEquals(25, LogbookPaging.offset(2))
         assertEquals(1, LogbookPaging.nextPage(0))
         assertEquals(2, LogbookPaging.nextPage(25))
+        assertEquals(3, LogbookPaging.nextPage(49))
         assertEquals(3, LogbookPaging.nextPage(50))
     }
 
@@ -94,6 +95,30 @@ class LogbookPagingTest {
         assertEquals(60, merged.total)
         assertEquals(listOf(april, march), merged.months)
         assertEquals(counts(noRecording = 3), merged.counts)
+    }
+
+    @Test
+    fun `a later page that repeats a dive keeps it once and keeps the server totals`() {
+        val april = DiveListViewMonthsItem("2026-04", 30, 90_000.0)
+        val first = DiveListView(
+            dives = listOf(dive("a"), dive("b")),
+            total = 60,
+            counts = counts(noRecording = 3),
+            totals = DiveListViewTotals(312, 648_000.0, 40.2, "2026-04-02T09:00:00Z"),
+            months = listOf(april),
+        )
+        val second = DiveListView(
+            dives = listOf(dive("b"), dive("c")),
+            total = 61,
+            counts = counts(noRecording = 4),
+            totals = DiveListViewTotals(313, 651_000.0, 40.2, "2026-04-02T09:00:00Z"),
+            months = listOf(april),
+        )
+        val merged = LogbookPaging.append(first, second)
+        assertEquals(listOf("a", "b", "c"), merged.dives.map { it.id })
+        assertEquals(61, merged.total)
+        assertEquals(second.counts, merged.counts)
+        assertEquals(second.totals, merged.totals)
     }
 
     @Test
