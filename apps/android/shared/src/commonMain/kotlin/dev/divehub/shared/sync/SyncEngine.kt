@@ -320,20 +320,22 @@ class SyncEngine(
 
     /** The store's per-phase counts, read in one transaction so a concurrent write cannot mix two snapshots. */
     fun progress(): SyncProgress = store.transaction {
-        val active = store.allDives().filter { it.deletedAt == null }
-        val awaiting = active.count { !profileSynced(it.id) }
+        val state = store.syncState()
+        val active = store.activeDiveCount()
+        val detailed = store.detailedDiveCount()
+        val awaiting = store.divesAwaitingProfilesCount(ENTITY_PROFILE_PREFIX, PHASE_PROFILES)
         SyncProgress(
-            lastFullSyncAt = store.syncState().lastFullSyncAt,
-            lastHintAt = store.syncState().lastHintAt,
+            lastFullSyncAt = state.lastFullSyncAt,
+            lastHintAt = state.lastHintAt,
             metaDone = metaDone(),
-            detailsDone = active.all { it.version != null },
-            profilesDone = awaiting == 0,
-            storedDivers = store.divers().size.toLong(),
-            storedBodyWeights = store.allBodyWeights().size.toLong(),
-            storedDiveSites = store.diveSites().size.toLong(),
-            storedDives = store.activeDiveCount(),
-            detailedDives = active.count { it.version != null }.toLong(),
-            divesAwaitingProfiles = awaiting.toLong(),
+            detailsDone = detailed == active,
+            profilesDone = awaiting == 0L,
+            storedDivers = store.liveDiverCount(),
+            storedBodyWeights = store.bodyWeightCount(),
+            storedDiveSites = store.liveDiveSiteCount(),
+            storedDives = active,
+            detailedDives = detailed,
+            divesAwaitingProfiles = awaiting,
             syncing = syncing,
         )
     }
@@ -870,8 +872,14 @@ class SyncEngine(
         }
     }
 
-    private fun metaDone(): Boolean = listOf(ENTITY_DIVERS, ENTITY_BODY_WEIGHTS, ENTITY_DIVE_SITES, ENTITY_DIVES)
-        .all { store.checkpoint(it, PHASE_META)?.done == true }
+    private fun metaDone(): Boolean =
+        store.doneCheckpointCount(
+            PHASE_META,
+            ENTITY_DIVERS,
+            ENTITY_BODY_WEIGHTS,
+            ENTITY_DIVE_SITES,
+            ENTITY_DIVES,
+        ) == 4L
 
     private fun checkpoint(
         entity: String,
