@@ -142,6 +142,66 @@ class LogbookViewModelTest {
     }
 
     @Test
+    fun `a page that repeats a dive after a shift shows it once and keeps the server total`() = runTest(dispatcher) {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val store = DiveStore.create(driver)
+        try {
+            store.upsertDive(dive("dive-1", "2026-11-01T10:00:00.000Z"))
+            val queries = mutableListOf<String?>()
+            var shifted = false
+            val headers = headersOf(HttpHeaders.ContentType, "application/json")
+            val engine = MockEngine { request ->
+                when (request.url.encodedPath) {
+                    "/api/providers", "/api/connections" -> respond("[]", HttpStatusCode.OK, headers)
+                    "/api/dives" -> {
+                        queries += request.url.encodedQuery
+                        val offset = request.url.parameters["offset"]?.toInt() ?: 0
+                        val ids = if (!shifted) {
+                            shifted = true
+                            (0 until 25).map { "page-$it" }
+                        } else {
+                            (listOf("new") + (0 until 60).map { "page-$it" }).drop(offset).take(25)
+                        }
+                        respond(pageJson(ids, total = 61), HttpStatusCode.OK, headers)
+                    }
+                    else -> respond("{}", HttpStatusCode.OK, headers)
+                }
+            }
+            val api = ApiClient(engine, "test", { null }, {}, Json { ignoreUnknownKeys = true }).also {
+                it.baseUrl = "http://test"
+            }
+            val viewModel = viewModel(StoreLogbook(store), api = api)
+            viewModel.start("diver-1")
+            advanceUntilIdle()
+            viewModel.toggle(LogbookFilter.CHANGED_SINCE_SENT)
+            awaitState { viewModel.state.value.data?.dives?.size == 25 }
+
+            viewModel.loadMore()
+            awaitState { viewModel.state.value.data?.dives?.size == 49 }
+
+            val shiftedData = viewModel.state.value.data!!
+            assertEquals(49, shiftedData.dives.size)
+            assertEquals(1, shiftedData.dives.count { it.id == "page-24" })
+            assertEquals(listOf("page-0", "page-48"), listOf(shiftedData.dives.first().id, shiftedData.dives.last().id))
+            assertEquals(61, shiftedData.total)
+            assertTrue(viewModel.state.value.hasMore)
+            assertTrue(queries.last().orEmpty().contains("offset=25"))
+
+            viewModel.loadMore()
+            awaitState { !viewModel.state.value.hasMore }
+
+            val last = viewModel.state.value.data!!
+            assertTrue(queries.last().orEmpty().contains("offset=50"))
+            assertEquals(60, last.dives.size)
+            assertEquals(60, last.dives.map { it.id }.distinct().size)
+            assertEquals(61, last.total)
+            viewModel.forget()
+        } finally {
+            driver.close()
+        }
+    }
+
+    @Test
     fun `a follow read keeps the appended pages`() = runTest(dispatcher) {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         val store = DiveStore.create(driver)
@@ -615,6 +675,22 @@ class LogbookViewModelTest {
             ),
         )
     }
+
+    private fun pageJson(ids: List<String>, total: Int): String = Json.encodeToString(
+        DiveListView(
+            dives = ids.map(::listItem),
+            total = total,
+            counts = DiveListViewCounts(
+                noRecording = 0,
+                noSite = 0,
+                withFindings = 0,
+                notAtProvider = 0,
+                changedSinceSent = 0,
+            ),
+            totals = DiveListViewTotals(dives = 312, durationSeconds = 648_000.0, deepestM = 40.2, lastDiveAt = null),
+            months = emptyList(),
+        ),
+    )
 
     private fun listItem(id: String) = DiveListViewDivesItem(
         id = id,

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -249,6 +251,22 @@ class LogbookScreenTest {
         render(state(listOf(dive("apr", "2026-04-02T09:00:00Z", "April Reef")), total = 60, paged = true).copy(loadingPage = true))
 
         compose.onNodeWithText("Loading more dives…").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a paged list counts the server total, not the rows loaded after a repeat was skipped`() {
+        val base = state(
+            monthDives(1..49),
+            total = 60,
+            paged = true,
+            filters = setOf(LogbookFilter.CHANGED_SINCE_SENT),
+        )
+        val data = requireNotNull(base.data).let { it.copy(totals = it.totals.copy(dives = 312)) }
+        render(base.copy(data = data, nextPageOffset = 75))
+
+        compose.onNodeWithText("60 of 312 dives").assertExists()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("60 dives in all"))
+        compose.onNodeWithText("60 dives in all").assertIsDisplayed()
     }
 
     @Test
