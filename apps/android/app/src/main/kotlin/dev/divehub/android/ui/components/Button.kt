@@ -449,6 +449,9 @@ private fun ButtonContent(
         val label = measurables[textIndex].measure(Constraints(maxWidth = maxTextWidth))
         val result = textLayoutResult[0]
         val hasPendingLines = pending && result != null && result.lineCount > 0
+        // A wrapped pending label can centre each line inside the text box, so the visual ink block can start right
+        // of the box's left edge. Measure the block from its min line-left and subtract that inset when placing the
+        // label, so the spinner is centred against the glyph block rather than the empty box padding.
         val blockLeft = if (hasPendingLines) {
             (0 until result.lineCount).minOf { result.getLineLeft(it) }.toInt()
         } else {

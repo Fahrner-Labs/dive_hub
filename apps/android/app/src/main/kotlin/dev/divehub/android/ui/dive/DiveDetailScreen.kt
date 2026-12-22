@@ -4,12 +4,8 @@ import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,12 +22,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,34 +36,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.divehub.android.R
-import dev.divehub.android.ui.DiveHubColors
 import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.DiveHubTopBar
 import dev.divehub.android.ui.Formats
 import dev.divehub.android.ui.LargeTextFontScale
 import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.SyncLine
+import dev.divehub.android.ui.TopBarActionButton
 import dev.divehub.android.ui.writes.WriteQueueLine
 import dev.divehub.android.ui.components.Avatar
 import dev.divehub.android.ui.components.Button
@@ -88,6 +76,7 @@ import dev.divehub.android.ui.components.SkeletonBar
 import dev.divehub.android.ui.components.SummaryCard
 import dev.divehub.android.ui.components.SummaryFigure
 import dev.divehub.android.ui.components.Tile
+import dev.divehub.android.ui.components.TileTitleStyle
 import dev.divehub.android.ui.components.rememberReducedMotion
 import dev.divehub.api.models.DiveView
 import dev.divehub.api.models.DiveViewCylindersItem
@@ -118,8 +107,6 @@ import dev.divehub.shared.logbook.ProviderDirectory
 import dev.divehub.shared.logbook.durationMinutes
 import dev.divehub.shared.logbook.initials
 import dev.divehub.shared.logbook.mixName
-import dev.divehub.shared.tools.depthIn
-import dev.divehub.shared.tools.pressureIn
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -127,25 +114,24 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
-import java.text.NumberFormat
 import java.util.Locale
 
 /** The pager draws the current Dive in the middle, so either adjacent page is one swipe away. (FAH-344) */
 private const val CURRENT_DIVE_PAGE = 1
 private const val PAGER_PAGES = 3
 
-/** The brief's named fixed dimensions, which are not spacing steps. */
+/**
+ * The approved F1 dive frame's body gap and side inset are 14 dp: components.md row 5 reads "14 dp between tiles,
+ * screen padding 12–14 dp", the mockup's `.scr .body` uses 14 px, and the Logbook shares the same 14 dp gutter.
+ * `Spacing.s4` (16 dp) is the general screen gutter; changing it here would move the approved F1 frame.
+ */
 private val BodyGutter = 14.dp
 private val TileGap = 14.dp
 internal val DiveBodyBottomPadding = 20.dp
-private val TopBarActionSize = 48.dp
-private val TopBarFocusInset = 2.dp
-private val TopBarFocusWidth = 2.dp
 private val RecordingIconSize = 22.dp
 private val LoadingChartHeight = 150.dp
 
 private val HeaderTitleStyle = DiveHubText.section.copy(lineHeight = 25.sp)
-private val TileTitleStyle = DiveHubText.bodyStrong.copy(fontSize = 15.sp, lineHeight = 20.sp)
 private val NotesStyle = DiveHubText.label.copy(fontWeight = FontWeight.Normal, lineHeight = 21.sp)
 private val LoadingFactLabelStyle = DiveHubText.label.copy(fontWeight = FontWeight.Normal, lineHeight = 19.sp)
 
@@ -484,10 +470,13 @@ private fun DiveTopBar(
         titleModifier = titleModifier,
         actions = {
             if (!loading) {
+                val actionTint = MaterialTheme.colorScheme.onSurface
                 if (inList) {
-                    TopBarIconAction(
+                    TopBarActionButton(
                         icon = R.drawable.ic_chevron_left,
                         label = stringResource(R.string.dive_previous),
+                        tint = actionTint,
+                        interactions = remember { MutableInteractionSource() },
                         onClick = { previous?.let(onOpenDive) },
                         enabled = previous != null,
                         stateText = if (previous == null) {
@@ -496,9 +485,11 @@ private fun DiveTopBar(
                             null
                         },
                     )
-                    TopBarIconAction(
+                    TopBarActionButton(
                         icon = R.drawable.ic_chevron_right,
                         label = stringResource(R.string.dive_next),
+                        tint = actionTint,
+                        interactions = remember { MutableInteractionSource() },
                         onClick = { next?.let(onOpenDive) },
                         enabled = next != null,
                         stateText = if (next == null) {
@@ -512,70 +503,17 @@ private fun DiveTopBar(
                     if (showEdit) Spacer(Modifier.width(Spacing.s2))
                 }
                 if (showEdit) {
-                    TopBarIconAction(
+                    TopBarActionButton(
                         icon = R.drawable.ic_pencil,
                         label = stringResource(R.string.dive_edit),
+                        tint = actionTint,
+                        interactions = remember { MutableInteractionSource() },
                         onClick = onEdit,
                     )
                 }
             }
         },
     )
-}
-
-/** A top-bar icon action: 48 dp target, ripple, press overlay and the kit's 2 dp focus ring; disabled uses dis-fg. */
-@Composable
-private fun TopBarIconAction(
-    @DrawableRes icon: Int,
-    label: String,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-    stateText: String? = null,
-) {
-    val interactions = remember { MutableInteractionSource() }
-    val focused by interactions.collectIsFocusedAsState()
-    val pressed by interactions.collectIsPressedAsState()
-    var nativeFocused by remember { mutableStateOf(false) }
-    val focusColor = DiveHubColors.focus
-    val pressColor = DiveHubColors.press
-    val tint = if (enabled) MaterialTheme.colorScheme.onSurface else DiveHubColors.disabledFg
-    Box(
-        Modifier
-            .size(TopBarActionSize)
-            .onFocusChanged { nativeFocused = it.isFocused }
-            .clickable(
-                interactionSource = interactions,
-                indication = null,
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .semantics {
-                contentDescription = label
-                if (stateText != null) stateDescription = stateText
-            }
-            .drawBehind {
-                if (pressed) drawCircle(color = pressColor)
-                if (focused || nativeFocused) {
-                    val stroke = TopBarFocusWidth.toPx()
-                    val inset = TopBarFocusInset.toPx()
-                    drawCircle(
-                        color = focusColor,
-                        radius = size.minDimension / 2f + inset + stroke / 2f,
-                        style = Stroke(width = stroke),
-                    )
-                }
-            }
-            .clip(CircleShape)
-            .indication(interactions, ripple()),
-        contentAlignment = Alignment.Center,
-    ) {
-        DiveHubIcon(
-            icon = icon,
-            contentDescription = null,
-            tint = tint,
-        )
-    }
 }
 
 private fun isNotFound(code: String?): Boolean = code == "dive_not_found" || code == "not_found"
@@ -783,10 +721,10 @@ private fun DiveSummary(dive: DiveView, primary: DiveViewRecordingsItem?, locale
     val values = dive.values
     val depthUnit = stringResource(if (imperial) R.string.dive_edit_unit_feet else R.string.dive_edit_unit_metres)
     val minutesUnit = stringResource(R.string.dive_edit_unit_minutes)
-    val maxDepth = values.maxDepthM?.let { depthNumber(locale, it, imperial) } ?: "–"
+    val maxDepth = values.maxDepthM?.let { Formats.depthValue(locale, it, imperial) } ?: "–"
     val duration = durationFigure(context, values.durationSeconds, minutesUnit)
     val gasUsed = gasUsedFigure(dive, primary, context, locale, imperial)
-    val averageDepth = values.avgDepthM?.let { depthNumber(locale, it, imperial) } ?: "–"
+    val averageDepth = values.avgDepthM?.let { Formats.depthValue(locale, it, imperial) } ?: "–"
     Column(Modifier.fillMaxWidth().padding(horizontal = BodyGutter)) {
         SummaryCard(
             figures = listOf(
@@ -819,9 +757,6 @@ private fun DiveSummary(dive: DiveView, primary: DiveViewRecordingsItem?, locale
     }
 }
 
-private fun depthNumber(locale: Locale, metres: Double, imperial: Boolean): String =
-    String.format(locale, "%.1f", depthIn(metres, imperial))
-
 private fun durationFigure(context: Context, seconds: Double, minutesUnit: String): Pair<String, String> {
     val minutes = durationMinutes(seconds)
     val hours = minutes / 60
@@ -850,7 +785,7 @@ private fun gasUsedFigure(
         val end = gas.endPressureBar
         if (start != null && end != null && start > end) start - end else null
     } ?: return "–" to null
-    val value = NumberFormat.getIntegerInstance(locale).format(pressureIn(usedBar, imperial))
+    val value = Formats.pressureValue(locale, usedBar, imperial)
     val unit = context.getString(if (imperial) R.string.dive_unit_psi else R.string.dive_unit_bar)
     return value to unit
 }
@@ -1011,7 +946,10 @@ private fun sacMissingText(context: Context, missing: String): String = when (mi
     else -> context.getString(R.string.dive_sac_missing)
 }
 
-/** The suit, the Lead entries and how the weighting felt (ADR 0031); nothing when the Dive has none of them. */
+/**
+ * The suit, the Lead entries and how the weighting felt (ADR 0031). Only composed when [hasWeighting], so the rows
+ * are never empty.
+ */
 @Composable
 private fun Weighting(dive: DiveView, locale: Locale, imperial: Boolean) {
     val context = LocalContext.current
@@ -1022,7 +960,6 @@ private fun Weighting(dive: DiveView, locale: Locale, imperial: Boolean) {
             add(stringResource(R.string.dive_feedback) to feedbackText(context, it, locale, imperial))
         }
     }
-    if (rows.isEmpty()) return
     Tile(Modifier.fillMaxWidth().padding(horizontal = BodyGutter)) {
         TileHeading(stringResource(R.string.dive_weighting))
         rows.forEachIndexed { index, (label, value) ->

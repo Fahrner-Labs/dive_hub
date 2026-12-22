@@ -27,10 +27,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.divehub.android.ui.DiveHubColors
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.Spacing
+
+internal val TileTitleStyle = DiveHubText.bodyStrong.copy(fontSize = 15.sp, lineHeight = 20.sp)
 
 /**
  * The kit's tile (components.md row 5): the `card` tone, [Radius.tile] corners, a 16 dp content inset, 12 dp between

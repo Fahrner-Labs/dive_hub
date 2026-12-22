@@ -108,7 +108,6 @@ private const val MaxAxisIntervals = 5.5f
 private val DepthSteps = listOf(1f, 2f, 5f, 10f, 20f, 25f, 50f, 100f, 200f, 250f, 500f)
 private val TimeSteps = listOf(1f, 2f, 5f, 10f, 15f, 20f, 30f, 60f, 120f, 180f, 300f, 600f)
 
-internal val ProfileChartTitleStyle = DiveHubText.bodyStrong.copy(fontSize = 15.sp, lineHeight = 20.sp)
 private val ReadoutLabelStyle = DiveHubText.meta.copy(fontSize = 11.sp, lineHeight = 13.sp)
 private val ReadoutValueStyle = DiveHubText.figureStrong.copy(
     fontSize = 22.sp,
@@ -154,7 +153,7 @@ fun ProfileChart(
         Text(
             title,
             modifier = Modifier.semantics { heading() },
-            style = ProfileChartTitleStyle,
+            style = TileTitleStyle,
         )
         ProfilePlot(
             depth = depth,

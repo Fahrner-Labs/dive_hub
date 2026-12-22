@@ -66,7 +66,9 @@ class TileScreenshotTest {
             }
             Text("Loading", style = DiveHubText.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Tile(Modifier.semantics { contentDescription = "Loading…" }) {
-                SkeletonBar(Modifier.fillMaxWidth(0.62f))
+                Column(Modifier.padding(vertical = Spacing.s3)) {
+                    SkeletonBar(Modifier.fillMaxWidth(0.62f))
+                }
                 ListRowSkeleton()
                 ListRowSkeleton(showTopDivider = true)
                 ListRowSkeleton(showTopDivider = true)

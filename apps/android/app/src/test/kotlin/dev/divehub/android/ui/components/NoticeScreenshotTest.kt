@@ -9,15 +9,20 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.android.ui.Spacing
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,14 +58,31 @@ class NoticeScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    @Config(qualifiers = "de-rDE-w320dp-h1080dp-xxhdpi", fontScale = 2f)
     fun `notices wrap at 320 dp and 200 percent`() {
         render(darkTheme = false, narrow = true)
 
-        compose.onNodeWithText("Deine Tauchgänge synchronisieren, sobald du online bist.").assertIsDisplayed()
+        val info = compose.onNodeWithText("Deine Tauchgänge werden synchronisiert", substring = true, useUnmergedTree = true)
+        info.assertIsDisplayed()
+        val layouts = mutableListOf<TextLayoutResult>()
+        info.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        val text = layout.layoutInput.text.text
+        val lines = (0 until layout.lineCount).map { text.substring(layout.getLineStart(it), layout.getLineEnd(it)) }
+        assertTrue("the info notice wraps: $lines", layout.lineCount > 1)
+        assertTrue(
+            "no line may start with a comma: $lines",
+            lines.drop(1).none { it.trimStart().startsWith(",") },
+        )
         compose.onNodeWithText("Dieser Tauchgang blieb in allen deinen Limits.").assertIsDisplayed()
         compose.onNodeWithText("82 % deines Tiefenlimits von 40 m.").assertIsDisplayed()
-        compose.onNodeWithText("42 m ist tiefer als dein Limit von 40 m.").assertIsDisplayed()
+        val dangerBody = compose.onNodeWithText("42 m ist tiefer als dein Limit von 40 m.")
+        dangerBody.assertIsDisplayed()
+        val specimen = compose.onNodeWithTag("notices").getBoundsInRoot()
+        assertTrue(
+            "the danger body is inside the specimen: ${dangerBody.getBoundsInRoot()} $specimen",
+            dangerBody.getBoundsInRoot().bottom <= specimen.bottom,
+        )
         capture("notices_narrow_2x_light.png")
     }
 
@@ -122,7 +144,7 @@ class NoticeScreenshotTest {
             verticalArrangement = Arrangement.spacedBy(Spacing.s3),
         ) {
             Notice(
-                text = "Deine Tauchgänge synchronisieren, sobald du online bist.",
+                text = "Deine Tauchgänge werden synchronisiert, sobald du online bist.",
                 level = NoticeLevel.Info,
                 title = "Info",
             )

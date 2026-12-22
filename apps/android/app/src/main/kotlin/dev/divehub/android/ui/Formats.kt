@@ -37,15 +37,23 @@ internal object Formats {
         }
     }
 
+    /** "18.5", "60.7": the depth figure in the UI language, for a value shown beside its own unit. */
+    fun depthValue(locale: Locale, metres: Double, imperial: Boolean): String =
+        String.format(locale, "%.1f", depthIn(metres, imperial))
+
     /** "18.5 m", "60.7 ft". */
     fun depth(context: Context, metres: Double, locale: Locale, imperial: Boolean): String {
-        val text = String.format(locale, "%.1f", depthIn(metres, imperial))
+        val text = depthValue(locale, metres, imperial)
         return context.getString(if (imperial) R.string.logbook_depth_feet else R.string.logbook_depth_metres, text)
     }
 
+    /** "200", "2,901": the pressure figure in the UI language, for a value shown beside its own unit. */
+    fun pressureValue(locale: Locale, bar: Double, imperial: Boolean): String =
+        NumberFormat.getIntegerInstance(locale).format(pressureIn(bar, imperial))
+
     /** "200 bar", "2,901 psi": whole numbers, as a gauge is read. */
     fun pressure(context: Context, bar: Double, locale: Locale, imperial: Boolean): String {
-        val text = NumberFormat.getIntegerInstance(locale).format(pressureIn(bar, imperial))
+        val text = pressureValue(locale, bar, imperial)
         return context.getString(
             if (imperial) R.string.tools_pressure_psi else R.string.tools_pressure_bar,
             text,
