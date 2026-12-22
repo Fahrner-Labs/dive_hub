@@ -270,8 +270,10 @@ class LogbookScreenshotTest {
     @Test
     fun `a server-answered filter shows a loading row while the next page appends`() {
         render(
-            page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT)).copy(loadingPage = true),
+            page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT), matching = 7)
+                .copy(loadingPage = true),
         )
+        compose.onNodeWithText("7 of 312 dives").assertIsDisplayed()
         compose.onNodeWithText("Loading more dives…").assertIsDisplayed()
         capture("logbook_appending.png")
     }
@@ -280,7 +282,8 @@ class LogbookScreenshotTest {
     @Config(sdk = [36], qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
     fun `the appending row in dark`() {
         render(
-            page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT)).copy(loadingPage = true),
+            page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT), matching = 7)
+                .copy(loadingPage = true),
             darkTheme = true,
         )
         compose.onNodeWithText("Loading more dives…").assertIsDisplayed()
@@ -291,7 +294,8 @@ class LogbookScreenshotTest {
     @Config(sdk = [36], qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
     fun `the appending row at 320 dp and 200 percent in German`() {
         render(
-            page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT)).copy(loadingPage = true),
+            page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT), matching = 7)
+                .copy(loadingPage = true),
             fontScale = 2f,
         )
         compose.onNode(hasScrollToIndexAction())
@@ -303,8 +307,10 @@ class LogbookScreenshotTest {
     @Test
     fun `a failed page keeps the rows and offers a retry inline`() {
         render(
-            page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT)).copy(pageError = true),
+            page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT), matching = 7)
+                .copy(pageError = true),
         )
+        compose.onNodeWithText("7 of 312 dives").assertIsDisplayed()
         compose.onNodeWithText("Lighthouse Reef").assertIsDisplayed()
         compose.onNodeWithText("Couldn’t load more dives.").assertIsDisplayed()
         compose.onNodeWithText("The dives already shown stay on screen.").assertIsDisplayed()
@@ -316,7 +322,8 @@ class LogbookScreenshotTest {
     @Config(sdk = [36], qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
     fun `the failed page in dark`() {
         render(
-            page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT)).copy(pageError = true),
+            page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT), matching = 7)
+                .copy(pageError = true),
             darkTheme = true,
         )
         compose.onNodeWithText("Couldn’t load more dives.").assertIsDisplayed()
@@ -327,7 +334,8 @@ class LogbookScreenshotTest {
     @Config(sdk = [36], qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
     fun `the failed page at 320 dp and 200 percent in German`() {
         render(
-            page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT)).copy(pageError = true),
+            page(dives = listOf(reef), filters = setOf(LogbookFilter.CHANGED_SINCE_SENT), matching = 7)
+                .copy(pageError = true),
             fontScale = 2f,
         )
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(3)
@@ -339,13 +347,15 @@ class LogbookScreenshotTest {
     fun `the end of a server-answered list states its total`() {
         render(
             page(
-                dives = listOf(reef),
+                dives = sevenMatching,
                 filters = setOf(LogbookFilter.CHANGED_SINCE_SENT),
-                total = 1,
-                matching = 1,
+                total = 7,
+                matching = 7,
             ),
         )
-        compose.onNodeWithText("1 dive in all").assertIsDisplayed()
+        compose.onNodeWithText("7 of 312 dives").assertIsDisplayed()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("7 dives in all"))
+        compose.onNodeWithText("7 dives in all").assertIsDisplayed()
         capture("logbook_page_end.png")
     }
 
@@ -354,14 +364,15 @@ class LogbookScreenshotTest {
     fun `the end of the list in dark`() {
         render(
             page(
-                dives = listOf(reef),
+                dives = sevenMatching,
                 filters = setOf(LogbookFilter.CHANGED_SINCE_SENT),
-                total = 1,
-                matching = 1,
+                total = 7,
+                matching = 7,
             ),
             darkTheme = true,
         )
-        compose.onNodeWithText("1 dive in all").assertIsDisplayed()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("7 dives in all"))
+        compose.onNodeWithText("7 dives in all").assertIsDisplayed()
         capture("logbook_page_end_dark.png")
     }
 
@@ -370,15 +381,15 @@ class LogbookScreenshotTest {
     fun `the end of the list at 320 dp and 200 percent in German`() {
         render(
             page(
-                dives = listOf(reef),
+                dives = sevenMatching,
                 filters = setOf(LogbookFilter.CHANGED_SINCE_SENT),
-                total = 1,
-                matching = 1,
+                total = 7,
+                matching = 7,
             ),
             fontScale = 2f,
         )
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("1 Tauchgang insgesamt"))
-        compose.onNodeWithText("1 Tauchgang insgesamt").assertIsDisplayed()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("7 Tauchgänge insgesamt"))
+        compose.onNodeWithText("7 Tauchgänge insgesamt").assertIsDisplayed()
         capture("logbook_page_end_narrow_de.png")
     }
 
@@ -754,6 +765,17 @@ class LogbookScreenshotTest {
             ),
         ),
     )
+
+    private val sevenMatching = (1..7).map { index ->
+        dive(
+            id = "match-$index",
+            number = 43 - index,
+            startsAt = "2026-04-%02dT09:00:00Z".format(9 - index),
+            site = if (index == 1) "Lighthouse Reef" else "Site $index",
+            maxDepthM = 24.3 - index,
+            profile = null,
+        )
+    }
 
     private val noRecording = dive(
         id = "typed",

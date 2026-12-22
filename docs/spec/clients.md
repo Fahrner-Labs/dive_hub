@@ -283,8 +283,9 @@ keeps clients consistent. Paths in *Web:* are under `apps/web/src`.
   "No previous dive in this list"/"No next dive in this list" as its TalkBack state (list-neutral, ADR 0042); the
   arrows are absent when `position` is `null`. A horizontal swipe on the page opens the same neighbour and
   springs back at the ends (FAH-344). A Dive the server reports as not found offers "Back to the logbook". "Back to
-  the logbook" returns to the list as it was: scrolled to that Dive's row in the continuous stored list, or on the page
-  that shows it while a server-answered filter keeps the pager. Without a list, the whole logbook newest first.
+  the logbook" returns to the list as it was: scrolled to that Dive's row in the continuous stored list; with a
+  server-answered filter Android loads the pages up to that row and scrolls to it, while a paged client goes to the
+  page that shows it. Without a list, the whole logbook newest first.
   *Web:* `DivePage.tsx` (`Neighbours`), `lib/logbook.ts` (`diveHref`, `neighbourParams`). *Android:* `DiveDetailScreen.kt`
   (`DivePager`, `DiveTopBar`).
 - **Follow merged sites:** a site with `mergedInto` is gone. Open the kept site instead (ADR 0022).

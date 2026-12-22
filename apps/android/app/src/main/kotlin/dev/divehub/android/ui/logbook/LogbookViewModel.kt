@@ -185,7 +185,7 @@ class LogbookViewModel(
         moreJob?.cancel()
         moreJob = viewModelScope.launch {
             val result = try {
-                withContext(ioDispatcher) { readServerFiltered(page, filters) }
+                withContext(ioDispatcher) { readServerFilteredPage(page, filters) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: DiveHubException) {
@@ -229,6 +229,7 @@ class LogbookViewModel(
         val generation = ++readSeq
         currentRead = generation
         val keepNotice = keepData && _state.value.data == null
+        val keepRows = if (keepData) _state.value.data?.dives?.size ?: 0 else 0
         // The store answers every filter it holds with the whole list; only the two Push-backed ones page.
         val paged = !store.canAnswer(filters)
         _state.update {
@@ -247,7 +248,7 @@ class LogbookViewModel(
         }
         val result = try {
             withContext(ioDispatcher) {
-                if (paged) readServerFiltered(1, filters) else store.list(filters)
+                if (paged) readServerFiltered(filters, keepRows) else store.list(filters)
             }
         } catch (error: DiveHubException) {
             if (currentRead != generation) return
@@ -315,8 +316,31 @@ class LogbookViewModel(
         _state.update { it.copy(providers = directory) }
     }
 
-    /** The two Push-backed filters go to the API, which still pages; everything else comes from the store whole. */
-    private suspend fun readServerFiltered(page: Int, filters: Set<LogbookFilter>): LogbookRead {
+    /**
+     * The two Push-backed filters go to the API, which still pages; everything else comes from the store whole.
+     * A keep-data reread (a follow or refresh) reads at least [minRows] rows so appended pages stay on screen.
+     */
+    private suspend fun readServerFiltered(filters: Set<LogbookFilter>, minRows: Int): LogbookRead {
+        var page = 1
+        var read = readServerFilteredPage(page, filters)
+        while (
+            read.data.dives.isNotEmpty() &&
+            read.data.dives.size < minRows &&
+            read.data.dives.size < read.data.total
+        ) {
+            page += 1
+            val next = readServerFilteredPage(page, filters)
+            if (next.data.dives.isEmpty()) break
+            read = read.copy(
+                data = LogbookPaging.append(read.data, next.data),
+                syncedAt = next.syncedAt,
+                profilePending = next.profilePending,
+            )
+        }
+        return read
+    }
+
+    private suspend fun readServerFilteredPage(page: Int, filters: Set<LogbookFilter>): LogbookRead {
         val data = api.page(page, filters)
         val context = store.context()
         return LogbookRead(data = data, syncedAt = context.syncedAt, profilePending = context.profilePending)

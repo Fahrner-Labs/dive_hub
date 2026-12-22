@@ -142,6 +142,53 @@ class LogbookViewModelTest {
     }
 
     @Test
+    fun `a follow read keeps the appended pages`() = runTest(dispatcher) {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val store = DiveStore.create(driver)
+        try {
+            store.upsertDive(dive("dive-1", "2026-11-01T10:00:00.000Z"))
+            val revision = MutableStateFlow(0L)
+            val queries = mutableListOf<String?>()
+            val headers = headersOf(HttpHeaders.ContentType, "application/json")
+            val engine = MockEngine { request ->
+                when (request.url.encodedPath) {
+                    "/api/providers", "/api/connections" -> respond("[]", HttpStatusCode.OK, headers)
+                    "/api/dives" -> {
+                        queries += request.url.encodedQuery
+                        val offset = request.url.parameters["offset"]?.toInt() ?: 0
+                        val prefix = if (revision.value > 0) "follow" else "page"
+                        respond(pageJson(offset, total = 60, prefix = prefix), HttpStatusCode.OK, headers)
+                    }
+                    else -> respond("{}", HttpStatusCode.OK, headers)
+                }
+            }
+            val api = ApiClient(engine, "test", { null }, {}, Json { ignoreUnknownKeys = true }).also {
+                it.baseUrl = "http://test"
+            }
+            val viewModel = viewModel(StoreLogbook(store), revision = revision, api = api)
+            viewModel.start("diver-1")
+            advanceUntilIdle()
+            viewModel.toggle(LogbookFilter.CHANGED_SINCE_SENT)
+            awaitState { viewModel.state.value.data?.dives?.size == 25 }
+
+            viewModel.loadMore()
+            awaitState { viewModel.state.value.data?.dives?.size == 50 }
+
+            store.upsertDive(dive("dive-2", "2026-10-01T10:00:00.000Z"))
+            revision.value = 1
+            awaitState { viewModel.state.value.data?.dives?.lastOrNull()?.id == "follow-49" }
+
+            val data = viewModel.state.value.data!!
+            assertEquals(50, data.dives.size)
+            assertEquals(listOf("follow-0", "follow-49"), listOf(data.dives.first().id, data.dives.last().id))
+            assertTrue(queries.count { it.orEmpty().contains("offset=25") } >= 2)
+            viewModel.forget()
+        } finally {
+            driver.close()
+        }
+    }
+
+    @Test
     fun `a failed next page keeps the rows and retries the same offset`() = runTest(dispatcher) {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         val store = DiveStore.create(driver)
@@ -549,9 +596,9 @@ class LogbookViewModelTest {
         ),
     )
 
-    private fun pageJson(offset: Int, total: Int): String {
+    private fun pageJson(offset: Int, total: Int, prefix: String = "page"): String {
         val count = (total - offset).coerceAtMost(25).coerceAtLeast(0)
-        val dives = (0 until count).map { index -> listItem("page-${offset + index}") }
+        val dives = (0 until count).map { index -> listItem("$prefix-${offset + index}") }
         return Json.encodeToString(
             DiveListView(
                 dives = dives,

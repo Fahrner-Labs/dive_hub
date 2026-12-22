@@ -1,6 +1,7 @@
 package dev.divehub.android.ui.logbook
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -224,8 +225,23 @@ class LogbookScreenTest {
         compose.onNodeWithText("April Reef").assertIsDisplayed()
         compose.onNodeWithText("Couldn’t load more dives.").assertIsDisplayed()
         compose.onNodeWithText("The dives already shown stay on screen.").assertIsDisplayed()
-        compose.onNodeWithText("Try again").performClick()
+        val retry = compose.onNodeWithText("Try again")
+        retry.assertHeightIsAtLeast(48.dp).performClick()
         assertEquals(1, retried)
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `the failed page retry keeps a 48 dp target at 200 percent text`() {
+        render(
+            state(
+                listOf(dive("apr", "2026-04-02T09:00:00Z", "April Reef")),
+                total = 60,
+                paged = true,
+            ).copy(pageError = true),
+        )
+
+        compose.onNodeWithText("Erneut versuchen").performScrollTo().assertHeightIsAtLeast(48.dp)
     }
 
     @Test

@@ -150,6 +150,7 @@ private val SkeletonNumberWidth = 16.dp
 private val SkeletonFigureWidth = 36.dp
 private val MonthSkeletonWidth = 60.dp
 private val FocusReveal = 32.dp
+private val LoadingRowInset = 26.dp
 
 private val SectionTitleStyle: TextStyle = DiveHubText.bodyStrong.copy(fontSize = 15.sp, lineHeight = 20.sp)
 private val NumberStyle: TextStyle = DiveHubText.meta.copy(lineHeight = 19.sp)
@@ -1100,14 +1101,19 @@ private fun LoadingMoreRow() {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = Spacing.s3)
+            .padding(horizontal = LoadingRowInset, vertical = Spacing.s3)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         KitSpinner(color = MaterialTheme.colorScheme.onSurfaceVariant, contentDescription = label)
         Spacer(Modifier.width(Spacing.s2))
-        Text(label, style = DiveHubText.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            label,
+            style = DiveHubText.meta,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
