@@ -1,0 +1,90 @@
+# Manual debug APK for installing on a phone (FAH-833): workflow_dispatch is the only trigger, no push or
+# pull_request, and it publishes nothing but a short-lived artifact. The toolchain is the same as the Android check
+# lane and the release lane (ADR 0073); no secrets are needed because debug builds use the committed debug.keystore.
+name: android debug
+
+on:
+  # Actions -> android debug -> Run workflow, or:
+  #   gh workflow run android-debug.yml -f ref=main
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Git ref to build (branch, tag or commit)'
+        required: false
+        default: 'main'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  debug-apk:
+    name: build debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.ref }}
+
+      # The Android lane (ADR 0073) and the release lane use this toolchain. `cache: gradle` keeps the wrapper and
+      # dependencies between runs.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      # The runner image already carries an Android SDK with `ANDROID_HOME`; install the platform AGP 9.5 and
+      # Compose 1.12 need. (android-actions/setup-android@v3 fails on the runner's SDK because it asks for the
+      # removed `tools` package, so the existing SDK is used directly.)
+      - name: Android SDK platform and build tools
+        run: |
+          test -n "$ANDROID_HOME"
+          sdkmanager="$(command -v sdkmanager || true)"
+          if [ -z "$sdkmanager" ]; then
+            sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort | tail -1)"
+          fi
+          yes | "$sdkmanager" --install "platforms;android-37.0" "build-tools;37.0.0"
+
+      - name: Build the debug APK
+        working-directory: apps/android
+        run: ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Resolve the commit and APK
+        id: apk
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          short="$(git rev-parse --short=7 HEAD)"
+          apk="$(find apps/android/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -type f -printf '%f\n' | sort | head -1)"
+          if [ -z "$apk" ]; then
+            echo "::error::no debug APK was built"
+            exit 1
+          fi
+          {
+            echo "sha=$sha"
+            echo "short=$short"
+            echo "apk=$apk"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Job summary
+        env:
+          APK_SHA: ${{ steps.apk.outputs.sha }}
+          APK_NAME: ${{ steps.apk.outputs.apk }}
+          BUILD_REF: ${{ inputs.ref }}
+        run: |
+          {
+            echo "### Android debug APK"
+            echo ""
+            echo "- Commit: \`$APK_SHA\`"
+            echo "- Ref: \`$BUILD_REF\`"
+            echo "- APK: \`$APK_NAME\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DiveHub-debug-${{ steps.apk.outputs.short }}
+          path: apps/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+          if-no-files-found: error
