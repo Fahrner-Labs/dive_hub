@@ -1088,7 +1088,7 @@ class DiveDetailScreenshotTest {
     }
 
     @Test
-    fun `a dive whose profiles are still syncing says so`() {
+    fun `a read-only dive whose profiles are still syncing says so`() {
         render(state(dive = dive(), profileSamples = null, samplesPending = true))
         compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("The depth profile is still syncing; it appears when the sync finishes."))
         compose.onNodeWithText("The depth profile is still syncing; it appears when the sync finishes.").assertIsDisplayed()
