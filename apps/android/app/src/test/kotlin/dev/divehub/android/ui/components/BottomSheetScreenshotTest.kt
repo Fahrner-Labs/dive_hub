@@ -68,6 +68,7 @@ class BottomSheetScreenshotTest {
         render(darkTheme = false) {
             BottomSheet(onDismissRequest = {}, loading = true) {}
         }
+        compose.mainClock.advanceTimeBy(151)
         compose.waitForIdle()
         capture("bottom_sheet_loading_light.png")
     }

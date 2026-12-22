@@ -61,6 +61,7 @@ private val BottomBarItemSidePadding = 2.dp
 private val BottomBarIconLabelGap = 3.dp
 private val BottomBarIconSize = 22.dp
 private val BottomBarFocusInset = 6.dp
+private val BottomBarFocusVerticalInset = 3.dp
 private val BottomBarFocusWidth = 2.dp
 private const val BottomBarLabelMaxScale = 1.2f
 
@@ -174,12 +175,13 @@ private fun RowScope.BottomBarDestination(item: BottomBarItem, labelScale: Float
             )
             .drawBehind {
                 if (focused) {
-                    val inset = BottomBarFocusInset.toPx()
+                    val insetX = BottomBarFocusInset.toPx()
+                    val insetY = BottomBarFocusVerticalInset.toPx()
                     val stroke = BottomBarFocusWidth.toPx()
                     drawRoundRect(
                         color = focusColor,
-                        topLeft = Offset(inset, inset),
-                        size = Size(size.width - inset * 2, size.height - inset * 2),
+                        topLeft = Offset(insetX, insetY),
+                        size = Size(size.width - insetX * 2, size.height - insetY * 2),
                         cornerRadius = CornerRadius(Radius.control.toPx()),
                         style = Stroke(width = stroke),
                     )

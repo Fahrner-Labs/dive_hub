@@ -19,14 +19,14 @@ only where the spec says disabled content stays readable (today `DisabledContent
 | # | Component | Default | Pressed | Focus | Disabled | Loading | Error |
 |---|---|---|---|---|---|---|---|
 | 1 | Icon | mockup | n/a: not interactive alone | n/a | n/a | n/a | n/a |
-| 2 | Button | 12 dp rectangle (owner 2026-12-19); primary ink, secondary 1 px outline, quiet accent label, danger for a destructive confirmation; `small` 13 sp with 12 dp side padding, same 40 dp look | ripple + scale 0.97 over 120 ms + `press` overlay (`exists`: Material ripple) | 2 dp `focus` ring, 2 dp offset | `dis-bg` fill, `dis-fg` label at 4.5:1 (secondary keeps a 1 px `dis-fg` outline) plus a reason as text where not obvious (Q7) | pending keeps focus and size, label stays, spinner at start in the content colour, never disabled (DESIGN.md "Busy") | n/a: a failed action shows a `Notice` or field error, not a button state |
+| 2 | Button | 12 dp rectangle (owner 2026-12-19); primary ink, secondary 1 px outline, quiet accent label, danger for a destructive confirmation; `small` 13 sp with 12 dp side padding, same 40 dp look | ripple + scale 0.97 over 120 ms + `press` overlay (`exists`: Material ripple) | 2 dp `focus` ring, 2 dp offset | `dis-bg` fill, `dis-fg` label at 4.5:1 (secondary keeps a 1 px `dis-fg` outline) plus a reason as text where not obvious (Q7), at most two lines using the row's width; quiet reason on the label edge, wrapped quiet labels start-aligned | pending keeps focus and size, label stays, spinner at start in the content colour (still with reduced motion), never disabled (DESIGN.md "Busy") | n/a: a failed action shows a `Notice` or field error, not a button state |
 | 3 | Top bar | 56 dp frame-tone bar, title 20 sp / 500 (`topBarTitle`), 48 dp back and ⋮ targets with Lucide icons; ⋮ `muted` (K4; kit sheet). The Dive page's trailing actions are Previous/Next (`‹ ›`, 48 dp) and Edit (pencil) `s2` after them; no ⋮ on that page (owner decision 2026-12-21) | `press` overlay + ripple on the 48 dp targets (new; K4) | 2 dp `focus` ring at 2 dp offset (new; K4) | Dive page's unavailable neighbour arrow is disabled, muted (`dis-fg`), and names its state as text ("No previous dive in this list"/"No next dive in this list", ADR 0042) | title skeleton after 150 ms (`TopBarTitleSkeletonTag`; exists, K4 goldens) | exists: error/offline stacked bar ends at its icon row (spec) |
-| 4 | Bottom bar | flat 72 dp `card` bar with 1 dp `line` on top, no pill; current `text` + label weight 600, others `muted`; 11 sp label capped at 1.2×; 5-item capable (3 shipped) | ripple, no pill | 2 dp `focus` ring | n/a: destinations are never disabled | n/a: the bar never loads | n/a. Badge/count for "needs attention": spec (web sidebar counts), **new** on Android |
+| 4 | Bottom bar | flat 72 dp `card` bar with 1 dp `line` on top, no pill; current `text` + label weight 600, others `muted`; 11 sp label capped at 1.2×; 5-item capable (3 shipped) | ripple, no pill; the ripple state layer is the press/focus surface | 2 dp `focus` ring, 6 dp side and 3 dp vertical inset | n/a: destinations are never disabled | n/a: the bar never loads | n/a. Badge/count for "needs attention": spec (web sidebar counts), **new** on Android |
 | 5 | Tile | mockup; K6a: `Tile` (`ui/components/Tile.kt`) 20 dp radius, 16 dp inset, soft lift | exists: tile that opens a detail is one target (row), ripple | new: focus ring outside the tile (K6a) | n/a | new: skeleton bars inside the tile (`ListRowSkeleton`, K6a) | n/a |
 | 6 | SummaryCard | mockup (ok, near = warning loud, over = danger loud) | n/a: display only | n/a | n/a | **new**: labels real text, values grey blocks, **no placeholder digits, no "all clear" while loading** (brief rule) | new: loud warning notice under the figures for near and loud danger notice under them for over; within limits is a calm status figure |
 | 7 | Fields | label above, 48 dp input, 1.5 dp `border-strong`, radius 12 dp (K8) | n/a | 2 dp `focus` ring and `focus` border | `dis-bg` / `dis-fg` plus reason as help text (Q7) | search shows its spinner and status line; number suffix; password eye (K8) | `danger` border + icon + text below, `error` semantics (`aria-invalid` equivalent); `ErrorText` call sites remain for the S tickets |
 | 8 | Dialog | radius 16 dp, padding 24 dp, scrim, title 18 sp / 500 with a named close button, end-aligned quiet cancel + danger or primary confirm, stacked when they do not fit with the quiet label aligned to the confirm edge; long body scrolls while title, error and actions stay visible (K8) | n/a | focus kept inside the dialog | n/a | confirm pending: spinner, label kept, close, cancel and scrim inert (K8) | error stays in the dialog as a live danger notice (K8) |
-| 9 | BottomSheet | 16 dp top corners, drag handle, 48 dp rows, padding 24 dp, scrim (K8) | n/a | focus kept in the row or field | n/a | two skeleton rows with a hidden busy label (K8) | search sheet shows a status line and the way on (`BottomSheetRow`) (K8) |
+| 9 | BottomSheet | 16 dp top corners, drag handle, 48 dp rows, padding 24 dp, scrim (K8) | n/a | focus kept in the row or field | n/a | two skeleton rows with a hidden busy label; 150 ms delay and 400 ms minimum display once shown, like `Skeleton` (K8) | search sheet shows a status line and the way on (`BottomSheetRow`) (K8) |
 | 10 | Notice | mockup (4 levels; K7 builds info, good, warning, danger with icon shape and loud fill) | n/a | n/a | n/a | n/a | this *is* the error/warning/danger carrier; exists: `ui/components/Notice.kt` with four levels and live region only with `announce` |
 | 11 | Chip, segment | mockup (off/on); K6b: chip selected = `accent` border/text/check, segment solid `accent` + `on-accent`; 48 dp targets | new: chip press overlay; segment option press overlay (K6b) | spec: 2 dp ring, 2 dp offset; segment ring around the control (K6b) | new: count 0 not offered unless pressed (spec); chip disabled `dis-bg` / `dis-fg` (K6b) | n/a | n/a |
 | 12 | ListRow | mockup; K6a: `ListRow` family (`ListRow.kt`, `DiveRow.kt`, `FactRow.kt`), shared 12 dp row frame | exists: whole row is the target; press overlay and focus ring outside (K6a) | new: focus ring outside (K6a) | new: dimmed row with reason as text (`dis-fg`, K6a) | new: skeleton row — kit `ListRowSkeleton` (K6a); pre-S1 screens keep `SkeletonDiveRow`, `SkeletonFactRow` | new: inline error row with retry — kit `ListRowError` (K6a) |
@@ -53,11 +53,15 @@ badge, avatar, avatar menu (14); profile chart default, loading, error (15). **R
 **Implemented in K3 (FAH-754).** `Button` fills row 2 in code and its states are captured in the goldens
 `button_states_light.png`, `button_states_dark.png`, `button_states_narrow_2x_de_light.png`,
 `button_focus_light.png`, `button_focus_dark.png`, `button_pressed_light.png` and `button_pressed_dark.png`.
+FAH-830 followed up: the pending spinner stands still with reduced motion, wrapped quiet labels start-align, and a
+disabled reason uses the row's width (at most two lines) with the quiet reason on the label edge.
 
 **Implemented in K5 (FAH-756).** `DiveHubBottomBar` fills row 4 in code and its states are captured in the goldens
 `bottom_bar_logbook.png`, `bottom_bar_logbook_dark.png`, `bottom_bar_tools.png`, `bottom_bar_settings.png`,
 `bottom_bar_five.png`, `bottom_bar_focus.png`, `bottom_bar_narrow_2x_de.png`, `bottom_bar_scrolled_1x.png` and
-`bottom_bar_scrolled_2x.png`. Ripple press and the navigation-bar inset stay for the D1 device pass.
+`bottom_bar_scrolled_2x.png`. Ripple press and the navigation-bar inset stay for the D1 device pass. FAH-830 gave the
+focus ring a 3 dp vertical inset so it clears the icon; the grey tile behind it is the ripple state layer, not a
+selected pill.
 
 **Implemented in K4 (FAH-755).** `DiveHubTopBar` fills row 3 in code and its states are captured in the goldens
 `top_bar_default.png`, `top_bar_default_dark.png`, `top_bar_focus.png`, `top_bar_pressed.png`,
@@ -98,7 +102,8 @@ the screen states `dive_profile_scrub.png`, `dive_profile_dark.png`, `dive_profi
 `fields_states_dark.png`, `fields_states_narrow_2x_de_light.png`, `dialog_default_light.png`, `dialog_default_dark.png`,
 `dialog_pending_light.png`, `dialog_error_light.png`, `dialog_error_dark.png`, `dialog_error_narrow_2x_de_light.png`,
 `bottom_sheet_default_light.png`, `bottom_sheet_default_dark.png`, `bottom_sheet_search_light.png`,
-`bottom_sheet_loading_light.png` and `bottom_sheet_narrow_2x_de_light.png`.
+`bottom_sheet_loading_light.png` and `bottom_sheet_narrow_2x_de_light.png`. FAH-830 moved the 150 ms delay and
+400 ms minimum display into the sheet's loading skeleton, using the `Skeleton` mechanism.
 
 **Implemented in K6c (FAH-759).** `Skeleton` fills row 16 in code with its 150 ms delay, 400 ms minimum display,
 1 600 ms pulse, reduced-motion still bars, hidden "Loading…" label and busy state, captured in `skeleton_light.png`,

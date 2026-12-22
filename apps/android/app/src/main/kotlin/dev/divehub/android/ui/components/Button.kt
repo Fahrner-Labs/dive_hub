@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -139,7 +141,17 @@ fun Button(
         )
         return
     }
-    SubcomposeLayout(alignedModifier) { constraints ->
+    var anchoredAtEnd by remember { mutableStateOf(false) }
+    val anchorEnd = anchoredAtEnd
+    val layoutModifier = alignedModifier.onGloballyPositioned { coordinates ->
+        if (variant == ButtonVariant.Quiet) return@onGloballyPositioned
+        val parent = coordinates.parentLayoutCoordinates ?: return@onGloballyPositioned
+        val position = coordinates.positionInParent()
+        val atEnd = position.x > 0f &&
+            position.x + coordinates.size.width >= parent.size.width - 0.5f
+        if (anchoredAtEnd != atEnd) anchoredAtEnd = atEnd
+    }
+    SubcomposeLayout(layoutModifier) { constraints ->
         val button = subcompose("button") {
             ButtonBox(
                 text = text,
@@ -155,9 +167,17 @@ fun Button(
                 modifier = Modifier,
             )
         }.first().measure(constraints)
-        val inset = ButtonRingSpace.roundToPx()
-        val reasonInset = maxOf(inset, edgeInset.roundToPx())
-        val reasonWidth = (button.width - reasonInset - inset).coerceAtLeast(0)
+        val ring = ButtonRingSpace.roundToPx()
+        val reasonInset = if (variant == ButtonVariant.Quiet) {
+            (ButtonRingSpace + QuietHorizontalPadding).roundToPx()
+        } else {
+            ring
+        }
+        val maxReasonWidth = if (constraints.hasBoundedWidth) {
+            (constraints.maxWidth - reasonInset - ring).coerceAtLeast(0)
+        } else {
+            (button.width - reasonInset - ring).coerceAtLeast(0)
+        }
         val why = subcompose("reason") {
             Text(
                 reason,
@@ -165,9 +185,11 @@ fun Button(
                 style = DiveHubText.meta,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }.first().measure(constraints.copy(minWidth = reasonWidth, maxWidth = reasonWidth))
-        layout(maxOf(button.width, why.width + reasonInset + inset), button.height + why.height) {
-            button.place(0, 0)
+        }.first().measure(Constraints(maxWidth = maxReasonWidth))
+        val layoutWidth = maxOf(button.width, why.width + reasonInset + ring)
+        layout(layoutWidth, button.height + why.height) {
+            val buttonX = if (anchorEnd && variant != ButtonVariant.Quiet) layoutWidth - button.width else 0
+            button.place(buttonX, 0)
             why.place(reasonInset, button.height)
         }
     }
@@ -313,6 +335,7 @@ private fun ButtonBox(
                 loadingLabel = loadingLabel,
                 labelStyle = labelStyle,
                 arrangement = arrangement,
+                textAlign = if (variant == ButtonVariant.Quiet) TextAlign.Start else TextAlign.Center,
             )
         }
     }
@@ -328,6 +351,7 @@ private fun ButtonContent(
     loadingLabel: String,
     labelStyle: TextStyle,
     arrangement: Arrangement.Horizontal,
+    textAlign: TextAlign,
 ) {
     val hasLeading = pending || icon != null
     val hasTrailing = expanded != null
@@ -348,7 +372,7 @@ private fun ButtonContent(
                 text,
                 style = labelStyle,
                 color = contentColor,
-                textAlign = TextAlign.Center,
+                textAlign = textAlign,
                 onTextLayout = { textLayoutResult[0] = it },
             )
             if (expanded != null) {

@@ -5,6 +5,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -20,6 +24,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -71,6 +76,53 @@ class BottomSheetTest {
         compose.onNodeWithText("Add photo").assertDoesNotExist()
         compose.onNodeWithContentDescription("Loading…").assertIsDisplayed()
         compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertExists()
+    }
+
+    @Test
+    fun `a load that ends within 150 ms never shows the sheet skeleton`() {
+        var loading by mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        render {
+            BottomSheet(onDismissRequest = {}, loading = loading) {
+                BottomSheetRow("Add photo", onClick = {})
+            }
+        }
+        compose.onNodeWithTag(BottomSheetSkeletonTag).assertDoesNotExist()
+
+        compose.mainClock.advanceTimeBy(140)
+        loading = false
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeBy(500)
+
+        compose.onNodeWithText("Add photo").assertIsDisplayed()
+        compose.onNodeWithTag(BottomSheetSkeletonTag).assertDoesNotExist()
+    }
+
+    @Test
+    fun `once shown the sheet skeleton stays for at least 400 ms`() {
+        var loading by mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        render {
+            BottomSheet(onDismissRequest = {}, loading = loading) {
+                BottomSheetRow("Add photo", onClick = {})
+            }
+        }
+        compose.onNodeWithTag(BottomSheetSkeletonTag).assertDoesNotExist()
+
+        compose.mainClock.advanceTimeBy(140)
+        compose.onNodeWithTag(BottomSheetSkeletonTag).assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(20)
+        compose.onNodeWithTag(BottomSheetSkeletonTag).assertExists()
+
+        loading = false
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeBy(320)
+        compose.onNodeWithTag(BottomSheetSkeletonTag).assertExists()
+        compose.onNodeWithText("Add photo").assertDoesNotExist()
+
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithTag(BottomSheetSkeletonTag).assertDoesNotExist()
+        compose.onNodeWithText("Add photo").assertIsDisplayed()
     }
 
     @Test
