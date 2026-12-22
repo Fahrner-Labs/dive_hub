@@ -514,6 +514,19 @@ private fun LoadingSkeleton() {
 @Composable
 private fun SyncingSkeleton(done: Int, total: Int) {
     val countable = total > 0 && done > 0
+    val startingText = stringResource(R.string.logbook_sync_progress_starting)
+    val exactText = if (countable) {
+        stringResource(R.string.logbook_sync_progress, done, total)
+    } else {
+        startingText
+    }
+    val tenth = if (countable) ((done.toLong() * 10) / total).toInt().coerceIn(0, 10) else 0
+    val announcedText = if (tenth > 0) {
+        val announcedDone = (((tenth.toLong() * total) + 9) / 10).toInt().coerceAtMost(done).coerceAtMost(total)
+        stringResource(R.string.logbook_sync_progress, announcedDone, total)
+    } else {
+        startingText
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -523,15 +536,20 @@ private fun SyncingSkeleton(done: Int, total: Int) {
     ) {
         Tile {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
-                Text(
-                    if (countable) {
-                        stringResource(R.string.logbook_sync_progress, done, total)
-                    } else {
-                        stringResource(R.string.logbook_sync_progress_starting)
-                    },
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    style = SectionTitleStyle,
-                )
+                Box {
+                    Text(
+                        exactText,
+                        style = SectionTitleStyle,
+                    )
+                    Box(
+                        Modifier
+                            .size(0.dp)
+                            .semantics {
+                                liveRegion = LiveRegionMode.Polite
+                                contentDescription = announcedText
+                            },
+                    )
+                }
                 SyncProgressBar(done = if (countable) done else 0, total = if (countable) total else 0)
                 Text(
                     stringResource(R.string.logbook_sync_continue),

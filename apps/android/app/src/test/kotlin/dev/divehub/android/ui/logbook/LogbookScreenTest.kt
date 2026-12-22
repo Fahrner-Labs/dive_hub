@@ -1,7 +1,10 @@
 package dev.divehub.android.ui.logbook
 
 import android.os.Looper
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -311,6 +314,86 @@ class LogbookScreenTest {
         compose.onNodeWithText("You can leave this screen; the sync continues.").assertIsDisplayed()
         compose.onNodeWithTag(LogbookSyncProgressTag)
             .assert(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+    }
+
+    @Test
+    fun `sync progress reaches TalkBack at the start, each tenth and the end, while the focused title keeps the exact count`() {
+        assertSyncAnnouncements(
+            starting = "Syncing your dives…",
+            progress = { done -> "Syncing your dives… $done of 20" },
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
+    fun `in German sync progress reaches TalkBack at the start, each tenth and the end, while the focused title keeps the exact count`() {
+        assertSyncAnnouncements(
+            starting = "Deine Tauchgänge werden synchronisiert…",
+            progress = { done -> "Deine Tauchgänge werden synchronisiert… $done von 20" },
+        )
+    }
+
+    private fun assertSyncAnnouncements(starting: String, progress: (Int) -> String) {
+        val total = 20
+        var current by mutableStateOf(
+            LogbookUiState(
+                loading = true,
+                syncProgress = SyncProgress.EMPTY.copy(syncing = true, storedDives = total.toLong(), detailedDives = 0),
+            ),
+        )
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                LogbookScreen(
+                    state = current,
+                    units = "metric",
+                    onRefresh = {},
+                    onRetry = {},
+                    onShowAll = {},
+                    onLoadMore = {},
+                    onToggleFilter = {},
+                    onOpenDive = {},
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(250)
+        val announced = mutableListOf<String>()
+        for (done in 0..total) {
+            if (done > 0) {
+                current = current.copy(
+                    syncProgress = SyncProgress.EMPTY.copy(
+                        syncing = true,
+                        storedDives = total.toLong(),
+                        detailedDives = done.toLong(),
+                    ),
+                )
+                compose.waitForIdle()
+            }
+            val live = compose.onNode(
+                SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite),
+                useUnmergedTree = true,
+            )
+            announced += live.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+            if (done == 0) {
+                compose.onNodeWithText(starting)
+                    .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+                compose.onNodeWithTag(LogbookSyncProgressTag)
+                    .assert(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+            } else {
+                compose.onNodeWithText(progress(done))
+                    .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+            }
+        }
+
+        assertEquals(starting, announced.first())
+        assertEquals(progress(total), announced.last())
+        assertEquals("starting value plus one per tenth", 11, announced.distinct().size)
+        for (done in 1..total) {
+            if (done * 10 / total == (done - 1) * 10 / total) {
+                assertEquals("unchanged inside the same tenth at $done", announced[done - 1], announced[done])
+            } else {
+                assertEquals("announces the count entering a new tenth at $done", progress(done), announced[done])
+            }
+        }
     }
 
     @Test
