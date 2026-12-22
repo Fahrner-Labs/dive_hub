@@ -97,10 +97,17 @@ internal fun AppNavHost(
     val currentScreens = rememberUpdatedState(screens)
     val currentDiveId = rememberUpdatedState(diveId)
     val currentDivePosition = rememberUpdatedState(divePosition)
+    // The onboarding routes first boot the graph while the session is still loading (destination null) and stay the
+    // current route for one composition after the session resolves; only compose each when the session asks for it.
+    val requestedDestination = rememberUpdatedState(destination)
     val graph = remember(navController) {
         navController.createGraph(startDestination = InstanceRoute) {
-            composable<InstanceRoute> { currentScreens.value.instance() }
-            composable<SignInRoute> { currentScreens.value.signIn() }
+            composable<InstanceRoute> {
+                if (requestedDestination.value == InstanceRoute) currentScreens.value.instance()
+            }
+            composable<SignInRoute> {
+                if (requestedDestination.value == SignInRoute) currentScreens.value.signIn()
+            }
             navigation<MainRoute>(startDestination = LogbookRoute) {
                 composable<LogbookRoute> { entry ->
                     MainShell(navController) {

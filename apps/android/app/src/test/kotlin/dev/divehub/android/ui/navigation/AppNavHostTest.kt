@@ -3,6 +3,7 @@ package dev.divehub.android.ui.navigation
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -106,6 +107,56 @@ class AppNavHostTest {
 
         compose.runOnIdle { assertTrue(controller.popBackStack()) }
         assertRoute<LogbookRoute>()
+    }
+
+    @Test
+    fun `a delayed stored session keeps onboarding off screen while it loads`() {
+        val destination = mutableStateOf<Any?>(null)
+        compose.setContent { start(destination = destination.value) }
+        compose.waitForIdle()
+
+        assertFalse("the instance form must not compose while the session loads", screens.instanceShown)
+        assertFalse("the sign-in form must not compose while the session loads", screens.signInShown)
+        compose.onNodeWithText("instance").assertDoesNotExist()
+        compose.onNodeWithText("signin").assertDoesNotExist()
+
+        compose.runOnIdle { destination.value = MainRoute }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("logbook").assertIsDisplayed()
+        assertFalse("a stored session never composes an onboarding form", screens.instanceShown || screens.signInShown)
+    }
+
+    @Test
+    fun `a delayed missing session shows the sign-in form only after the read`() {
+        val destination = mutableStateOf<Any?>(null)
+        compose.setContent { start(destination = destination.value) }
+        compose.waitForIdle()
+
+        assertFalse("the instance form must not compose while the session loads", screens.instanceShown)
+        assertFalse("the sign-in form must not compose while the session loads", screens.signInShown)
+
+        compose.runOnIdle { destination.value = SignInRoute }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("signin").assertIsDisplayed()
+        assertFalse("the instance form must not flash before sign-in", screens.instanceShown)
+    }
+
+    @Test
+    fun `a delayed missing session without an instance shows the instance form only after the read`() {
+        val destination = mutableStateOf<Any?>(null)
+        compose.setContent { start(destination = destination.value) }
+        compose.waitForIdle()
+
+        assertFalse("the instance form must not compose while the session loads", screens.instanceShown)
+        assertFalse("the sign-in form must not compose while the session loads", screens.signInShown)
+
+        compose.runOnIdle { destination.value = InstanceRoute }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("instance").assertIsDisplayed()
+        assertFalse("the sign-in form must not flash before the instance form", screens.signInShown)
     }
 
     @Test
@@ -571,6 +622,8 @@ class AppNavHostTest {
 
     /** Stubs that record what the shell asked for; the real screens are bound in `DiveHubApp`. */
     private class FakeScreens : AppScreens {
+        var instanceShown = false
+        var signInShown = false
         var logbookFocus: String? = null
         var logbookFocusPosition: Int? = null
         var diveId: String? = null
@@ -599,11 +652,13 @@ class AppNavHostTest {
 
         @Composable
         override fun instance() {
+            instanceShown = true
             Text("instance")
         }
 
         @Composable
         override fun signIn() {
+            signInShown = true
             Text("signin")
         }
 
