@@ -1,7 +1,10 @@
 package dev.divehub.android.ui.logbook
 
 import android.os.Looper
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -311,6 +314,112 @@ class LogbookScreenTest {
         compose.onNodeWithText("You can leave this screen; the sync continues.").assertIsDisplayed()
         compose.onNodeWithTag(LogbookSyncProgressTag)
             .assert(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+    }
+
+    @Test
+    fun `sync progress reaches TalkBack at the start, each tenth and the end, while the focused title keeps the exact count`() {
+        assertSyncAnnouncements(
+            total = 20,
+            crossings = listOf(2, 4, 6, 8, 10, 12, 14, 16, 18, 20),
+            starting = "Syncing your dives…",
+            progress = { done, total -> "Syncing your dives… $done of $total" },
+        )
+    }
+
+    @Test
+    fun `sync announcements round a tenth up to the next whole dive when the total is not a multiple of ten`() {
+        assertSyncAnnouncements(
+            total = 117,
+            crossings = listOf(12, 24, 36, 47, 59, 71, 82, 94, 106, 117),
+            starting = "Syncing your dives…",
+            progress = { done, total -> "Syncing your dives… $done of $total" },
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
+    fun `in German sync progress reaches TalkBack at the start, each tenth and the end, while the focused title keeps the exact count`() {
+        assertSyncAnnouncements(
+            total = 20,
+            crossings = listOf(2, 4, 6, 8, 10, 12, 14, 16, 18, 20),
+            starting = "Deine Tauchgänge werden synchronisiert…",
+            progress = { done, total -> "Deine Tauchgänge werden synchronisiert… $done von $total" },
+        )
+    }
+
+    private fun assertSyncAnnouncements(
+        starting: String,
+        total: Int,
+        crossings: List<Int>,
+        progress: (Int, Int) -> String,
+    ) {
+        var current by mutableStateOf(
+            LogbookUiState(
+                loading = true,
+                syncProgress = SyncProgress.EMPTY.copy(syncing = true, storedDives = total.toLong(), detailedDives = 0),
+            ),
+        )
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                LogbookScreen(
+                    state = current,
+                    units = "metric",
+                    onRefresh = {},
+                    onRetry = {},
+                    onShowAll = {},
+                    onLoadMore = {},
+                    onToggleFilter = {},
+                    onOpenDive = {},
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(250)
+        val announced = mutableListOf<String>()
+        for (done in 0..total) {
+            if (done > 0) {
+                current = current.copy(
+                    syncProgress = SyncProgress.EMPTY.copy(
+                        syncing = true,
+                        storedDives = total.toLong(),
+                        detailedDives = done.toLong(),
+                    ),
+                )
+                compose.waitForIdle()
+            }
+            val liveMatcher = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+            compose.onAllNodes(liveMatcher, useUnmergedTree = true).assertCountEquals(1)
+            val live = compose.onNode(liveMatcher, useUnmergedTree = true)
+            announced += live.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+            val crossing = crossings.lastOrNull { it <= done }
+            val expectedAnnouncement = if (crossing == null) starting else progress(crossing, total)
+            compose.onAllNodesWithContentDescription(expectedAnnouncement).assertCountEquals(1)
+            val bar = compose.onNodeWithTag(LogbookSyncProgressTag)
+                .assert(liveMatcher)
+                .assert(
+                    SemanticsMatcher.expectValue(
+                        SemanticsProperties.ContentDescription,
+                        listOf(expectedAnnouncement),
+                    ),
+                )
+            assertEquals("announcement at $done", expectedAnnouncement, announced[done])
+            if (done == 0) {
+                compose.onNodeWithText(starting)
+                    .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+                bar.assert(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+            } else {
+                compose.onNodeWithText(progress(done, total))
+                    .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+                bar.assert(
+                    hasProgressBarRangeInfo(
+                        ProgressBarRangeInfo((crossing ?: 0).toFloat(), 0f..total.toFloat()),
+                    ),
+                )
+            }
+        }
+
+        assertEquals(starting, announced.first())
+        assertEquals(progress(total, total), announced.last())
+        assertEquals("starting value plus one per tenth", 11, announced.distinct().size)
     }
 
     @Test
