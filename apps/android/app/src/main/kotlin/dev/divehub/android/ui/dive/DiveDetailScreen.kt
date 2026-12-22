@@ -130,6 +130,7 @@ private val TileGap = 14.dp
 internal val DiveBodyBottomPadding = 20.dp
 private val RecordingIconSize = 22.dp
 private val LoadingChartHeight = 150.dp
+private val EditSlotWidth = 48.dp
 
 private val HeaderTitleStyle = DiveHubText.section.copy(lineHeight = 25.sp)
 private val NotesStyle = DiveHubText.label.copy(fontWeight = FontWeight.Normal, lineHeight = 21.sp)
@@ -144,7 +145,8 @@ fun DiveDetailRoute(
     units: String?,
     onBack: () -> Unit,
     onOpenDive: (String) -> Unit,
-    showEdit: Boolean = false,
+    /** `null` while writability is still loading, `true` when writable, `false` when read-only. */
+    showEdit: Boolean? = false,
     onEdit: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -166,7 +168,8 @@ fun DiveDetailRoute(
  *
  * The approved F1 frame leads with the four-figure summary card and the profile under it, then the details and gear
  * tiles. Previous and Next dive stay visible in the top bar as ‹ › controls (owner decision 2026-12-21), overriding
- * the F1 frame's overflow menu.
+ * the F1 frame's overflow menu. Paging to a neighbour shows the pending profile tile with its reserved chart slot
+ * from the first frame, so the page below it does not jump (FAH-840).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -176,7 +179,11 @@ fun DiveDetailScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onOpenDive: (String) -> Unit,
-    showEdit: Boolean = false,
+    /**
+     * `null` while writability is still loading, `true` when writable, `false` when read-only. Ignored while no Dive
+     * is shown, so a failed or missing Dive has no Edit action or reserved slot even on a writable server (FAH-840).
+     */
+    showEdit: Boolean? = false,
     onEdit: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -184,6 +191,7 @@ fun DiveDetailScreen(
     val neighbours = state.neighbours
     val inList = neighbours?.position != null
     val loading = state.loading && state.dive == null
+    val editAction = if (state.dive != null) showEdit else false
     val previous = neighbours?.previous?.id
     val next = neighbours?.next?.id
     Scaffold(
@@ -197,7 +205,7 @@ fun DiveDetailScreen(
                 next = next,
                 loading = loading,
                 onOpenDive = onOpenDive,
-                showEdit = showEdit,
+                showEdit = editAction,
                 onEdit = onEdit,
             )
         },
@@ -372,11 +380,16 @@ private fun NeighbourPage(
         return
     }
     DiveBody(
-        // The profile is read for the page that is on screen; the neighbouring page draws the rest of the Dive.
-        state = state.copy(syncedAt = page.syncedAt),
+        // The profile is read for the page that is on screen, so a neighbouring page holds a pending profile slot
+        // instead of the current Dive's chart until the settle publishes it with the new page (FAH-421, FAH-840).
+        state = state.copy(
+            syncedAt = page.syncedAt,
+            samples = null,
+            samplesError = null,
+            samplesPending = true,
+        ),
         dive = page.dive,
         units = units,
-        includeProfile = false,
         scrollTag = tag,
     )
 }
@@ -443,11 +456,13 @@ private fun title(context: Context, dive: DiveView, locale: Locale): String = di
 
 /**
  * The Dive page's top bar (owner decision 2026-12-21): back, the title at the start, the Previous and Next dive
- * controls as 48 dp ‹ › buttons, then the editor's pencil when the server takes writes. The title is left-aligned
- * and stacks under the icons at 150 % and above (K4). A Dive outside the list it was opened from has no neighbours
- * to name, so it shows no arrows (ADR 0042). At the ends of the list the unavailable arrow is disabled and muted and
- * names the missing neighbour as its TalkBack state. The kit's ⋮ slot stays on [DiveHubTopBar] for screens that use
- * it; this page has no overflow menu.
+ * controls as 48 dp ‹ › buttons, then the editor's pencil when the server takes writes. [showEdit] is `null` while
+ * writability is still loading: the slot is held empty so the arrows stay put when the pencil arrives, and a
+ * read-only server drops the slot after loading (FAH-840). The title is left-aligned and stacks under the icons at
+ * 150 % and above (K4). A Dive outside the list it was opened from has no neighbours to name, so it shows no arrows
+ * (ADR 0042). At the ends of the list the unavailable arrow is disabled and muted and names the missing neighbour as
+ * its TalkBack state. The kit's ⋮ slot stays on [DiveHubTopBar] for screens that use it; this page has no overflow
+ * menu.
  */
 @Composable
 private fun DiveTopBar(
@@ -458,7 +473,7 @@ private fun DiveTopBar(
     next: String?,
     loading: Boolean,
     onOpenDive: (String) -> Unit,
-    showEdit: Boolean,
+    showEdit: Boolean?,
     onEdit: () -> Unit,
 ) {
     val titleModifier = Modifier.semantics { heading() }
@@ -500,9 +515,16 @@ private fun DiveTopBar(
                     )
                     // Keep s2 between the neighbour controls and the editor's pencil: a tap on the boundary must page
                     // or edit, never the wrong one (ADR 0018, 2026-11-25 amendment).
-                    if (showEdit) Spacer(Modifier.width(Spacing.s2))
+                    when (showEdit) {
+                        true -> Spacer(Modifier.width(Spacing.s2))
+                        null -> {
+                            Spacer(Modifier.width(Spacing.s2))
+                            Spacer(Modifier.width(EditSlotWidth))
+                        }
+                        false -> Unit
+                    }
                 }
-                if (showEdit) {
+                if (showEdit == true) {
                     TopBarActionButton(
                         icon = R.drawable.ic_pencil,
                         label = stringResource(R.string.dive_edit),
@@ -631,7 +653,6 @@ private fun DiveBody(
     state: DiveDetailUiState,
     dive: DiveView,
     units: String?,
-    includeProfile: Boolean = true,
     scrollTag: String = "dive_scroll",
 ) {
     val context = LocalContext.current
@@ -648,7 +669,7 @@ private fun DiveBody(
         item { WriteQueueLine() }
         item { DiveHeader(dive, locale) }
         item { DiveSummary(dive, primary, locale, imperial) }
-        if (primary != null && includeProfile) {
+        if (primary != null) {
             item { Profile(state, primary, locale, imperial, Modifier.padding(horizontal = BodyGutter)) }
         }
         val mismatch = dive.waterMismatch
@@ -1126,6 +1147,11 @@ private fun Profile(
         Tile(modifier) {
             TileHeading(title)
             if (pending) {
+                Skeleton(
+                    loading = true,
+                    modifier = Modifier.testTag("dive_profile_pending_slot"),
+                    skeleton = { SkeletonBar(Modifier.fillMaxWidth(), height = LoadingChartHeight) },
+                )
                 Notice(stringResource(R.string.dive_profile_pending), level = NoticeLevel.Info)
             } else {
                 Notice(

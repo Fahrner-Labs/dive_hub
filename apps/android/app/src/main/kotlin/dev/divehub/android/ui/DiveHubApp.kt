@@ -330,9 +330,11 @@ private class DiveHubScreens(
                 dive.openNeighbour(next)
                 pendingDive = next
             },
-            // An old server has no writes: the action appears only when both allow it.
-            showEdit = BuildConfig.EDIT_DIVE_SCALARS && writeable == true && shownDiveId == id,
-            onEdit = { onEdit(shownDiveId ?: id) },
+            // An old server has no writes: the action appears only when both allow it. `null` while the capability
+            // probe is still answering, so the top bar reserves the Edit slot and the arrows never move on a switch.
+            // The page hides the action while no Dive is shown, and only edits the Dive that was read (FAH-840).
+            showEdit = if (BuildConfig.EDIT_DIVE_SCALARS) writeable else false,
+            onEdit = { shownDiveId?.let(onEdit) },
         )
     }
 

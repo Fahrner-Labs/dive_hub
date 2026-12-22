@@ -263,6 +263,30 @@ class DiveDetailScreenshotTest {
     }
 
     @Test
+    fun `a pager page keeps its profile slot from the first frame while its profile is pending`() {
+        compose.mainClock.autoAdvance = false
+        val next = dive(number = 43).copy(id = "d2", site = DiveViewSite("site-2", "Canyon"))
+        render(state(dive = dive(), nextDive = next))
+        compose.onNodeWithTag("dive_pager").performTouchInput {
+            down(Offset(width * 0.9f, height * 0.25f))
+            moveTo(Offset(width * 0.7f, height * 0.25f))
+            moveTo(Offset(width * 0.5f, height * 0.25f))
+            moveTo(Offset(width * 0.3f, height * 0.25f))
+            moveTo(Offset(width * 0.1f, height * 0.25f))
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(64)
+        compose.onNodeWithTag("dive_next_page").assertIsDisplayed()
+        // The skeleton is still hidden during its 150 ms delay, but the chart slot is reserved from the first frame.
+        val waiting = compose.onNodeWithTag("dive_profile_pending_slot").getBoundsInRoot()
+        assertEquals(150.dp.value, (waiting.bottom - waiting.top).value, 0.5f)
+        compose.mainClock.advanceTimeBy(200)
+        val shown = compose.onNodeWithTag("dive_profile_pending_slot").getBoundsInRoot()
+        assertEquals(waiting.top.value, shown.top.value, 0.5f)
+        assertEquals(waiting.bottom.value, shown.bottom.value, 0.5f)
+    }
+
+    @Test
     fun `swiping to a neighbour opens it and re-anchors on the new dive`() {
         val opened = mutableListOf<String>()
         val next = dive(number = 43).copy(id = "d2", site = DiveViewSite("site-2", "Canyon"))
@@ -775,6 +799,84 @@ class DiveDetailScreenshotTest {
     }
 
     @Test
+    fun `the neighbour arrows stay put while the edit slot is loading`() {
+        val edit = mutableStateOf<Boolean?>(null)
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                DiveDetailScreen(
+                    state = state(dive = dive()),
+                    units = "metric",
+                    onBack = {},
+                    onRetry = {},
+                    onOpenDive = {},
+                    showEdit = edit.value,
+                )
+            }
+        }
+        val loading = compose.onNodeWithContentDescription("Next dive").getBoundsInRoot()
+        compose.onNodeWithContentDescription("Edit").assertDoesNotExist()
+        compose.runOnIdle { edit.value = true }
+        compose.waitForIdle()
+        val loaded = compose.onNodeWithContentDescription("Next dive").getBoundsInRoot()
+        assertEquals(loading.left.value, loaded.left.value, 0.5f)
+        assertEquals(loading.right.value, loaded.right.value, 0.5f)
+        compose.onNodeWithContentDescription("Edit").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a read-only server drops the edit slot after loading and the arrows stay put on switches`() {
+        val edit = mutableStateOf<Boolean?>(null)
+        val current = mutableStateOf(state(dive = dive()))
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                DiveDetailScreen(
+                    state = current.value,
+                    units = "metric",
+                    onBack = {},
+                    onRetry = {},
+                    onOpenDive = {},
+                    showEdit = edit.value,
+                )
+            }
+        }
+        compose.runOnIdle { edit.value = false }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Edit").assertDoesNotExist()
+        val first = compose.onNodeWithContentDescription("Next dive").getBoundsInRoot()
+        compose.runOnIdle { current.value = state(dive = dive(number = 43).copy(id = "d2")) }
+        compose.waitForIdle()
+        val second = compose.onNodeWithContentDescription("Next dive").getBoundsInRoot()
+        assertEquals(first.left.value, second.left.value, 0.5f)
+        assertEquals(first.right.value, second.right.value, 0.5f)
+    }
+
+    @Test
+    fun `the edit slot is reserved while writability loads`() {
+        render(state(dive = dive()), showEdit = null)
+        compose.onNodeWithContentDescription("Next dive").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Edit").assertDoesNotExist()
+        capture("dive_edit_slot_loading.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    fun `the reserved edit slot follows the dark theme`() {
+        render(state(dive = dive()), showEdit = null, darkTheme = true)
+        compose.onNodeWithContentDescription("Next dive").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Edit").assertDoesNotExist()
+        capture("dive_edit_slot_loading_dark.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the reserved edit slot at 320 dp and 200 percent in german`() {
+        render(state(dive = dive()), showEdit = null, fontScale = 2f)
+        compose.onNodeWithContentDescription("Nächster Tauchgang").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Bearbeiten").assertDoesNotExist()
+        capture("dive_edit_slot_loading_de_narrow_2x.png")
+    }
+
+    @Test
     fun `a read-only server draws the app bar without the edit action`() {
         render(state(dive = dive()))
         compose.onNodeWithContentDescription("Edit").assertDoesNotExist()
@@ -782,6 +884,13 @@ class DiveDetailScreenshotTest {
         compose.onNodeWithContentDescription("Previous dive").assertIsDisplayed()
         compose.onNodeWithContentDescription("Next dive").assertIsDisplayed()
         compose.onNodeWithContentDescription("More actions").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a writable server shows no edit action when the dive failed to load`() {
+        render(DiveDetailUiState(loading = false, error = "not_found"), showEdit = true)
+        compose.onNodeWithText("Dive not found").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Edit").assertDoesNotExist()
     }
 
     @Test
@@ -986,10 +1095,11 @@ class DiveDetailScreenshotTest {
     }
 
     @Test
-    fun `a dive whose profiles are still syncing says so`() {
+    fun `a read-only dive whose profiles are still syncing says so`() {
         render(state(dive = dive(), profileSamples = null, samplesPending = true))
         compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("The depth profile is still syncing; it appears when the sync finishes."))
         compose.onNodeWithText("The depth profile is still syncing; it appears when the sync finishes.").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(250)
         capture("dive_profile_pending.png")
     }
 
@@ -1311,7 +1421,7 @@ class DiveDetailScreenshotTest {
         units: String = "metric",
         onBack: () -> Unit = {},
         onOpenDive: (String) -> Unit = {},
-        showEdit: Boolean = false,
+        showEdit: Boolean? = false,
         onEdit: () -> Unit = {},
         darkTheme: Boolean = false,
         fontScale: Float? = null,
