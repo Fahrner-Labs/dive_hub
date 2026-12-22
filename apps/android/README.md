@@ -95,6 +95,20 @@ From the repository root, `pnpm check` runs the Android lane when something unde
 document or the API generator changed. The lane is `node scripts/check-android.mjs`: it regenerates the API models in
 check mode, then runs `:shared:jvmTest`, `:app:assembleDebug` and `:app:verifyRoborazziDebug`. `pnpm check:full` (CI) always runs it.
 
+### Debug APK from CI
+
+The manual [android debug workflow](../../.github/workflows/android-debug.yml) builds `:app:assembleDebug` for a chosen
+`ref` (default `main`). Run it from the Actions tab or the CLI:
+
+```sh
+gh workflow run android-debug.yml -f ref=main
+```
+
+The run's job summary lists the commit, ref and APK file name; the APK is the run's `DiveHub-debug-<short commit>`
+artifact under Actions → the run → Artifacts, kept for 14 days. Debug builds are signed with the committed
+[`debug.keystore`](debug.keystore), so they install over each other and over a local debug build without uninstalling,
+keeping the SQLDelight store and the session token.
+
 ## Offline store
 
 The logbook's offline read store is SQLDelight ([ADR 0075](../../docs/decisions/0075-android-read-store.md)): the schema
