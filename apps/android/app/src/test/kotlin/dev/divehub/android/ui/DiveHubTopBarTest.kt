@@ -80,28 +80,6 @@ class DiveHubTopBarTest {
     }
 
     @Test
-    fun `the dive screen centres its title between the arrows`() {
-        compose.setContent {
-            DiveHubTheme(darkTheme = false) {
-                DiveHubTopBar(
-                    title = "Dive 42",
-                    onBack = {},
-                    centerTitle = true,
-                    actions = { Text("Next dive") },
-                )
-            }
-        }
-
-        val root = compose.onRoot().getBoundsInRoot()
-        val title = compose.onNodeWithText("Dive 42").getBoundsInRoot()
-        val rootCentre = (root.left + root.right) / 2
-        val titleCentre = (title.left + title.right) / 2
-
-        assertEquals(rootCentre.value, titleCentre.value, 0.5f)
-        compose.onNodeWithContentDescription("Back").assertIsDisplayed()
-    }
-
-    @Test
     fun `the back target leaves a gap before the title`() {
         compose.setContent {
             DiveHubTheme(darkTheme = false) {
@@ -138,7 +116,7 @@ class DiveHubTopBarTest {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             DiveHubTheme(darkTheme = false) {
-                DiveHubTopBar(title = "Dive 42", centerTitle = true, loading = true)
+                DiveHubTopBar(title = "Dive 42", loading = true)
             }
         }
 
@@ -163,7 +141,6 @@ class DiveHubTopBarTest {
                     Column {
                         DiveHubTopBar(
                             title = title,
-                            centerTitle = true,
                             stackedTitle = true,
                             loading = loading,
                         )
@@ -201,7 +178,6 @@ class DiveHubTopBarTest {
                     Column {
                         DiveHubTopBar(
                             title = title,
-                            centerTitle = true,
                             stackedTitle = true,
                             loading = loading,
                         )
@@ -236,7 +212,6 @@ class DiveHubTopBarTest {
                         DiveHubTopBar(
                             title = "",
                             onBack = {},
-                            centerTitle = true,
                             stackedTitle = true,
                         )
                         Box(Modifier.size(1.dp).testTag("below_the_bar"))
@@ -266,7 +241,6 @@ class DiveHubTopBarTest {
                     Column {
                         DiveHubTopBar(
                             title = title,
-                            centerTitle = true,
                             stackedTitle = true,
                             loading = loading,
                         )
@@ -322,7 +296,7 @@ class DiveHubTopBarTest {
                 CompositionLocalProvider(
                     LocalDensity provides Density(density.density, 2f),
                 ) {
-                    DiveHubTopBar(title = title, centerTitle = true, stackedTitle = true)
+                    DiveHubTopBar(title = title, stackedTitle = true)
                 }
             }
         }

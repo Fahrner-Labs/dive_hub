@@ -894,6 +894,18 @@ class DiveDetailScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the german profile names the average like the summary and writes one closing period`() {
+        render(state(dive = dive()), fontScale = 2f)
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasTestTag("dive_profile_chart"))
+        compose.onNodeWithTag("dive_profile_chart")
+            .assert(hasContentDescription("Mittlere Tiefe 12,0 m", substring = true))
+        compose.onNodeWithTag("dive_profile_chart")
+            .assert(hasContentDescription("Tiefster Punkt 24,3 m nach 27 Min.; insgesamt 50 Min.", substring = true))
+        compose.onNodeWithText("50 Min..", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun `the sync line says it is polling and when the store was last filled`() {
         render(state(dive = dive(), syncedAt = "2026-11-18T12:00:00Z"))
         compose.onNodeWithText("Polling — last synced 18 Nov 2026, 13:00.").assertIsDisplayed()

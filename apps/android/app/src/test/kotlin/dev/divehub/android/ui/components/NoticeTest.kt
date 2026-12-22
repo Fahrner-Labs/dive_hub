@@ -66,6 +66,31 @@ class NoticeTest {
     }
 
     @Test
+    fun `a loud warning or danger notice shows its title and body`() {
+        render {
+            Column {
+                Notice(
+                    text = "A limit is near.",
+                    level = NoticeLevel.Warning,
+                    title = "Limit near",
+                    loud = true,
+                )
+                Notice(
+                    text = "42 m is deeper than your 40 m limit.",
+                    level = NoticeLevel.Danger,
+                    title = "Limit exceeded",
+                    loud = true,
+                )
+            }
+        }
+
+        compose.onNodeWithText("Limit near").assertIsDisplayed()
+        compose.onNodeWithText("A limit is near.").assertIsDisplayed()
+        compose.onNodeWithText("Limit exceeded").assertIsDisplayed()
+        compose.onNodeWithText("42 m is deeper than your 40 m limit.").assertIsDisplayed()
+    }
+
+    @Test
     fun `a notice carries an optional title and action`() {
         var clicked = 0
         render {

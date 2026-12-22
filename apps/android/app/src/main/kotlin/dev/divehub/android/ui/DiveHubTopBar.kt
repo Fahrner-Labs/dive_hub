@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
@@ -53,7 +54,6 @@ import dev.divehub.android.ui.components.SkeletonBar
 import dev.divehub.android.ui.components.SkeletonDelayMs
 import dev.divehub.android.ui.components.rememberSkeletonAlpha
 import kotlinx.coroutines.delay
-import kotlin.math.roundToInt
 
 /** The bar's height from the kit sheet (components.md row 3). */
 private val TopBarHeight = 56.dp
@@ -90,11 +90,10 @@ internal const val TopBarStackedIconsTag = "top_bar_stacked_icons"
  * back target with the Lucide chevron, the title in the kit's 20 sp / 500 style, and its trailing slots.
  *
  * A top-level place passes no [onBack] because the bottom bar is where it leaves; its subscreens are reached from its
- * own body, never from text buttons in the bar. [centerTitle] is for a screen whose title is the subject of the page
- * rather than a section label; the Dive page centres it between its leading back arrow and its trailing actions
- * (ADR 0018, 2026-11-20 amendment). [stackedTitle] moves that title to its own full-width row at 150 % and above,
- * left-aligned to the gutter, because a long title such as "Tauchgang 42" no longer fits between the icons at 200 %
- * and would otherwise break inside a word.
+ * own body, never from text buttons in the bar. The title stays left-aligned after the back target and before the
+ * trailing slots (owner decision 2026-12-22). [stackedTitle] moves that title to its own full-width row at 150 % and
+ * above, left-aligned to the gutter, because a long title such as "Tauchgang 42" no longer fits between the icons at
+ * 200 % and would otherwise break inside a word.
  *
  * [onMenu] is the kit's trailing ⋮ action slot (48 dp, `muted`, named "More actions"): the screen opens its bottom
  * sheet there (owner decision 2026-12-19: menus are bottom sheets, not dropdowns). [avatar] is the trailing account
@@ -114,7 +113,6 @@ fun DiveHubTopBar(
     onMenu: (() -> Unit)? = null,
     menuInteractionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     avatar: (@Composable () -> Unit)? = null,
-    centerTitle: Boolean = false,
     stackedTitle: Boolean = false,
     loading: Boolean = false,
     titleModifier: Modifier = Modifier,
@@ -147,7 +145,6 @@ fun DiveHubTopBar(
                 onMenu = onMenu,
                 menuInteractionSource = menuInteractionSource,
                 avatar = avatar,
-                centerTitle = centerTitle,
                 loading = loading,
                 titleModifier = titleModifier,
                 actions = actions,
@@ -164,7 +161,6 @@ private fun SingleRowTopBar(
     onMenu: (() -> Unit)?,
     menuInteractionSource: MutableInteractionSource,
     avatar: (@Composable () -> Unit)?,
-    centerTitle: Boolean,
     loading: Boolean,
     titleModifier: Modifier,
     actions: @Composable RowScope.() -> Unit,
@@ -225,15 +221,9 @@ private fun SingleRowTopBar(
             Constraints(minWidth = 0, maxWidth = bandWidth, minHeight = 0, maxHeight = Constraints.Infinity),
         )
         val rowHeight = maxOf(TopBarHeight.roundToPx(), leading.height, trailing.height, titlePlaceable.height)
-        val titleX = if (centerTitle) {
-            val centered = ((width - titlePlaceable.width) / 2f).roundToInt()
-            centered.coerceIn(leadingEnd, maxOf(leadingEnd, trailingStart - titlePlaceable.width))
-        } else {
-            leadingEnd
-        }
         layout(width, rowHeight) {
             leading.place(startPad, (rowHeight - leading.height) / 2)
-            titlePlaceable.place(titleX, (rowHeight - titlePlaceable.height) / 2)
+            titlePlaceable.place(leadingEnd, (rowHeight - titlePlaceable.height) / 2)
             trailing.place(width - endPad - trailing.width, (rowHeight - trailing.height) / 2)
         }
     }
@@ -336,21 +326,27 @@ private fun TopBarTrailingSlots(
     }
 }
 
-/** A top-bar icon control: a 48 dp target with a circular ripple and the kit's 2 dp focus ring. */
+/**
+ * A top-bar icon control: a 48 dp target with a circular ripple, press overlay and the kit's 2 dp focus ring.
+ * Disabled keeps the target and names [stateText] as its TalkBack state.
+ */
 @Composable
-private fun TopBarActionButton(
+internal fun TopBarActionButton(
     @DrawableRes icon: Int,
     label: String,
     tint: Color,
     interactions: MutableInteractionSource,
     onClick: () -> Unit,
+    enabled: Boolean = true,
+    stateText: String? = null,
 ) {
     val sourceFocused by interactions.collectIsFocusedAsState()
     val pressed by interactions.collectIsPressedAsState()
     var nativeFocused by remember { mutableStateOf(false) }
-    val focused = sourceFocused || nativeFocused
+    val focused = enabled && (sourceFocused || nativeFocused)
     val focusColor = DiveHubColors.focus
     val pressColor = DiveHubColors.press
+    val iconTint = if (enabled) tint else DiveHubColors.disabledFg
     Box(
         modifier = Modifier
             .size(TopBarActionSize)
@@ -358,12 +354,16 @@ private fun TopBarActionButton(
             .clickable(
                 interactionSource = interactions,
                 indication = null,
+                enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
             )
-            .semantics { contentDescription = label }
+            .semantics {
+                contentDescription = label
+                if (stateText != null) stateDescription = stateText
+            }
             .drawBehind {
-                if (pressed) {
+                if (pressed && enabled) {
                     drawCircle(color = pressColor)
                 }
                 if (focused) {
@@ -380,7 +380,7 @@ private fun TopBarActionButton(
             .indication(interactions, ripple()),
         contentAlignment = Alignment.Center,
     ) {
-        DiveHubIcon(icon = icon, contentDescription = null, tint = tint)
+        DiveHubIcon(icon = icon, contentDescription = null, tint = iconTint)
     }
 }
 

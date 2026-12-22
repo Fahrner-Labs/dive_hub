@@ -194,7 +194,6 @@ fun Segment(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
 ) {
     val accent = MaterialTheme.colorScheme.primary
     val onAccent = MaterialTheme.colorScheme.onPrimary
@@ -203,11 +202,10 @@ fun Segment(
     val line = DiveHubColors.border
     val pressColor = DiveHubColors.press
     val focusColor = DiveHubColors.focus
-    val disabledBg = DiveHubColors.disabledBg
     val interactions = remember(options.size) { List(options.size) { MutableInteractionSource() } }
     val focusedStates = interactions.map { it.collectIsFocusedAsState() }
     var nativeFocusedIndex by remember { mutableStateOf<Int?>(null) }
-    val focused = enabled && (focusedStates.any { it.value } || nativeFocusedIndex != null)
+    val focused = focusedStates.any { it.value } || nativeFocusedIndex != null
     val shape = CircleShape
     Row(
         modifier = modifier
@@ -247,11 +245,7 @@ fun Segment(
             val selected = index == selectedIndex
             val interaction = interactions[index]
             val pressed by interaction.collectIsPressedAsState()
-            val textColor = when {
-                !enabled -> DiveHubColors.disabledFg
-                selected -> onAccent
-                else -> muted
-            }
+            val textColor = if (selected) onAccent else muted
             Box(
                 modifier = Modifier
                     .onFocusChanged { state ->
@@ -265,7 +259,6 @@ fun Segment(
                         selected = selected,
                         interactionSource = interaction,
                         indication = null,
-                        enabled = enabled,
                         role = Role.Tab,
                         onClick = { onSelect(index) },
                     )
@@ -273,13 +266,8 @@ fun Segment(
                     .drawBehind {
                         val radius = size.height / 2f
                         val corner = CornerRadius(radius, radius)
-                        val fill = when {
-                            selected && !enabled -> disabledBg
-                            selected -> accent
-                            else -> Color.Transparent
-                        }
-                        if (fill != Color.Transparent) drawRoundRect(color = fill, cornerRadius = corner)
-                        if (pressed && enabled) drawRoundRect(color = pressColor, cornerRadius = corner)
+                        if (selected) drawRoundRect(color = accent, cornerRadius = corner)
+                        if (pressed) drawRoundRect(color = pressColor, cornerRadius = corner)
                     }
                     .defaultMinSize(minWidth = ChipTarget, minHeight = ChipTarget)
                     .clip(shape)
