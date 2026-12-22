@@ -322,7 +322,7 @@ class LogbookScreenTest {
             total = 20,
             crossings = listOf(2, 4, 6, 8, 10, 12, 14, 16, 18, 20),
             starting = "Syncing your dives…",
-            progress = { done, total -> "Syncing your dives… $done of $total" },
+            progress = { done, total -> "Syncing your dives… $done\u00A0of\u00A0$total" },
         )
     }
 
@@ -332,7 +332,7 @@ class LogbookScreenTest {
             total = 117,
             crossings = listOf(12, 24, 36, 47, 59, 71, 82, 94, 106, 117),
             starting = "Syncing your dives…",
-            progress = { done, total -> "Syncing your dives… $done of $total" },
+            progress = { done, total -> "Syncing your dives… $done\u00A0of\u00A0$total" },
         )
     }
 
@@ -343,7 +343,7 @@ class LogbookScreenTest {
             total = 20,
             crossings = listOf(2, 4, 6, 8, 10, 12, 14, 16, 18, 20),
             starting = "Deine Tauchgänge werden synchronisiert…",
-            progress = { done, total -> "Deine Tauchgänge werden synchronisiert… $done von $total" },
+            progress = { done, total -> "Deine Tauchgänge werden synchronisiert… $done\u00A0von\u00A0$total" },
         )
     }
 

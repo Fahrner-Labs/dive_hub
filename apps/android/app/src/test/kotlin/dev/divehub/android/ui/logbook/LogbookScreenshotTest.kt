@@ -446,7 +446,7 @@ class LogbookScreenshotTest {
             ),
         )
         compose.mainClock.advanceTimeBy(250)
-        compose.onNodeWithText("Syncing your dives… 42 of 130").assertIsDisplayed()
+        compose.onNodeWithText("Syncing your dives… 42\u00A0of\u00A0130").assertIsDisplayed()
         capture("logbook_sync_progress.png")
     }
 
@@ -490,7 +490,7 @@ class LogbookScreenshotTest {
             darkTheme = true,
         )
         compose.mainClock.advanceTimeBy(250)
-        compose.onNodeWithText("Syncing your dives… 42 of 130").assertIsDisplayed()
+        compose.onNodeWithText("Syncing your dives… 42\u00A0of\u00A0130").assertIsDisplayed()
         capture("logbook_sync_progress_dark.png")
     }
 
@@ -520,7 +520,7 @@ class LogbookScreenshotTest {
             fontScale = 2f,
         )
         compose.mainClock.advanceTimeBy(250)
-        compose.onNodeWithText("Deine Tauchgänge werden synchronisiert… 42 von 130").assertIsDisplayed()
+        compose.onNodeWithText("Deine Tauchgänge werden synchronisiert… 42\u00A0von\u00A0130").assertIsDisplayed()
         capture("logbook_sync_progress_narrow_de.png")
     }
 
