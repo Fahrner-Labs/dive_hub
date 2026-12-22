@@ -1066,7 +1066,7 @@ private fun Recordings(dive: DiveView, locale: Locale, imperial: Boolean, provid
                     horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
                 ) {
                     DiveHubIcon(
-                        R.drawable.ic_cpu,
+                        R.drawable.ic_watch,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(RecordingIconSize),

@@ -1226,6 +1226,8 @@ class DiveDetailScreenshotTest {
         capture("dive_dark.png")
         compose.onNodeWithTag("dive_scroll").performScrollToNode(hasTestTag("dive_profile_chart"))
         capture("dive_profile_dark.png")
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("Recordings"))
+        capture("dive_recordings_dark.png")
     }
 
     @Test
