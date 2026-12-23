@@ -81,7 +81,6 @@ internal enum class AppTab(
 ) {
     Logbook(R.string.logbook_title, R.drawable.ic_book),
     Tools(R.string.tools_title, R.drawable.ic_wrench),
-    Settings(R.string.settings_title, R.drawable.ic_settings),
 }
 
 /** One destination in [DiveHubBottomBar]; the bar is built for five and ships only the places that exist (Q10). */

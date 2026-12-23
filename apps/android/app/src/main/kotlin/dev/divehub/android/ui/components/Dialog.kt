@@ -72,14 +72,14 @@ private val DialogErrorStyle: TextStyle = DiveHubText.body.copy(
  * title, body copy and end-aligned actions — a quiet cancel and the confirming button, which is [ButtonVariant.Danger]
  * for a destructive action. The confirm keeps its label, shows the spinner at the start while it is pending, and the
  * cancel and the scrim are inert until it ends. A failed confirm keeps the error in the dialog as a live danger
- * notice.
+ * notice. A dialog that only informs omits [confirmText] and closes through the named close button.
  */
 @Composable
 fun Dialog(
     title: String,
     onDismissRequest: () -> Unit,
-    confirmText: String,
-    onConfirm: () -> Unit,
+    confirmText: String? = null,
+    onConfirm: () -> Unit = {},
     modifier: Modifier = Modifier,
     body: String? = null,
     dismissText: String? = null,
@@ -163,17 +163,19 @@ fun Dialog(
                     Spacer(Modifier.height(Spacing.s3))
                     DialogDangerNotice(error)
                 }
-                Spacer(Modifier.height(Spacing.s3))
-                DialogActions(
-                    dismissText = dismissText,
-                    onDismiss = dismiss,
-                    dismissEnabled = !confirmPending,
-                    confirmText = confirmText,
-                    onConfirm = onConfirm,
-                    confirmVariant = confirmVariant,
-                    confirmEnabled = confirmEnabled,
-                    confirmPending = confirmPending,
-                )
+                if (confirmText != null) {
+                    Spacer(Modifier.height(Spacing.s3))
+                    DialogActions(
+                        dismissText = dismissText,
+                        onDismiss = dismiss,
+                        dismissEnabled = !confirmPending,
+                        confirmText = confirmText,
+                        onConfirm = onConfirm,
+                        confirmVariant = confirmVariant,
+                        confirmEnabled = confirmEnabled,
+                        confirmPending = confirmPending,
+                    )
+                }
             }
         }
     }

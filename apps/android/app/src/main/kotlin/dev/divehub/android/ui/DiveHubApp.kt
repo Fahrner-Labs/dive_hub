@@ -71,6 +71,7 @@ import dev.divehub.android.ui.logbook.LogbookViewModel
 import dev.divehub.android.ui.navigation.AppNavHost
 import dev.divehub.android.ui.navigation.ConflictsRoute
 import dev.divehub.android.ui.navigation.DiveRoute
+import dev.divehub.android.ui.navigation.SettingsRoute as SettingsDestination
 import dev.divehub.android.ui.navigation.AppScreens
 import dev.divehub.android.ui.navigation.clearSavedTabStates
 import dev.divehub.android.ui.navigation.sessionDestination
@@ -157,6 +158,16 @@ fun DiveHubApp(
             CompositionLocalProvider(
                 LocalWrites provides writesState,
                 LocalWritesActions provides writeActions,
+                LocalAccountMenu provides AccountMenuModel(
+                    name = state.user?.name,
+                    email = state.user?.email,
+                    instanceUrl = state.instanceUrl,
+                    pendingChanges = writesState.total,
+                    onOpenSettings = {
+                        navController.navigate(SettingsDestination) { launchSingleTop = true }
+                    },
+                    onSignOut = viewModel::signOut,
+                ),
             ) {
                 AppNavHost(
                     navController = navController,
@@ -262,18 +273,20 @@ private class DiveHubScreens(
     }
 
     @Composable
-    override fun settings(onOpenDebug: () -> Unit, onOpenScan: () -> Unit) {
+    override fun settings(onBack: () -> Unit, onOpenDebug: () -> Unit, onOpenScan: () -> Unit) {
         val state by viewModel.state.collectAsStateWithLifecycle()
         val writeable by container.writeable.collectAsStateWithLifecycle()
         val settings: SettingsViewModel = viewModel(factory = SettingsViewModel.factory(container))
         SettingsRoute(
             viewModel = settings,
             email = state.user?.email,
+            name = state.user?.name,
             versionName = BuildConfig.VERSION_NAME,
             versionCode = BuildConfig.VERSION_CODE,
             onChangeInstance = viewModel::signOutAndChangeInstance,
             onSignOut = viewModel::signOut,
             onOpenDebug = onOpenDebug,
+            onBack = onBack,
             // An old server has no writes: the scanner can queue them, so its entry appears only when both allow it.
             showScan = BuildConfig.SCANNER_ENABLED && writeable == true,
             onOpenScan = onOpenScan,

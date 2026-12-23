@@ -328,13 +328,15 @@ class AppNavHostTest {
     }
 
     @Test
-    fun `the bottom bar opens settings and keeps it after process death`() {
+    fun `settings pushed above the logbook survives process death`() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent { start(destination = null) }
-        compose.runOnIdle { controller.navigate(MainRoute) }
+        compose.runOnIdle {
+            controller.navigate(MainRoute)
+            controller.navigate(SettingsRoute)
+        }
         compose.waitForIdle()
 
-        compose.onNodeWithText("Settings").performClick()
         assertRoute<SettingsRoute>()
 
         restoration.emulateSavedInstanceStateRestore()
@@ -371,8 +373,10 @@ class AppNavHostTest {
     @Test
     fun `the debug entry pushes the diagnostics screen and back returns to settings`() {
         compose.setContent { start(destination = null) }
-        compose.runOnIdle { controller.navigate(MainRoute) }
-        compose.onNodeWithText("Settings").performClick()
+        compose.runOnIdle {
+            controller.navigate(MainRoute)
+            controller.navigate(SettingsRoute)
+        }
         assertRoute<SettingsRoute>()
 
         compose.runOnIdle { screens.settingsOpenDebug!!.invoke() }
@@ -385,8 +389,10 @@ class AppNavHostTest {
     @Test
     fun `the debug queue opens the change queue and back returns to debug`() {
         compose.setContent { start(destination = null) }
-        compose.runOnIdle { controller.navigate(MainRoute) }
-        compose.onNodeWithText("Settings").performClick()
+        compose.runOnIdle {
+            controller.navigate(MainRoute)
+            controller.navigate(SettingsRoute)
+        }
         compose.runOnIdle { screens.settingsOpenDebug!!.invoke() }
         assertRoute<SettingsDebugRoute>()
 
@@ -400,30 +406,40 @@ class AppNavHostTest {
     @Test
     fun `the scan entry pushes the scanner and back returns to settings`() {
         compose.setContent { start(destination = null) }
-        compose.runOnIdle { controller.navigate(MainRoute) }
-        compose.onNodeWithText("Settings").performClick()
+        compose.runOnIdle {
+            controller.navigate(MainRoute)
+            controller.navigate(SettingsRoute)
+        }
         assertRoute<SettingsRoute>()
 
         compose.runOnIdle { screens.settingsOpenScan!!.invoke() }
         assertRoute<ScanRoute>()
         assertTrue(screens.scanShown)
+        compose.onNodeWithText("Tools").assertDoesNotExist()
 
         compose.runOnIdle { screens.scanBack!!.invoke() }
         assertRoute<SettingsRoute>()
     }
 
     @Test
-    fun `the settings tab stays selected on debug and reselecting it returns to the root`() {
+    fun `settings and debug hide the bottom bar and back returns to the logbook`() {
         compose.setContent { start(destination = null) }
-        compose.runOnIdle { controller.navigate(MainRoute) }
-        compose.onNodeWithText("Settings").performClick()
+        compose.runOnIdle {
+            controller.navigate(MainRoute)
+            controller.navigate(SettingsRoute)
+        }
+        assertRoute<SettingsRoute>()
+        compose.onNodeWithText("Tools").assertDoesNotExist()
+
         compose.runOnIdle { screens.settingsOpenDebug!!.invoke() }
         assertRoute<SettingsDebugRoute>()
+        compose.onNodeWithText("Tools").assertDoesNotExist()
 
-        compose.onNodeWithText("Settings").assertIsSelected()
-        compose.onNodeWithText("Settings").performClick()
-
+        compose.runOnIdle { screens.settingsDebugBack!!.invoke() }
         assertRoute<SettingsRoute>()
+        compose.runOnIdle { screens.settingsBack!!.invoke() }
+        assertRoute<LogbookRoute>()
+        compose.onNodeWithText("Tools").assertIsDisplayed()
     }
 
     @Test
@@ -639,6 +655,7 @@ class AppNavHostTest {
         var toolsOnPage: ((ToolPage) -> Unit)? = null
         var toolsOpenDive: ((String) -> Unit)? = null
         var settingsShown = false
+        var settingsBack: (() -> Unit)? = null
         var settingsOpenDebug: (() -> Unit)? = null
         var settingsOpenScan: (() -> Unit)? = null
         var settingsDebugShown = false
@@ -706,8 +723,9 @@ class AppNavHostTest {
         }
 
         @Composable
-        override fun settings(onOpenDebug: () -> Unit, onOpenScan: () -> Unit) {
+        override fun settings(onBack: () -> Unit, onOpenDebug: () -> Unit, onOpenScan: () -> Unit) {
             settingsShown = true
+            settingsBack = onBack
             settingsOpenDebug = onOpenDebug
             settingsOpenScan = onOpenScan
             Text("settings")
