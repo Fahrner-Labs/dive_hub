@@ -38,6 +38,8 @@ export const OPERATIONS = [
   // The logbook names the Providers it is connected to in `not-at-provider` (ADR 0040); only these two fields are used.
   { name: 'ProviderSummary', path: '/api/providers', method: 'get', kind: 'response', status: '200' },
   { name: 'ConnectionView', path: '/api/connections', method: 'get', kind: 'response', status: '200' },
+  // Home's Next step (FAH-778, ADR 0034): every schedule due across the User's Divers, worst first.
+  { name: 'EquipmentDue', path: '/api/equipment/due', method: 'get', kind: 'response', status: '200' },
   // The offline tools (slice U1): their answers are the contract the phone's service layer shapes to.
   { name: 'ApiToolsGasGet200Response', path: '/api/tools/gas', method: 'get', kind: 'response', status: '200' },
   { name: 'ApiToolsBottomTimeGet200Response', path: '/api/tools/bottom-time', method: 'get', kind: 'response', status: '200' },

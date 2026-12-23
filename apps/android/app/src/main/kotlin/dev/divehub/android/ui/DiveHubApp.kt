@@ -4,29 +4,29 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -38,22 +38,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -62,10 +61,22 @@ import dev.divehub.android.AppContainer
 import dev.divehub.android.BuildConfig
 import dev.divehub.android.R
 import dev.divehub.android.ui.components.Button
+import dev.divehub.android.ui.components.ButtonVariant
+import dev.divehub.android.ui.components.DiveHubIcon
+import dev.divehub.android.ui.components.KitSpinner
+import dev.divehub.android.ui.components.Notice
+import dev.divehub.android.ui.components.NoticeLevel
+import dev.divehub.android.ui.components.PasswordField
+import dev.divehub.android.ui.components.SettingsRow
+import dev.divehub.android.ui.components.SettingsTile
+import dev.divehub.android.ui.components.TextField
+import dev.divehub.android.ui.components.Tile
 import dev.divehub.android.ui.dive.DiveDetailRoute
 import dev.divehub.android.ui.dive.DiveDetailViewModel
 import dev.divehub.android.ui.dive.DiveEditScreenRoute
 import dev.divehub.android.ui.dive.DiveEditViewModel
+import dev.divehub.android.ui.home.HomeRoute
+import dev.divehub.android.ui.home.HomeViewModel
 import dev.divehub.android.ui.logbook.LogbookRoute
 import dev.divehub.android.ui.logbook.LogbookViewModel
 import dev.divehub.android.ui.navigation.AppNavHost
@@ -99,6 +110,7 @@ fun DiveHubApp(
     container: AppContainer,
     viewModel: MainViewModel,
     logbook: LogbookViewModel,
+    home: HomeViewModel,
     dive: DiveDetailViewModel,
     tools: ToolsViewModel,
     gasPlan: GasPlanViewModel,
@@ -130,8 +142,8 @@ fun DiveHubApp(
         navController.navigate(DiveRoute(id)) { launchSingleTop = true }
         container.consumePendingDive(id)
     }
-    val screens = remember(container, viewModel, logbook, dive, tools, gasPlan, lead, loadings, writes, scan) {
-        DiveHubScreens(container, viewModel, logbook, dive, tools, gasPlan, lead, loadings, writes, scan)
+    val screens = remember(container, viewModel, logbook, home, dive, tools, gasPlan, lead, loadings, writes, scan) {
+        DiveHubScreens(container, viewModel, logbook, home, dive, tools, gasPlan, lead, loadings, writes, scan)
     }
     val writeActions = remember(navController, writes) {
         WritesActions(
@@ -143,6 +155,7 @@ fun DiveHubApp(
     LaunchedEffect(state.user?.id, state.loading) {
         if (state.user == null) {
             logbook.forget()
+            home.forget()
             dive.forget()
             tools.forget()
             gasPlan.forget()
@@ -206,6 +219,7 @@ private class DiveHubScreens(
     private val container: AppContainer,
     private val viewModel: MainViewModel,
     private val logbook: LogbookViewModel,
+    private val home: HomeViewModel,
     private val dive: DiveDetailViewModel,
     private val tools: ToolsViewModel,
     private val gasPlan: GasPlanViewModel,
@@ -243,6 +257,22 @@ private class DiveHubScreens(
             onChangeInstance = viewModel::connectToSelfHosted,
             onCheckInstance = viewModel::checkInstance,
             onSignIn = viewModel::signIn,
+        )
+    }
+
+    @Composable
+    override fun home(onOpenDive: (String) -> Unit, onShowAll: () -> Unit) {
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        HomeRoute(
+            viewModel = home,
+            logbook = logbook,
+            userId = state.user?.id,
+            units = state.units,
+            onOpenDive = { id ->
+                dive.open(id)
+                onOpenDive(id)
+            },
+            onShowAll = onShowAll,
         )
     }
 
@@ -458,6 +488,28 @@ fun UpdateRequiredScreen(modifier: Modifier = Modifier) {
     }
 }
 
+private val OnboardingGutter = 14.dp
+private val OnboardingGap = 14.dp
+private val FieldGap = 14.dp
+private val StatusGap = 6.dp
+private val LockupGap = 10.dp
+private val LockupIconSize = 26.dp
+private val StatusIconSize = 16.dp
+private val BackOffset = 8.dp
+
+private val OnboardingTitleStyle: TextStyle = DiveHubText.title.copy(
+    fontSize = 24.sp,
+    lineHeight = 30.sp,
+    letterSpacing = 0.sp,
+)
+private val OnboardingLeadStyle: TextStyle = DiveHubText.body.copy(fontSize = 14.sp, lineHeight = 21.sp)
+private val OnboardingNoteStyle: TextStyle = DiveHubText.body.copy(fontSize = 13.sp, lineHeight = 18.sp)
+private val BrandWordmarkStyle: TextStyle = DiveHubText.bodyStrong.copy(
+    fontSize = 15.sp,
+    lineHeight = 15.sp,
+    fontWeight = FontWeight.SemiBold,
+)
+
 @Composable
 internal fun InstanceForm(
     checking: Boolean,
@@ -466,46 +518,39 @@ internal fun InstanceForm(
     onUseDefault: (() -> Unit)? = null,
 ) {
     var address by remember { mutableStateOf("") }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .imePadding()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-    ) {
+    val errorMessage = if (error == null) null else stringResource(errorTextRes(error))
+    OnboardingPage(onBack = onUseDefault) {
         Text(
             stringResource(R.string.instance_title),
             modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineMedium,
+            style = OnboardingTitleStyle,
+            color = MaterialTheme.colorScheme.onSurface,
         )
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.instance_about), style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.height(24.dp))
-        OutlinedTextField(
-            value = address,
-            onValueChange = { address = it },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.instance_label)) },
-            placeholder = { Text(stringResource(R.string.instance_hint)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            isError = error != null,
+        Text(
+            stringResource(R.string.instance_about),
+            style = OnboardingLeadStyle,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        ErrorText(error)
-        Spacer(Modifier.height(16.dp))
-        Button(
-            text = stringResource(R.string.instance_continue),
-            onClick = { onContinue(address) },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = address.isNotBlank(),
-            pending = checking,
-        )
-        if (onUseDefault != null) {
-            TextButton(
-                onClick = onUseDefault,
-                contentPadding = PaddingValues(horizontal = 0.dp),
-            ) { Text(stringResource(R.string.instance_back)) }
+        Tile {
+            TextField(
+                value = address,
+                onValueChange = { address = it },
+                label = stringResource(R.string.instance_label),
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = stringResource(R.string.instance_hint),
+                error = errorMessage,
+                enabled = !checking,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            )
+            Button(
+                text = stringResource(R.string.instance_continue),
+                onClick = { onContinue(address) },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = address.isNotBlank(),
+                pending = checking,
+                disabledReason = stringResource(R.string.instance_continue_reason),
+            )
         }
     }
 }
@@ -524,161 +569,236 @@ internal fun SignInForm(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .imePadding()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-    ) {
+    val sessionEnded = error == ErrorCodes.SIGN_IN_REQUIRED
+    val fieldError = if (error == null || sessionEnded) null else stringResource(errorTextRes(error))
+    OnboardingPage {
         Text(
             stringResource(R.string.sign_in_title),
             modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineMedium,
+            style = OnboardingTitleStyle,
+            color = MaterialTheme.colorScheme.onSurface,
         )
-        Spacer(Modifier.height(4.dp))
-        // Named for the hosted product; a stored self-hosted address has no product name and shows as the address.
-        val destinationName = if (isDefaultInstance) stringResource(R.string.sign_in_destination) else null
-        if (destinationName != null) {
-            Text(destinationName, style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(2.dp))
+        if (sessionEnded) {
+            Notice(
+                text = stringResource(R.string.error_sign_in_required),
+                level = NoticeLevel.Info,
+            )
         }
-        // The address takes the full column width so it never breaks mid-URL beside the status chip (FAH-541).
-        Text(
-            instanceUrl,
-            style = if (destinationName != null) {
-                MaterialTheme.typography.bodySmall
-            } else {
-                MaterialTheme.typography.bodyMedium
-            },
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(8.dp))
-        InstanceStatus(reachability, onCheckInstance)
-        TextButton(
-            onClick = onChangeInstance,
-            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-            contentPadding = PaddingValues(horizontal = 0.dp),
-        ) { Text(stringResource(R.string.instance_self_hosted)) }
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.sign_in_about), style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.height(16.dp))
-        OutlinedTextField(
-            value = email,
-            onValueChange = { email = it },
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { contentType = ContentType.Username },
-            label = { Text(stringResource(R.string.form_email)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-            isError = error != null,
-        )
-        Spacer(Modifier.height(8.dp))
-        PasswordField(
-            value = password,
-            onValueChange = { password = it },
-            visible = passwordVisible,
-            onToggleVisibility = { passwordVisible = !passwordVisible },
-            isError = error != null,
-        )
-        ErrorText(error)
-        Spacer(Modifier.height(16.dp))
-        Button(
-            text = stringResource(R.string.sign_in_submit),
-            onClick = {
-                passwordVisible = false
-                onSignIn(email, password)
-            },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = email.isNotBlank() && password.isNotEmpty(),
-            pending = busy,
-        )
-        Spacer(Modifier.height(24.dp))
+        SettingsTile {
+            InstanceStatusRow(
+                instanceUrl = instanceUrl,
+                isDefaultInstance = isDefaultInstance,
+                reachability = reachability,
+                onCheck = onCheckInstance,
+            )
+            SettingsRow(
+                title = stringResource(R.string.instance_self_hosted),
+                onClick = onChangeInstance,
+                icon = R.drawable.ic_server,
+                showChevron = true,
+                showTopDivider = true,
+            )
+        }
+        Tile {
+            Text(
+                stringResource(R.string.sign_in_about),
+                style = OnboardingLeadStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(FieldGap)) {
+                TextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = stringResource(R.string.form_email),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentType = ContentType.Username },
+                    enabled = !busy,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                )
+                PasswordField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = stringResource(R.string.form_password),
+                    visible = passwordVisible,
+                    onToggleVisibility = { passwordVisible = !passwordVisible },
+                    modifier = Modifier.fillMaxWidth(),
+                    error = fieldError,
+                    enabled = !busy,
+                )
+            }
+            Button(
+                text = stringResource(R.string.sign_in_submit),
+                onClick = {
+                    passwordVisible = false
+                    onSignIn(email, password)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = email.isNotBlank() && password.isNotEmpty(),
+                pending = busy,
+                disabledReason = stringResource(R.string.sign_in_submit_reason),
+            )
+        }
         Text(
             stringResource(R.string.sign_in_no_account),
-            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = Spacing.s1),
+            style = OnboardingNoteStyle,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
-/** The sign-in screen's instance line: connected, checking, or why the last check failed; tapping checks again. */
 @Composable
-private fun InstanceStatus(reachability: Reachability, onCheck: () -> Unit) {
+private fun OnboardingPage(
+    onBack: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .padding(top = Spacing.s1, bottom = Spacing.s5),
+        verticalArrangement = Arrangement.spacedBy(OnboardingGap),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = if (onBack != null) OnboardingGutter - BackOffset else OnboardingGutter,
+                    end = OnboardingGutter,
+                )
+                .heightIn(min = 56.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s1),
+        ) {
+            if (onBack != null) {
+                TopBarActionButton(
+                    icon = R.drawable.ic_chevron_left,
+                    label = stringResource(R.string.instance_back),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    interactions = remember { MutableInteractionSource() },
+                    onClick = onBack,
+                )
+            }
+            BrandLockup()
+        }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = OnboardingGutter),
+            verticalArrangement = Arrangement.spacedBy(OnboardingGap),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun BrandLockup(modifier: Modifier = Modifier) {
+    val density = LocalDensity.current
+    val capped = Density(density.density, density.fontScale.coerceAtMost(1.3f))
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(LockupGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DiveHubIcon(
+            icon = R.drawable.ic_splash_mark,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(LockupIconSize),
+        )
+        CompositionLocalProvider(LocalDensity provides capped) {
+            Text(
+                stringResource(R.string.splash_wordmark),
+                style = BrandWordmarkStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
+}
+
+@Composable
+private fun InstanceStatusRow(
+    instanceUrl: String,
+    isDefaultInstance: Boolean,
+    reachability: Reachability,
+    onCheck: () -> Unit,
+) {
+    SettingsRow(
+        title = if (isDefaultInstance) stringResource(R.string.sign_in_destination) else instanceUrl,
+        subtitle = if (isDefaultInstance) instanceUrl else null,
+        icon = R.drawable.ic_globe,
+        showChevron = false,
+        trailing = if (reachability is Reachability.Unreachable) {
+            {
+                Button(
+                    text = stringResource(R.string.instance_check_again),
+                    onClick = onCheck,
+                    variant = ButtonVariant.Quiet,
+                    small = true,
+                )
+            }
+        } else {
+            null
+        },
+    ) {
+        InstanceStatus(reachability, modifier = Modifier.padding(top = 2.dp))
+    }
+}
+
+@Composable
+private fun InstanceStatus(reachability: Reachability, modifier: Modifier = Modifier) {
     val label = when (reachability) {
         Reachability.Unknown, Reachability.Checking -> stringResource(R.string.instance_checking)
         Reachability.Reachable -> stringResource(R.string.instance_reachable)
         is Reachability.Unreachable -> stringResource(R.string.instance_unreachable)
     }
-    AssistChip(
-        onClick = onCheck,
-        label = { Text(label) },
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-    )
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val unreachable = reachability is Reachability.Unreachable
+    Row(
+        modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(StatusGap),
+        verticalAlignment = Alignment.Top,
+    ) {
+        when (reachability) {
+            Reachability.Reachable -> DiveHubIcon(
+                icon = R.drawable.ic_circle_check,
+                contentDescription = null,
+                tint = successColor(),
+                modifier = Modifier.size(StatusIconSize),
+            )
+            is Reachability.Unreachable -> DiveHubIcon(
+                icon = R.drawable.ic_triangle_alert,
+                contentDescription = null,
+                tint = DiveHubColors.warn,
+                modifier = Modifier.size(StatusIconSize),
+            )
+            Reachability.Unknown, Reachability.Checking -> KitSpinner(
+                color = muted,
+                contentDescription = label,
+            )
+        }
+        Text(
+            label,
+            style = DiveHubText.meta,
+            color = if (unreachable) DiveHubColors.warn else muted,
+        )
+    }
 }
 
-/** A password field with the eye button (client contract §5): its label names the field and says what the button does. */
-@Composable
-private fun PasswordField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    visible: Boolean,
-    onToggleVisibility: () -> Unit,
-    isError: Boolean,
-) {
-    val label = stringResource(R.string.form_password)
-    val toggleLabel = stringResource(R.string.password_show, label)
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { contentType = ContentType.Password },
-        label = { Text(label) },
-        singleLine = true,
-        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        isError = isError,
-        trailingIcon = {
-            TextButton(
-                onClick = onToggleVisibility,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-                modifier = Modifier.semantics {
-                    contentDescription = toggleLabel
-                    toggleableState = if (visible) ToggleableState.On else ToggleableState.Off
-                },
-            ) {
-                Text(
-                    if (visible) stringResource(R.string.password_hide_short) else stringResource(R.string.password_show_short),
-                )
-            }
-        },
-    )
-}
-
-@Composable
-private fun ErrorText(code: String?) {
-    if (code == null) return
-    Spacer(Modifier.height(8.dp))
-    Text(
-        stringResource(
-            when (code) {
-                ErrorCodes.INVALID_CREDENTIALS -> R.string.error_invalid_credentials
-                ErrorCodes.TOO_MANY_ATTEMPTS -> R.string.error_too_many_attempts
-                ErrorCodes.USER_DISABLED -> R.string.error_user_disabled
-                ErrorCodes.SIGN_IN_REQUIRED -> R.string.error_sign_in_required
-                ErrorCodes.INVALID_INSTANCE_URL -> R.string.error_invalid_instance_url
-                ErrorCodes.NOT_DIVEHUB -> R.string.error_not_divehub
-                ErrorCodes.MISSING_TOKEN -> R.string.error_missing_token
-                ErrorCodes.SERVER_ERROR -> R.string.error_server
-                MainViewModel.NO_ANSWER -> R.string.error_no_answer
-                else -> R.string.error_unknown
-            },
-        ),
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-        color = MaterialTheme.colorScheme.error,
-        style = MaterialTheme.typography.bodyMedium,
-    )
+private fun errorTextRes(code: String): Int = when (code) {
+    ErrorCodes.INVALID_CREDENTIALS -> R.string.error_invalid_credentials
+    ErrorCodes.TOO_MANY_ATTEMPTS -> R.string.error_too_many_attempts
+    ErrorCodes.USER_DISABLED -> R.string.error_user_disabled
+    ErrorCodes.SIGN_IN_REQUIRED -> R.string.error_sign_in_required
+    ErrorCodes.INVALID_INSTANCE_URL -> R.string.error_invalid_instance_url
+    ErrorCodes.NOT_DIVEHUB -> R.string.error_not_divehub
+    ErrorCodes.MISSING_TOKEN -> R.string.error_missing_token
+    ErrorCodes.SERVER_ERROR -> R.string.error_server
+    MainViewModel.NO_ANSWER -> R.string.error_no_answer
+    else -> R.string.error_unknown
 }

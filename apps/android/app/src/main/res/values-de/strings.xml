@@ -15,11 +15,14 @@
     <string name="instance_checking">Wird geprüft…</string>
     <string name="instance_reachable">Verbunden</string>
     <string name="instance_unreachable">Nicht erreichbar</string>
+    <string name="instance_check_again">Erneut prüfen</string>
+    <string name="instance_continue_reason">Gib die Adresse ein, um fortzufahren.</string>
 
     <string name="sign_in_title">Anmelden</string>
     <string name="sign_in_about">Nutze die E-Mail-Adresse und das Passwort deines Dive-Hub-Kontos.</string>
     <string name="sign_in_submit">Anmelden</string>
     <string name="sign_in_no_account">Noch kein Konto? Bitte die Administration deines Dive Hub um eine Einladung.</string>
+    <string name="sign_in_submit_reason">Gib E-Mail-Adresse und Passwort ein.</string>
 
     <string name="form_email">E-Mail</string>
     <string name="loading">Wird geladen…</string>
@@ -938,4 +941,47 @@
     <string name="settings_polling_interval_title">Abfrageintervall</string>
     <string name="settings_polling_interval_body">Wie oft die App im Hintergrund synchronisiert. Kürzere Abstände verbrauchen mehr Akku. Der kürzeste Abstand unter Android beträgt 15 Minuten. Benachrichtigungen kommen separat und bei Push-fähigen Instanzen sofort an.</string>
     <string name="settings_polling_interval_option">%1$d Min.</string>
+
+    <string name="home_title">Start</string>
+    <string name="home_next">Nächster Schritt</string>
+    <string name="home_recent">Letzte Tauchgänge</string>
+    <string name="home_next_due_soon">%1$s: %2$s bald fällig</string>
+    <string name="home_next_due">%1$s: %2$s fällig</string>
+    <string name="home_next_overdue">%1$s %2$s überfällig</string>
+    <string name="home_next_due_month">Fällig %1$s</string>
+    <string name="home_due_month">MMM yyyy</string>
+    <string name="home_next_cylinder_warning">Nicht füllen, bis die Prüfung erledigt ist.</string>
+    <string name="home_next_web">Trage die Wartung in der Web-App ein.</string>
+    <string name="home_next_error_title">Wartungserinnerungen konnten nicht geladen werden.</string>
+    <string name="home_next_error_body">Deine Tauchgänge sind aktuell. Fällige Wartungen fehlen hier eventuell.</string>
+    <string name="home_refresh_failed">Start konnte nicht aktualisiert werden.</string>
+    <string name="home_refresh_kept">Gezeigt werden die Tauchgänge der letzten Synchronisierung.</string>
+    <plurals name="home_next_dives_left">
+        <item quantity="one">noch %1$d Tauchgang im Intervall</item>
+        <item quantity="other">noch %1$d Tauchgänge im Intervall</item>
+    </plurals>
+    <plurals name="home_next_dives_reached">
+        <item quantity="one">%1$d Tauchgang erreicht</item>
+        <item quantity="other">%1$d Tauchgänge erreicht</item>
+    </plurals>
+    <plurals name="home_next_dives_over">
+        <item quantity="one">%1$d Tauchgang über dem Intervall</item>
+        <item quantity="other">%1$d Tauchgänge über dem Intervall</item>
+    </plurals>
+    <plurals name="home_next_hours_left">
+        <item quantity="one">noch %1$s Stunde im Intervall</item>
+        <item quantity="other">noch %1$s Stunden im Intervall</item>
+    </plurals>
+    <plurals name="home_next_hours_reached">
+        <item quantity="one">%1$s Stunde erreicht</item>
+        <item quantity="other">%1$s Stunden erreicht</item>
+    </plurals>
+    <plurals name="home_next_hours_over">
+        <item quantity="one">%1$s Stunde über dem Intervall</item>
+        <item quantity="other">%1$s Stunden über dem Intervall</item>
+    </plurals>
+    <plurals name="home_next_more">
+        <item quantity="one">%1$d weitere Wartung ist fällig.</item>
+        <item quantity="other">%1$d weitere Wartungen sind fällig.</item>
+    </plurals>
 </resources>

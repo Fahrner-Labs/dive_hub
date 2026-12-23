@@ -107,7 +107,7 @@ Icons the Android app has that the mockup does not draw (no mockup frame; the ap
 | Android before | Lucide (approved drawing) | Android after | K2 verdict | Notes |
 |---|---|---|---|---|
 | none | `gauge`, `clipboard-list`, `weight`, `activity` | `ic_gauge.xml`, `ic_clipboard_list.xml`, `ic_weight.xml`, `ic_activity.xml` (built in S3b, FAH-779) | not in K2 | lead icons of the four Plan rows (Gas numbers, Gas plan, Lead estimate, Current loadings); drawn on the F3 sheet ([FAH-766/mockup.html](FAH-766/mockup.html?screen=plan)), F3 approved |
-| none | `server` | `ic_server.xml` (to build in S6a, FAH-787) | not built | the sign-in screen's "Connect to a self-hosted instance" row ([FAH-769](/FAH/issues/FAH-769) frames) |
+| none | `server` | `ic_server.xml` (built in S6a, FAH-787) | not in K2 | the sign-in screen's "Connect to a self-hosted instance" row ([FAH-769](/FAH/issues/FAH-769) frames) |
 
 ## What "exact" requires in the kit ticket (K2 result)
 

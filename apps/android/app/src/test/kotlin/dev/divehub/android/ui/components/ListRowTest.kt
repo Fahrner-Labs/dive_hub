@@ -139,6 +139,27 @@ class ListRowTest {
     }
 
     @Test
+    fun `a settings row puts a trailing action beside its text`() {
+        var clicks = 0
+        render {
+            SettingsRow(
+                title = "Instance",
+                subtitle = "https://dive.example",
+                icon = R.drawable.ic_globe,
+                trailing = {
+                    Button(text = "Check again", onClick = { clicks += 1 }, variant = ButtonVariant.Quiet, small = true)
+                },
+            ) {
+                Text("Not reachable")
+            }
+        }
+
+        compose.onNodeWithText("Not reachable").assertIsDisplayed()
+        compose.onNodeWithText("Check again").assertHasClickAction().performClick()
+        assertEquals(1, clicks)
+    }
+
+    @Test
     fun `a grouped settings tile shows rows with a hairline and a status line`() {
         var clicks = 0
         render {

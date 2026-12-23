@@ -134,6 +134,7 @@ class IconsScreenshotTest {
             "clipboard-list" to R.drawable.ic_clipboard_list,
             "weight" to R.drawable.ic_weight,
             "activity" to R.drawable.ic_activity,
+            "server" to R.drawable.ic_server,
         )
     }
 }

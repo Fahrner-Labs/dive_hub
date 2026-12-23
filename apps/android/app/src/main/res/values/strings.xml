@@ -15,12 +15,15 @@
     <string name="instance_checking">Checking…</string>
     <string name="instance_reachable">Connected</string>
     <string name="instance_unreachable">Not reachable</string>
+    <string name="instance_check_again">Check again</string>
+    <string name="instance_continue_reason">Enter the address to continue.</string>
 
     <string name="sign_in_title">Sign in</string>
     <string name="sign_in_destination" translatable="false">Dive Hub Cloud</string>
     <string name="sign_in_about">Use the e-mail and password of your Dive Hub account.</string>
     <string name="sign_in_submit">Sign in</string>
     <string name="sign_in_no_account">No account? Ask the admin of this Dive Hub for an invitation.</string>
+    <string name="sign_in_submit_reason">Enter your e-mail and password.</string>
 
     <string name="form_email">E-mail</string>
     <string name="loading">Loading…</string>
@@ -939,4 +942,47 @@
     <string name="settings_polling_interval_title">Polling interval</string>
     <string name="settings_polling_interval_body">How often the app syncs in the background. Shorter intervals use more battery. Android\'s shortest interval is 15 minutes. Notifications are separate and arrive immediately on push-enabled instances.</string>
     <string name="settings_polling_interval_option">%1$d min</string>
+
+    <string name="home_title">Home</string>
+    <string name="home_next">Next step</string>
+    <string name="home_recent">Recent dives</string>
+    <string name="home_next_due_soon">%1$s: %2$s due soon</string>
+    <string name="home_next_due">%1$s: %2$s due</string>
+    <string name="home_next_overdue">%1$s %2$s overdue</string>
+    <string name="home_next_due_month">Due %1$s</string>
+    <string name="home_due_month">MMM yyyy</string>
+    <string name="home_next_cylinder_warning">Do not fill it until the test is done.</string>
+    <string name="home_next_web">Record the service in the web app.</string>
+    <string name="home_next_error_title">Service reminders could not be loaded.</string>
+    <string name="home_next_error_body">Your dives are up to date. Due services may be missing here.</string>
+    <string name="home_refresh_failed">Home could not be refreshed.</string>
+    <string name="home_refresh_kept">Showing the dives from the last sync.</string>
+    <plurals name="home_next_dives_left">
+        <item quantity="one">%1$d dive left on the interval</item>
+        <item quantity="other">%1$d dives left on the interval</item>
+    </plurals>
+    <plurals name="home_next_dives_reached">
+        <item quantity="one">%1$d dive reached</item>
+        <item quantity="other">%1$d dives reached</item>
+    </plurals>
+    <plurals name="home_next_dives_over">
+        <item quantity="one">%1$d dive over the interval</item>
+        <item quantity="other">%1$d dives over the interval</item>
+    </plurals>
+    <plurals name="home_next_hours_left">
+        <item quantity="one">%1$s hour left on the interval</item>
+        <item quantity="other">%1$s hours left on the interval</item>
+    </plurals>
+    <plurals name="home_next_hours_reached">
+        <item quantity="one">%1$s hour reached</item>
+        <item quantity="other">%1$s hours reached</item>
+    </plurals>
+    <plurals name="home_next_hours_over">
+        <item quantity="one">%1$s hour over the interval</item>
+        <item quantity="other">%1$s hours over the interval</item>
+    </plurals>
+    <plurals name="home_next_more">
+        <item quantity="one">%1$d more service is due.</item>
+        <item quantity="other">%1$d more services are due.</item>
+    </plurals>
 </resources>
