@@ -21,6 +21,9 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.divehub.android.R
@@ -40,6 +43,10 @@ private val NoticeIcon = 20.dp
 private val NoticeIconMax = 28.dp
 private val NoticeVerticalPadding = 10.dp
 private val NoticeTitleGap = 2.dp
+private val NoticeBodyStyle: TextStyle = DiveHubText.body.copy(
+    lineBreak = LineBreak.Paragraph,
+    hyphens = Hyphens.Auto,
+)
 
 /**
  * The kit's notice (components.md row 10): a 12 dp box with padding 10 × 12, a 20 dp icon whose shape differs per
@@ -112,7 +119,7 @@ fun Notice(
             }
             Text(
                 text,
-                style = DiveHubText.body,
+                style = NoticeBodyStyle,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Start,
             )
