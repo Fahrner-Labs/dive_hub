@@ -137,7 +137,7 @@ class DiveHubBottomBarTest {
     @Test
     @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
     fun `a long destination name truncates visually but stays whole for TalkBack`() {
-        val labels = listOf("Start", "Logbuch", "Plan", "Orte", "Einstellungen")
+        val labels = listOf("One", "Two", "Three", "Four", "Einstellungen")
         compose.setContent {
             DiveHubTheme(darkTheme = false) {
                 val density = LocalDensity.current
