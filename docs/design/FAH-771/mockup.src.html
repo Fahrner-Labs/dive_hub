@@ -331,8 +331,8 @@ const T={
 };
 const STR={en:{},de:{}}; for(const [k,[e,d]] of Object.entries(T)){STR.en[k]=e; STR.de[k]=d}
 const N=(lv,ic,tt,b,I,loud)=>`<div class="notice ${lv} ${loud?'loud':''}" role="${lv==='danger'?'alert':'status'}">${I(ic)}<div><div class="nt">${tt}</div>${b?`<div class="nb">${b}</div>`:''}</div></div>`;
-const CATS=[['regulator','gear-regulator','drawn'],['bcd','gear-bcd','drawn'],['wing','gear-wing','drawn'],['backplate','gear-backplate','drawn'],['cylinder','gear-tank','drawn'],['drysuit','gear-drysuit','drawn'],['wetsuit','gear-wetsuit','drawn'],['dive_computer','watch','Lucide watch'],['transmitter','radio','Lucide radio'],['light','flashlight','Lucide flashlight'],['camera','camera','Lucide camera'],['other','package','Lucide package']];
-const CATNAME={regulator:['Regulator','Atemregler'],bcd:['BCD','Tarierjacket'],wing:['Wing','Wing'],backplate:['Backplate','Backplate'],cylinder:['Cylinder','Flasche'],drysuit:['Drysuit','Trockentauchanzug'],wetsuit:['Wetsuit','Nassanzug'],dive_computer:['Dive computer','Tauchcomputer'],transmitter:['Transmitter','Sender'],light:['Light','Lampe'],camera:['Camera','Kamera'],other:['Other','Sonstiges']};
+const CATS=[['regulator','gear-regulator','drawn'],['bcd','gear-bcd','drawn'],['wing','gear-bcd','same as BCD'],['backplate','gear-bcd','same as BCD'],['cylinder','gear-tank','drawn'],['drysuit','gear-drysuit','drawn'],['wetsuit','gear-wetsuit','drawn'],['dive_computer','watch','Lucide watch'],['transmitter','radio','Lucide radio'],['light','flashlight','Lucide flashlight'],['camera','camera','Lucide camera'],['fins','gear-fins','drawn, needs a new category'],['other','package','Lucide package']];
+const CATNAME={regulator:['Regulator','Atemregler'],bcd:['BCD','Tarierjacket'],wing:['Wing','Wing'],backplate:['Backplate','Backplate'],cylinder:['Cylinder','Flasche'],drysuit:['Drysuit','Trockentauchanzug'],wetsuit:['Wetsuit','Nassanzug'],dive_computer:['Dive computer','Tauchcomputer'],transmitter:['Transmitter','Sender'],light:['Light','Lampe'],camera:['Camera','Kamera'],fins:['Fins','Flossen'],other:['Other','Sonstiges']};
 const MOCK={
   ticket:'FAH-771',
   sampleNote:'Sample data, invented',
@@ -415,11 +415,11 @@ const MOCK={
       const od=stl('danger','octagon-alert',t.overdue,t.rsn1), sn=stl('warn','triangle-alert',t.soon,t.rsn2), sn2=stl('warn','triangle-alert',t.soon,t.rsn4);
       let groups;
       const G=(k,...it)=>[t[k],it];
-      if(st==='soon') groups=[G('cReg',item(t.g1,t.g1m,sn,'gear-regulator')),G('cCyl',item(t.g3,t.g3m,sn2,'gear-tank')),G('cDc',item(t.g4,t.g4m,okL,'watch')),G('cBp',item(t.g5,t.g5m,noL,'gear-backplate'))];
-      else if(st==='allok') groups=[G('cReg',item(t.g1,t.g1m,okL,'gear-regulator')),G('cCyl',item(t.g3,t.g3m,okL,'gear-tank')),G('cDc',item(t.g4,t.g4m,okL,'watch')),G('cBp',item(t.g5,t.g5m,noL,'gear-backplate'))];
-      else if(st==='retired') groups=[G('cReg',item(t.g2,t.g2m,`<div class="meta">${t.r1}</div>`,'gear-regulator')),G('cBp',item(t.g5,t.g5m,`<div class="meta">${t.r3}</div>`,'gear-backplate')),G('cDry',item(t.g6,t.g6m,`<div class="meta">${t.r2}</div>`,'gear-drysuit'))];
+      if(st==='soon') groups=[G('cReg',item(t.g1,t.g1m,sn,'gear-regulator')),G('cCyl',item(t.g3,t.g3m,sn2,'gear-tank')),G('cDc',item(t.g4,t.g4m,okL,'watch')),G('cBp',item(t.g5,t.g5m,noL,'gear-bcd'))];
+      else if(st==='allok') groups=[G('cReg',item(t.g1,t.g1m,okL,'gear-regulator')),G('cCyl',item(t.g3,t.g3m,okL,'gear-tank')),G('cDc',item(t.g4,t.g4m,okL,'watch')),G('cBp',item(t.g5,t.g5m,noL,'gear-bcd'))];
+      else if(st==='retired') groups=[G('cReg',item(t.g2,t.g2m,`<div class="meta">${t.r1}</div>`,'gear-regulator')),G('cBp',item(t.g5,t.g5m,`<div class="meta">${t.r3}</div>`,'gear-bcd')),G('cDry',item(t.g6,t.g6m,`<div class="meta">${t.r2}</div>`,'gear-drysuit'))];
       else if(lng) groups=[G('cReg',item(t.gLong,t.gLongM,stl('danger','octagon-alert','',t.rsnLong),'gear-regulator')),G('cCyl',item(t.g3,t.g3m,sn2,'gear-tank')),G('cDc',item(t.g4,t.g4m,okL,'watch'))];
-      else groups=[G('cReg',item(t.g1,t.g1m,od,'gear-regulator'),item(t.g2,t.g2m,sn,'gear-regulator')),G('cCyl',item(t.g3,t.g3m,sn2,'gear-tank')),G('cDc',item(t.g4,t.g4m,okL,'watch')),G('cBp',item(t.g5,t.g5m,noL,'gear-backplate'))];
+      else groups=[G('cReg',item(t.g1,t.g1m,od,'gear-regulator'),item(t.g2,t.g2m,sn,'gear-regulator')),G('cCyl',item(t.g3,t.g3m,sn2,'gear-tank')),G('cDc',item(t.g4,t.g4m,okL,'watch')),G('cBp',item(t.g5,t.g5m,noL,'gear-bcd'))];
       const rows=[groups.map(([h,it])=>`<div class="gh" role="heading" aria-level="2">${h}</div><div class="tile list">${it.join('')}</div>`).join('')];
       const sum=(st==='soon')?N('warn','triangle-alert',t.sumWarnT,t.sumWarnB,I,true):st==='allok'?`<div class="sync ok" role="status">${I('circle-check')}<span>${t.sumOk}</span></div>`:(st==='retired'||st==='loading'||st==='empty'||st==='never'||st==='error')?'':N('danger','octagon-alert',t.sumDangerT,t.sumDangerB,I,true);
       const seg=`<div class="tabs"><div class="seg" role="tablist" aria-label="${t.segGear}"><span role="tab" aria-selected="${st!=='retired'}" class="${st==='retired'?'':'on'}">${t.inUse}</span><span role="tab" aria-selected="${st==='retired'}" class="${st==='retired'?'on':''}">${t.retired}</span></div></div>`;
