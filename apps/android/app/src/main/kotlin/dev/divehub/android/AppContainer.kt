@@ -198,6 +198,7 @@ class AppContainer(context: Context) {
             pushPreferences,
             notifications,
             pushDiagnostics,
+            BuildConfig.PUSH_ENABLED,
         )
     }
 

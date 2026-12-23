@@ -28,7 +28,8 @@ class SplashThemeTest {
         val splash = splashTheme()
 
         assertEquals(Color.parseColor("#EEF3F6"), splash.background)
-        assertEquals("com.fahrnerlabs.divehub:drawable/ic_splash_mark", splash.iconName)
+        // Unit tests run the debug variant, whose package carries the .debug suffix (FAH-853).
+        assertEquals("${context.packageName}:drawable/ic_splash_mark", splash.iconName)
         assertChannelNear(Color.parseColor("#C8102E"), splash.markPixel)
     }
 
@@ -38,7 +39,7 @@ class SplashThemeTest {
         val splash = splashTheme()
 
         assertEquals(Color.parseColor("#0E1A23"), splash.background)
-        assertEquals("com.fahrnerlabs.divehub:drawable/ic_splash_mark", splash.iconName)
+        assertEquals("${context.packageName}:drawable/ic_splash_mark", splash.iconName)
         val pixel = splash.markPixel
         assertTrue("the night mark must be white, was #${Integer.toHexString(pixel)}", Color.red(pixel) > 240 && Color.green(pixel) > 240 && Color.blue(pixel) > 240)
     }

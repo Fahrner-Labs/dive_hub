@@ -1,8 +1,9 @@
 # Android app
 
 The native Android client, planned in [ADR 0073](../../docs/decisions/0073-android-app-in-monorepo-kotlin-compose.md).
-It lives in this repository with its own Gradle build and is **not** a pnpm workspace package. The application ID is
-`com.fahrnerlabs.divehub`; the Kotlin namespace stays `dev.divehub.android`
+It lives in this repository with its own Gradle build and is **not** a pnpm workspace package. The release application
+ID is `com.fahrnerlabs.divehub`; the debug build adds `.debug` (`com.fahrnerlabs.divehub.debug`, FAH-853), so both install
+next to each other. The Kotlin namespace stays `dev.divehub.android`
 ([ADR 0095](../../docs/decisions/0095-android-release-key-replaced-and-application-id.md)).
 
 ```
@@ -29,6 +30,10 @@ Debug builds are signed with the committed [`debug.keystore`](debug.keystore) an
 `android` / `androiddebugkey` credentials, wired in [`app/build.gradle.kts`](app/build.gradle.kts). Because every
 machine and CI use the same key, debug APKs install over each other without uninstalling and wiping the SQLDelight
 store or the Android Keystore-wrapped session token. A debug key is not a secret and is never used for release.
+
+The debug build has application ID `com.fahrnerlabs.divehub.debug`, the launcher name "Dive Hub Debug" and its own
+Abyss Waypoint icon with a DEV badge; it installs next to the release build and runs independently. Debug installs made
+before FAH-853 keep the old package and do not carry their data or sign-in over.
 
 Release builds follow [ADR 0077](../../docs/decisions/0077-android-app-distribution.md), with the replaced key and
 key-custody rule of [ADR 0095](../../docs/decisions/0095-android-release-key-replaced-and-application-id.md): the app
@@ -268,6 +273,9 @@ soon as the store has one, and the tools keep working from the store while a syn
 ## Push notifications (FAH-520)
 
 Push is optional per instance and hints only ([ADR 0085](../../docs/decisions/0085-push-notifications-for-native-clients.md)).
+Debug builds have no push for now (FAH-853): `BuildConfig.PUSH_ENABLED` is false, so they do not fetch the push config,
+initialise Firebase or register a token; polling and the foreground stream stay their freshness path. Release builds keep
+the behaviour below; the Firebase Android app is registered for `com.fahrnerlabs.divehub` only.
 After the instance URL is known the app fetches the public `GET /api/push/config`; a non-empty `android` object is
 turned into a runtime `FirebaseOptions` (no `google-services.json`, no Gradle plugin) and the FCM token is registered
 with `POST /api/devices` once the signed-in User allows notifications. `200 {}` or a 404 means polling and the
