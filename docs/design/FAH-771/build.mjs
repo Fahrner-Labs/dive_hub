@@ -9,8 +9,9 @@ import { dirname, join } from 'node:path';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../../..');
 const web = join(root, 'apps/web/node_modules');
-const NAMES = ['house', 'book', 'wrench', 'backpack', 'map-pin', 'info', 'circle-check', 'octagon-alert', 'triangle-alert', 'refresh-cw', 'cloud-off', 'search', 'store', 'x'];
-const icons = {};
+const NAMES = ['house', 'book', 'wrench', 'backpack', 'map-pin', 'info', 'circle-check', 'octagon-alert', 'triangle-alert', 'refresh-cw', 'cloud-off', 'search', 'store', 'x', 'watch', 'radio', 'flashlight', 'camera', 'package'];
+import { GEAR_ICONS } from './gear-icons.mjs';
+const icons = { ...GEAR_ICONS };
 for (const n of NAMES) {
   const src = readFileSync(join(web, 'lucide-react/dist/esm/icons', `${n}.mjs`), 'utf8');
   const m = src.match(/const __iconData = (\{[\s\S]*?\n\});/);
@@ -22,4 +23,4 @@ const html = readFileSync(join(here, 'mockup.src.html'), 'utf8')
   .replace('/*FONTS*/', [400, 500, 600].map(font).join('\n'))
   .replace('/*ICONS*/', `const ICONS=${JSON.stringify(icons)};`);
 writeFileSync(join(here, 'mockup.html'), html);
-console.log(`mockup.html: ${(html.length / 1024).toFixed(0)} KB, ${NAMES.length} icons`);
+console.log(`mockup.html: ${(html.length / 1024).toFixed(0)} KB, ${NAMES.length + Object.keys(GEAR_ICONS).length} icons`);
