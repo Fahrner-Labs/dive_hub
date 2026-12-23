@@ -161,3 +161,8 @@ pressed-row, pending-changes, long-account and 320 dp 2.0× German states in `ac
 syncing, offline, never-synced, long-account and polling states plus the dialogs in `settings_*`. The kit Dialog already covers
 the pending and error states (`dialog_pending_light`, `dialog_error_light/dark/narrow_2x_de_light`); the session end has no
 failure path today, so the screen shows the default dialog. Goldens are in `apps/android/app/src/test/screenshots/`.
+
+
+## Drawn in the F5 frames (FAH-768)
+
+Row 10 `Notice` carries every result level of the four Tools pages: info (not-advice note, no dives synced, still syncing), warning (a dive within 48 hours, ppO2 above the working limit, the rule leaves less than rock bottom, the no-fly time), danger loud (does not fit, outside limits, hypoxic mix); the safe result (the plan fits) is a calm `circle-check` line, never a loud notice. Row 7 `NumberField`: error under the field with text and icon (oxygen under 16 %). Row 16 `Skeleton` on the answer tile only (labels stay real text, no placeholder digits, nothing reads good while loading); the pages read the local store, so the skeleton appears only after 150 ms. Row 17 `EmptyState`: nothing to estimate, no Divers synced, nothing chosen yet. Row 12 `FactRow`: a negative margin draws an `octagon-alert` with the red value. All in [FAH-768/mockup.html](FAH-768/mockup.html).
