@@ -2,7 +2,7 @@
 // 2 px padding, like Lucide. Proposal until the owner approves; compare with Lucide side by side (the "gearicons" screen of mockup.html).
 // Each value is the SVG inner markup. Licence: the same as the repository (our own drawings, not copied from Lucide).
 export const GEAR_ICONS = {
-  'gear-regulator': '<rect x="3" y="3" width="6" height="9" rx="2"/><path d="M9 7h3a4 4 0 0 1 4 4"/><circle cx="16" cy="16" r="5"/><circle cx="16" cy="16" r="1.5"/>',
+  'gear-regulator': '<rect x="3" y="4" width="18" height="9" rx="4.5"/><rect x="9" y="7" width="6" height="3" rx="1.5"/><path d="M9 13v5"/><path d="M15 13v5"/>',
   'gear-bcd': '<path d="M8 3 6 6v13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V6l-2-3"/><path d="M8 3a4 4 0 0 0 8 0"/><path d="M12 10v11"/>',
   'gear-wing': '<path d="M5 3a1 1 0 0 0-1 1v8a8 8 0 0 0 16 0V4a1 1 0 0 0-1-1h-3a1 1 0 0 0-1 1v8a3 3 0 0 1-6 0V4a1 1 0 0 0-1-1z"/>',
   'gear-backplate': '<path d="M8 3h8l2 4v11a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V7z"/><circle cx="12" cy="9" r="1"/><circle cx="12" cy="15" r="1"/>',
