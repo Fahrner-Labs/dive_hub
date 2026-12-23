@@ -52,6 +52,12 @@ class BottomBarScreenshotTest {
     val compose = createComposeRule()
 
     @Test
+    fun `home selected`() {
+        render(AppTab.Home)
+        capture("bottom_bar_home.png")
+    }
+
+    @Test
     fun `logbook selected`() {
         render(AppTab.Logbook)
         capture("bottom_bar_logbook.png")
@@ -65,9 +71,9 @@ class BottomBarScreenshotTest {
     }
 
     @Test
-    fun `tools selected`() {
-        render(AppTab.Tools)
-        capture("bottom_bar_tools.png")
+    fun `plan selected`() {
+        render(AppTab.Plan)
+        capture("bottom_bar_plan.png")
     }
 
     @Test
@@ -101,7 +107,7 @@ class BottomBarScreenshotTest {
                             BottomBarItem(R.drawable.ic_book, "Logbook", selected = true, onClick = {}),
                             BottomBarItem(
                                 R.drawable.ic_wrench,
-                                "Tools",
+                                "Plan",
                                 selected = false,
                                 onClick = {},
                                 interactionSource = focusSource,

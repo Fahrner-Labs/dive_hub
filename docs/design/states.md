@@ -57,11 +57,16 @@ FAH-830 followed up: the pending spinner stands still with reduced motion, wrapp
 disabled reason uses the row's width (at most two lines) with the quiet reason on the label edge.
 
 **Implemented in K5 (FAH-756).** `DiveHubBottomBar` fills row 4 in code and its states are captured in the goldens
-`bottom_bar_logbook.png`, `bottom_bar_logbook_dark.png`, `bottom_bar_tools.png`, `bottom_bar_settings.png`,
-`bottom_bar_five.png`, `bottom_bar_focus.png`, `bottom_bar_narrow_2x_de.png`, `bottom_bar_scrolled_1x.png` and
-`bottom_bar_scrolled_2x.png`. Ripple press and the navigation-bar inset stay for the D1 device pass. FAH-830 gave the
-focus ring a 3 dp vertical inset so it clears the icon; the grey tile behind it is the ripple state layer, not a
-selected pill.
+`bottom_bar_logbook.png`, `bottom_bar_logbook_dark.png`, `bottom_bar_focus.png`, `bottom_bar_five.png`,
+`bottom_bar_narrow_2x_de.png`, `bottom_bar_scrolled_1x.png` and `bottom_bar_scrolled_2x.png`. Ripple press and the
+navigation-bar inset stay for the D1 device pass. FAH-830 gave the focus ring a 3 dp vertical inset so it clears the
+icon; the grey tile behind it is the ripple state layer, not a selected pill.
+
+**Implemented in T1 (FAH-793).** The bottom bar ships the three destinations that exist (Home, Logbook, Plan) on the
+five-item-capable component; Places and Gear join with S8 (Q10, no empty destination). Home is the start destination
+and shows the bar, and every shipped bar destination is reachable directly from it. Goldens `bottom_bar_home.png`,
+`bottom_bar_logbook.png`, `bottom_bar_logbook_dark.png`, `bottom_bar_plan.png`, `bottom_bar_focus.png`,
+`bottom_bar_narrow_2x_de.png`, `bottom_bar_scrolled_1x.png` and `bottom_bar_scrolled_2x.png`.
 
 **Implemented in K4 (FAH-755).** `DiveHubTopBar` fills row 3 in code and its states are captured in the goldens
 `top_bar_default.png`, `top_bar_default_dark.png`, `top_bar_focus.png`, `top_bar_pressed.png`,
@@ -156,8 +161,8 @@ blocks, real labels, no number, Save disabled with the reason. All are in [FAH-7
 
 **Implemented in S2 (FAH-776).** Settings and the account menu use the kit states above: row 2 `Button` in the dialog actions
 (quiet Cancel, Danger Change instance and Sign out; the informational polling picker and licences close through the named close button) and the pending/error states provided by `Dialog`; row 3 top bar
-with the back target on Settings and the account avatar on top-level bars; row 4 bottom bar on the two shipped destinations
-(Logbook, Tools) and hidden on the pushed Settings and Debug screens; rows 5, 12, 14 and 16 in the Settings grouped tiles
+with the back target on Settings and the account avatar on top-level bars; row 4 bottom bar on the shipped destinations
+(then Logbook and Tools; now Home, Logbook and Plan after T1) and hidden on the pushed Settings and Debug screens; rows 5, 12, 14 and 16 in the Settings grouped tiles
 and account sheet; row 8 `Dialog` for A-22a to A-22d; row 9 `BottomSheet` for A-09. The account menu records the closed, open,
 pressed-row, pending-changes, long-account and 320 dp 2.0× German states in `account_menu_*`; Settings records the default,
 syncing, offline, never-synced, long-account and polling states plus the dialogs in `settings_*`. The kit Dialog already covers

@@ -40,22 +40,63 @@ class AppNavHostTest {
     private val screens = FakeScreens()
 
     @Test
-    fun `the graph starts at home and resolves the logbook, tools and dive destinations`() {
+    fun `the graph starts at home and resolves the logbook, plan and dive destinations`() {
         setContent()
         compose.runOnIdle { controller.navigate(MainRoute) }
         assertRoute<HomeRoute>()
         compose.onNodeWithText("home").assertIsDisplayed()
-        assertTrue("Home stays out of the bottom bar until T1", screens.homeShown)
-        compose.onNodeWithText("Logbook").assertDoesNotExist()
+        assertTrue(screens.homeShown)
+        compose.onNodeWithText("Home").assertIsSelected()
+        compose.onNodeWithText("Logbook").assertIsDisplayed()
+        compose.onNodeWithText("Plan").assertIsDisplayed()
 
         compose.runOnIdle { screens.homeShowAll!!.invoke() }
         assertRoute<LogbookRoute>()
 
-        compose.onNodeWithText("Tools").performClick()
+        compose.onNodeWithText("Plan").performClick()
         assertRoute<ToolsRoute>()
 
         compose.runOnIdle { screens.toolsOpenDive!!.invoke("dive-1") }
         assertRoute<DiveRoute>()
+    }
+
+    @Test
+    fun `every bar destination can be reached directly from home`() {
+        setContent()
+        compose.runOnIdle { controller.navigate(MainRoute) }
+        assertRoute<HomeRoute>()
+        compose.onNodeWithText("Home").assertIsSelected()
+        compose.onNodeWithText("Logbook").assertIsDisplayed()
+        compose.onNodeWithText("Plan").assertIsDisplayed()
+        compose.onNodeWithText("Places").assertDoesNotExist()
+        compose.onNodeWithText("Gear").assertDoesNotExist()
+
+        compose.onNodeWithText("Plan").performClick()
+        assertRoute<ToolsRoute>()
+        compose.onNodeWithText("Plan").assertIsSelected()
+
+        compose.onNodeWithText("Home").performClick()
+        assertRoute<HomeRoute>()
+
+        compose.onNodeWithText("Logbook").performClick()
+        assertRoute<LogbookRoute>()
+        compose.onNodeWithText("Logbook").assertIsSelected()
+
+        compose.onNodeWithText("Home").performClick()
+        assertRoute<HomeRoute>()
+    }
+
+    @Test
+    fun `tapping the selected Home tab leaves a dive for home`() {
+        setContent()
+        compose.runOnIdle { controller.navigate(MainRoute) }
+        compose.runOnIdle { screens.homeOpenDive!!.invoke("dive-1") }
+        assertRoute<DiveRoute>()
+        compose.onNodeWithText("Home").assertIsSelected()
+
+        compose.onNodeWithText("Home").performClick()
+
+        assertRoute<HomeRoute>()
     }
 
     @Test
@@ -114,7 +155,7 @@ class AppNavHostTest {
     fun `a tool page pushes and pops without losing the index underneath`() {
         setContent()
         openLogbook()
-        compose.onNodeWithText("Tools").performClick()
+        compose.onNodeWithText("Plan").performClick()
         compose.runOnIdle { assertEquals(ToolPage.Index, controller.currentBackStackEntry?.toRoute<ToolsRoute>()?.page) }
         compose.runOnIdle { screens.toolsOnPage!!.invoke(ToolPage.Gas) }
         compose.runOnIdle { assertEquals(ToolPage.Gas, controller.currentBackStackEntry?.toRoute<ToolsRoute>()?.page) }
@@ -123,7 +164,7 @@ class AppNavHostTest {
         compose.runOnIdle { assertEquals(ToolPage.Index, controller.currentBackStackEntry?.toRoute<ToolsRoute>()?.page) }
 
         compose.runOnIdle { assertTrue(controller.popBackStack()) }
-        assertRoute<LogbookRoute>()
+        assertRoute<HomeRoute>()
     }
 
     @Test
@@ -361,15 +402,15 @@ class AppNavHostTest {
     }
 
     @Test
-    fun `back from a tool tab returns to the logbook and leaves no sign-in below it`() {
+    fun `back from a tab returns to home and leaves no sign-in below it`() {
         compose.setContent { start(destination = null) }
         openLogbook()
-        compose.onNodeWithText("Tools").performClick()
+        compose.onNodeWithText("Plan").performClick()
         assertRoute<ToolsRoute>()
 
         compose.runOnIdle { assertTrue(controller.popBackStack()) }
 
-        assertRoute<LogbookRoute>()
+        assertRoute<HomeRoute>()
         compose.runOnIdle {
             assertFalse(controller.currentBackStack.value.any { it.destination.hasRoute(SignInRoute::class) })
         }
@@ -379,11 +420,11 @@ class AppNavHostTest {
     fun `the bar stays on a dive with the tab that opened it selected`() {
         compose.setContent { start(destination = null) }
         openLogbook()
-        compose.onNodeWithText("Tools").performClick()
+        compose.onNodeWithText("Plan").performClick()
         compose.runOnIdle { screens.toolsOpenDive!!.invoke("dive-1") }
         assertRoute<DiveRoute>()
 
-        compose.onNodeWithText("Tools").assertIsSelected()
+        compose.onNodeWithText("Plan").assertIsSelected()
     }
 
     @Test
@@ -431,7 +472,7 @@ class AppNavHostTest {
         compose.runOnIdle { screens.settingsOpenScan!!.invoke() }
         assertRoute<ScanRoute>()
         assertTrue(screens.scanShown)
-        compose.onNodeWithText("Tools").assertDoesNotExist()
+        compose.onNodeWithText("Plan").assertDoesNotExist()
 
         compose.runOnIdle { screens.scanBack!!.invoke() }
         assertRoute<SettingsRoute>()
@@ -446,52 +487,52 @@ class AppNavHostTest {
             controller.navigate(SettingsRoute)
         }
         assertRoute<SettingsRoute>()
-        compose.onNodeWithText("Tools").assertDoesNotExist()
+        compose.onNodeWithText("Plan").assertDoesNotExist()
 
         compose.runOnIdle { screens.settingsOpenDebug!!.invoke() }
         assertRoute<SettingsDebugRoute>()
-        compose.onNodeWithText("Tools").assertDoesNotExist()
+        compose.onNodeWithText("Plan").assertDoesNotExist()
 
         compose.runOnIdle { screens.settingsDebugBack!!.invoke() }
         assertRoute<SettingsRoute>()
         compose.runOnIdle { screens.settingsBack!!.invoke() }
         assertRoute<LogbookRoute>()
-        compose.onNodeWithText("Tools").assertIsDisplayed()
+        compose.onNodeWithText("Plan").assertIsDisplayed()
     }
 
     @Test
     fun `the bar is absent outside the main graph`() {
         val destination = mutableStateOf<Any?>(InstanceRoute)
         compose.setContent { start(destination = destination.value) }
-        compose.onNodeWithText("Settings").assertDoesNotExist()
+        compose.onNodeWithText("Home").assertDoesNotExist()
 
         compose.runOnIdle { destination.value = SignInRoute }
-        compose.onNodeWithText("Settings").assertDoesNotExist()
+        compose.onNodeWithText("Home").assertDoesNotExist()
     }
 
     @Test
-    fun `tapping the selected Tools tab leaves a dive for the index`() {
+    fun `tapping the selected Plan tab leaves a dive for the index`() {
         compose.setContent { start(destination = null) }
         openLogbook()
-        compose.onNodeWithText("Tools").performClick()
+        compose.onNodeWithText("Plan").performClick()
         compose.runOnIdle { screens.toolsOpenDive!!.invoke("dive-1") }
         assertRoute<DiveRoute>()
 
-        compose.onNodeWithText("Tools").performClick()
+        compose.onNodeWithText("Plan").performClick()
 
         assertRoute<ToolsRoute>()
         compose.runOnIdle { assertEquals(ToolPage.Index, controller.currentBackStackEntry?.toRoute<ToolsRoute>()?.page) }
     }
 
     @Test
-    fun `tapping the selected Tools tab on its root keeps the same entry`() {
+    fun `tapping the selected Plan tab on its root keeps the same entry`() {
         compose.setContent { start(destination = null) }
         openLogbook()
-        compose.onNodeWithText("Tools").performClick()
+        compose.onNodeWithText("Plan").performClick()
         assertRoute<ToolsRoute>()
         val root = compose.runOnIdle { controller.currentBackStackEntry }
 
-        compose.onNodeWithText("Tools").performClick()
+        compose.onNodeWithText("Plan").performClick()
 
         assertRoute<ToolsRoute>()
         compose.runOnIdle {
@@ -501,16 +542,16 @@ class AppNavHostTest {
     }
 
     @Test
-    fun `tapping the selected Tools tab on a tool page returns to the same root entry`() {
+    fun `tapping the selected Plan tab on a tool page returns to the same root entry`() {
         compose.setContent { start(destination = null) }
         openLogbook()
-        compose.onNodeWithText("Tools").performClick()
+        compose.onNodeWithText("Plan").performClick()
         compose.runOnIdle { screens.toolsOnPage!!.invoke(ToolPage.Plan) }
         assertRoute<ToolsRoute>()
         compose.runOnIdle { assertEquals(ToolPage.Plan, controller.currentBackStackEntry?.toRoute<ToolsRoute>()?.page) }
         val root = compose.runOnIdle { controller.currentBackStack.value.first { it.destination.hasRoute(ToolsRoute::class) } }
 
-        compose.onNodeWithText("Tools").performClick()
+        compose.onNodeWithText("Plan").performClick()
 
         assertRoute<ToolsRoute>()
         compose.runOnIdle {
@@ -560,7 +601,7 @@ class AppNavHostTest {
     fun `clearing saved tab states from outside the main graph drops the previous tool page`() {
         compose.setContent { start(destination = null) }
         openLogbook()
-        compose.onNodeWithText("Tools").performClick()
+        compose.onNodeWithText("Plan").performClick()
         compose.runOnIdle { screens.toolsOnPage!!.invoke(ToolPage.Plan) }
         compose.onNodeWithText("Logbook").performClick()
         // A sign-out leaves the main graph; the wipe must not need the destination it is clearing to be reachable.
@@ -575,7 +616,7 @@ class AppNavHostTest {
             controller.navigate(MainRoute)
             controller.navigate(LogbookRoute)
         }
-        compose.onNodeWithText("Tools").performClick()
+        compose.onNodeWithText("Plan").performClick()
 
         assertRoute<ToolsRoute>()
         compose.runOnIdle { assertEquals(ToolPage.Index, controller.currentBackStackEntry?.toRoute<ToolsRoute>()?.page) }
@@ -585,12 +626,12 @@ class AppNavHostTest {
     fun `clearing saved tab states drops the previous tool page`() {
         compose.setContent { start(destination = null) }
         openLogbook()
-        compose.onNodeWithText("Tools").performClick()
+        compose.onNodeWithText("Plan").performClick()
         compose.runOnIdle { screens.toolsOnPage!!.invoke(ToolPage.Plan) }
         compose.onNodeWithText("Logbook").performClick()
 
         compose.runOnIdle { controller.clearSavedTabStates() }
-        compose.onNodeWithText("Tools").performClick()
+        compose.onNodeWithText("Plan").performClick()
 
         assertRoute<ToolsRoute>()
         compose.runOnIdle { assertEquals(ToolPage.Index, controller.currentBackStackEntry?.toRoute<ToolsRoute>()?.page) }

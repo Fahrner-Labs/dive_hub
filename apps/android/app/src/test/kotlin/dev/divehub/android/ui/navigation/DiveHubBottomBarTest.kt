@@ -73,6 +73,21 @@ class DiveHubBottomBarTest {
     }
 
     @Test
+    fun `the bar ships home logbook and plan and no empty destination`() {
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                DiveHubBottomBar(selected = AppTab.Home, onSelect = {})
+            }
+        }
+
+        compose.onNodeWithText("Home").assertIsDisplayed().assertIsSelected()
+        compose.onNodeWithText("Logbook").assertIsDisplayed()
+        compose.onNodeWithText("Plan").assertIsDisplayed()
+        compose.onNodeWithText("Places").assertDoesNotExist()
+        compose.onNodeWithText("Gear").assertDoesNotExist()
+    }
+
+    @Test
     fun `the current destination is a selected tab and tapping another moves the mark`() {
         var selected by mutableStateOf(AppTab.Logbook)
         compose.setContent {
@@ -86,10 +101,10 @@ class DiveHubBottomBarTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
 
-        compose.onNodeWithText("Tools").performClick()
+        compose.onNodeWithText("Plan").performClick()
 
-        compose.runOnIdle { assertEquals(AppTab.Tools, selected) }
-        compose.onNodeWithText("Tools").assertIsSelected()
+        compose.runOnIdle { assertEquals(AppTab.Plan, selected) }
+        compose.onNodeWithText("Plan").assertIsSelected()
         compose.onNodeWithText("Logbook").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
     }
 
@@ -107,7 +122,7 @@ class DiveHubBottomBarTest {
 
         compose.waitForIdle()
         val labelAt1x = labelLayout("Logbook")
-        val currentAt1x = labelLayout("Tools")
+        val currentAt1x = labelLayout("Plan")
         compose.runOnIdle { fontScale = 2f }
         compose.waitForIdle()
         val labelAt2x = labelLayout("Logbook")

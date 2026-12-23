@@ -389,7 +389,7 @@
         <item quantity="other">%1$d Tauchgänge · %2$s</item>
     </plurals>
 
-    <string name="tools_title">Werkzeuge</string>
+    <string name="tools_title">Planen</string>
     <string name="tools_gas_numbers_summary">MOD, bestes Gemisch und Grundzeit.</string>
     <string name="tools_plan_summary">Plane Gas für jede Ebene und Taucher.</string>
     <string name="tools_lead_summary">Schätze das Blei, das du brauchst.</string>
