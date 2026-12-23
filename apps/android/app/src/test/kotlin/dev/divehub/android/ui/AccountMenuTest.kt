@@ -8,10 +8,14 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -118,14 +122,27 @@ class AccountMenuTest {
         compose.onNodeWithContentDescription("Account menu").assertDoesNotExist()
     }
 
+    @Test
+    fun `a long e-mail keeps the raw address as its semantics text`() {
+        val email = "mira.tester-hartmann@tauchclub-rotes-meer.example.org"
+        render(email = email)
+
+        compose.onNodeWithContentDescription("Account menu").performClick()
+
+        compose.onNodeWithText(email)
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Text, listOf(AnnotatedString(email))))
+    }
+
     private fun render(
         pending: Int = 0,
         onBack: (() -> Unit)? = null,
         name: String? = "Mira Tester",
+        email: String = "mira@example.org",
     ) {
         val account = AccountMenuModel(
             name = name,
-            email = "mira@example.org",
+            email = email,
             instanceUrl = "https://dive.example",
             pendingChanges = pending,
             onOpenSettings = { openedSettings += 1 },
