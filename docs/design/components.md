@@ -119,6 +119,34 @@ connection status with Lucide shapes (`circle-check`, `cloud-off`, `clock`); and
 `bug`). No kit value changed; the kit `Dialog`'s action row is optional for the two informational dialogs (polling picker, licences), which close through its named close button per the S2 design critique. FAH-875 promoted the S2 kit-cut pieces: `SettingsRow` and `SettingsTile` live in the kit (`SettingsTile` on the shared tile surface with the F2 frame's 2 dp top and bottom inset), `BottomSheetRow` carries the supporting-line slot for the pending-changes line under Sign out with 48 dp rows, `Avatar` and `AvatarButton` carry the no-name `user`-icon case, and the press overlay and 2 dp focus ring come from one kit helper (`ui/components/PressFocus.kt`). `LogbookRowsTile` keeps its local 4 dp inset copy (out of scope). The Safety group and Dive limits row are not built here: they belong to A-23 (FAH-800).
 The account menu replaces the Settings tab and the bar ships Logbook and Tools until T1 (FAH-793).
 
+## Used by the F3 frames (FAH-766, proposed)
+
+[FAH-766/mockup.html](FAH-766/mockup.html) draws Home (A-10) and the Plan index (A-15) from kit rows 2, 3, 4, 5, 6, 10, 12, 14, 16 and 17 (`Button`, top bar with the account `Avatar` target, bottom bar, `Tile`, `SummaryCard`, `Notice`, `DiveRow`, `SettingsRow`-style rows, `Skeleton`, `EmptyState`). No kit value changed (kit check: 0 deviations beyond the recorded 26 dp avatar stack). Uses, not new components:
+
+| Kit row | What F3 adds | Because |
+|---|---|---|
+| 4 `DiveHubBottomBar` | Frames show three destinations (Home, Logbook, Plan), the bar as it ships after T1; the component stays five-capable | Q10 |
+| 6 `SummaryCard` | The same four figures as the Logbook (Dives, Under water, Deepest, Last dive) on Home, no loud row | one summary pattern, one data source |
+| 10 `Notice` | Next step is a `Warning` (due, due soon) or `Danger` (overdue) notice under a plain "Next step" heading, with the reason as text and no button while Android has no Gear screen | status colour always with icon and text; a dead button is worse than a sentence |
+| 12 `ListRow` | Plan row: 22 dp Lucide lead icon, title, 12 sp summary, chevron, min 64 dp, whole row is the target | four tools, one tile |
+
+## Used by the F6 frames (FAH-769, awaiting approval)
+
+[FAH-769/mockup.html](FAH-769/mockup.html) draws the instance form (A-03), sign-in (A-04), the combined system screens (A-01 loading, A-02 update required, A-05 and A-06 pending-changes dialogs)
+and the conflicts screen (A-25) from kit rows 2, 3, 5, 7, 8, 10, 12, 16, 17 and 19. No kit value changed (`kitChanges` is empty). Additions that are not new components:
+`BrandMark` as a one-colour lockup (mark in `text`, wordmark 15 sp / 600) on the two first-run forms, and the red mark on the splash in light, the reversed mark in dark, as today; the stacked dialog action
+column (primary, secondary, quiet) of A-05, because the discard is a secondary button and never the loud one; the first conflict's `Keep selected` is the screen's one primary button, later ones are secondary;
+the "session ended" message on sign-in is an info `Notice`, not an error line; one new icon, `server` (see [icons.md](icons.md)).
+
+## Used by the F5 frames (FAH-768)
+
+[FAH-768/mockup.html](FAH-768/mockup.html) draws rows 2, 3, 5, 7, 10, 11, 12, 13 (checkbox variant), 16 and 17 in the four Tools pages (register rows A-16 to A-19).
+No kit value changed (one recorded `kitChanges` line: the checkbox check mark stays at stroke 3, as the approved kit sheet draws it). Uses, not new components:
+`Tile` per input group and per answer; `NumberField` with its unit as suffix and the help or error line below; `FilterChip` as `Segment` for water, suit, gas rule and material (selected = accent border, text and a check mark);
+`FactRow` (label muted left, value 500 right, tabular figures, 1 px `line` between) for limits, MOD and the per-Diver result; `Notice` at the levels listed in [states.md](states.md); `Badge` for "Controls the plan" and the binding limit;
+Button `Secondary` for "Add a level", "Add a guest", "Add a cylinder" (never loud: the pages have no loud button, the answer is the focus) and `Quiet` small with `trash` + "Remove"; a text link with `external-link` is a 48 dp target.
+The three-way arrangement (inputs first, answer under the fixed inputs, assumptions last) is a screen layout, not a kit row. The answer's one big figure (bottom time, starting point) is the `big` role (30 sp / 600), without the uppercase label (that stays on the summary card only).
+
 ## Used by the F8 frames (Places and Gear, [FAH-771](/FAH/issues/FAH-771), proposal until the owner approves)
 
 [FAH-771/mockup.html](FAH-771/mockup.html) draws rows 3, 4, 7, 10, 11, 12, 14, 16, 17 and 18 for A-20 and A-21. No kit value changes (`kitChanges` empty).

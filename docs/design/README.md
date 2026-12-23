@@ -49,6 +49,16 @@ URL: `?screen=logbook|filters|dive&state=<state>&theme=&lang=&variant=1.0x|2.0x&
 writes sheets and `report.md` (attached to FAH-765, not committed). URL: `?screen=settings|menu|dialogs|limits&theme=&lang=&state=&variant=1.0x|2.0x&squint=1`.
 `MOCK.screenStates` lists the states each screen draws (the render script reads it).
 
+## Frames F6 (FAH-769): Instance form, sign-in, system screens, conflicts
+
+[FAH-769/mockup.html](FAH-769/mockup.html): `node docs/design/FAH-769/build.mjs` builds it from `mockup.src.html`; `node docs/design/FAH-769/render.mjs docs/design/FAH-769/mockup.html <out-dir>`
+writes sheets and `report.md` (attached to FAH-769, not committed). URL: `?screen=instance|signin|system|conflicts&theme=&lang=&state=&variant=1.0x|2.0x&squint=1`.
+
+## Frames F5 (FAH-768): Tools
+
+[FAH-768/mockup.html](FAH-768/mockup.html) draws A-16 to A-19: `node docs/design/FAH-768/build.mjs` builds it from `mockup.src.html`; `node docs/design/FAH-768/render.mjs docs/design/FAH-768/mockup.html <out-dir>`
+writes sheets and `report.md` (attached to FAH-768, not committed). URL: `?screen=gas|plan|lead|loadings&theme=&lang=&state=&variant=1.0x|2.0x&squint=1`.
+
 ## Frames F8 (FAH-771): Places and Gear
 
 [FAH-771/mockup.html](FAH-771/mockup.html): `node docs/design/FAH-771/build.mjs` builds it from `mockup.src.html`; `node docs/design/FAH-771/render.mjs docs/design/FAH-771/mockup.html <out-dir>`
