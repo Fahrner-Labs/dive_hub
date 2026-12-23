@@ -4,8 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,16 +15,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -40,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubColors
 import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.DiveHubTheme
@@ -54,27 +47,31 @@ private val AvatarFontSize = 12.sp
 private val AvatarStackFontSize = 10.sp
 private val AvatarMaxFontScale = 1.2f
 private val AvatarStackMaxFontScale = 1.2f
-private val AvatarFocusOffset = 4.dp
-private val AvatarFocusStroke = 2.dp
+private val AvatarIconSize = 18.dp
 
 /**
  * The kit's avatar (components.md row 14): a 34 dp circle in `card` with a 1 px `line`, 12 sp / 500 `muted` initials
- * capped at 1.2× font scale so they never clip. Decorative: the name stands beside it as text, visible or described
+ * capped at 1.2× font scale so they never clip; a null or blank [initials] draws the no-name `user` icon circle.
+ * Decorative: the name stands beside it as text, visible or described
  * by the surrounding row, so TalkBack skips the circle. The approved F1 stack variant is [AvatarStack]; the F2
  * account-menu target is [AvatarButton].
  */
 @Composable
 fun Avatar(
-    initials: String,
+    initials: String? = null,
     modifier: Modifier = Modifier,
 ) {
-    AvatarCircle(
-        initials = initials,
-        size = AvatarSize,
-        fontSize = AvatarFontSize,
-        maxFontScale = AvatarMaxFontScale,
-        modifier = modifier,
-    )
+    if (initials.isNullOrBlank()) {
+        AvatarIconCircle(size = AvatarSize, modifier = modifier)
+    } else {
+        AvatarCircle(
+            initials = initials,
+            size = AvatarSize,
+            fontSize = AvatarFontSize,
+            maxFontScale = AvatarMaxFontScale,
+            modifier = modifier,
+        )
+    }
 }
 
 /**
@@ -120,26 +117,22 @@ fun AvatarStack(
 
 /**
  * The avatar as the account-menu target (F2): the 34 dp circle inside a 48 dp button target, with the `press` overlay
- * and the inset 2 dp `focus` ring. The caller names the target in [contentDescription]; the circle stays decorative.
+ * and the inset 2 dp `focus` ring. A null or blank [initials] draws the kit's no-name `user` icon circle. The caller
+ * names the target in [contentDescription]; the circle stays decorative.
  */
 @Composable
 fun AvatarButton(
-    initials: String,
+    initials: String? = null,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
-    val pressColor = DiveHubColors.press
-    val focusColor = DiveHubColors.focus
-    val pressed by interactionSource.collectIsPressedAsState()
-    val sourceFocused by interactionSource.collectIsFocusedAsState()
-    var nativeFocused by remember { mutableStateOf(false) }
-    val focused = sourceFocused || nativeFocused
+    val pressFocus = rememberPressFocus(interactionSource, style = PressFocusStyle.InsetCircle)
     Box(
         modifier = modifier
             .size(AvatarButtonSize)
-            .onFocusChanged { nativeFocused = it.isFocused }
+            .then(pressFocus.focus)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -147,21 +140,34 @@ fun AvatarButton(
                 onClick = onClick,
             )
             .semantics(mergeDescendants = true) { this.contentDescription = contentDescription }
-            .drawBehind {
-                val radius = size.minDimension / 2f
-                if (pressed) drawCircle(color = pressColor, radius = radius)
-                if (focused) {
-                    val stroke = AvatarFocusStroke.toPx()
-                    drawCircle(
-                        color = focusColor,
-                        radius = radius - AvatarFocusOffset.toPx() - stroke / 2f,
-                        style = Stroke(width = stroke),
-                    )
-                }
-            },
+            .then(pressFocus.draw),
         contentAlignment = Alignment.Center,
     ) {
         Avatar(initials)
+    }
+}
+
+@Composable
+private fun AvatarIconCircle(
+    size: Dp,
+    modifier: Modifier,
+) {
+    val shape = CircleShape
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface, shape)
+            .border(1.dp, DiveHubColors.border, shape)
+            .clearAndSetSemantics {},
+        contentAlignment = Alignment.Center,
+    ) {
+        DiveHubIcon(
+            icon = R.drawable.ic_user,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(AvatarIconSize),
+        )
     }
 }
 
@@ -211,7 +217,9 @@ private fun AvatarPreview() {
         Column(Modifier.padding(Spacing.s4), verticalArrangement = Arrangement.spacedBy(Spacing.s3)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s2), verticalAlignment = Alignment.CenterVertically) {
                 Avatar("MT")
+                Avatar(initials = null)
                 AvatarButton("MT", "Account menu", onClick = {})
+                AvatarButton(initials = null, contentDescription = "Account menu", onClick = {})
                 AvatarStack(listOf("MT", "JK", "AL", "BS", "CD"))
             }
         }

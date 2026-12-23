@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,6 +48,22 @@ internal val TileTitleStyle = DiveHubText.bodyStrong.copy(fontSize = 15.sp, line
 fun Tile(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    TileSurface(
+        modifier = modifier,
+        onClick = onClick,
+        content = content,
+    )
+}
+
+/** The tile surface shared by [Tile], [SettingsTile] and future grouped rows with their own content inset. */
+@Composable
+internal fun TileSurface(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(Spacing.s4),
+    verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(Spacing.s3),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shadow = DiveHubColors.tileShadow
@@ -94,8 +111,8 @@ fun Tile(
                     )
                 }
             }
-            .padding(Spacing.s4),
-        verticalArrangement = Arrangement.spacedBy(Spacing.s3),
+            .padding(contentPadding),
+        verticalArrangement = verticalArrangement,
         content = content,
     )
 }

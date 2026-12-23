@@ -81,6 +81,16 @@ class BadgeAvatarScreenshotTest {
         capture("badge_avatar_narrow_2x_de_light.png")
     }
 
+    @Test
+    fun `no-name avatar states in light`() {
+        val focused = MutableInteractionSource()
+        val pressed = MutableInteractionSource()
+        render(darkTheme = false) { NoNameAvatarSpecimen(focused, pressed) }
+        emitStates(focused, pressed)
+        compose.onNodeWithTag("badge_avatar_no_name").assertExists()
+        compose.onNodeWithTag("badge_avatar_no_name").captureRoboImage("src/test/screenshots/badge_avatar_no_name_light.png")
+    }
+
     private fun emitStates(focused: MutableInteractionSource, pressed: MutableInteractionSource) {
         compose.runOnIdle {
             focused.tryEmit(FocusInteraction.Focus())
@@ -119,6 +129,22 @@ class BadgeAvatarScreenshotTest {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s4), verticalAlignment = Alignment.CenterVertically) {
                 AvatarStack(listOf("MT", "JK", "AL"))
                 AvatarStack(listOf("MT", "JK", "AL", "BS", "CD"))
+            }
+        }
+    }
+
+    @Composable
+    private fun NoNameAvatarSpecimen(focused: MutableInteractionSource, pressed: MutableInteractionSource) {
+        Column(
+            Modifier.fillMaxSize().padding(Spacing.s4).testTag("badge_avatar_no_name"),
+            verticalArrangement = Arrangement.spacedBy(Spacing.s3),
+        ) {
+            Caption("No name: user icon circle and account target")
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s2), verticalAlignment = Alignment.CenterVertically) {
+                Avatar(initials = null)
+                AvatarButton(initials = null, contentDescription = "Account menu", onClick = {})
+                AvatarButton(initials = null, contentDescription = "Account menu", onClick = {}, interactionSource = focused)
+                AvatarButton(initials = null, contentDescription = "Account menu", onClick = {}, interactionSource = pressed)
             }
         }
     }

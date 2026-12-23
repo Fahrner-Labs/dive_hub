@@ -3,12 +3,15 @@ package dev.divehub.android.ui.components
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,7 +23,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,6 +39,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.divehub.android.R
@@ -45,6 +51,7 @@ import dev.divehub.android.ui.Spacing
 private val BottomSheetRowHeight = 48.dp
 private val BottomSheetRowGap = 14.dp
 private val BottomSheetRowIcon = 22.dp
+private val BottomSheetRowSubtitleGap = 2.dp
 private val BottomSheetHandleWidth = 36.dp
 private val BottomSheetHandleHeight = 4.dp
 private val BottomSheetHandleBottomGap = 10.dp
@@ -96,7 +103,11 @@ fun BottomSheet(
     }
 }
 
-/** One 48 dp row of a sheet: an optional 22 dp leading icon and a label, the whole row one button target. */
+/**
+ * One 48 dp row of a sheet: an optional 22 dp leading icon, a label and an optional [subtitle] supporting line under
+ * it, the whole row one button target with the kit press overlay and 2 dp focus ring. [iconGap] and [verticalPadding]
+ * keep the account menu's 16 dp gap and 6 dp row padding while the default action rows stay at 14 dp and no padding.
+ */
 @Composable
 fun BottomSheetRow(
     text: String,
@@ -104,16 +115,30 @@ fun BottomSheetRow(
     modifier: Modifier = Modifier,
     @DrawableRes icon: Int? = null,
     enabled: Boolean = true,
+    subtitle: String? = null,
+    iconGap: Dp = BottomSheetRowGap,
+    verticalPadding: Dp = 0.dp,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     val contentColor = if (enabled) MaterialTheme.colorScheme.onSurface else DiveHubColors.disabledFg
     val iconColor = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else DiveHubColors.disabledFg
+    val pressFocus = rememberPressFocus(interactionSource, enabled, PressFocusStyle.Row)
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = BottomSheetRowHeight)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(BottomSheetRowGap),
+            .then(pressFocus.focus)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(),
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .semantics(mergeDescendants = true) {}
+            .then(pressFocus.draw)
+            .padding(vertical = verticalPadding),
+        horizontalArrangement = Arrangement.spacedBy(iconGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
@@ -124,7 +149,17 @@ fun BottomSheetRow(
                 modifier = Modifier.size(BottomSheetRowIcon),
             )
         }
-        Text(text, style = BottomSheetRowStyle, color = contentColor)
+        Column(Modifier.weight(1f)) {
+            Text(text, style = BottomSheetRowStyle, color = contentColor)
+            subtitle?.let {
+                Spacer(Modifier.height(BottomSheetRowSubtitleGap))
+                Text(
+                    it,
+                    style = DiveHubText.meta,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 

@@ -8,6 +8,8 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -135,24 +137,29 @@ internal fun ListRowFrame(
 }
 
 /**
- * A settings row (components.md row 12): a 22 dp muted leading icon, the title and its subtitle, and an 18 dp muted
- * chevron that opens the next place. A group is one [Tile] with a heading above it. Disabled rows keep the `dis-fg`
- * tone at 4.5:1 and show [disabledReason] as their supporting text instead of an action (Q7).
+ * A settings row (components.md row 12): a 22 dp muted leading icon, the title and its subtitle, an optional 18 dp
+ * muted chevron that opens the next place, and an optional [content] status slot under the subtitle (the connection
+ * state or a syncing spinner). A group is one [SettingsTile] with a heading above it. Disabled rows keep the `dis-fg`
+ * tone at 4.5:1 and show [disabledReason] as their supporting text instead of an action (Q7); [dimmed] dims the row
+ * independently of [enabled] for a busy target. A row without [onClick] is plain content, not a button.
  */
 @Composable
 fun SettingsRow(
     title: String,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     @DrawableRes icon: Int? = null,
     enabled: Boolean = true,
+    dimmed: Boolean = !enabled,
     disabledReason: String? = null,
+    showChevron: Boolean = enabled,
     showTopDivider: Boolean = false,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    val titleColor = if (enabled) MaterialTheme.colorScheme.onSurface else DiveHubColors.disabledFg
-    val iconTint = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else DiveHubColors.disabledFg
+    val titleColor = if (dimmed) DiveHubColors.disabledFg else MaterialTheme.colorScheme.onSurface
+    val iconTint = if (dimmed) DiveHubColors.disabledFg else MaterialTheme.colorScheme.onSurfaceVariant
     val supporting = if (enabled) subtitle else disabledReason ?: subtitle
     ListRowFrame(
         modifier = modifier,
@@ -184,8 +191,9 @@ fun SettingsRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                content?.invoke(this)
             }
-            if (enabled) {
+            if (showChevron) {
                 DiveHubIcon(
                     R.drawable.ic_chevron_right,
                     contentDescription = null,
@@ -195,6 +203,24 @@ fun SettingsRow(
             }
         }
     }
+}
+
+/**
+ * The grouped settings tile (components.md row 5 and 12): the [Tile] look with the F2 frames' compact 2 dp top and
+ * bottom inset around its [SettingsRow]s, which draw their own 1 px hairlines. It carries the surface so screens do
+ * not repeat the shadow, radius and inset.
+ */
+@Composable
+fun SettingsTile(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    TileSurface(
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = Spacing.s4, vertical = 2.dp),
+        verticalArrangement = Arrangement.Top,
+        content = content,
+    )
 }
 
 /** One skeleton row in a list tile: a title and supporting line, and a short figure at the end. Decoration only. */
@@ -262,7 +288,7 @@ fun ListRowError(
 @Composable
 private fun SettingsRowPreview() {
     DiveHubTheme {
-        Tile {
+        SettingsTile {
             SettingsRow(
                 title = "Language",
                 subtitle = "English",
