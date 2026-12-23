@@ -51,9 +51,9 @@ class WritesScreenshotTest {
 
         compose.onNodeWithText("Dive 42").assertIsDisplayed()
         // The logbook's words, not the API's numbers: a duration, a depth with its unit and a temperature (FAH-480).
-        compose.onNodeWithText("45 min").assertIsDisplayed()
-        compose.onNodeWithText("24.8 m").assertIsDisplayed()
-        compose.onNodeWithText("18 °C").assertIsDisplayed()
+        compose.onNodeWithText("45\u00A0min").assertIsDisplayed()
+        compose.onNodeWithText("24.8\u00A0m").assertIsDisplayed()
+        compose.onNodeWithText("18\u00A0°C").assertIsDisplayed()
         capture("conflicts_en_light.png")
     }
 

@@ -27,7 +27,7 @@ internal object LogbookText {
     /** A depth split for a figure: the number and its unit, as the summary card draws them. */
     fun depthFigure(context: Context, metres: Double, locale: Locale, imperial: Boolean): Pair<String, String> {
         val text = depth(context, metres, locale, imperial)
-        val split = text.lastIndexOf(' ')
+        val split = text.lastIndexOfAny(charArrayOf(' ', '\u00A0'))
         return if (split <= 0) text to "" else text.substring(0, split) to text.substring(split + 1)
     }
 

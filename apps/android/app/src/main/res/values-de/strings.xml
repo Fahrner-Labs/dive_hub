@@ -78,18 +78,18 @@
     <string name="dive_choose_site_for_water">Die Wasserart kommt vom Tauchplatz. Wähle einen Tauchplatz, um sie festzulegen.</string>
     <string name="dive_water_mismatch">Dein Computer war auf %1$s eingestellt; dieser Platz ist %2$s.</string>
     <string name="dive_water_mismatch_title">Wasserart weicht vom Tauchplatz ab</string>
-    <string name="dive_water_reads_shallow">Die Tiefen lesen sich etwa %1$s %% zu flach.</string>
-    <string name="dive_water_reads_deep">Die Tiefen lesen sich etwa %1$s %% zu tief.</string>
+    <string name="dive_water_reads_shallow">Die Tiefen lesen sich etwa %1$s&#160;%% zu flach.</string>
+    <string name="dive_water_reads_deep">Die Tiefen lesen sich etwa %1$s&#160;%% zu tief.</string>
     <string name="dive_water_reads_off">Die Tiefen können etwas danebenliegen.</string>
     <string name="water_fresh">Süßwasser</string>
     <string name="water_salt">Salzwasser</string>
     <string name="water_brackish">Brackwasser</string>
-    <string name="water_en13319">EN 13319 (1020 kg/m³)</string>
+    <string name="water_en13319">EN 13319 (1020&#160;kg/m³)</string>
     <string name="water_custom">Eigene Dichte</string>
     <string name="water_in_sentence_fresh">Süßwasser</string>
     <string name="water_in_sentence_salt">Salzwasser</string>
     <string name="water_in_sentence_brackish">Brackwasser</string>
-    <string name="water_in_sentence_en13319">EN 13319 (1020 kg/m³)</string>
+    <string name="water_in_sentence_en13319">EN 13319 (1020&#160;kg/m³)</string>
     <string name="water_in_sentence_custom">eine eigene Dichte</string>
 
     <string name="dive_edited_value">bearbeitet · Aufzeichnung: %1$s</string>
@@ -127,16 +127,16 @@
     <string name="dive_profile_failed">Das Tiefenprofil konnte nicht gezeichnet werden.</string>
     <string name="dive_profile_failed_unaffected">Die Werte oben sind nicht betroffen.</string>
     <string name="dive_surface_break">Oberflächenpause %1$s</string>
-    <string name="dive_temperature_celsius">%1$s °C</string>
-    <string name="dive_temperature_fahrenheit">%1$s °F</string>
-    <string name="dive_litres">%1$s l</string>
-    <string name="dive_mass_kilograms">%1$s kg</string>
-    <string name="dive_mass_pounds">%1$s lb</string>
+    <string name="dive_temperature_celsius">%1$s&#160;°C</string>
+    <string name="dive_temperature_fahrenheit">%1$s&#160;°F</string>
+    <string name="dive_litres">%1$s&#160;l</string>
+    <string name="dive_mass_kilograms">%1$s&#160;kg</string>
+    <string name="dive_mass_pounds">%1$s&#160;lb</string>
     <string name="dive_gas_air">Luft</string>
     <string name="dive_gas_nitrox">EAN%1$s</string>
     <string name="dive_gas_trimix">Trimix %1$s/%2$s</string>
     <string name="dive_gas_unknown">Gas nicht bekannt</string>
-    <string name="dive_suit_thickness">%1$s mm</string>
+    <string name="dive_suit_thickness">%1$s&#160;mm</string>
     <string name="dive_suit_with_hood">mit Kapuze</string>
     <string name="dive_suit_without_hood">ohne Kapuze</string>
     <string name="dive_undergarment_light">leichtes Unterziehteil</string>
@@ -200,7 +200,7 @@
     <string name="dive_not_found_title">Tauchgang nicht gefunden</string>
     <string name="dive_error_not_found">Dieser Tauchgang existiert nicht oder gehört dir nicht.</string>
     <string name="dive_sac">AMV</string>
-    <string name="dive_sac_litres_value">%1$s l/min</string>
+    <string name="dive_sac_litres_value">%1$s&#160;l/min</string>
     <string name="dive_sac_bar_value">%1$s/min</string>
     <string name="dive_edit">Bearbeiten</string>
     <string name="dive_edit_title">Tauchgang bearbeiten</string>
@@ -268,7 +268,7 @@
     <string name="dive_edit_cylinder_no_series">Nicht verknüpft</string>
     <string name="dive_edit_series_tank">Flasche %1$d</string>
     <string name="dive_edit_cylinder_end_above_start">Der Enddruck liegt über dem Startdruck.</string>
-    <string name="dive_edit_cylinder_gas_over_100">Sauerstoff und Helium ergeben zusammen mehr als 100 %.</string>
+    <string name="dive_edit_cylinder_gas_over_100">Sauerstoff und Helium ergeben zusammen mehr als 100&#160;%.</string>
     <string name="dive_edit_cylinder_series_twice">Dieser Tank-Pod misst bereits eine andere Flasche.</string>
     <string name="dive_edit_lead_help">Leer = unbekannt, 0 = kein Blei.</string>
     <string name="dive_edit_lead_n">Blei %1$d</string>
@@ -331,12 +331,12 @@
     <string name="logbook_from_provider">aus %1$s</string>
     <string name="logbook_surface_interval">%1$s nach dem Tauchgang davor</string>
     <string name="logbook_with">mit %1$s</string>
-    <string name="logbook_depth_metres">%1$s m</string>
-    <string name="logbook_depth_feet">%1$s ft</string>
+    <string name="logbook_depth_metres">%1$s&#160;m</string>
+    <string name="logbook_depth_feet">%1$s&#160;ft</string>
     <string name="logbook_day_pattern">EEE d. MMM, HH:mm</string>
     <string name="logbook_month_pattern">LLLL yyyy</string>
-    <string name="logbook_duration_minutes">%1$d Min.</string>
-    <string name="logbook_duration_hours_minutes">%1$d Std. %2$d Min.</string>
+    <string name="logbook_duration_minutes">%1$d&#160;Min.</string>
+    <string name="logbook_duration_hours_minutes">%1$d&#160;Std. %2$d&#160;Min.</string>
     <string name="logbook_loading_more">Weitere Tauchgänge werden geladen…</string>
     <string name="logbook_page_failed">Weitere Tauchgänge konnten nicht geladen werden.</string>
     <string name="logbook_page_kept">Die bisher angezeigten Tauchgänge bleiben auf dem Bildschirm.</string>
@@ -427,18 +427,18 @@
     <string name="tools_gas_numbers">Gaszahlen</string>
     <string name="tools_gas_empty">Gib den Sauerstoff des Gemischs ein, um die Grenzen zu sehen.</string>
     <string name="tools_gas_mix_title">Das Gemisch</string>
-    <string name="tools_gas_mod_working">MOD bei %1$s bar</string>
-    <string name="tools_gas_mod_contingency">MOD bei %1$s bar</string>
+    <string name="tools_gas_mod_working">MOD bei %1$s&#160;bar</string>
+    <string name="tools_gas_mod_contingency">MOD bei %1$s&#160;bar</string>
     <string name="tools_gas_ppo2">ppO2 bei %1$s</string>
     <string name="tools_gas_best_mix">Bestes Gemisch bei %1$s</string>
     <string name="tools_gas_ead">Äquivalente Lufttiefe</string>
     <string name="tools_gas_end">Äquivalente narkotische Tiefe</string>
-    <string name="tools_gas_hypoxic">Dieses Gemisch ist hypoxisch: unter 18 % Sauerstoff an der Oberfläche.</string>
-    <string name="tools_gas_rounded">Tiefen aus dem MOD werden auf 0,1 m abgerundet, nie aufgerundet.</string>
+    <string name="tools_gas_hypoxic">Dieses Gemisch ist hypoxisch: unter 18&#160;% Sauerstoff an der Oberfläche.</string>
+    <string name="tools_gas_rounded">Tiefen aus dem MOD werden auf 0,1&#160;m abgerundet, nie aufgerundet.</string>
 
     <string name="tools_bottom_time">Grundzeit</string>
     <string name="tools_bottom_empty">Gib eine Tiefe und den Sauerstoff des Gemischs ein, um die Grundzeit zu sehen.</string>
-    <string name="tools_bottom_minutes">%1$d min</string>
+    <string name="tools_bottom_minutes">%1$d&#160;min</string>
     <string name="tools_bottom_limited_by">Begrenzt durch %1$s.</string>
     <string name="tools_bottom_and">und</string>
     <string name="tools_limit_ndl">die Nullzeitgrenze</string>
@@ -452,11 +452,11 @@
     <string name="tools_limit_no_cylinder">Keine Flasche</string>
     <string name="tools_bottom_ascent">Die Gasgrenze endet bei %1$s, wo du aufsteigst.</string>
     <string name="tools_bottom_otu">OTU %1$d</string>
-    <string name="tools_bottom_above_working">Der ppO2 in der Tiefe ist %1$s bar, über der Arbeitsgrenze.</string>
+    <string name="tools_bottom_above_working">Der ppO2 in der Tiefe ist %1$s&#160;bar, über der Arbeitsgrenze.</string>
     <string name="tools_bottom_outside">Keine Grundzeit.</string>
-    <string name="tools_bottom_reason_depth">Der Plan ist tiefer als 40 m.</string>
+    <string name="tools_bottom_reason_depth">Der Plan ist tiefer als 40&#160;m.</string>
     <string name="tools_bottom_reason_mod">Der Plan liegt jenseits des MOD von %1$s beim Notfall-ppO2.</string>
-    <string name="tools_bottom_reason_gas">Das Gemisch ist nicht Luft oder Nitrox 21–40 %.</string>
+    <string name="tools_bottom_reason_gas">Das Gemisch ist nicht Luft oder Nitrox 21–40&#160;%.</string>
     <string name="tools_bottom_recent">Ein Tauchgang endete %1$s, innerhalb von 48 Stunden. Diese Grenze startet mit sauberem Gewebe, die echte ist also wahrscheinlich kürzer.</string>
 
     <string name="tools_assumptions">Was die Antwort annimmt</string>
@@ -478,22 +478,22 @@
     <string name="tools_source_default">die Vorgabe</string>
 
     <string name="tools_rule_title">Die Gasregel</string>
-    <string name="tools_rule_rock_bottom_explanation">Rock Bottom: Du kommst mit genug Gas für einen gestressten Taucher und dessen Retter hoch, nie unter 50 bar. Das lehrt die meisten Ausbildung. Es reicht nicht, wenn du denselben Weg zurückmusst.</string>
+    <string name="tools_rule_rock_bottom_explanation">Rock Bottom: Du kommst mit genug Gas für einen gestressten Taucher und dessen Retter hoch, nie unter 50&#160;bar. Das lehrt die meisten Ausbildung. Es reicht nicht, wenn du denselben Weg zurückmusst.</string>
     <string name="tools_rule_reserve_explanation">Reserve: Du beendest den Tauchgang mit dem eingestellten Druck. Es reicht nicht, wenn der Rückweg länger ist als der Hinweg.</string>
     <string name="tools_rule_ascent_explanation">Aufstiegsdruck: Du steigst auf, wenn die Flasche den eingestellten Druck erreicht.</string>
-    <string name="tools_rule_rock_bottom_always">Rock Bottom ist die Vorgabe und wird immer gezeigt, nie unter 50 bar.</string>
+    <string name="tools_rule_rock_bottom_always">Rock Bottom ist die Vorgabe und wird immer gezeigt, nie unter 50&#160;bar.</string>
     <string name="tools_flying">Fliegen nach dem Tauchen: nur DANs Richtlinie. Diese Seite hat keinen Countdown.</string>
 
     <string name="tools_error_invalid_input">Prüfe die Werte: einer liegt außerhalb des Bereichs dieser Seite.</string>
-    <string name="tools_error_gas_not_breathable">Unter 16 % Sauerstoff ist nicht atembar.</string>
+    <string name="tools_error_gas_not_breathable">Unter 16&#160;% Sauerstoff ist nicht atembar.</string>
     <string name="tools_error_unknown">Etwas ist schiefgelaufen. Prüfe die Werte und versuche es erneut.</string>
 
-    <string name="tools_pressure_bar">%1$s bar</string>
-    <string name="tools_pressure_psi">%1$s psi</string>
+    <string name="tools_pressure_bar">%1$s&#160;bar</string>
+    <string name="tools_pressure_psi">%1$s&#160;psi</string>
 
     <string name="tools_bottom_mod">MOD %1$s</string>
 
-    <string name="tools_percent_value">%1$s %%</string>
+    <string name="tools_percent_value">%1$s&#160;%%</string>
     <string name="tools_bottom_ascent_rock_bottom">Die Gasgrenze endet bei %1$s, dem Rock Bottom, wo du aufsteigst.</string>
     <string name="tools_date_pattern">d. MMM yyyy, HH:mm</string>
 
@@ -525,16 +525,16 @@
     <string name="tools_plan_add_guest">Gast hinzufügen</string>
     <string name="tools_plan_remove_diver">%1$s entfernen</string>
     <string name="tools_plan_sac_logbook">Lass das AMV leer, um mit den letzten Tauchgängen zu planen.</string>
-    <string name="tools_plan_sac_default">Zu wenige letzte Tauchgänge: Es gelten 20 L/min, solange du kein AMV eingibst.</string>
-    <string name="tools_plan_sac_no_dives">Es sind keine letzten Tauchgänge synchronisiert: Es gelten 20 L/min, solange du kein AMV eingibst.</string>
-    <string name="tools_plan_sac_other">Nur sie sehen ihr Logbuch: Gib ihr AMV ein oder plane mit 20 L/min.</string>
-    <string name="tools_plan_sac_guest">Ein Gast ist nur in diesem Plan. Gib das AMV ein oder plane mit 20 L/min.</string>
+    <string name="tools_plan_sac_default">Zu wenige letzte Tauchgänge: Es gelten 20&#160;L/min, solange du kein AMV eingibst.</string>
+    <string name="tools_plan_sac_no_dives">Es sind keine letzten Tauchgänge synchronisiert: Es gelten 20&#160;L/min, solange du kein AMV eingibst.</string>
+    <string name="tools_plan_sac_other">Nur sie sehen ihr Logbuch: Gib ihr AMV ein oder plane mit 20&#160;L/min.</string>
+    <string name="tools_plan_sac_guest">Ein Gast ist nur in diesem Plan. Gib das AMV ein oder plane mit 20&#160;L/min.</string>
     <string name="tools_plan_descent_rate">Abstieg</string>
     <string name="tools_plan_ascent_rate">Aufstieg</string>
     <string name="tools_plan_unit_rate_metric">m/min</string>
     <string name="tools_plan_unit_rate_imperial">ft/min</string>
     <string name="tools_plan_result_caption">Die Antwort</string>
-    <string name="tools_plan_no_ndl">Dieser Plan prüft das Gas, den MOD und 40 m. Er prüft nicht die Nullzeitgrenze über mehrere Tiefen: Das macht dein Tauchcomputer.</string>
+    <string name="tools_plan_no_ndl">Dieser Plan prüft das Gas, den MOD und 40&#160;m. Er prüft nicht die Nullzeitgrenze über mehrere Tiefen: Das macht dein Tauchcomputer.</string>
     <string name="tools_plan_recent">Eine Person war innerhalb der letzten 48 Stunden tauchen; die echte Grenze ist kürzer als gezeigt.</string>
     <string name="tools_plan_fits_until">Der Plan passt. Die letzte Tiefe kann bis Minute %1$d des Tauchgangs dauern.</string>
     <string name="tools_plan_leave_by">Der Plan passt nicht. Verlasse %1$s spätestens bei Minute %2$d oder nimm mehr Gas mit.</string>
@@ -548,37 +548,37 @@
     <string name="tools_plan_col_turn">Wende bei</string>
     <string name="tools_plan_col_ascend">Aufstieg bei</string>
     <string name="tools_plan_col_margin">Reserve</string>
-    <string name="tools_plan_litres">%1$s L</string>
+    <string name="tools_plan_litres">%1$s&#160;L</string>
     <string name="tools_plan_below_rock_bottom">Für mindestens eine Person lässt diese Regel weniger als Rock Bottom.</string>
     <string name="tools_plan_below_rock_bottom_diver">Diese Regel lässt weniger als das Rock Bottom dieser Person.</string>
     <string name="tools_plan_rock_bottom_levels">Rock Bottom je Tiefe, für die Person, die den Plan vorgibt: %1$s.</string>
-    <string name="tools_plan_outside_depth">Eine Tiefe (%1$s) ist tiefer als 40 m.</string>
+    <string name="tools_plan_outside_depth">Eine Tiefe (%1$s) ist tiefer als 40&#160;m.</string>
     <string name="tools_plan_outside_mod">Eine Tiefe (%1$s) liegt jenseits des MOD dieses Gemischs beim Notfall-ppO2.</string>
-    <string name="tools_plan_outside_gas">Hier werden nur Luft und Nitrox 21 bis 40 %% geplant.</string>
+    <string name="tools_plan_outside_gas">Hier werden nur Luft und Nitrox 21 bis 40&#160;%% geplant.</string>
     <string name="tools_plan_segments_title">Der Weg zwischen den Tiefen</string>
     <string name="tools_plan_segment_descent">Abstieg</string>
     <string name="tools_plan_segment_ascent">Aufstieg</string>
     <string name="tools_plan_segment_safety_stop">Sicherheitsstopp</string>
     <string name="tools_plan_level_at">Tiefe %1$s</string>
     <string name="tools_plan_move">%1$s %2$s → %3$s</string>
-    <string name="tools_plan_segment_line">%1$s · %2$s Min. · Laufzeit %3$d Min.</string>
+    <string name="tools_plan_segment_line">%1$s · %2$s&#160;Min. · Laufzeit %3$d&#160;Min.</string>
     <string name="tools_plan_assumed_air">Gemisch: Luft (%1$s)</string>
     <string name="tools_plan_assumed_nitrox">Gemisch: Nitrox %1$s (%2$s)</string>
-    <string name="tools_plan_assumed_sac">%1$s: Gasverbrauch %2$s L/min (%3$s)</string>
+    <string name="tools_plan_assumed_sac">%1$s: Gasverbrauch %2$s&#160;L/min (%3$s)</string>
     <plurals name="tools_plan_assumed_sac_based">
-        <item quantity="one">%1$s: Gasverbrauch %2$s L/min (%3$s, %4$d Tauchgang)</item>
-        <item quantity="other">%1$s: Gasverbrauch %2$s L/min (%3$s, %4$d Tauchgänge)</item>
+        <item quantity="one">%1$s: Gasverbrauch %2$s&#160;L/min (%3$s, %4$d Tauchgang)</item>
+        <item quantity="other">%1$s: Gasverbrauch %2$s&#160;L/min (%3$s, %4$d Tauchgänge)</item>
     </plurals>
     <string name="tools_plan_assumed_rates">Abstieg %1$s %2$s (%3$s), Aufstieg %4$s %5$s (%6$s).</string>
-    <string name="tools_plan_assumed_model">Modell: 3 Min. Stopp auf 5 m; Rock Bottom aus doppeltem gemeinsamen Gasverbrauch für 1 Minute, Aufstieg nicht schneller als 9 m/min und 10 bar; Luft und Nitrox 21 bis 40 % bis 40 m; echtes Gas in der Flasche.</string>
+    <string name="tools_plan_assumed_model">Modell: 3&#160;Min. Stopp auf 5&#160;m; Rock Bottom aus doppeltem gemeinsamen Gasverbrauch für 1 Minute, Aufstieg nicht schneller als 9&#160;m/min und 10&#160;bar; Luft und Nitrox 21 bis 40&#160;% bis 40&#160;m; echtes Gas in der Flasche.</string>
     <string name="tools_plan_rule_halves">Hälften</string>
     <string name="tools_plan_rule_thirds">Drittel</string>
     <string name="tools_plan_rule_sixths">Sechstel</string>
-    <string name="tools_plan_rule_rock_bottom_about">Rock Bottom: Du steigst auf, wenn das restliche Gas reicht, um zwei Tauchern von dort an die Oberfläche zu bringen: beide atmen eine Minute mit doppeltem Verbrauch, dann direkter Aufstieg mit 9 m/min, plus 10 bar. Hier nie unter 50 bar. Gelehrt von UTD und GUE; Subsurface und GasPlanner rechnen es ebenfalls.</string>
+    <string name="tools_plan_rule_rock_bottom_about">Rock Bottom: Du steigst auf, wenn das restliche Gas reicht, um zwei Tauchern von dort an die Oberfläche zu bringen: beide atmen eine Minute mit doppeltem Verbrauch, dann direkter Aufstieg mit 9&#160;m/min, plus 10&#160;bar. Hier nie unter 50&#160;bar. Gelehrt von UTD und GUE; Subsurface und GasPlanner rechnen es ebenfalls.</string>
     <string name="tools_plan_rule_rock_bottom_limits">Es braucht dein echtes AMV. Es nimmt an, dass das Problem in dieser Tiefe passiert, und sagt nichts über einen langen Rückweg.</string>
-    <string name="tools_plan_rule_reserve_about">Feste Reserve: Du beendest den Tauchgang mit diesem Restdruck, Aufstieg und Sicherheitsstopp kommen obendrauf. Tauchbasen und Verbände lehren eine feste Reserve von etwa 30 bis 50 bar.</string>
-    <string name="tools_plan_rule_reserve_limits">Eine feste Zahl ignoriert die Tiefe: Bei 30 m liegt sie weit unter Rock Bottom, bei 12 m ist sie großzügig.</string>
-    <string name="tools_plan_rule_ascent_about">Fester Aufstiegsdruck: Du steigst auf, wenn das Manometer diesen Druck erreicht. „Aufstieg bei 100 bar“ ist eine verbreitete Regel von Tauchbasen.</string>
+    <string name="tools_plan_rule_reserve_about">Feste Reserve: Du beendest den Tauchgang mit diesem Restdruck, Aufstieg und Sicherheitsstopp kommen obendrauf. Tauchbasen und Verbände lehren eine feste Reserve von etwa 30 bis 50&#160;bar.</string>
+    <string name="tools_plan_rule_reserve_limits">Eine feste Zahl ignoriert die Tiefe: Bei 30&#160;m liegt sie weit unter Rock Bottom, bei 12&#160;m ist sie großzügig.</string>
+    <string name="tools_plan_rule_ascent_about">Fester Aufstiegsdruck: Du steigst auf, wenn das Manometer diesen Druck erreicht. „Aufstieg bei 100&#160;bar“ ist eine verbreitete Regel von Tauchbasen.</string>
     <string name="tools_plan_rule_ascent_limits">Eine feste Zahl ignoriert Tiefe und Gruppengröße; vergleiche sie mit Rock Bottom, das immer gezeigt wird.</string>
     <string name="tools_plan_rule_halves_about">Hälften: die halbe Gasmenge für den Hinweg, die halbe für den Rückweg. Gelehrt für Tauchgänge, die denselben Weg zurückgehen. In einer Gruppe entscheidet die kleinere Versorgung, wie viele Liter vor dem Umkehren verbraucht werden.</string>
     <string name="tools_plan_rule_halves_limits">Es bleibt keine Reserve: nicht genug für Probleme beim Aufstieg im Freiwasser.</string>
@@ -645,7 +645,7 @@
     <string name="tools_lead_water_reason">Die Dichte des Wassers ändert, wie viel Gewicht ein Taucher braucht.</string>
     <string name="tools_lead_offset_adjustment">Deine übliche Abweichung: %1$s.</string>
     <string name="tools_lead_offset_reason">Wie deine Tauchgänge mit anderen Anzügen zur Faustregel passen.</string>
-    <string name="tools_lead_reserve">Für neutralen Auftrieb auf 5 m mit %1$s Restdruck in der Flasche (%2$s).</string>
+    <string name="tools_lead_reserve">Für neutralen Auftrieb auf 5&#160;m mit %1$s Restdruck in der Flasche (%2$s).</string>
     <string name="tools_lead_reserve_dives">der Median deiner geloggten Enddrücke</string>
     <string name="tools_lead_reserve_assumed">angenommen, da kein Enddruck geloggt ist</string>
     <string name="tools_lead_missing">Was fehlt</string>
@@ -668,7 +668,7 @@
     <string name="tools_lead_check">Gewichtskontrolle</string>
     <string name="tools_lead_check_intro">Prüfe dein Gewicht im Wasser vor dem Tauchgang. Die Schätzung ist nur der Ausgangspunkt.</string>
     <string name="tools_lead_step_eye">Auf Augenhöhe schweben, BC leer.</string>
-    <string name="tools_lead_step_neutral">Auf 5 m neutral schweben mit %1$s Restdruck in der Flasche.</string>
+    <string name="tools_lead_step_neutral">Auf 5&#160;m neutral schweben mit %1$s Restdruck in der Flasche.</string>
 
     <string name="tools_loadings_title">Aktuelle Belastung</string>
     <string name="tools_loadings_numbers">Was die Tauchgänge hinterlassen</string>
@@ -928,8 +928,8 @@
     <string name="notification_new_dives_body">Tippen, um das Logbuch zu öffnen.</string>
 
     <string name="settings_polling_interval">Abfrageintervall</string>
-    <string name="settings_polling_interval_value">Alle %1$d Min.</string>
+    <string name="settings_polling_interval_value">Alle %1$d&#160;Min.</string>
     <string name="settings_polling_interval_title">Abfrageintervall</string>
     <string name="settings_polling_interval_body">Wie oft die App im Hintergrund synchronisiert. Kürzere Abstände verbrauchen mehr Akku. Der kürzeste Abstand unter Android beträgt 15 Minuten. Benachrichtigungen kommen separat und bei Push-fähigen Instanzen sofort an.</string>
-    <string name="settings_polling_interval_option">%1$d Min.</string>
+    <string name="settings_polling_interval_option">%1$d&#160;Min.</string>
 </resources>

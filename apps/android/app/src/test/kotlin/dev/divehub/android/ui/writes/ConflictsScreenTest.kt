@@ -41,11 +41,11 @@ class ConflictsScreenTest {
     fun `conflict values read in the logbook's units`() {
         val context = RuntimeEnvironment.getApplication()
 
-        assertEquals("45 min", conflictValueText(context, "set.durationSeconds", JsonPrimitive(2700), Locale.US, false))
-        assertEquals("1 h 5 min", conflictValueText(context, "set.durationSeconds", JsonPrimitive(3900), Locale.US, false))
-        assertEquals("24.8 m", conflictValueText(context, "set.maxDepthM", JsonPrimitive(24.8), Locale.US, false))
-        assertEquals("81.4 ft", conflictValueText(context, "set.maxDepthM", JsonPrimitive(24.8), Locale.US, true))
-        assertEquals("18 °C", conflictValueText(context, "set.waterTemperatureC", JsonPrimitive(18), Locale.US, false))
+        assertEquals("45\u00A0min", conflictValueText(context, "set.durationSeconds", JsonPrimitive(2700), Locale.US, false))
+        assertEquals("1\u00A0h 5\u00A0min", conflictValueText(context, "set.durationSeconds", JsonPrimitive(3900), Locale.US, false))
+        assertEquals("24.8\u00A0m", conflictValueText(context, "set.maxDepthM", JsonPrimitive(24.8), Locale.US, false))
+        assertEquals("81.4\u00A0ft", conflictValueText(context, "set.maxDepthM", JsonPrimitive(24.8), Locale.US, true))
+        assertEquals("18\u00A0°C", conflictValueText(context, "set.waterTemperatureC", JsonPrimitive(18), Locale.US, false))
         assertEquals("Buddy", conflictValueText(context, "participants.diver-1", JsonPrimitive("buddy"), Locale.US, false))
     }
 
