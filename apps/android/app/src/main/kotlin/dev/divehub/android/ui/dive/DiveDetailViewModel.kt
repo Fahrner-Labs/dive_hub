@@ -92,6 +92,7 @@ class DiveDetailViewModel(
     private var connectedJob: Job? = null
     private var filters: Set<LogbookFilter> = emptySet()
     private var providers: ProviderDirectory? = null
+    private val cachedProfiles = mutableMapOf<String, CachedProfile>()
 
     /** Opens a Dive with the list's settings; a previous User's page is gone already (see [forget]). */
     fun open(diveId: String, filters: Set<LogbookFilter> = this.filters) {
@@ -142,6 +143,7 @@ class DiveDetailViewModel(
         connectedJob = null
         providers = null
         filters = emptySet()
+        cachedProfiles.clear()
         _state.value = DiveDetailUiState()
     }
 
@@ -153,6 +155,7 @@ class DiveDetailViewModel(
     /** A sync write rereads the same page in place; it must never put the loading state back on screen. */
     private suspend fun read(diveId: String, reset: Boolean) {
         if (reset) {
+            cachedProfiles.clear()
             _state.value = DiveDetailUiState(diveId = diveId, loading = true)
         } else {
             // Keep the previous notice on screen while a background reread runs; a blank page draws nothing.
@@ -163,6 +166,7 @@ class DiveDetailViewModel(
         if (stored == null) {
             val synced = withContext(ioDispatcher) { store.context().hasSync }
             if (!stillOpen(diveId)) return
+            cachedProfiles.clear()
             _state.update {
                 it.copy(
                     loading = false,
@@ -189,9 +193,9 @@ class DiveDetailViewModel(
             // A neighbour step is one page swap: the Dive, its profile and the adjacent pages (chevrons included) are
             // read first and published in one update, so the chart and the arrows never describe another list
             // position (FAH-421 review, F2).
-            val profile = heldNeighbourProfile(dive.id) ?: readProfile(stored)
+            val profile = readProfile(stored)
             if (!stillOpen(diveId)) return
-            val read = readNeighbours(diveId) ?: NeighboursRead()
+            val read = readNeighbours(stored) ?: NeighboursRead()
             if (!stillOpen(diveId)) return
             _state.update {
                 it.copy(
@@ -232,13 +236,15 @@ class DiveDetailViewModel(
                 )
             }
             // The adjacent pages refresh once the list answers, without holding the page back on an API-backed filter.
-            val read = readNeighbours(diveId)
+            val read = readNeighbours(stored)
             if (read != null && stillOpen(diveId)) {
                 _state.update {
                     it.copy(neighbours = read.neighbours, previousDive = read.previousDive, nextDive = read.nextDive)
                 }
             }
         }
+        if (!stillOpen(diveId)) return
+        trimProfiles(_state.value.dive, _state.value.previousDive?.dive, _state.value.nextDive?.dive)
 
         val directory = providers ?: api.providers().also {
             if (it.names.isNotEmpty() || it.connected.isNotEmpty()) providers = it
@@ -250,33 +256,44 @@ class DiveDetailViewModel(
     /** The profile for [stored]'s Primary recording, read together with the page on a neighbour step (FAH-421). */
     private suspend fun readProfile(stored: StoredDive): ProfileRead {
         val recording = profileRecording(stored.dive.recordings) ?: return ProfileRead()
-        val samples = withContext(ioDispatcher) { store.samples(recording.id) }
-        if (samples != null) return ProfileRead(samples = samples)
-        if (stored.profilePending) return ProfileRead(samplesPending = true)
-        return if (withContext(ioDispatcher) { store.hasSeries(recording.id) }) {
-            ProfileRead(samplesError = "internal_error")
-        } else {
-            ProfileRead()
+        val rows = withContext(ioDispatcher) { store.seriesRows(recording.id) }
+        val series = rows.map { SeriesContent(it.channel, it.offsetsMsJson, it.valuesJson) }
+        if (series.isEmpty()) {
+            cachedProfiles.remove(recording.id)
+            return if (stored.profilePending) ProfileRead(samplesPending = true) else ProfileRead()
         }
+        val cached = cachedProfiles[recording.id]
+        if (cached != null && cached.series == series) return ProfileRead(samples = cached.samples)
+        val samples = withContext(ioDispatcher) { store.decodeSamples(recording.id, rows) }
+        if (samples != null) {
+            cachedProfiles[recording.id] = CachedProfile(series, samples)
+            return ProfileRead(samples = samples)
+        }
+        cachedProfiles.remove(recording.id)
+        return if (stored.profilePending) ProfileRead(samplesPending = true) else ProfileRead(samplesError = "internal_error")
     }
 
     /**
-     * The list around [diveId] and the adjacent pages, or null when the list cannot answer (the controls hide). A
-     * neighbour the store has not synced yet has no page and is drawn as the empty end-stop until a sync stores it.
+     * The list around [stored]'s Dive and the adjacent pages, or null when the list cannot answer (the controls hide).
+     * A neighbour the store has not synced yet has no page and is drawn as the empty end-stop until a sync stores it.
      * Each adjacent page carries its stored profile, read once for the page so a swipe draws the chart at once
-     * (FAH-857).
+     * (FAH-857). The profile cache is trimmed to this Dive and its neighbours before they are read (FAH-862).
      */
-    private suspend fun readNeighbours(diveId: String): NeighboursRead? = try {
+    private suspend fun readNeighbours(stored: StoredDive): NeighboursRead? = try {
+        val diveId = stored.dive.id
         val neighbours = if (store.canAnswer(filters)) {
             withContext(ioDispatcher) { store.neighbours(diveId, filters) }
         } else {
             // The Push-backed filters only the API can apply (client contract, Offline reads).
             api.neighbours(diveId, filters)
         }
+        val previous = neighbours.previous?.id?.let { withContext(ioDispatcher) { store.dive(it) } }
+        val next = neighbours.next?.id?.let { withContext(ioDispatcher) { store.dive(it) } }
+        trimProfiles(stored.dive, previous?.dive, next?.dive)
         NeighboursRead(
             neighbours = neighbours,
-            previousDive = neighbours.previous?.id?.let { readNeighbour(it) },
-            nextDive = neighbours.next?.id?.let { readNeighbour(it) },
+            previousDive = previous?.let { NeighbourDive(it.dive, it.syncedAt, readProfile(it)) },
+            nextDive = next?.let { NeighbourDive(it.dive, it.syncedAt, readProfile(it)) },
         )
     } catch (_: DiveHubException) {
         null
@@ -284,22 +301,26 @@ class DiveDetailViewModel(
         null
     }
 
-    /** One adjacent page: its Dive, its sync time and its profile, each from the store once (FAH-421, FAH-857). */
-    private suspend fun readNeighbour(diveId: String): NeighbourDive? {
-        val stored = withContext(ioDispatcher) { store.dive(diveId) } ?: return null
-        return NeighbourDive(stored.dive, stored.syncedAt, readProfile(stored))
+    /** Holds at most the decoded profiles of [current] and its two neighbours (FAH-862). */
+    private fun trimProfiles(current: DiveView?, previous: DiveView?, next: DiveView?) {
+        val keep = buildSet {
+            listOfNotNull(current, previous, next).forEach { dive ->
+                profileRecording(dive.recordings)?.let { add(it.id) }
+            }
+        }
+        cachedProfiles.keys.retainAll(keep)
     }
 
-    /**
-     * The stored profile already read for [diveId] as a swipe page, so opening a neighbour reuses its samples instead
-     * of decoding them a second time and the middle page swaps with its chart in one step (FAH-857). A page without
-     * samples is read again: the profile may have been stored since the swipe page was drawn.
-     */
-    private fun heldNeighbourProfile(diveId: String): ProfileRead? =
-        listOfNotNull(_state.value.previousDive, _state.value.nextDive)
-            .firstOrNull { it.dive.id == diveId }
-            ?.profile
-            ?.takeIf { it.samples != null }
+    private data class SeriesContent(
+        val channel: String,
+        val offsetsMsJson: String,
+        val valuesJson: String,
+    )
+
+    private data class CachedProfile(
+        val series: List<SeriesContent>,
+        val samples: RecordingSamplesView,
+    )
 
     private data class NeighboursRead(
         val neighbours: NeighboursView? = null,
