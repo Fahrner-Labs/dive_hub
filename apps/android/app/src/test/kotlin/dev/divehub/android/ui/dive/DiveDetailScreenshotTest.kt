@@ -38,6 +38,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -374,10 +375,22 @@ class DiveDetailScreenshotTest {
             hasText(notice) and hasAnyAncestor(hasTestTag("dive_next_page")),
         )
         noticeNode.assertIsDisplayed()
+        assertNoticeBreaksAtWordBoundaries(notice)
         val viewport = compose.onRoot().getBoundsInRoot()
         assertTrue(heading.getBoundsInRoot().top >= viewport.top)
         assertTrue(noticeNode.getBoundsInRoot().bottom <= viewport.bottom)
         capture("dive_neighbour_pending_de_narrow_2x.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the profile pending notice in german at 320 dp and 200 percent breaks words at a hyphen`() {
+        val notice = "Das Tiefenprofil wird noch synchronisiert; es erscheint, sobald die Synchronisierung fertig ist."
+        render(state(dive = dive(), profileSamples = null, samplesPending = true), fontScale = 2f)
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText(notice))
+        compose.onNodeWithText(notice).assertIsDisplayed()
+        assertNoticeBreaksAtWordBoundaries(notice)
+        capture("dive_profile_pending_de_narrow_2x.png")
     }
 
     @Test
@@ -1577,6 +1590,40 @@ class DiveDetailScreenshotTest {
         compose.onNode(
             hasTestTag("dive_profile_pending_slot") and hasAnyAncestor(hasTestTag("dive_next_page")),
         ).assertExists()
+    }
+
+    private fun assertNoticeBreaksAtWordBoundaries(notice: String) {
+        val hyphenation = "Das Tiefen\u00ADprofil wird noch syn\u00ADchronisiert; es erscheint, so\u00ADbald die Syn\u00ADchronisierung fertig ist."
+        assertEquals(notice, hyphenation.replace("\u00AD", ""))
+        val allowed = mutableSetOf<Int>()
+        val softBreaks = mutableSetOf<Int>()
+        var visible = 0
+        hyphenation.forEach { char ->
+            when {
+                char == '\u00AD' -> {
+                    allowed += visible
+                    softBreaks += visible
+                }
+                char.isWhitespace() -> {
+                    allowed += visible
+                    visible++
+                    allowed += visible
+                }
+                else -> visible++
+            }
+        }
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(notice, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        val text = layout.layoutInput.text.text
+        val lines = (0 until layout.lineCount).map {
+            text.substring(layout.getLineStart(it), layout.getLineEnd(it))
+        }
+        assertTrue("the notice wraps: $lines", layout.lineCount > 1)
+        val breaks = (0 until layout.lineCount - 1).map { layout.getLineEnd(it) }
+        assertTrue("every break is a word boundary or hyphenation point: $lines", breaks.all { it in allowed })
+        assertTrue("the narrow notice hyphenates long words: $lines", breaks.any { it in softBreaks })
     }
 
     private fun render(
