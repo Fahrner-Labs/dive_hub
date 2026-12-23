@@ -119,6 +119,14 @@ connection status with Lucide shapes (`circle-check`, `cloud-off`, `clock`); and
 `bug`). No kit value changed; the kit `Dialog`'s action row is optional for the two informational dialogs (polling picker, licences), which close through its named close button per the S2 design critique. FAH-875 promoted the S2 kit-cut pieces: `SettingsRow` and `SettingsTile` live in the kit (`SettingsTile` on the shared tile surface with the F2 frame's 2 dp top and bottom inset), `BottomSheetRow` carries the supporting-line slot for the pending-changes line under Sign out with 48 dp rows, `Avatar` and `AvatarButton` carry the no-name `user`-icon case, and the press overlay and 2 dp focus ring come from one kit helper (`ui/components/PressFocus.kt`). `LogbookRowsTile` keeps its local 4 dp inset copy (out of scope). The Safety group and Dive limits row are not built here: they belong to A-23 (FAH-800).
 The account menu replaces the Settings tab and the bar ships Logbook and Tools until T1 (FAH-793).
 
+## Used by the F7 frames (FAH-770, pending approval)
+
+[FAH-770/mockup.html](FAH-770/mockup.html) draws rows 2, 3, 7, 10, 12, 16 in the Scan page (A-26) and the Debug page (A-24). No kit value changed (`kitChanges` empty).
+Uses, not new components: `SettingsRow` without chevron for actions (Report a problem, Share local logs), with chevron for the Sync queue; a status line under a row with a Lucide level shape (replaces the push dot);
+`Notice` replaces the red error text on Scan and the red/green report result on Debug; a loud `Button` moves from the camera to a result's action while a result waits for a decision (one loud button per screen);
+radio rows as in the F2 polling dialog (22 dp ring, 10 dp dot, 48 dp row). The camera is not a kit screen: a fixed dark scene (`CameraChrome`, same in both themes) whose close and torch circles are 48 dp targets on 50 % black.
+Proposals needing the approval: a quiet "Open Android settings" action in the blocked-camera notice, a quiet "Allow notifications" action under the push row when permission is missing, dropping the single radio when a buddy code has no candidates, and sentence-case sentence errors (the strings now start with a capital).
+
 ## Raw platform components the gate would flag
 
 Material components that have a kit row above and are used directly in screens today (counts from `grep` outside
