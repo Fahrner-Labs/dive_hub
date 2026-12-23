@@ -1,9 +1,4 @@
 {
-  "apps/android/app/src/main/kotlin/dev/divehub/android/ui/DiveHubApp.kt": {
-    "material-text-button": {
-      "count": 3
-    }
-  },
   "apps/android/app/src/main/kotlin/dev/divehub/android/ui/PendingWarningDialog.kt": {
     "material-text-button": {
       "count": 5
