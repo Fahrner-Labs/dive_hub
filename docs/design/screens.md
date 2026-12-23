@@ -30,7 +30,7 @@ content under a bar or wrong inset, and no crash, in the captured states. So `ol
 named; the rest stay *seen on golden*. No row is `kit` or `redesigned` (none follows the approved frame).
 Reachability on the device (QA): A-25 only its empty state; A-26 live camera plus one outcome through "Paste a code instead";
 A-15 has no scrolled state (the four tool rows fit); A-05, A-06, A-10, A-20, A-21, A-23 were not requested (A-10, A-20, A-21,
-A-23 have no route).
+A-23 had no route at that pass; Home now has one, below).
 The shell facts are *measured* in code: `DiveHubBottomBar.kt` has 2 destinations (Logbook, Tools; Settings is pushed in S2);
 Home is a route and the signed-in start destination but stays out of the bar until T1 (S3a, FAH-778); Plan (as a
 destination), Places and Gear have no routes ([`AppRoutes.kt`](../../apps/android/app/src/main/kotlin/dev/divehub/android/ui/navigation/AppRoutes.kt)).

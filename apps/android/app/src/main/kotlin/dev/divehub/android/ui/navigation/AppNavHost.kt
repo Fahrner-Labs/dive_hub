@@ -314,8 +314,9 @@ private fun NavController.leaveDiveForLogbook(diveId: String?, position: Int?) {
 }
 
 /**
- * A bottom-bar switch keeps the logbook as the main graph's start destination and saves the tab being left, so a
- * return restores its scroll position and back from the start destination leaves the app instead of showing sign-in.
+ * A bottom-bar switch keeps the Logbook root in the stack and saves the tab being left, so a return restores its
+ * scroll position and back from the Logbook root returns to Home (the start destination; ADR 0079 amendment
+ * 2026-12-23) and back from Home leaves the app instead of showing sign-in.
  */
 private fun NavHostController.navigateToTab(tab: AppTab, onLeaveDive: () -> Unit = {}) {
     val active = currentBackStack.value.asReversed().firstNotNullOfOrNull { tabOf(it.destination) }

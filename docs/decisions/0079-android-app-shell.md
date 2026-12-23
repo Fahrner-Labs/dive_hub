@@ -90,3 +90,10 @@ included — is pushed above it with the shared top bar's back arrow. This super
 tool-page bullet: back from a tool returns to the tools index, back from the index returns to the logbook (or exits
 from the start destination), and the bottom bar stays on Tools throughout. A bottom sheet was rejected because modal
 sheets are for transient, contextual choices, not primary destinations.
+
+## Amendment 2026-12-23 — Home is the signed-in start (FAH-778, S3a)
+A-10 Home (F3) is the app's start screen, so `HomeRoute` is the `main` graph's start destination. This supersedes
+D2's `logbook (start destination)` line and D4's "back from gas returns to the logbook": back from Home (the start
+destination) leaves the app, a Dive opened from Home returns to Home, and "Show all dives" opens the Logbook. The
+bottom bar stays on the places that exist until T1 (Q10, FAH-793), so it shows on Logbook and Tools only and Home
+stays out of it; T1 keeps Home as the start destination and adds it to the five-destination bar.

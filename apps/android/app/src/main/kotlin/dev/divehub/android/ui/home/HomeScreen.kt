@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -99,7 +100,7 @@ fun HomeRoute(
     val state by logbook.state.collectAsStateWithLifecycle()
     LaunchedEffect(userId) {
         val id = userId ?: return@LaunchedEffect
-        logbook.start(id)
+        logbook.startForHome(id)
         viewModel.start(id)
     }
     HomeScreen(
@@ -139,7 +140,8 @@ fun HomeScreen(
         Column(
             modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
+                .background(MaterialTheme.colorScheme.background)
+                .navigationBarsPadding(),
         ) {
             DiveHubTopBar(
                 title = stringResource(R.string.home_title),
