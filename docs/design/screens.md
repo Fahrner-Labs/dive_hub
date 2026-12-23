@@ -81,8 +81,8 @@ Golden names are files in `apps/android/app/src/test/screenshots/`.
 | A-17 | Tool: gas plan (fits / does not fit / below rock bottom / outside limits) | `plan` in FAH-768 (proposal until approved) | old | exists: `ui/tools/GasPlanScreen.kt` | goldens `gas_plan_*`. Result states are warning/danger: needs frames. |
 | A-18 | Tool: lead estimate | `lead` in FAH-768 (proposal until approved) | old | exists: `ui/tools/LeadEstimateScreen.kt` | goldens `lead_*`. |
 | A-19 | Tool: current loadings | `loadings` in FAH-768 (proposal until approved) | old | exists: `ui/tools/LoadingsScreen.kt` | goldens `loadings*`. |
-| A-20 | Places (dive sites, dive centres segment) | `places` | old | new | No Android route; no Android data store for sites (check [clients.md](../spec/clients.md)). |
-| A-21 | Gear (equipment) | none | old | new | **Fixed destination with no frame**; no Android route. Frame work. |
+| A-20 | Places (dive sites, dive centres segment) | `places` in FAH-771 (approved frame pending the owner's card): `FAH-771/mockup.html?screen=places`, 11 states | old | new | No Android route; no Android data store for sites (check [clients.md](../spec/clients.md)); the full sync already caches sites. Read-only list (proposal); OSM attribution once under the list. Build: S8a (FAH-794). |
+| A-21 | Gear (equipment) | `gear` in FAH-771 (approved frame pending the owner's card): `FAH-771/mockup.html?screen=gear`, 11 states | old | new | No Android route or store; read-only list with the service due line per item (proposal). Build: S8b (FAH-795). |
 
 ## Settings and system
 
