@@ -188,9 +188,11 @@ class SettingsScreenTest {
         render()
 
         compose.onNodeWithText("Every 15 min").performClick()
-        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithText("Close").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Close dialog").performClick()
 
         assertTrue(pollingIntervals.isEmpty())
+        compose.onNodeWithText("30 min").assertDoesNotExist()
     }
 
     @Test
@@ -230,7 +232,9 @@ class SettingsScreenTest {
         compose.onNodeWithText("Lucide (ISC License)", substring = true).assertIsDisplayed()
         compose.onNodeWithText("SIL OPEN FONT LICENSE", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Permission to use, copy, modify", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithText("Close").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Close dialog").performClick()
+        compose.onNodeWithText("SIL OPEN FONT LICENSE", substring = true).assertDoesNotExist()
     }
 
     private fun render(

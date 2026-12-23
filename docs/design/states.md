@@ -153,7 +153,7 @@ the polling dialog applies at once (no pending). Row 14 `Avatar` as sheet anchor
 blocks, real labels, no number, Save disabled with the reason. All are in [FAH-765/mockup.html](FAH-765/mockup.html).
 
 **Implemented in S2 (FAH-776).** Settings and the account menu use the kit states above: row 2 `Button` in the dialog actions
-(quiet Cancel and Close, Danger Change instance and Sign out) and the pending/error states provided by `Dialog`; row 3 top bar
+(quiet Cancel, Danger Change instance and Sign out; the informational polling picker and licences close through the named close button) and the pending/error states provided by `Dialog`; row 3 top bar
 with the back target on Settings and the account avatar on top-level bars; row 4 bottom bar on the two shipped destinations
 (Logbook, Tools) and hidden on the pushed Settings and Debug screens; rows 5, 12, 14 and 16 in the Settings grouped tiles
 and account sheet; row 8 `Dialog` for A-22a to A-22d; row 9 `BottomSheet` for A-09. The account menu records the closed, open,

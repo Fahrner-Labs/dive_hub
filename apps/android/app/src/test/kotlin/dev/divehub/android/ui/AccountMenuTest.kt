@@ -6,11 +6,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import org.junit.Assert.assertEquals
@@ -88,6 +90,16 @@ class AccountMenuTest {
         compose.onNodeWithContentDescription("Account menu").performClick()
 
         compose.onNodeWithText("2 changes not synced. You are asked first.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the account menu rows keep a 48 dp target including the pending sign out row`() {
+        render(pending = 2)
+
+        compose.onNodeWithContentDescription("Account menu").performClick()
+
+        compose.onNodeWithText("Settings").assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithText("Sign out").assertHeightIsAtLeast(48.dp)
     }
 
     @Test

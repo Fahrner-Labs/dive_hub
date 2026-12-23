@@ -623,7 +623,7 @@ private fun AccountMenuHeader(account: AccountMenuModel) {
                 .fillMaxWidth()
                 .padding(top = AccountRowPadding, bottom = AccountHeaderBottom),
             horizontalArrangement = Arrangement.spacedBy(AccountHeaderAvatarGap),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
         ) {
             if (!avatarInitials.isNullOrBlank()) {
                 Avatar(initials = avatarInitials)

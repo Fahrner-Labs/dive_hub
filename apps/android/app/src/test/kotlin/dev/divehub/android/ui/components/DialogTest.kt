@@ -10,10 +10,12 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -84,6 +86,23 @@ class DialogTest {
         compose.onNodeWithContentDescription("Close dialog")
             .assertIsDisplayed()
             .performClick()
+        assertEquals(1, dismissed)
+    }
+
+    @Test
+    fun `an informational dialog without a confirm action closes through the named close button`() {
+        var dismissed = 0
+        render {
+            Dialog(
+                title = "Polling interval",
+                body = "How often the app syncs in the background.",
+                onDismissRequest = { dismissed++ },
+            )
+        }
+
+        compose.onNodeWithText("Polling interval").assertIsDisplayed()
+        compose.onAllNodes(hasClickAction()).assertCountEquals(1)
+        compose.onNodeWithContentDescription("Close dialog").performClick()
         assertEquals(1, dismissed)
     }
 

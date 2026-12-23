@@ -334,9 +334,6 @@ fun SettingsScreen(
             title = stringResource(R.string.settings_licenses_title),
             body = license,
             onDismissRequest = { showingLicenses = false },
-            confirmText = stringResource(R.string.settings_close),
-            onConfirm = { showingLicenses = false },
-            confirmVariant = ButtonVariant.Quiet,
         )
     }
 
@@ -345,9 +342,6 @@ fun SettingsScreen(
             title = stringResource(R.string.settings_polling_interval_title),
             body = stringResource(R.string.settings_polling_interval_body),
             onDismissRequest = { choosingPollingInterval = false },
-            confirmText = stringResource(R.string.settings_close),
-            onConfirm = { choosingPollingInterval = false },
-            confirmVariant = ButtonVariant.Quiet,
         ) {
             Column(Modifier.selectableGroup()) {
                 POLLING_INTERVALS.forEach { minutes ->
