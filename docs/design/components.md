@@ -119,6 +119,17 @@ connection status with Lucide shapes (`circle-check`, `cloud-off`, `clock`); and
 `bug`). No kit value changed; the kit `Dialog`'s action row is optional for the two informational dialogs (polling picker, licences), which close through its named close button per the S2 design critique. FAH-875 promoted the S2 kit-cut pieces: `SettingsRow` and `SettingsTile` live in the kit (`SettingsTile` on the shared tile surface with the F2 frame's 2 dp top and bottom inset), `BottomSheetRow` carries the supporting-line slot for the pending-changes line under Sign out with 48 dp rows, `Avatar` and `AvatarButton` carry the no-name `user`-icon case, and the press overlay and 2 dp focus ring come from one kit helper (`ui/components/PressFocus.kt`). `LogbookRowsTile` keeps its local 4 dp inset copy (out of scope). The Safety group and Dive limits row are not built here: they belong to A-23 (FAH-800).
 The account menu replaces the Settings tab and the bar ships Logbook and Tools until T1 (FAH-793).
 
+## Used by the F3 frames (FAH-766, proposed)
+
+[FAH-766/mockup.html](FAH-766/mockup.html) draws Home (A-10) and the Plan index (A-15) from kit rows 2, 3, 4, 5, 6, 10, 12, 14, 16 and 17 (`Button`, top bar with the account `Avatar` target, bottom bar, `Tile`, `SummaryCard`, `Notice`, `DiveRow`, `SettingsRow`-style rows, `Skeleton`, `EmptyState`). No kit value changed (kit check: 0 deviations beyond the recorded 26 dp avatar stack). Uses, not new components:
+
+| Kit row | What F3 adds | Because |
+|---|---|---|
+| 4 `DiveHubBottomBar` | Frames show three destinations (Home, Logbook, Plan), the bar as it ships after T1; the component stays five-capable | Q10 |
+| 6 `SummaryCard` | The same four figures as the Logbook (Dives, Under water, Deepest, Last dive) on Home, no loud row | one summary pattern, one data source |
+| 10 `Notice` | Next step is a `Warning` (due, due soon) or `Danger` (overdue) notice under a plain "Next step" heading, with the reason as text and no button while Android has no Gear screen | status colour always with icon and text; a dead button is worse than a sentence |
+| 12 `ListRow` | Plan row: 22 dp Lucide lead icon, title, 12 sp summary, chevron, min 64 dp, whole row is the target | four tools, one tile |
+
 ## Raw platform components the gate would flag
 
 Material components that have a kit row above and are used directly in screens today (counts from `grep` outside
