@@ -69,6 +69,7 @@ import dev.divehub.android.ui.components.ListRowFrame
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.android.ui.components.ProfileChart
+import dev.divehub.android.ui.components.ProfileChartHeight
 import dev.divehub.android.ui.components.ProfileReference
 import dev.divehub.android.ui.components.ProfileTank
 import dev.divehub.android.ui.components.Skeleton
@@ -168,8 +169,9 @@ fun DiveDetailRoute(
  *
  * The approved F1 frame leads with the four-figure summary card and the profile under it, then the details and gear
  * tiles. Previous and Next dive stay visible in the top bar as ‹ › controls (owner decision 2026-12-21), overriding
- * the F1 frame's overflow menu. Paging to a neighbour shows the pending profile tile with its reserved chart slot
- * from the first frame, so the page below it does not jump (FAH-840).
+ * the F1 frame's overflow menu. Paging to a neighbour carries its stored profile from the first frame; only a
+ * profile that is not stored yet shows the pending tile with its reserved chart slot, so the page does not jump
+ * (FAH-840, FAH-857).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -380,13 +382,14 @@ private fun NeighbourPage(
         return
     }
     DiveBody(
-        // The profile is read for the page that is on screen, so a neighbouring page holds a pending profile slot
-        // instead of the current Dive's chart until the settle publishes it with the new page (FAH-421, FAH-840).
+        // The neighbour carries its own stored profile; only a profile that is not stored yet falls to the pending
+        // tile with its reserved chart slot (FAH-421, FAH-840, FAH-857).
         state = state.copy(
+            dive = page.dive,
             syncedAt = page.syncedAt,
-            samples = null,
-            samplesError = null,
-            samplesPending = true,
+            samples = page.profile.samples,
+            samplesError = page.profile.samplesError,
+            samplesPending = page.profile.samplesPending,
         ),
         dive = page.dive,
         units = units,
@@ -1150,7 +1153,7 @@ private fun Profile(
                 Skeleton(
                     loading = true,
                     modifier = Modifier.testTag("dive_profile_pending_slot"),
-                    skeleton = { SkeletonBar(Modifier.fillMaxWidth(), height = LoadingChartHeight) },
+                    skeleton = { SkeletonBar(Modifier.fillMaxWidth(), height = ProfileChartHeight) },
                 )
                 Notice(stringResource(R.string.dive_profile_pending), level = NoticeLevel.Info)
             } else {

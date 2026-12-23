@@ -21,6 +21,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.android.ui.Spacing
+import dev.divehub.android.ui.components.ProfileChartHeight
 import dev.divehub.api.models.DiveView
 import dev.divehub.api.models.DiveViewCylindersItem
 import dev.divehub.api.models.DiveViewCylindersItemGas
@@ -263,10 +265,32 @@ class DiveDetailScreenshotTest {
     }
 
     @Test
-    fun `a pager page keeps its profile slot from the first frame while its profile is pending`() {
+    fun `a pager page with a stored profile draws its chart from the first frame`() {
         compose.mainClock.autoAdvance = false
         val next = dive(number = 43).copy(id = "d2", site = DiveViewSite("site-2", "Canyon"))
-        render(state(dive = dive(), nextDive = next))
+        render(state(dive = dive(), nextDive = next, nextProfile = ProfileRead(samples = samples())))
+        compose.onNodeWithTag("dive_pager").performTouchInput {
+            down(Offset(width * 0.9f, height * 0.25f))
+            moveTo(Offset(width * 0.7f, height * 0.25f))
+            moveTo(Offset(width * 0.5f, height * 0.25f))
+            moveTo(Offset(width * 0.3f, height * 0.25f))
+            moveTo(Offset(width * 0.1f, height * 0.25f))
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(64)
+        compose.onNodeWithTag("dive_next_page").assertIsDisplayed()
+        assertNeighbourChartShown()
+        compose.onNode(
+            hasTestTag("dive_profile_chart") and hasAnyAncestor(hasTestTag("dive_next_page")),
+        ).assert(hasContentDescription("Deepest point 24.3 m after 27 min; 50 min in total.", substring = true))
+        capture("dive_neighbour_stored.png")
+    }
+
+    @Test
+    fun `a pager page whose profile is pending keeps its chart slot from the first frame`() {
+        compose.mainClock.autoAdvance = false
+        val next = dive(number = 43).copy(id = "d2", site = DiveViewSite("site-2", "Canyon"))
+        render(state(dive = dive(), nextDive = next, nextProfile = ProfileRead(samplesPending = true)))
         compose.onNodeWithTag("dive_pager").performTouchInput {
             down(Offset(width * 0.9f, height * 0.25f))
             moveTo(Offset(width * 0.7f, height * 0.25f))
@@ -279,11 +303,45 @@ class DiveDetailScreenshotTest {
         compose.onNodeWithTag("dive_next_page").assertIsDisplayed()
         // The skeleton is still hidden during its 150 ms delay, but the chart slot is reserved from the first frame.
         val waiting = compose.onNodeWithTag("dive_profile_pending_slot").getBoundsInRoot()
-        assertEquals(150.dp.value, (waiting.bottom - waiting.top).value, 0.5f)
+        assertEquals(ProfileChartHeight.value, (waiting.bottom - waiting.top).value, 0.5f)
         compose.mainClock.advanceTimeBy(200)
         val shown = compose.onNodeWithTag("dive_profile_pending_slot").getBoundsInRoot()
         assertEquals(waiting.top.value, shown.top.value, 0.5f)
         assertEquals(waiting.bottom.value, shown.bottom.value, 0.5f)
+        compose.onAllNodesWithText("The depth profile is still syncing; it appears when the sync finishes.").onFirst().assertExists()
+        capture("dive_neighbour_pending.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    fun `the neighbour page with a stored profile follows the dark theme`() {
+        renderNeighbourFrame(ProfileRead(samples = samples()), darkTheme = true)
+        assertNeighbourChartShown()
+        capture("dive_neighbour_stored_dark.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the neighbour page with a stored profile in german at 320 dp and 200 percent`() {
+        renderNeighbourFrame(ProfileRead(samples = samples()), fontScale = 2f)
+        assertNeighbourChartShown()
+        capture("dive_neighbour_stored_de_narrow_2x.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    fun `the neighbour page with a pending profile follows the dark theme`() {
+        renderNeighbourFrame(ProfileRead(samplesPending = true), darkTheme = true)
+        assertNeighbourPendingShown()
+        capture("dive_neighbour_pending_dark.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the neighbour page with a pending profile in german at 320 dp and 200 percent`() {
+        renderNeighbourFrame(ProfileRead(samplesPending = true), fontScale = 2f)
+        assertNeighbourPendingShown()
+        capture("dive_neighbour_pending_de_narrow_2x.png")
     }
 
     @Test
@@ -1104,6 +1162,30 @@ class DiveDetailScreenshotTest {
     }
 
     @Test
+    fun `the pending profile slot has the height of the real chart`() {
+        val current = mutableStateOf(state(dive = dive(), profileSamples = null, samplesPending = true))
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                DiveDetailScreen(
+                    state = current.value,
+                    units = "metric",
+                    onBack = {},
+                    onRetry = {},
+                    onOpenDive = {},
+                )
+            }
+        }
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasTestTag("dive_profile_pending_slot"))
+        val slot = compose.onNodeWithTag("dive_profile_pending_slot").getBoundsInRoot()
+        val slotHeight = (slot.bottom - slot.top).value
+        compose.runOnIdle { current.value = current.value.copy(samples = samples(), samplesPending = false) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasTestTag("dive_profile_chart"))
+        val chart = compose.onNodeWithTag("dive_profile_chart").getBoundsInRoot()
+        assertEquals(slotHeight, (chart.bottom - chart.top).value, 0.5f)
+    }
+
+    @Test
     fun `a failed profile says so and keeps the values above`() {
         render(state(dive = dive(), profileSamples = null, samplesError = "internal_error"))
         compose.onNodeWithText("Dive 42").assertIsDisplayed()
@@ -1418,6 +1500,40 @@ class DiveDetailScreenshotTest {
         capture("dive_bottom_spacing.png")
     }
 
+    private fun renderNeighbourFrame(
+        profile: ProfileRead,
+        darkTheme: Boolean = false,
+        fontScale: Float? = null,
+    ) {
+        compose.mainClock.autoAdvance = false
+        val next = dive(number = 43).copy(id = "d2", site = DiveViewSite("site-2", "Canyon"))
+        render(state(dive = dive(), nextDive = next, nextProfile = profile), darkTheme = darkTheme, fontScale = fontScale)
+        compose.onNodeWithTag("dive_pager").performTouchInput {
+            down(Offset(width * 0.9f, height * 0.25f))
+            moveTo(Offset(width * 0.7f, height * 0.25f))
+            moveTo(Offset(width * 0.5f, height * 0.25f))
+            moveTo(Offset(width * 0.3f, height * 0.25f))
+            moveTo(Offset(width * 0.1f, height * 0.25f))
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(250)
+        compose.onNodeWithTag("dive_next_page").assertIsDisplayed()
+    }
+
+    private fun assertNeighbourChartShown() {
+        compose.onNode(
+            hasTestTag("dive_profile_chart") and hasAnyAncestor(hasTestTag("dive_next_page")),
+        ).assertExists()
+        compose.onNodeWithTag("dive_profile_pending_slot").assertDoesNotExist()
+        compose.onNodeWithText("The depth profile is still syncing; it appears when the sync finishes.").assertDoesNotExist()
+    }
+
+    private fun assertNeighbourPendingShown() {
+        compose.onNode(
+            hasTestTag("dive_profile_pending_slot") and hasAnyAncestor(hasTestTag("dive_next_page")),
+        ).assertExists()
+    }
+
     private fun render(
         state: DiveDetailUiState,
         units: String = "metric",
@@ -1485,6 +1601,8 @@ class DiveDetailScreenshotTest {
         ),
         previousDive: DiveView? = null,
         nextDive: DiveView? = null,
+        previousProfile: ProfileRead = ProfileRead(),
+        nextProfile: ProfileRead = ProfileRead(),
         profileSamples: RecordingSamplesView? = samples(),
         samplesError: String? = null,
         samplesPending: Boolean = false,
@@ -1497,8 +1615,8 @@ class DiveDetailScreenshotTest {
         dive = dive,
         providers = ProviderDirectory(names = mapOf("ssi" to "SSI")),
         neighbours = neighbours,
-        previousDive = previousDive?.let { NeighbourDive(it, null) },
-        nextDive = nextDive?.let { NeighbourDive(it, null) },
+        previousDive = previousDive?.let { NeighbourDive(it, null, previousProfile) },
+        nextDive = nextDive?.let { NeighbourDive(it, null, nextProfile) },
         samples = profileSamples,
         samplesError = samplesError,
         samplesPending = samplesPending,

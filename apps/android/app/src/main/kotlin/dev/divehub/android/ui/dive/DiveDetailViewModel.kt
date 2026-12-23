@@ -29,10 +29,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** An adjacent Dive read ahead for the swipe, with the store's sync time for that page's sync line (FAH-421). */
+/** The profile read for a Dive's Primary recording: the samples, or why they are not drawn (FAH-421, FAH-857). */
+data class ProfileRead(
+    val samples: RecordingSamplesView? = null,
+    val samplesPending: Boolean = false,
+    val samplesError: String? = null,
+)
+
+/** An adjacent Dive read ahead for the swipe, with its profile and the store's sync time (FAH-421, FAH-857). */
 data class NeighbourDive(
     val dive: DiveView,
     val syncedAt: String?,
+    val profile: ProfileRead = ProfileRead(),
 )
 
 /** What the dive page draws; `error` is a code the UI translates, never the server's English text. */
@@ -181,7 +189,7 @@ class DiveDetailViewModel(
             // A neighbour step is one page swap: the Dive, its profile and the adjacent pages (chevrons included) are
             // read first and published in one update, so the chart and the arrows never describe another list
             // position (FAH-421 review, F2).
-            val profile = readProfile(stored)
+            val profile = heldNeighbourProfile(dive.id) ?: readProfile(stored)
             if (!stillOpen(diveId)) return
             val read = readNeighbours(diveId) ?: NeighboursRead()
             if (!stillOpen(diveId)) return
@@ -252,15 +260,11 @@ class DiveDetailViewModel(
         }
     }
 
-    private data class ProfileRead(
-        val samples: RecordingSamplesView? = null,
-        val samplesPending: Boolean = false,
-        val samplesError: String? = null,
-    )
-
     /**
      * The list around [diveId] and the adjacent pages, or null when the list cannot answer (the controls hide). A
      * neighbour the store has not synced yet has no page and is drawn as the empty end-stop until a sync stores it.
+     * Each adjacent page carries its stored profile, read once for the page so a swipe draws the chart at once
+     * (FAH-857).
      */
     private suspend fun readNeighbours(diveId: String): NeighboursRead? = try {
         val neighbours = if (store.canAnswer(filters)) {
@@ -271,18 +275,31 @@ class DiveDetailViewModel(
         }
         NeighboursRead(
             neighbours = neighbours,
-            previousDive = neighbours.previous?.id?.let {
-                withContext(ioDispatcher) { store.dive(it) }
-            }?.let { NeighbourDive(it.dive, it.syncedAt) },
-            nextDive = neighbours.next?.id?.let {
-                withContext(ioDispatcher) { store.dive(it) }
-            }?.let { NeighbourDive(it.dive, it.syncedAt) },
+            previousDive = neighbours.previous?.id?.let { readNeighbour(it) },
+            nextDive = neighbours.next?.id?.let { readNeighbour(it) },
         )
     } catch (_: DiveHubException) {
         null
     } catch (_: NoAnswerException) {
         null
     }
+
+    /** One adjacent page: its Dive, its sync time and its profile, each from the store once (FAH-421, FAH-857). */
+    private suspend fun readNeighbour(diveId: String): NeighbourDive? {
+        val stored = withContext(ioDispatcher) { store.dive(diveId) } ?: return null
+        return NeighbourDive(stored.dive, stored.syncedAt, readProfile(stored))
+    }
+
+    /**
+     * The stored profile already read for [diveId] as a swipe page, so opening a neighbour reuses its samples instead
+     * of decoding them a second time and the middle page swaps with its chart in one step (FAH-857). A page without
+     * samples is read again: the profile may have been stored since the swipe page was drawn.
+     */
+    private fun heldNeighbourProfile(diveId: String): ProfileRead? =
+        listOfNotNull(_state.value.previousDive, _state.value.nextDive)
+            .firstOrNull { it.dive.id == diveId }
+            ?.profile
+            ?.takeIf { it.samples != null }
 
     private data class NeighboursRead(
         val neighbours: NeighboursView? = null,

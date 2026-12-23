@@ -34,6 +34,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -121,6 +122,112 @@ class DiveDetailViewModelTest {
             val swapped = followed.filter { it.dive?.id == "dive-2" }
             assertTrue(swapped.isNotEmpty())
             assertTrue(swapped.all { it.previousDive == null && it.nextDive?.dive?.id == "dive-1" })
+            viewModel.forget()
+        } finally {
+            driver.close()
+        }
+    }
+
+    @Test
+    fun `adjacent pages carry each neighbour's stored profile and its pending state`() = runTest(dispatcher) {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val store = DiveStore.create(driver)
+        try {
+            store.upsertDive(dive(id = "dive-3", notes = "Previous"))
+            store.upsertDive(dive(id = "dive-2", notes = "Current"))
+            store.upsertDive(dive(id = "dive-1", notes = "Next"))
+            store.upsertRecording(recording(id = "rec-3", diveId = "dive-3"))
+            store.upsertSeries(series(recordingId = "rec-3"))
+            store.upsertRecording(recording(id = "rec-1", diveId = "dive-1"))
+            store.saveSyncState(store.syncState().copy(lastFullSyncAt = "2026-11-01T12:00:00.000Z"))
+            val viewModel = viewModel(StoreLogbook(store), MutableStateFlow(0L))
+
+            viewModel.open("dive-2")
+            awaitState {
+                viewModel.state.value.previousDive?.dive?.id == "dive-3" &&
+                    viewModel.state.value.nextDive?.dive?.id == "dive-1"
+            }
+
+            val previous = viewModel.state.value.previousDive?.profile
+            assertNotNull(previous?.samples)
+            assertFalse(previous?.samplesPending ?: true)
+            assertNull(previous?.samplesError)
+            val next = viewModel.state.value.nextDive?.profile
+            assertNull(next?.samples)
+            assertTrue(next?.samplesPending ?: false)
+            assertNull(next?.samplesError)
+            viewModel.forget()
+        } finally {
+            driver.close()
+        }
+    }
+
+    @Test
+    fun `opening a neighbour reuses the profile read for its page and swaps without a pending frame`() = runTest(dispatcher) {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val store = DiveStore.create(driver)
+        try {
+            store.upsertDive(dive(id = "dive-2", notes = "Previous"))
+            store.upsertDive(dive(id = "dive-1", notes = "Current"))
+            store.upsertRecording(recording(id = "rec-2", diveId = "dive-2"))
+            store.upsertSeries(series(recordingId = "rec-2"))
+            store.saveSyncState(store.syncState().copy(lastFullSyncAt = "2026-11-01T12:00:00.000Z"))
+            val viewModel = viewModel(StoreLogbook(store), MutableStateFlow(0L))
+            val states = mutableListOf<DiveDetailUiState>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.state.collect { states += it }
+            }
+
+            viewModel.open("dive-1")
+            awaitState {
+                viewModel.state.value.previousDive?.dive?.id == "dive-2" &&
+                    viewModel.state.value.previousDive?.profile?.samples != null
+            }
+            val held = viewModel.state.value.previousDive!!.profile
+            val opened = states.size
+
+            viewModel.openNeighbour("dive-2")
+            awaitState {
+                viewModel.state.value.dive?.id == "dive-2" &&
+                    viewModel.state.value.nextDive?.dive?.id == "dive-1"
+            }
+
+            // The open reuses the samples already read for the swipe page; it never decodes them a second time.
+            assertSame(held.samples, viewModel.state.value.samples)
+            // The middle page swaps with its profile in one step: it is never drawn with a pending or empty slot.
+            val shown = states.drop(opened).filter { it.dive?.id == "dive-2" }
+            assertTrue(shown.isNotEmpty())
+            assertTrue(shown.all { it.samples != null && !it.samplesPending && it.samplesError == null })
+            viewModel.forget()
+        } finally {
+            driver.close()
+        }
+    }
+
+    @Test
+    fun `a pending neighbour page is read again when opened after its profile was stored`() = runTest(dispatcher) {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val store = DiveStore.create(driver)
+        try {
+            store.upsertDive(dive(id = "dive-2", notes = "Previous"))
+            store.upsertDive(dive(id = "dive-1", notes = "Current"))
+            store.upsertRecording(recording(id = "rec-2", diveId = "dive-2"))
+            store.saveSyncState(store.syncState().copy(lastFullSyncAt = "2026-11-01T12:00:00.000Z"))
+            val viewModel = viewModel(StoreLogbook(store), MutableStateFlow(0L))
+
+            viewModel.open("dive-1")
+            awaitState {
+                viewModel.state.value.previousDive?.dive?.id == "dive-2" &&
+                    viewModel.state.value.previousDive?.profile?.samplesPending == true
+            }
+
+            // The profile lands in the store before the swipe page is refreshed; opening it must read the samples.
+            store.upsertSeries(series(recordingId = "rec-2"))
+            viewModel.openNeighbour("dive-2")
+            awaitState { viewModel.state.value.dive?.id == "dive-2" && viewModel.state.value.samples != null }
+
+            assertFalse(viewModel.state.value.samplesPending)
+            assertNull(viewModel.state.value.samplesError)
             viewModel.forget()
         } finally {
             driver.close()
@@ -299,9 +406,9 @@ class DiveDetailViewModelTest {
         notes = notes,
     )
 
-    private fun recording() = Recording(
-        id = "rec-1",
-        diveId = "dive-1",
+    private fun recording(id: String = "rec-1", diveId: String = "dive-1") = Recording(
+        id = id,
+        diveId = diveId,
         isPrimary = true,
         startsAt = "2026-11-01T10:00:00.000Z",
         durationSeconds = 3_000,
@@ -309,8 +416,8 @@ class DiveDetailViewModelTest {
         parser = "test",
     )
 
-    private fun series() = RecordingSeries(
-        recordingId = "rec-1",
+    private fun series(recordingId: String = "rec-1") = RecordingSeries(
+        recordingId = recordingId,
         channel = "depth",
         offsetsMsJson = "[0,1000]",
         valuesJson = "[1.0,2.0]",
