@@ -86,10 +86,10 @@ class DiveHubBottomBarTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
 
-        compose.onNodeWithText("Tools").performClick()
+        compose.onNodeWithText("Plan").performClick()
 
         compose.runOnIdle { assertEquals(AppTab.Tools, selected) }
-        compose.onNodeWithText("Tools").assertIsSelected()
+        compose.onNodeWithText("Plan").assertIsSelected()
         compose.onNodeWithText("Logbook").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
     }
 
@@ -107,7 +107,7 @@ class DiveHubBottomBarTest {
 
         compose.waitForIdle()
         val labelAt1x = labelLayout("Logbook")
-        val currentAt1x = labelLayout("Tools")
+        val currentAt1x = labelLayout("Plan")
         compose.runOnIdle { fontScale = 2f }
         compose.waitForIdle()
         val labelAt2x = labelLayout("Logbook")
