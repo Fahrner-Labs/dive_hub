@@ -312,13 +312,14 @@ const T={
   /* gear */
   gDivers:['Diver','Taucher'], d1:['Mira','Mira'], d2:['Jonas','Jonas'],
   segGear:['Status','Status'], inUse:['In use','Im Einsatz'], retired:['Past gear','Frühere'],
-  g1:['Scubapro MK25 EVO','Scubapro MK25 EVO'], g1m:['Regulator · serial 8841','Atemregler · Seriennr. 8841'],
-  g2:['Apeks XTX50','Apeks XTX50'], g2m:['Regulator · serial 3120','Atemregler · Seriennr. 3120'],
-  g3:['Faber 12 L steel','Faber 12 L Stahl'], g3m:['Cylinder · serial 5567','Flasche · Seriennr. 5567'],
-  g4:['Shearwater Perdix 2','Shearwater Perdix 2'], g4m:['Dive computer · serial 7710','Tauchcomputer · Seriennr. 7710'],
-  g5:['Halcyon Eclipse','Halcyon Eclipse'], g5m:['Backplate','Backplate'], g6:['Santi E.motion','Santi E.motion'], g6m:['Drysuit','Trockentauchanzug'],
-  gLong:['Scubapro MK25 EVO / S620Ti regulator set with octopus and console','Scubapro MK25 EVO / S620Ti Atemregler-Set mit Oktopus und Konsole'], gLongM:['Regulator · serial 8841-B / 6620-17 / 19-004412','Atemregler · Seriennr. 8841-B / 6620-17 / 19-004412'],
+  g1:['Scubapro MK25 EVO','Scubapro MK25 EVO'], g1m:['Serial 8841','Seriennr. 8841'],
+  g2:['Apeks XTX50','Apeks XTX50'], g2m:['Serial 3120','Seriennr. 3120'],
+  g3:['Faber 12 L steel','Faber 12 L Stahl'], g3m:['Serial 5567','Seriennr. 5567'],
+  g4:['Shearwater Perdix 2','Shearwater Perdix 2'], g4m:['Serial 7710','Seriennr. 7710'],
+  g5:['Halcyon Eclipse','Halcyon Eclipse'], g5m:['',''], g6:['Santi E.motion','Santi E.motion'], g6m:['',''],
+  gLong:['Scubapro MK25 EVO / S620Ti regulator set with octopus and console','Scubapro MK25 EVO / S620Ti Atemregler-Set mit Oktopus und Konsole'], gLongM:['Serial 8841-B / 6620-17 / 19-004412','Seriennr. 8841-B / 6620-17 / 19-004412'],
   r1:['Sold 12 Mar 2026','Verkauft 12. März 2026'], r2:['Retired 3 Nov 2025','Ausgemustert 3. Nov. 2025'], r3:['Lost 20 Jun 2025','Verloren 20. Juni 2025'],
+  cReg:['Regulators','Atemregler'], cCyl:['Cylinders','Flaschen'], cDc:['Dive computers','Tauchcomputer'], cBp:['Backplates','Backplates'], cDry:['Drysuits','Trockentauchanzüge'],
   overdue:['Overdue','Überfällig'], due:['Due','Fällig'], soon:['Due soon','Bald fällig'], ok:['Service up to date','Wartung aktuell'], none:['No service schedule','Kein Wartungsplan'],
   rsn1:['100 dives reached','100 Tauchgänge erreicht'], rsn2:['due 2027-03','fällig 2027-03'], rsn3:['due 2027-01','fällig 2027-01'], rsn4:['96 of 100 dives','96 von 100 Tauchgängen'],
   rsnLong:['Overdue · 100 dives reached and annual service due 2026-11 (the earlier of the two counts)','Überfällig · 100 Tauchgänge erreicht und Jahreswartung fällig 2026-11 (der frühere Wert zählt)'],
@@ -400,15 +401,17 @@ const MOCK={
     gear(v){
       const t=v.t, I=v.icon, s=v.variant==='2.0x'?2:1, st=v.state, lng=st==='long';
       const stl=(cls,ic,main,rest)=>`<div class="st ${cls}">${I(ic)}<span>${main?`<b>${main}</b> · `:''}${rest}</span></div>`;
-      const item=(title,meta,stline)=>`<div class="row"><div class="grow"><div class="ttl ttl-wrap">${title}</div><div class="meta" style="overflow-wrap:anywhere">${meta}</div>${stline}</div></div>`;
+      const item=(title,meta,stline)=>`<div class="row"><div class="grow"><div class="ttl ttl-wrap">${title}</div>${meta?`<div class="meta" style="overflow-wrap:anywhere">${meta}</div>`:''}${stline}</div></div>`;
       const okL=stl('good','circle-check','',t.ok), noL=stl('info','info','',t.none);
       const od=stl('danger','octagon-alert',t.overdue,t.rsn1), sn=stl('warn','triangle-alert',t.soon,t.rsn2), sn2=stl('warn','triangle-alert',t.soon,t.rsn4);
-      let rows;
-      if(st==='soon') rows=[item(t.g1,t.g1m,sn),item(t.g3,t.g3m,sn2),item(t.g4,t.g4m,okL),item(t.g5,t.g5m,noL)];
-      else if(st==='allok') rows=[item(t.g1,t.g1m,okL),item(t.g3,t.g3m,okL),item(t.g4,t.g4m,okL),item(t.g5,t.g5m,noL)];
-      else if(st==='retired') rows=[item(t.g2,t.g2m,`<div class="meta">${t.r1}</div>`),item(t.g6,t.g6m,`<div class="meta">${t.r2}</div>`),item(t.g5,t.g5m,`<div class="meta">${t.r3}</div>`)];
-      else if(lng) rows=[item(t.gLong,t.gLongM,stl('danger','octagon-alert','',t.rsnLong)),item(t.g3,t.g3m,sn2),item(t.g4,t.g4m,okL)];
-      else rows=[item(t.g1,t.g1m,od),item(t.g3,t.g3m,sn2),item(t.g2,t.g2m,sn),item(t.g4,t.g4m,okL),item(t.g5,t.g5m,noL)];
+      let groups;
+      const G=(k,...it)=>[t[k],it];
+      if(st==='soon') groups=[G('cReg',item(t.g1,t.g1m,sn)),G('cCyl',item(t.g3,t.g3m,sn2)),G('cDc',item(t.g4,t.g4m,okL)),G('cBp',item(t.g5,t.g5m,noL))];
+      else if(st==='allok') groups=[G('cReg',item(t.g1,t.g1m,okL)),G('cCyl',item(t.g3,t.g3m,okL)),G('cDc',item(t.g4,t.g4m,okL)),G('cBp',item(t.g5,t.g5m,noL))];
+      else if(st==='retired') groups=[G('cReg',item(t.g2,t.g2m,`<div class="meta">${t.r1}</div>`)),G('cBp',item(t.g5,t.g5m,`<div class="meta">${t.r3}</div>`)),G('cDry',item(t.g6,t.g6m,`<div class="meta">${t.r2}</div>`))];
+      else if(lng) groups=[G('cReg',item(t.gLong,t.gLongM,stl('danger','octagon-alert','',t.rsnLong))),G('cCyl',item(t.g3,t.g3m,sn2)),G('cDc',item(t.g4,t.g4m,okL))];
+      else groups=[G('cReg',item(t.g1,t.g1m,od),item(t.g2,t.g2m,sn)),G('cCyl',item(t.g3,t.g3m,sn2)),G('cDc',item(t.g4,t.g4m,okL)),G('cBp',item(t.g5,t.g5m,noL))];
+      const rows=[groups.map(([h,it])=>`<div class="gh" role="heading" aria-level="2">${h}</div><div class="tile list">${it.join('')}</div>`).join('')];
       const sum=(st==='soon')?N('warn','triangle-alert',t.sumWarnT,t.sumWarnB,I,true):st==='allok'?`<div class="sync ok" role="status">${I('circle-check')}<span>${t.sumOk}</span></div>`:(st==='retired'||st==='loading'||st==='empty'||st==='never'||st==='error')?'':N('danger','octagon-alert',t.sumDangerT,t.sumDangerB,I,true);
       const seg=`<div class="tabs"><div class="seg" role="tablist" aria-label="${t.segGear}"><span role="tab" aria-selected="${st!=='retired'}" class="${st==='retired'?'':'on'}">${t.inUse}</span><span role="tab" aria-selected="${st==='retired'}" class="${st==='retired'?'on':''}">${t.retired}</span></div></div>`;
       const chips=st==='multi'?`<div class="chips" role="group" aria-label="${t.gDivers}"><span class="chip on" role="checkbox" aria-checked="true">${I('circle-check')}${t.d1}</span><span class="chip" role="checkbox" aria-checked="false">${t.d2}</span></div>`:'';
@@ -417,7 +420,7 @@ const MOCK={
       else if(st==='error') body=`${N('danger','octagon-alert',t.errTG,t.errB,I)}<div><button class="btn secondary">${I('refresh-cw')}${t.retry}</button></div>`;
       else if(st==='never') body=`${N('info','cloud-off',t.neverT,t.neverBG,I)}<div><button class="btn secondary disabled" aria-disabled="true">${I('refresh-cw')}${t.retry}</button><div class="why">${t.whyConn}</div></div>`;
       else if(st==='empty') body=`<div class="tile empty"><div class="empty"><h3>${t.emptyTG}</h3><p>${t.emptyBG}</p></div></div>`;
-      else body=`${st==='offline'?`<div class="sync" role="status">${I('cloud-off')}<span>${t.offlineG}</span></div>`:''}<div class="tile list">${rows.join('')}</div>`;
+      else body=`${st==='offline'?`<div class="sync" role="status">${I('cloud-off')}<span>${t.offlineG}</span></div>`:''}${rows.join('')}`;
       const showSum=st==='offline'?N('danger','octagon-alert',t.sumDangerT,t.sumDangerB,I,true):sum;
       const top=(st==='empty'||st==='never'||st==='error'||st==='loading')?(st==='loading'?seg:''):seg;
       return shell(v,t.gear,`${showSum}${chips}${top}${body}`,4);
