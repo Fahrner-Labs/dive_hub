@@ -1466,6 +1466,12 @@ dives, all off until the User turns them on. *Web:* `ProviderAutomation.tsx` (se
   Recordings. Reassigning the Device moves its item to the new Diver in the same transaction ([ADR 0034
   D7](../decisions/0034-equipment-items-and-service-schedules.md)); a migration made an item for every existing Device,
   and new ones get one.
+- **Home's Next step.** The client shows the worst schedule of `GET /api/equipment/due` (the first row, worst first) as a
+  warning (`due`, `due_soon`) or danger (`overdue`) notice with the item and schedule names and the reason from its `due`
+  dimensions as text, `N more` when other schedules are due, and the sentence that the service is recorded in the web
+  app while the client has no Gear screen; nothing due leaves the block absent, and a failed read keeps the dives and
+  offers Try again. The four figures and recent dives come from the logbook's summary and first page. *Android:*
+  `ui/home/HomeScreen.kt`.
 - **Notices are dismissible client-side**, keyed by the digest of the due schedules: dismissing hides the logbook notice
   until the due set changes (a new schedule becomes due, or one is serviced). Due state is derived data, so nothing is
   persisted on the server. The navigation's count is the length of `GET /api/equipment/due`.
