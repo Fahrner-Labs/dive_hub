@@ -113,7 +113,7 @@ class StoreLogbook(private val store: DiveStore) {
         StoredDive(
             dive = dive,
             syncedAt = store.syncState().lastFullSyncAt,
-            profilePending = recordings.isNotEmpty() && !profileSynced(row.id),
+            profilePending = profilePending(row, recordings),
         )
     }
 
@@ -167,8 +167,15 @@ class StoreLogbook(private val store: DiveStore) {
             .groupBy { it.diveId }
         return store.allDives()
             .filter { it.deletedAt == null }
-            .filter { row -> recordingsByDive[row.id].orEmpty().isNotEmpty() && !profileSynced(row.id) }
+            .filter { row -> profilePending(row, recordingsByDive[row.id].orEmpty()) }
             .mapTo(LinkedHashSet()) { it.id }
+    }
+
+    /** A Dive waits only until its profile is stored once; refreshing a stored profile keeps showing it, never waiting. */
+    private fun profilePending(dive: Dive, recordings: List<Recording>): Boolean {
+        if (recordings.isEmpty() || profileSynced(dive.id)) return false
+        val profile = recordings.firstOrNull { it.isPrimary } ?: recordings.firstOrNull { it.partOf == null }
+        return profile == null || store.series(profile.id).isEmpty()
     }
 
     private fun profileSynced(diveId: String): Boolean =

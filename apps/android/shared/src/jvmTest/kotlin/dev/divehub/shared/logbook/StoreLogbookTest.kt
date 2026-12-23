@@ -136,6 +136,19 @@ class StoreLogbookTest {
     }
 
     @Test
+    fun `a stored profile stays shown while its checkpoint is refreshed`() {
+        insert("dive-1", item("dive-1"))
+        store.upsertRecording(recording("dive-1"))
+        store.upsertSeries(RecordingSeries("recording-dive-1", "depth", "[0,1000]", "[0.0,12.5]", NOW))
+        store.saveCheckpoint(SyncCheckpoint("profiles:dive-1", "profiles", done = false, updatedAt = NOW))
+
+        val list = logbook.list(emptySet())
+
+        assertFalse(list.profilePending.contains("dive-1"))
+        assertFalse(logbook.dive("dive-1")!!.profilePending)
+    }
+
+    @Test
     fun `samples come from the stored series`() {
         store.upsertSeries(
             RecordingSeries("recording-1", "depth", "[0,1000]", "[0,12.5]", NOW),
