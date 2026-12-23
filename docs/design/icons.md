@@ -93,6 +93,7 @@ Icons the Android app has that the mockup does not draw (no mockup frame; the ap
 | `Icons.Filled.KeyboardArrowDown/Right`, `ExitToApp` | `chevron-down`, `chevron-right`, `log-out` | `ic_chevron_down.xml`, `ic_chevron_right.xml`, `ic_log_out.xml` | **exact** | disclosure, sign out |
 | none | `search` | `ic_search.xml` (built with K8) | not in K2 | kit sheet `SearchField` leading icon |
 | none | `eye`, `eye-off` | `ic_eye.xml`, `ic_eye_off.xml` (built with K8) | not in K2 | kit sheet `PasswordField` eye toggle (show / hide) |
+| none | `calendar`, `user-plus`, `minus` | `ic_calendar.xml`, `ic_user_plus.xml`, `ic_minus.xml` (build with S4) | not in K2 | new in F4; drawn on the F4 sheet ([FAH-767/mockup.html](FAH-767/mockup.html)): date field, add participant, UTC offset stepper. `search`, `x`, `plus`, `pencil`, `check`, `chevron-down`, `clock`, `map-pin` are already built |
 | none | `circle-alert` | `ic_circle_alert.xml` (built with K6a and K8) | not in K2 | kit sheet field error icon and inline error row icon (distinct from the danger notice's octagon) |
 
 ## What "exact" requires in the kit ticket (K2 result)

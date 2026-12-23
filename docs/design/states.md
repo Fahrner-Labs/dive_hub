@@ -161,3 +161,12 @@ pressed-row, pending-changes, long-account and 320 dp 2.0× German states in `ac
 syncing, offline, never-synced, long-account and polling states plus the dialogs in `settings_*`. The kit Dialog already covers
 the pending and error states (`dialog_pending_light`, `dialog_error_light/dark/narrow_2x_de_light`); the session end has no
 failure path today, so the screen shows the default dialog. Goldens are in `apps/android/app/src/test/screenshots/`.
+
+## Drawn in the F4 frames (FAH-767)
+
+Dive edit ([FAH-767/mockup.html](FAH-767/mockup.html)): row 2 `Button` Save disabled with the reason as text ("No changes to save."), pending ("Saving"), and
+enabled; a failed save and cylinder errors as danger notices above the Save bar; row 7 fields with error (text plus icon below: end pressure above start,
+oxygen plus helium over 100 %, an invalid minute); `edited · recording` hint; row 16 loading with real labels and no Save bar; empty sections
+(no participants, no cylinders, no site, no lead) with their one action; the not-found `EmptyState`. Row 9 sheets: search hint, searching (status line
+plus skeleton rows), offline (info notice), failed (warning notice), no match, no other divers, long names. Row 8 dialogs: pressed, long German at 2.0x
+(stacked actions), invalid time. Offline for the form itself is unreachable (local-first).
