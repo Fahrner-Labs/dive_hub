@@ -58,3 +58,8 @@ writes sheets and `report.md` (attached to FAH-769, not committed). URL: `?scree
 
 [FAH-768/mockup.html](FAH-768/mockup.html) draws A-16 to A-19: `node docs/design/FAH-768/build.mjs` builds it from `mockup.src.html`; `node docs/design/FAH-768/render.mjs docs/design/FAH-768/mockup.html <out-dir>`
 writes sheets and `report.md` (attached to FAH-768, not committed). URL: `?screen=gas|plan|lead|loadings&theme=&lang=&state=&variant=1.0x|2.0x&squint=1`.
+
+## Frames F8 (FAH-771): Places and Gear
+
+[FAH-771/mockup.html](FAH-771/mockup.html): `node docs/design/FAH-771/build.mjs` builds it from `mockup.src.html`; `node docs/design/FAH-771/render.mjs docs/design/FAH-771/mockup.html <out-dir>`
+writes sheets and `report.md` (attached to FAH-771, not committed). URL: `?screen=places|gear&theme=&lang=&state=&variant=1.0x|2.0x&squint=1`.

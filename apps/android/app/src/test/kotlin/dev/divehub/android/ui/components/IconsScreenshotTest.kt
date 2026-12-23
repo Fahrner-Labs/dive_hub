@@ -130,6 +130,7 @@ class IconsScreenshotTest {
             "qr-code" to R.drawable.ic_qr_code,
             "file-text" to R.drawable.ic_file_text,
             "bug" to R.drawable.ic_bug,
+            "server" to R.drawable.ic_server,
         )
     }
 }
