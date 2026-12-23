@@ -40,9 +40,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -548,18 +551,10 @@ private fun AccountMenuHeader(account: AccountMenuModel) {
                     )
                 }
                 if (displayName != null && email != null) {
-                    Text(
-                        email,
-                        style = DiveHubText.meta,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    AddressLine(email)
                 }
                 account.instanceUrl?.takeIf { it.isNotBlank() }?.let {
-                    Text(
-                        it,
-                        style = DiveHubText.meta,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    AddressLine(it)
                 }
             }
         }
@@ -571,4 +566,25 @@ private fun AccountMenuHeader(account: AccountMenuModel) {
         )
         Spacer(Modifier.height(AccountHeaderGap))
     }
+}
+
+/**
+ * Break opportunities after `@`, `.` and `-` in an e-mail address or host name (FAH-877), with mid-word left as the
+ * fallback for a part longer than the line. TalkBack still reads the raw address.
+ */
+internal fun breakableAddress(address: String): String = buildString(address.length) {
+    address.forEachIndexed { index, char ->
+        append(char)
+        if ((char == '@' || char == '.' || char == '-') && index < address.lastIndex) append('\u200B')
+    }
+}
+
+@Composable
+private fun AddressLine(raw: String) {
+    Text(
+        breakableAddress(raw),
+        style = DiveHubText.meta,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.clearAndSetSemantics { text = AnnotatedString(raw) },
+    )
 }

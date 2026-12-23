@@ -172,3 +172,12 @@ states are unreachable: the index reads no data and the four tools are fixed.
 ## Drawn in the F5 frames (FAH-768)
 
 Row 10 `Notice` carries every result level of the four Tools pages: info (not-advice note, no dives synced, still syncing), warning (a dive within 48 hours, ppO2 above the working limit, the rule leaves less than rock bottom, the no-fly time), danger loud (does not fit, outside limits, hypoxic mix); the safe result (the plan fits) is a calm `circle-check` line, never a loud notice. Row 7 `NumberField`: error under the field with text and icon (oxygen under 16 %). Row 16 `Skeleton` on the answer tile only (labels stay real text, no placeholder digits, nothing reads good while loading); the pages read the local store, so the skeleton appears only after 150 ms. Row 17 `EmptyState`: nothing to estimate, no Divers synced, nothing chosen yet. Row 12 `FactRow`: a negative margin draws an `octagon-alert` with the red value. All in [FAH-768/mockup.html](FAH-768/mockup.html).
+
+## Drawn in the F4 frames (FAH-767)
+
+Dive edit ([FAH-767/mockup.html](FAH-767/mockup.html)): row 2 `Button` Save disabled with the reason as text ("No changes to save."), pending ("Saving"), and
+enabled; a failed save and cylinder errors as danger notices above the Save bar; row 7 fields with error (text plus icon below: end pressure above start,
+oxygen plus helium over 100 %, an invalid minute); `edited · recording` hint; row 16 loading with real labels and no Save bar; empty sections
+(no participants, no cylinders, no site, no lead) with their one action; the not-found `EmptyState`. Row 9 sheets: search hint, searching (status line
+plus skeleton rows), offline (info notice), failed (warning notice), no match, no other divers, long names. Row 8 dialogs: pressed, long German at 2.0x
+(stacked actions), invalid time. Offline for the form itself is unreachable (local-first).

@@ -166,6 +166,30 @@ so the title keeps the width at 2.0x font scale; the Gear list is grouped by cat
 without a button (the next action happens on the web); `SyncLine` for offline, stale and first-sync progress (6 dp `ProgressBar` as in F1).
 The OpenStreetMap attribution is a quiet 48 dp link under the sites list, once.
 
+## Added by the F4 frames (Dive edit, [FAH-767](/FAH/issues/FAH-767), proposal until the owner approves)
+
+Drawn in [`FAH-767/mockup.html`](FAH-767/mockup.html). No kit value changes; each item is a kit row composed for the form, and the first four are the pieces
+the "Not in the kit yet" list defers (date-time field, select, disclosure), now built from existing rows.
+
+| Kit row | What F4 adds | Because |
+|---|---|---|
+| 7 `TextField` / `NumberField` | **Picker field**: the field look (label above, 1.5 px `border-strong`, 12 dp, 48 dp) holding a value and a trailing 20 dp icon (`calendar`, `clock`, `map-pin`); the whole field is the target and opens a dialog or sheet. Replaces the Secondary buttons Dive edit uses as fields today | a Secondary button reads as an action; the value is data. Not a new component: a read-only `TextField` with a trailing icon and a `button` role |
+| 7 `NumberField` | **Edited hint**: help line under the field, `edited · recording: 52 min`, with a quiet small "Use the recording's value" (48 dp target in the same row) | the text exists today; it gets the kit's help-text style and quiet button |
+| 7 `NumberField` | **UTC offset stepper**: a 12 dp bordered group, 48 dp `minus` and `plus` targets around the value, 15-minute steps; an end is disabled (`dis-fg`) | replaces the app's text "-" and "+" in a hand-built border |
+| 11 `FilterChip` | Single-select groups (material, suit, hood, undergarment, placement, felt, measured by) as a wrapping radio group with a check mark on the selected chip | chips and the check mark are already row 11 |
+| 12 `ListRow` | **Entry block**: a cylinder or lead entry is a heading row (title, 48 dp remove `x`) and its fields, divided from the next entry by the 1 px `line`, inside one tile (no nested tile). Participant rows: 34 dp avatar, name, role `Badge`, 48 dp change-role (`pencil`) and remove (`x`) targets | one tile per section, no nesting |
+| 9 `BottomSheet` | Search sheets (participant, site): title, kit search field, rows, status line or notice, a privacy footer; radio rows for single choices (role, site) apply and close at once | no confirm button where a tap decides |
+| 8 `Dialog` | Date: kit chrome with the Material calendar grid themed by kit tokens (selected day `accent` / `on-accent`, today a 1.5 px `accent` ring, 48 dp cells); time: two 96 dp x 72 dp number fields; Set is the primary action, disabled with its reason on an invalid time | the owner decides on the card whether the picker is themed Material or a custom one |
+| 16 `Skeleton` | Dive edit loading: real group headings and labels, grey blocks for values, no Save bar | rule: static labels are text |
+
+## Used by the F7 frames (FAH-770, pending approval)
+
+[FAH-770/mockup.html](FAH-770/mockup.html) draws rows 2, 3, 7, 10, 12, 16 in the Scan page (A-26) and the Debug page (A-24). No kit value changed (`kitChanges` empty).
+Uses, not new components: `SettingsRow` without chevron for actions (Report a problem, Share local logs), with chevron for the Sync queue; a status line under a row with a Lucide level shape (replaces the push dot);
+`Notice` replaces the red error text on Scan and the red/green report result on Debug; a loud `Button` moves from the camera to a result's action while a result waits for a decision (one loud button per screen);
+radio rows as in the F2 polling dialog (22 dp ring, 10 dp dot, 48 dp row). The camera is not a kit screen: a fixed dark scene (`CameraChrome`, same in both themes) whose close and torch circles are 48 dp targets on 50 % black.
+Proposals needing the approval: a quiet "Open Android settings" action in the blocked-camera notice, a quiet "Allow notifications" action under the push row when permission is missing, dropping the single radio when a buddy code has no candidates, and sentence-case sentence errors (the strings now start with a capital).
+
 ## Raw platform components the gate would flag
 
 Material components that have a kit row above and are used directly in screens today (counts from `grep` outside
