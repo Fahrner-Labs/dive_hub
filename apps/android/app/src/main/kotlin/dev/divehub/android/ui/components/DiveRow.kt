@@ -11,31 +11,48 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.android.ui.LargeTextFontScale
 import dev.divehub.android.ui.Spacing
+import dev.divehub.android.ui.logbook.LogbookText
+import dev.divehub.api.models.DiveListViewDivesItem
+import dev.divehub.api.models.DiveListViewDivesItemParticipantsItem
+import dev.divehub.shared.logbook.SAME_DAY_SECONDS
+import dev.divehub.shared.logbook.initials
+import dev.divehub.shared.logbook.mixName
+import java.util.Locale
 
 private val DiveTitle = DiveHubText.bodyStrong.copy(fontSize = 15.sp, lineHeight = 20.sp)
 private val DiveDepth = DiveHubText.bodyStrong.copy(fontSize = 17.sp, lineHeight = 20.sp)
+
+/** The dive-number column from the F1 frame: 2ch at 12 sp, growing with the font scale. */
+private val NumberColumn = 16.dp
+private val NumberStyle: TextStyle = DiveHubText.meta.copy(lineHeight = 19.sp)
 
 /**
  * The logbook's dive row (components.md row 12, [ListRow]): a title in 15 sp medium with its facts under it in muted
@@ -183,6 +200,87 @@ private fun depthValue(depth: String, unit: String?, suffix: String = ""): Annot
             }
         }
         append(suffix)
+    }
+}
+
+@Composable
+fun DiveListRow(
+    dive: DiveListViewDivesItem,
+    scaleM: Double,
+    providerName: (String) -> String,
+    profilePending: Boolean,
+    locale: Locale,
+    imperial: Boolean,
+    showTopDivider: Boolean,
+    modifier: Modifier = Modifier,
+    onOpen: () -> Unit,
+) {
+    val context = LocalContext.current
+    val numberWidth = NumberColumn * LocalDensity.current.fontScale
+    val day = LogbookText.diveDay(context, dive.startsAt, dive.utcOffsetSeconds, dive.utcOffsetSource, locale)
+    val noSite = stringResource(R.string.logbook_no_site)
+    val air = stringResource(R.string.dive_air)
+    val noRecording = stringResource(R.string.logbook_no_recording)
+    val profileSyncing = stringResource(R.string.logbook_profile_pending)
+    val fromProvider = dive.fromProvider?.let { stringResource(R.string.logbook_from_provider, providerName(it)) }
+    val surfaceInterval = dive.surfaceIntervalSeconds?.takeIf { it < SAME_DAY_SECONDS }?.let {
+        stringResource(R.string.logbook_surface_interval, LogbookText.duration(context, it))
+    }
+    val facts = buildList {
+        add(if (dive.site != null) day else noSite)
+        dive.gases.forEach { gas -> add(mixName(gas.o2, gas.he, air)) }
+        if (dive.recordings == 0) {
+            add(noRecording)
+            fromProvider?.let { add(it) }
+        }
+        surfaceInterval?.let { add(it) }
+        if (profilePending && dive.recordings > 0) {
+            add(profileSyncing)
+        }
+    }
+    val depth = dive.maxDepthM?.let { LogbookText.depthFigure(context, it, locale, imperial) }
+    DiveRow(
+        title = dive.site?.name ?: day,
+        depth = depth?.first ?: "–",
+        depthUnit = depth?.second?.takeIf { it.isNotEmpty() },
+        duration = LogbookText.duration(context, dive.durationSeconds),
+        modifier = modifier,
+        leading = {
+            Text(
+                dive.number?.toString() ?: "–",
+                modifier = Modifier.widthIn(min = numberWidth),
+                style = NumberStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+            )
+        },
+        facts = facts,
+        avatars = if (dive.participants.isEmpty()) {
+            null
+        } else {
+            { Participants(dive.participants) }
+        },
+        footer = {
+            ProfileSketch(
+                profile = if (profilePending) null else dive.profile,
+                hasRecording = dive.recordings > 0 && !profilePending,
+                scaleM = scaleM,
+            )
+        },
+        showTopDivider = showTopDivider,
+        onClick = onOpen,
+    )
+}
+
+@Composable
+private fun Participants(people: List<DiveListViewDivesItemParticipantsItem>) {
+    val context = LocalContext.current
+    val description = context.getString(
+        R.string.logbook_with,
+        people.joinToString(", ") { "${it.name} (${LogbookText.role(context, it.role)})" },
+    )
+    Box(Modifier.semantics(mergeDescendants = true) { contentDescription = description }) {
+        AvatarStack(people.map { initials(it.name) })
     }
 }
 

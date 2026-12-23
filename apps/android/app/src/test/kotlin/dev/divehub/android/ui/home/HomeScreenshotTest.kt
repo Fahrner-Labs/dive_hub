@@ -179,9 +179,9 @@ class HomeScreenshotTest {
         )
         val longDive = homeDive(
             id = "dive-long",
-            number = 40,
+            number = 47,
             site = "Sha\u2019ab Abu Nuhas, wreck of the Carnatic, north wall",
-            startsAt = "2026-11-25T13:40:00Z",
+            startsAt = "2026-12-13T13:40:00Z",
             maxDepthM = 34.8,
             durationSeconds = 4_320.0,
         )
