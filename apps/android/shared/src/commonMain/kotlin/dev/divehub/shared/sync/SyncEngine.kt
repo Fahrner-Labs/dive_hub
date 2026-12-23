@@ -822,14 +822,17 @@ class SyncEngine(
     }
 
     /**
-     * One Dive's detail into the store, with its profile checkpoint back to pending. A 404 (deleted) or 403 (the scope
-     * shrank, ADR 0083 D1) writes a tombstone: the cached row is kept rather than removed.
+     * One Dive's detail into the store, with its profile checkpoint back to pending only when the Dive's version or
+     * its Recordings really changed; an unchanged refetch leaves both alone. A 404 (deleted) or 403 (the scope shrank,
+     * ADR 0083 D1) writes a tombstone: the cached row is kept rather than removed.
      */
     private suspend fun fetchAndStoreDetail(diveId: String, now: String): Boolean = try {
         val detail = fetchJson<DiveView>("/api/dives/${diveId.encodeURLParameter()}")
         store.transaction {
-            writeDetail(detail)
-            store.saveCheckpoint(pendingProfileCheckpoint(diveId, now))
+            if (store.diveDetailChanged(detail)) {
+                writeDetail(detail)
+                store.saveCheckpoint(pendingProfileCheckpoint(diveId, now))
+            }
         }
         true
     } catch (error: DiveHubException) {

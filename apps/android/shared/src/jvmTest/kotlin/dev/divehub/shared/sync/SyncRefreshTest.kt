@@ -4,6 +4,7 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import dev.divehub.shared.ApiClient
 import dev.divehub.shared.DiveHubException
 import dev.divehub.shared.NoAnswerException
+import dev.divehub.shared.logbook.StoreLogbook
 import dev.divehub.shared.store.Dive
 import dev.divehub.shared.store.DiveStore
 import dev.divehub.shared.store.PendingWriteStatus
@@ -579,6 +580,7 @@ class SyncRefreshTest {
     fun `a dive hint makes the profiles phase fetch that Dive again`() = runTest {
         val harness = seeded()
         harness.engine.syncProfiles()
+        RefreshData.details["dive-1"] = refreshDetailJson(version = 4)
         RefreshData.samplePeak["recording-dive-1"] = 40.0
 
         assertEquals(SyncResult.Complete, harness.engine.applyDiveHint("dive-1"))
@@ -589,6 +591,87 @@ class SyncRefreshTest {
 
         assertTrue(harness.paths.any { it.startsWith("/api/recordings/recording-dive-1/samples") })
         assertTrue(store.series("recording-dive-1", "depth")!!.valuesJson.contains("40.0"))
+        assertTrue(harness.engine.profileSynced("dive-1"))
+    }
+
+    @Test
+    fun `opening an unchanged Dive keeps its profiles done and never pending`() = runTest {
+        val harness = seeded()
+        harness.engine.syncProfiles()
+        assertTrue(harness.engine.profileSynced("dive-1"))
+        val logbook = StoreLogbook(store)
+        val pendingSeen = mutableListOf<Set<String>>()
+        harness.engine.onProgress = { pendingSeen += logbook.context().profilePending }
+
+        harness.refresher.refreshDiveOnce("dive-1")
+
+        assertTrue(harness.engine.profileSynced("dive-1"))
+        assertFalse(logbook.context().profilePending.contains("dive-1"))
+        assertTrue(pendingSeen.none { "dive-1" in it }, "profiles flapped pending during the refresh: $pendingSeen")
+    }
+
+    @Test
+    fun `a feed drain returning the newest Dive unchanged keeps its profiles done`() = runTest {
+        val harness = seededWithFeed()
+        harness.engine.syncProfiles()
+        assertTrue(harness.engine.profileSynced("dive-1"))
+        RefreshData.feedEntries += FeedEntry("dive", "dive-1")
+        val logbook = StoreLogbook(store)
+        val pendingSeen = mutableListOf<Set<String>>()
+        harness.engine.onProgress = { pendingSeen += logbook.context().profilePending }
+
+        assertEquals(SyncResult.Complete, harness.engine.refresh())
+
+        assertTrue(harness.engine.profileSynced("dive-1"))
+        assertFalse(logbook.context().profilePending.contains("dive-1"))
+        assertTrue(pendingSeen.none { "dive-1" in it }, "profiles flapped pending during the refresh: $pendingSeen")
+    }
+
+    @Test
+    fun `a replay of a Recording marks profiles pending and replaces its samples while keeping the stored profile shown`() = runTest {
+        val harness = seeded()
+        harness.engine.syncProfiles()
+        RefreshData.details["dive-1"] = refreshDetailJson(
+            version = 3,
+            recordings = listOf(refreshRecordingJson("recording-dive-1", channels = listOf("depth"))),
+        )
+        RefreshData.samplePeak["recording-dive-1"] = 40.0
+
+        assertEquals(SyncResult.Complete, harness.engine.applyDiveHint("dive-1"))
+
+        assertFalse(harness.engine.profileSynced("dive-1"))
+        assertFalse(StoreLogbook(store).context().profilePending.contains("dive-1"))
+        harness.paths.clear()
+        harness.refresher.profilesOnce()
+
+        assertTrue(harness.paths.any { it.startsWith("/api/recordings/recording-dive-1/samples") })
+        assertEquals(listOf("depth"), store.series("recording-dive-1").map { it.channel })
+        assertTrue(store.series("recording-dive-1", "depth")!!.valuesJson.contains("40.0"))
+        assertTrue(harness.engine.profileSynced("dive-1"))
+    }
+
+    @Test
+    fun `a new Recording marks the Dive pending and refetches the samples`() = runTest {
+        val harness = seededWithFeed()
+        harness.engine.syncProfiles()
+        assertTrue(harness.engine.profileSynced("dive-1"))
+        RefreshData.details["dive-1"] = refreshDetailJson(
+            version = 4,
+            recordings = listOf(
+                refreshRecordingJson("recording-dive-1", primary = false),
+                refreshRecordingJson("recording-2"),
+            ),
+        )
+        RefreshData.feedEntries += FeedEntry("dive", "dive-1")
+
+        assertEquals(SyncResult.Complete, harness.engine.refresh())
+
+        assertFalse(harness.engine.profileSynced("dive-1"))
+        assertTrue(StoreLogbook(store).context().profilePending.contains("dive-1"))
+        harness.paths.clear()
+        harness.refresher.profilesOnce()
+
+        assertTrue(harness.paths.any { it.startsWith("/api/recordings/recording-2/samples") })
         assertTrue(harness.engine.profileSynced("dive-1"))
     }
 
