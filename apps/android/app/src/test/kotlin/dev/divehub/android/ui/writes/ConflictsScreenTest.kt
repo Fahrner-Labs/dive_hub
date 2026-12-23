@@ -1,5 +1,12 @@
 package dev.divehub.android.ui.writes
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -130,17 +137,54 @@ class ConflictsScreenTest {
     }
 
     @Test
-    fun `the primary action is disabled while a decision is being sent`() {
+    fun `a decision being sent keeps the pressed action pending and disables the rest`() {
+        var busy by mutableStateOf(false)
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                ConflictsScreen(
+                    state = WritesUiState(
+                        writeable = true,
+                        conflicted = 1,
+                        conflicts = listOf(conflict()),
+                        busy = busy,
+                    ),
+                    units = "metric",
+                    onBack = {},
+                    onResolve = { entryId, choices -> resolved += entryId to choices },
+                    onRetry = {},
+                    onDismissNotices = {},
+                    onOpenDive = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Keep selected").performClick()
+        assertEquals(1, resolved.size)
+
+        compose.runOnUiThread { busy = true }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Keep selected").assertIsDisplayed()
+        compose.onNodeWithText("Keep selected").performClick()
+        compose.onNodeWithText("Use the server’s for everything").assertIsNotEnabled()
+        compose.onNodeWithTag("conflict_notes_server").assertIsNotEnabled()
+        compose.onNodeWithText("Saving your choice.").assertIsDisplayed()
+        assertEquals(1, resolved.size)
+    }
+
+    @Test
+    fun `a failed save is a live danger notice`() {
         render(
             WritesUiState(
                 writeable = true,
                 conflicted = 1,
                 conflicts = listOf(conflict()),
-                busy = true,
+                actionFailed = true,
             ),
         )
 
-        compose.onNodeWithText("Keep selected").assertIsNotEnabled()
+        compose.onNodeWithText("Your choice couldn’t be saved. Try again.")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Assertive))
     }
 
     @Test

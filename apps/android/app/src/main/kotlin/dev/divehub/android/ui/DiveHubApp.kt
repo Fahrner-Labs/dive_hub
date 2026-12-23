@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,12 +38,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -405,64 +406,91 @@ private fun Gate(content: @Composable () -> Unit) {
     }
 }
 
+private val LoadingWordmarkStyle: TextStyle = DiveHubText.hero.copy(
+    fontSize = 30.sp,
+    lineHeight = 34.5.sp,
+    letterSpacing = 0.sp,
+)
+private val LoadingSloganStyle: TextStyle = DiveHubText.bodyStrong.copy(lineHeight = 22.sp)
+private val UpdateRequiredTitleStyle: TextStyle = DiveHubText.title.copy(
+    fontSize = 24.sp,
+    lineHeight = 30.sp,
+    letterSpacing = 0.sp,
+    fontWeight = FontWeight.Medium,
+)
+
 /**
- * The branded loading screen while session restore runs (FAH-315): the Waypoint tile, the wordmark and the slogan.
- * Every colour comes from the Material scheme, so the screen follows the system theme and the dark start gets the
- * reversed white mark on ink instead of a light flash.
+ * The branded loading screen while session restore runs (FAH-315, F6): the Waypoint mark, the wordmark and the
+ * slogan on the background, red mark in light and reversed in dark. The wordmark's scale is capped at 1.3×, and
+ * the screen carries one hidden busy label for TalkBack instead of putting a description on the mark.
  */
 @Composable
 internal fun LoadingScreen(modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val label = stringResource(R.string.loading)
     val markColor = if (scheme.background.luminance() < 0.5f) scheme.onBackground else scheme.tertiary
+    val density = LocalDensity.current
+    val capped = Density(density.density, density.fontScale.coerceAtMost(1.3f))
     Column(
-        modifier.fillMaxSize().padding(horizontal = 32.dp),
+        modifier
+            .fillMaxSize()
+            .semantics {
+                contentDescription = label
+                progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+            }
+            .padding(Spacing.s6),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_splash_mark),
-            contentDescription = label,
+        DiveHubIcon(
+            icon = R.drawable.ic_splash_mark,
+            contentDescription = null,
             tint = markColor,
             modifier = Modifier.size(96.dp),
         )
-        Spacer(Modifier.height(24.dp))
-        Text(
-            stringResource(R.string.splash_wordmark),
-            style = MaterialTheme.typography.displaySmall,
-            fontWeight = FontWeight.SemiBold,
-            color = scheme.onBackground,
-        )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Spacing.s5))
+        CompositionLocalProvider(LocalDensity provides capped) {
+            Text(
+                stringResource(R.string.splash_wordmark),
+                style = LoadingWordmarkStyle,
+                color = scheme.onBackground,
+            )
+        }
+        Spacer(Modifier.height(Spacing.s3))
         Text(
             stringResource(R.string.loading_slogan),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Medium,
+            style = LoadingSloganStyle,
             color = scheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
     }
 }
 
+/** The refresh gate (F6): the brand lockup, what changed and why the app cannot continue, left-aligned and centred. */
 @Composable
 fun UpdateRequiredScreen(modifier: Modifier = Modifier) {
     Column(
-        modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(Spacing.s5),
         verticalArrangement = Arrangement.Center,
     ) {
+        BrandLockup()
+        Spacer(Modifier.height(Spacing.s5))
         Text(
             stringResource(R.string.update_required_title),
             modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineMedium,
-            textAlign = TextAlign.Center,
+            style = UpdateRequiredTitleStyle,
+            color = MaterialTheme.colorScheme.onSurface,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.s3))
         Text(
             stringResource(R.string.update_required_body),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
+            style = DiveHubText.body,
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
 }
