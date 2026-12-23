@@ -42,6 +42,7 @@ import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.components.Button
 import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.DiveHubIcon
+import dev.divehub.android.ui.components.LocalButtonStartEdge
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.android.ui.components.Skeleton
@@ -395,14 +396,7 @@ private fun NextErrorNotice(onRetry: () -> Unit) {
         level = NoticeLevel.Warning,
         title = stringResource(R.string.home_next_error_title),
         announce = true,
-        footer = {
-            Button(
-                text = stringResource(R.string.logbook_retry),
-                onClick = onRetry,
-                variant = ButtonVariant.Quiet,
-                small = true,
-            )
-        },
+        footer = { RetryButton(onRetry) },
     )
 }
 
@@ -413,15 +407,20 @@ private fun RefreshErrorNotice(onRetry: () -> Unit) {
         level = NoticeLevel.Warning,
         title = stringResource(R.string.home_refresh_failed),
         announce = true,
-        footer = {
-            Button(
-                text = stringResource(R.string.logbook_retry),
-                onClick = onRetry,
-                variant = ButtonVariant.Quiet,
-                small = true,
-            )
-        },
+        footer = { RetryButton(onRetry) },
     )
+}
+
+@Composable
+private fun RetryButton(onRetry: () -> Unit) {
+    CompositionLocalProvider(LocalButtonStartEdge provides true) {
+        Button(
+            text = stringResource(R.string.logbook_retry),
+            onClick = onRetry,
+            variant = ButtonVariant.Quiet,
+            small = true,
+        )
+    }
 }
 
 @Composable
