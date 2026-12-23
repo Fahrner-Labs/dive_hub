@@ -119,6 +119,14 @@ connection status with Lucide shapes (`circle-check`, `cloud-off`, `clock`); and
 `bug`). No kit value changed; the kit `Dialog`'s action row is optional for the two informational dialogs (polling picker, licences), which close through its named close button per the S2 design critique. FAH-875 promoted the S2 kit-cut pieces: `SettingsRow` and `SettingsTile` live in the kit (`SettingsTile` on the shared tile surface with the F2 frame's 2 dp top and bottom inset), `BottomSheetRow` carries the supporting-line slot for the pending-changes line under Sign out with 48 dp rows, `Avatar` and `AvatarButton` carry the no-name `user`-icon case, and the press overlay and 2 dp focus ring come from one kit helper (`ui/components/PressFocus.kt`). `LogbookRowsTile` keeps its local 4 dp inset copy (out of scope). The Safety group and Dive limits row are not built here: they belong to A-23 (FAH-800).
 The account menu replaces the Settings tab and the bar ships Logbook and Tools until T1 (FAH-793).
 
+## Used by the F6 frames (FAH-769, awaiting approval)
+
+[FAH-769/mockup.html](FAH-769/mockup.html) draws the instance form (A-03), sign-in (A-04), the combined system screens (A-01 loading, A-02 update required, A-05 and A-06 pending-changes dialogs)
+and the conflicts screen (A-25) from kit rows 2, 3, 5, 7, 8, 10, 12, 16, 17 and 19. No kit value changed (`kitChanges` is empty). Additions that are not new components:
+`BrandMark` as a one-colour lockup (mark in `text`, wordmark 15 sp / 600) on the two first-run forms, and the red mark on the splash in light, the reversed mark in dark, as today; the stacked dialog action
+column (primary, secondary, quiet) of A-05, because the discard is a secondary button and never the loud one; the first conflict's `Keep selected` is the screen's one primary button, later ones are secondary;
+the "session ended" message on sign-in is an info `Notice`, not an error line; one new icon, `server` (see [icons.md](icons.md)).
+
 ## Raw platform components the gate would flag
 
 Material components that have a kit row above and are used directly in screens today (counts from `grep` outside
