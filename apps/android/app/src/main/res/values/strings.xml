@@ -390,7 +390,7 @@
         <item quantity="other">%1$d dives · %2$s</item>
     </plurals>
 
-    <string name="tools_title">Tools</string>
+    <string name="tools_title">Plan</string>
     <string name="tools_gas_numbers_summary">MOD, best mix and bottom time.</string>
     <string name="tools_plan_summary">Plan the gas for every level and Diver.</string>
     <string name="tools_lead_summary">Estimate the lead you need.</string>
