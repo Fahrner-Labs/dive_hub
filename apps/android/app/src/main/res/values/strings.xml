@@ -207,6 +207,8 @@
     <string name="dive_sac_litres_value">%1$s L/min</string>
     <string name="dive_sac_bar_value">%1$s/min</string>
     <string name="dive_edit">Edit</string>
+    <string name="dive_edit_saving">Saving</string>
+    <string name="dive_edit_date">Date</string>
     <string name="dive_edit_title">Edit dive</string>
     <string name="dive_edit_values">Values</string>
     <string name="dive_edit_number_note">Set by Dive Hub, not editable here.</string>

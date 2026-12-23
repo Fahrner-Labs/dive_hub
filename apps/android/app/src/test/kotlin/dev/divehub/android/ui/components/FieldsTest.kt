@@ -194,6 +194,59 @@ class FieldsTest {
     }
 
     @Test
+    fun `a picker field is one button that names its label and value`() {
+        var clicks = 0
+        render {
+            PickerField(
+                value = "Blue Hole",
+                onClick = { clicks += 1 },
+                contentDescription = "Current site",
+                trailingIcon = dev.divehub.android.R.drawable.ic_map_pin,
+                label = "Current site",
+                onClickLabel = "Choose a dive site",
+            )
+        }
+
+        compose.onNodeWithText("Current site").assertIsDisplayed()
+        compose.onNodeWithText("Blue Hole").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Current site. Blue Hole")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun `a loading field shows its label and unit instead of an editable value`() {
+        render {
+            NumberField(
+                value = "",
+                onValueChange = {},
+                label = "Duration",
+                unit = "min",
+                loading = true,
+            )
+        }
+
+        compose.onNodeWithText("Duration").assertIsDisplayed()
+        compose.onNodeWithText("min").assertIsDisplayed()
+        compose.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a picker field without a visible label keeps its accessible name`() {
+        render {
+            PickerField(
+                value = "19 Dec 2026",
+                onClick = {},
+                contentDescription = "Date",
+                trailingIcon = dev.divehub.android.R.drawable.ic_calendar,
+            )
+        }
+
+        compose.onNodeWithContentDescription("Date. 19 Dec 2026").assertIsDisplayed()
+    }
+
+    @Test
     fun `a focused field accepts the kit focus interaction`() {
         val source = MutableInteractionSource()
         render {

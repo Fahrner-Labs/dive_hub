@@ -131,6 +131,9 @@ class IconsScreenshotTest {
             "file-text" to R.drawable.ic_file_text,
             "bug" to R.drawable.ic_bug,
             "server" to R.drawable.ic_server,
+            "calendar" to R.drawable.ic_calendar,
+            "user-plus" to R.drawable.ic_user_plus,
+            "minus" to R.drawable.ic_minus,
         )
     }
 }

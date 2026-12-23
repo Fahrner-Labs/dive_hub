@@ -66,7 +66,7 @@ private val ChipLabel = DiveHubText.label.copy(fontSize = 13.sp, lineHeight = 16
  * The kit's filter chip (components.md row 11): a 48 dp pill in `card` with a 1 px `line`, 13 sp `muted` label and
  * optional [count]. Selected is the `accent` border, text and a 16 dp check mark, never colour alone. Pressed shows the
  * `press` overlay; focus shows the 2 dp `focus` ring with a 2 dp offset. Disabled uses `dis-bg` / `dis-fg` and ignores
- * taps (Q7).
+ * taps (Q7). [role] is [Role.Checkbox] for a multi-select filter and [Role.RadioButton] for a single-select group.
  */
 @Composable
 fun FilterChip(
@@ -76,6 +76,7 @@ fun FilterChip(
     modifier: Modifier = Modifier,
     count: Int? = null,
     enabled: Boolean = true,
+    role: Role = Role.Checkbox,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     val accent = MaterialTheme.colorScheme.primary
@@ -108,7 +109,7 @@ fun FilterChip(
                 interactionSource = interactionSource,
                 indication = null,
                 enabled = enabled,
-                role = Role.Checkbox,
+                role = role,
                 onClick = onClick,
             )
             .semantics(mergeDescendants = true) {}

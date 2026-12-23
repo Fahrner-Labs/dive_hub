@@ -206,6 +206,8 @@
     <string name="dive_sac_litres_value">%1$s l/min</string>
     <string name="dive_sac_bar_value">%1$s/min</string>
     <string name="dive_edit">Bearbeiten</string>
+    <string name="dive_edit_saving">Wird gespeichert</string>
+    <string name="dive_edit_date">Datum</string>
     <string name="dive_edit_title">Tauchgang bearbeiten</string>
     <string name="dive_edit_values">Werte</string>
     <string name="dive_edit_number_note">Wird von Dive Hub vergeben, nicht hier änderbar.</string>
