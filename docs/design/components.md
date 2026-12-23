@@ -136,7 +136,7 @@ Plan (A-15) uses kit rows 3, 4, 5, 12 and 14: the top bar with the account `Avat
 one tile of four `SettingsRow`s (22 dp Lucide lead icon, title, 12 sp summary, 18 dp chevron, min 64 dp, whole row target, 1 px hairlines
 between rows), and the four icons the F3 frame adds (`gauge`, `clipboard-list`, `weight`, `activity`). No kit value changed. The tile takes
 the F3 frame's 4 dp vertical inset through `TileSurface` in `ToolsScreen.kt` (the same local-inset seam as `LogbookRowsTile`). Goldens
-`tools_index`, `tools_index_dark`, `tools_index_de`, `tools_index_pressed`, `tools_index_focus`, `tools_index_narrow_2x_de`.
+`tools_index`, `tools_index_dark`, `tools_index_de`, `tools_index_pressed`, `tools_index_narrow_2x_de`.
 
 ## Used by the F6 frames (FAH-769, awaiting approval)
 

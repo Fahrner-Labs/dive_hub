@@ -11,7 +11,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
@@ -176,13 +175,6 @@ class ToolsScreenshotTest {
         capture("tools_index_pressed.png")
     }
 
-    @Test
-    fun `a focused tool row shows the focus ring`() {
-        renderIndex()
-        compose.onNodeWithText("Gas plan").requestFocus()
-        compose.waitForIdle()
-        capture("tools_index_focus.png")
-    }
 
     @Test
     @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)

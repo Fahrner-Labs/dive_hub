@@ -164,10 +164,10 @@ failure path today, so the screen shows the default dialog. Goldens are in `apps
 
 
 **Implemented in S3b (FAH-779).** Plan (A-15) uses kit states above: row 3 top bar with the account avatar; row 4 bottom bar on the two
-shipped destinations (Logbook, Plan); row 5 tile with the F3 frame's 4 dp vertical inset; rows 12 `SettingsRow`s with press overlay and
-focus ring (whole row target, min 64 dp) and row 14 `Avatar` for the account target. Goldens `tools_index`, `tools_index_dark`,
-`tools_index_de`, `tools_index_pressed`, `tools_index_focus`, `tools_index_narrow_2x_de`. The frame's loading, empty, error and offline
-states are unreachable: the index reads no data and the four tools are fixed.
+shipped destinations (Logbook, Plan); row 5 tile with the F3 frame's 4 dp vertical inset; rows 12 `SettingsRow`s with the press overlay
+captured in `tools_index_pressed` and the focus ring from the kit row (`list_row_states_*`; whole row target, min 64 dp); row 14 `Avatar`
+for the account target. Goldens `tools_index`, `tools_index_dark`, `tools_index_de`, `tools_index_pressed`, `tools_index_narrow_2x_de`.
+The frame's loading, empty, error and offline states are unreachable: the index reads no data and the four tools are fixed.
 
 ## Drawn in the F5 frames (FAH-768)
 
