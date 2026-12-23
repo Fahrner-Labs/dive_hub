@@ -69,6 +69,7 @@ and `different` meant same meaning, visibly different drawing. The **K2 verdict*
 | warn | Warning notice (triangle) | `triangle-alert` | none (Notice has no icon) | `ic_triangle_alert.xml` | **exact** | notice icons are fixed shapes per level; mockup vs Lucide close |
 | plus | Add | `plus` | none | `ic_plus.xml` | **exact** | mockup vs Lucide close |
 | pin | Places | `map-pin` | none | `ic_map_pin.xml` | **exact** | mockup vs Lucide close |
+| store | Dive centre row (F8, FAH-771) | `store` | none | `ic_store.xml` (build with S8a) | **not yet compared**: new in F8; compare side by side when the vector exists | the web uses its own centre symbol; Lucide `store` is the only new icon F8 adds |
 | qr | Scan a code (Settings) | `qr-code` | none | `ic_qr_code.xml` (built in S2, FAH-776) | not in K2 | new in F2; drawn on the F2 sheet ([FAH-765/mockup.html](FAH-765/mockup.html)), not compared with a mockup symbol |
 | file | Open-source licences | `file-text` | none | `ic_file_text.xml` (built in S2, FAH-776) | not in K2 | new in F2; drawn on the F2 sheet |
 | bug | Debug | `bug` | none | `ic_bug.xml` (built in S2, FAH-776) | not in K2 | new in F2; drawn on the F2 sheet |

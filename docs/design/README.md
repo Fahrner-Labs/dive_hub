@@ -48,3 +48,8 @@ URL: `?screen=logbook|filters|dive&state=<state>&theme=&lang=&variant=1.0x|2.0x&
 [FAH-765/mockup.html](FAH-765/mockup.html): `node docs/design/FAH-765/build.mjs` builds it from `mockup.src.html`; `node docs/design/FAH-765/render.mjs docs/design/FAH-765/mockup.html <out-dir>`
 writes sheets and `report.md` (attached to FAH-765, not committed). URL: `?screen=settings|menu|dialogs|limits&theme=&lang=&state=&variant=1.0x|2.0x&squint=1`.
 `MOCK.screenStates` lists the states each screen draws (the render script reads it).
+
+## Frames F8 (FAH-771): Places and Gear
+
+[FAH-771/mockup.html](FAH-771/mockup.html): `node docs/design/FAH-771/build.mjs` builds it from `mockup.src.html`; `node docs/design/FAH-771/render.mjs docs/design/FAH-771/mockup.html <out-dir>`
+writes sheets and `report.md` (attached to FAH-771, not committed). URL: `?screen=places|gear&theme=&lang=&state=&variant=1.0x|2.0x&squint=1`.

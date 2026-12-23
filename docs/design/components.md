@@ -119,6 +119,17 @@ connection status with Lucide shapes (`circle-check`, `cloud-off`, `clock`); and
 `bug`). No kit value changed; the kit `Dialog`'s action row is optional for the two informational dialogs (polling picker, licences), which close through its named close button per the S2 design critique. FAH-875 promoted the S2 kit-cut pieces: `SettingsRow` and `SettingsTile` live in the kit (`SettingsTile` on the shared tile surface with the F2 frame's 2 dp top and bottom inset), `BottomSheetRow` carries the supporting-line slot for the pending-changes line under Sign out with 48 dp rows, `Avatar` and `AvatarButton` carry the no-name `user`-icon case, and the press overlay and 2 dp focus ring come from one kit helper (`ui/components/PressFocus.kt`). `LogbookRowsTile` keeps its local 4 dp inset copy (out of scope). The Safety group and Dive limits row are not built here: they belong to A-23 (FAH-800).
 The account menu replaces the Settings tab and the bar ships Logbook and Tools until T1 (FAH-793).
 
+## Used by the F8 frames (Places and Gear, [FAH-771](/FAH/issues/FAH-771), proposal until the owner approves)
+
+[FAH-771/mockup.html](FAH-771/mockup.html) draws rows 3, 4, 7, 10, 11, 12, 14, 16, 17 and 18 for A-20 and A-21. No kit value changes (`kitChanges` empty).
+Uses, not new components: `DiveHubTopBar` on a destination (title and avatar target, no back); `Segment` full width (Dive sites | Dive centres; In use | Past gear);
+`SearchField` with a clear target and a polite result line; `ListRow` as a read-only row (no chevron, no target) with the count in its second line,
+so the title keeps the width at 2.0x font scale; the Gear row's service line is an icon, a state word and the reason from the server (`warning` triangle for due soon,
+`danger` octagon for due and overdue, `good` check for up to date, `info` for no schedule); the summary above the Gear list is a loud `Notice`
+(`warning` or `danger`) or a calm check line; `FilterChip` for the Diver filter, only when the User keeps several Divers; `Skeleton` rows; `EmptyState`
+without a button (the next action happens on the web); `SyncLine` for offline, stale and first-sync progress (6 dp `ProgressBar` as in F1).
+The OpenStreetMap attribution is a quiet 48 dp link under the sites list, once.
+
 ## Raw platform components the gate would flag
 
 Material components that have a kit row above and are used directly in screens today (counts from `grep` outside
