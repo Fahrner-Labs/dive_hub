@@ -69,6 +69,8 @@ and `different` meant same meaning, visibly different drawing. The **K2 verdict*
 | warn | Warning notice (triangle) | `triangle-alert` | none (Notice has no icon) | `ic_triangle_alert.xml` | **exact** | notice icons are fixed shapes per level; mockup vs Lucide close |
 | plus | Add | `plus` | none | `ic_plus.xml` | **exact** | mockup vs Lucide close |
 | pin | Places | `map-pin` | none | `ic_map_pin.xml` | **exact** | mockup vs Lucide close |
+| trash | Remove a level, Diver or cylinder (Gas plan, Lead estimate) | `trash` (Lucide 1.x name of the former `trash-2`) | none | `ic_trash.xml` | not in K2 | new in F5; drawn in [FAH-768/mockup.html](FAH-768/mockup.html), always with the text label "Remove" |
+| external-link | Source and guideline links (Current loadings) | `external-link` | none | `ic_external_link.xml` | not in K2 | new in F5; drawn in [FAH-768/mockup.html](FAH-768/mockup.html), next to the link text, decorative |
 | qr | Scan a code (Settings) | `qr-code` | none | `ic_qr_code.xml` (built in S2, FAH-776) | not in K2 | new in F2; drawn on the F2 sheet ([FAH-765/mockup.html](FAH-765/mockup.html)), not compared with a mockup symbol |
 | file | Open-source licences | `file-text` | none | `ic_file_text.xml` (built in S2, FAH-776) | not in K2 | new in F2; drawn on the F2 sheet |
 | bug | Debug | `bug` | none | `ic_bug.xml` (built in S2, FAH-776) | not in K2 | new in F2; drawn on the F2 sheet |
