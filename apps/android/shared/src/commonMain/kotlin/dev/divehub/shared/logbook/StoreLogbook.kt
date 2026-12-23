@@ -64,6 +64,16 @@ data class StoredDive(
     val hasSync: Boolean get() = syncedAt != null
 }
 
+/** The logbook reads the Dive page takes; [StoreLogbook] is the store-backed one and tests can supply delayed reads. */
+interface DiveLogbook {
+    fun context(): StoreLogbookContext
+    fun canAnswer(filters: Set<LogbookFilter>): Boolean
+    fun dive(id: String): StoredDive?
+    fun neighbours(id: String, filters: Set<LogbookFilter>): NeighboursView
+    fun seriesRows(recordingId: String): List<RecordingSeries>
+    fun decodeSamples(recordingId: String, series: List<RecordingSeries>): RecordingSamplesView?
+}
+
 /**
  * The logbook reads the store holds (FAH-265 plan D4; client contract, Offline reads): the list, one Dive, its
  * neighbours and its profile series, without a request. The stored list rows and Dive views are the API's own JSON,
@@ -74,8 +84,8 @@ data class StoredDive(
  * `changed-since-sent` and `not-at-provider` depend on server-side Push state the store does not hold; a caller asks
  * [canAnswer] first and fetches those online (client contract, Offline reads).
  */
-class StoreLogbook(private val store: DiveStore) {
-    fun context(): StoreLogbookContext = store.transaction {
+class StoreLogbook(private val store: DiveStore) : DiveLogbook {
+    override fun context(): StoreLogbookContext = store.transaction {
         StoreLogbookContext(
             syncedAt = store.syncState().lastFullSyncAt,
             profilePending = pendingProfiles(),
@@ -83,7 +93,7 @@ class StoreLogbook(private val store: DiveStore) {
     }
 
     /** Whether every filter can be answered from the store; false means the caller needs the API. */
-    fun canAnswer(filters: Set<LogbookFilter>): Boolean = filters.none { it.needsServer }
+    override fun canAnswer(filters: Set<LogbookFilter>): Boolean = filters.none { it.needsServer }
 
     /** The filters the store can still apply when a server-only one cannot be fetched offline. */
     fun storedFilters(filters: Set<LogbookFilter>): Set<LogbookFilter> = filters.filterNot { it.needsServer }.toSet()
@@ -106,7 +116,7 @@ class StoreLogbook(private val store: DiveStore) {
         )
     }
 
-    fun dive(id: String): StoredDive? = store.transaction {
+    override fun dive(id: String): StoredDive? = store.transaction {
         val row = store.dive(id) ?: return@transaction null
         val dive = row.detail() ?: row.toDetail()
         val recordings = store.recordings(row.id)
@@ -118,7 +128,7 @@ class StoreLogbook(private val store: DiveStore) {
     }
 
     /** The Dive's neighbours in the list those filters show, as `GET /api/dives/{id}/neighbours` answers them. */
-    fun neighbours(id: String, filters: Set<LogbookFilter>): NeighboursView = store.transaction {
+    override fun neighbours(id: String, filters: Set<LogbookFilter>): NeighboursView = store.transaction {
         val items = store.allDives()
             .filter { it.deletedAt == null }
             .map { it.toListItem() }
@@ -146,13 +156,13 @@ class StoreLogbook(private val store: DiveStore) {
     fun divers(): List<Diver> = store.divers()
 
     /** The stored series rows behind a profile, so a caller can tell a cached decode from changed rows (FAH-862). */
-    fun seriesRows(recordingId: String): List<RecordingSeries> = store.series(recordingId)
+    override fun seriesRows(recordingId: String): List<RecordingSeries> = store.series(recordingId)
 
     /** The stored depth and temperature series, or null when the profiles phase has not written them yet. */
     fun samples(recordingId: String): RecordingSamplesView? = decodeSamples(recordingId, store.series(recordingId))
 
     /** Decodes stored [series] rows into the API shape, or null when none decode (FAH-862). */
-    fun decodeSamples(recordingId: String, series: List<RecordingSeries>): RecordingSamplesView? {
+    override fun decodeSamples(recordingId: String, series: List<RecordingSeries>): RecordingSamplesView? {
         val decoded = series.mapNotNull { row ->
             val offsets = decode<List<Int>>(row.offsetsMsJson) ?: return@mapNotNull null
             val values = decode<List<Double>>(row.valuesJson) ?: return@mapNotNull null

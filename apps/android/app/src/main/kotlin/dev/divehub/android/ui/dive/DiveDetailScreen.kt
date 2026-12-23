@@ -118,7 +118,9 @@ import kotlinx.serialization.json.booleanOrNull
 import java.util.Locale
 
 /** The pager draws the current Dive in the middle, so either adjacent page is one swipe away. (FAH-344) */
+private const val PREVIOUS_DIVE_PAGE = 0
 private const val CURRENT_DIVE_PAGE = 1
+private const val NEXT_DIVE_PAGE = 2
 private const val PAGER_PAGES = 3
 
 /**
@@ -252,20 +254,27 @@ private fun DivePager(
     // One settle at a time: the scroll the settle starts toggles `isScrollInProgress` again, and that must not start
     // a second step for the same gesture (FAH-421 review).
     var settling by remember { mutableStateOf(false) }
+    // A swipe that settled while the new current's neighbours were still being read; applied when they arrive (FAH-866).
+    val pendingSwipe = remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(state.dive?.id) {
+        // A different Dive owns the pages now: an old remembered swipe must not run on it.
+        pendingSwipe.value = null
+    }
     LaunchedEffect(pagerState) {
         // A drag start, not `isScrollInProgress`: the settle's own scroll and the end-stop spring also set that, and
         // only a real gesture must freeze new pages. A new drag also cancels a settle still waiting on the last step.
         pagerState.interactionSource.interactions.collect { interaction ->
             if (interaction is DragInteraction.Start) {
                 val live = currentState
+                pendingSwipe.value = null
                 if (settling) {
                     // A new drag supersedes a settle still waiting on the last step, and freezes the page it starts on.
                     settling = false
                     settleJob?.cancel()
-                    dragPages.value = DragPages(live.previousDive, live.nextDive)
+                    dragPages.value = DragPages(live.previousDive, live.nextDive, live.neighboursPending)
                 } else if (dragPages.value == null) {
                     // `isScrollInProgress` may win the race on a short gesture; keep the freeze it captured.
-                    dragPages.value = DragPages(live.previousDive, live.nextDive)
+                    dragPages.value = DragPages(live.previousDive, live.nextDive, live.neighboursPending)
                 }
             }
         }
@@ -281,7 +290,7 @@ private fun DivePager(
                     // fallback when a tool-driven swipe begins and ends between two frames (FAH-421 review).
                     if (!settling && dragPages.value == null) {
                         val live = currentState
-                        dragPages.value = DragPages(live.previousDive, live.nextDive)
+                        dragPages.value = DragPages(live.previousDive, live.nextDive, live.neighboursPending)
                     }
                     return@collect
                 }
@@ -294,13 +303,38 @@ private fun DivePager(
                 settling = true
                 settleJob = launch {
                     try {
-                        settle(pagerState, pages, { currentDiveId }, currentOnOpenDive)
+                        settle(
+                            pagerState = pagerState,
+                            pages = pages,
+                            currentDiveId = { currentDiveId },
+                            onOpenDive = currentOnOpenDive,
+                            onPendingSwipe = { pendingSwipe.value = it },
+                        )
                     } finally {
                         // A newer gesture owns the frozen pages now; only the settle that owns them may clear them.
                         if (dragPages.value === pages) dragPages.value = null
                         settling = false
                     }
                 }
+            }
+    }
+    LaunchedEffect(pagerState) {
+        // Apply a swipe remembered in the neighbour-read gap once the re-anchor and the read have both landed (FAH-866).
+        snapshotFlow {
+            val live = currentState
+            val side = pendingSwipe.value
+            val target = when (side) {
+                PREVIOUS_DIVE_PAGE -> live.previousDive?.dive?.id
+                NEXT_DIVE_PAGE -> live.nextDive?.dive?.id
+                else -> null
+            }
+            Triple(side, !settling && !live.neighboursPending && pagerState.currentPage == CURRENT_DIVE_PAGE, target)
+        }
+            .distinctUntilChanged()
+            .collect { (side, ready, target) ->
+                if (side == null || !ready) return@collect
+                pendingSwipe.value = null
+                target?.let(currentOnOpenDive)
             }
     }
     // A frozen null is "no page", not "use the live one": a store write must not add a page under the finger either.
@@ -312,8 +346,8 @@ private fun DivePager(
         // Keyed by Dive id so a page never keeps the previous Dive's scroll, table or scrub state (FAH-421).
         key = { page ->
             when (page) {
+                PREVIOUS_DIVE_PAGE -> "previous:${previousPage?.dive?.id.orEmpty()}"
                 CURRENT_DIVE_PAGE -> "current:${state.dive?.id.orEmpty()}"
-                0 -> "previous:${previousPage?.dive?.id.orEmpty()}"
                 else -> "next:${nextPage?.dive?.id.orEmpty()}"
             }
         },
@@ -321,7 +355,7 @@ private fun DivePager(
     ) { page ->
         when (page) {
             CURRENT_DIVE_PAGE -> DiveContent(state, units, onBack, onRetry, Modifier.fillMaxSize())
-            0 -> NeighbourPage(
+            PREVIOUS_DIVE_PAGE -> NeighbourPage(
                 page = previousPage,
                 state = state,
                 units = units,
@@ -337,31 +371,41 @@ private fun DivePager(
     }
 }
 
-/** The adjacent pages frozen when the finger went down; an identity change marks a new gesture (FAH-421 review). */
+/**
+ * The adjacent pages frozen when the finger went down; an identity change marks a new gesture (FAH-421 review).
+ * [pending] records that the new current Dive's neighbours were still being read when the drag started (FAH-866).
+ */
 private data class DragPages(
     val previous: NeighbourDive?,
     val next: NeighbourDive?,
+    val pending: Boolean,
 )
 
 /**
- * Opens the Dive under the finger and re-anchors on it. A frozen page with no Dive is the end of what can be swiped
- * to: it springs back rather than opening a page the store cannot draw (FAH-421 review).
+ * Opens the Dive under the finger and re-anchors on it. A frozen page with no Dive springs back rather than opening a
+ * page the store cannot draw (FAH-421 review); when the drag started while the new neighbours were still being read,
+ * the swipe is remembered and run once they arrive (FAH-866).
  */
 private suspend fun settle(
     pagerState: PagerState,
     pages: DragPages,
     currentDiveId: () -> String?,
     onOpenDive: (String) -> Unit,
+    onPendingSwipe: (Int?) -> Unit,
 ) {
     val page = pagerState.currentPage
     if (page == CURRENT_DIVE_PAGE) return
-    val target = if (page < CURRENT_DIVE_PAGE) pages.previous?.dive?.id else pages.next?.dive?.id
+    val previous = page < CURRENT_DIVE_PAGE
+    val target = if (previous) pages.previous?.dive?.id else pages.next?.dive?.id
     if (target == null) {
-        // The ends of the list, or a neighbour the store cannot draw: the spring-back says there is nothing further
-        // (FAH-344, FAH-421 review).
+        // At the ends of the list, or a neighbour the store cannot draw, the spring-back says there is nothing
+        // further (FAH-344, FAH-421 review). If the neighbours are still being read, remember the direction instead:
+        // an empty page in that window is not the end of the list (FAH-866).
+        onPendingSwipe(if (pages.pending) (if (previous) PREVIOUS_DIVE_PAGE else NEXT_DIVE_PAGE) else null)
         pagerState.animateScrollToPage(CURRENT_DIVE_PAGE)
         return
     }
+    onPendingSwipe(null)
     onOpenDive(target)
     // The dragged page already shows the target; keep it under the finger until the middle page is that Dive, so the
     // re-anchor never flashes the Dive the swipe just left (FAH-421).
