@@ -33,6 +33,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -228,6 +229,202 @@ class DiveDetailViewModelTest {
 
             assertFalse(viewModel.state.value.samplesPending)
             assertNull(viewModel.state.value.samplesError)
+            viewModel.forget()
+        } finally {
+            driver.close()
+        }
+    }
+
+    @Test
+    fun `a store-write reread with unchanged series reuses the decoded neighbour profiles`() = runTest(dispatcher) {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val store = DiveStore.create(driver)
+        try {
+            store.upsertDive(dive(id = "dive-3", notes = "Previous"))
+            store.upsertDive(dive(id = "dive-2", notes = "Current"))
+            store.upsertDive(dive(id = "dive-1", notes = "Next"))
+            for ((rec, diveId) in listOf("rec-3" to "dive-3", "rec-2" to "dive-2", "rec-1" to "dive-1")) {
+                store.upsertRecording(recording(id = rec, diveId = diveId))
+                store.upsertSeries(series(recordingId = rec))
+            }
+            store.saveSyncState(store.syncState().copy(lastFullSyncAt = "2026-11-01T12:00:00.000Z"))
+            val revision = MutableStateFlow(0L)
+            val viewModel = viewModel(StoreLogbook(store), revision)
+
+            viewModel.open("dive-2")
+            awaitState {
+                viewModel.state.value.previousDive?.dive?.id == "dive-3" &&
+                    viewModel.state.value.previousDive?.profile?.samples != null &&
+                    viewModel.state.value.nextDive?.dive?.id == "dive-1" &&
+                    viewModel.state.value.nextDive?.profile?.samples != null &&
+                    viewModel.state.value.samples != null
+            }
+            val previous = viewModel.state.value.previousDive?.profile?.samples
+            val next = viewModel.state.value.nextDive?.profile?.samples
+
+            // A profile phase refetch rewrites unchanged rows with a newer fetchedAt; that alone must not decode again.
+            for (rec in listOf("rec-2", "rec-3", "rec-1")) {
+                store.upsertSeries(series(recordingId = rec).copy(fetchedAt = "2026-11-02T12:00:00.000Z"))
+            }
+            store.upsertDive(dive(id = "dive-3", notes = "Previous updated"))
+            revision.value = 1
+            advanceTimeBy(300)
+            advanceUntilIdle()
+            awaitState { viewModel.state.value.previousDive?.dive?.notes == "Previous updated" }
+
+            assertSame(previous, viewModel.state.value.previousDive?.profile?.samples)
+            assertSame(next, viewModel.state.value.nextDive?.profile?.samples)
+            viewModel.forget()
+        } finally {
+            driver.close()
+        }
+    }
+
+    @Test
+    fun `a store-write reread decodes changed profiles again`() = runTest(dispatcher) {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val store = DiveStore.create(driver)
+        try {
+            store.upsertDive(dive(id = "dive-3", notes = "Previous"))
+            store.upsertDive(dive(id = "dive-2", notes = "Current"))
+            store.upsertDive(dive(id = "dive-1", notes = "Next"))
+            store.upsertRecording(recording(id = "rec-3", diveId = "dive-3"))
+            store.upsertRecording(recording(id = "rec-2", diveId = "dive-2"))
+            store.upsertRecording(recording(id = "rec-1", diveId = "dive-1"))
+            store.upsertSeries(series(recordingId = "rec-3"))
+            store.upsertSeries(series(recordingId = "rec-2"))
+            store.upsertSeries(series(recordingId = "rec-1"))
+            store.saveSyncState(store.syncState().copy(lastFullSyncAt = "2026-11-01T12:00:00.000Z"))
+            val revision = MutableStateFlow(0L)
+            val viewModel = viewModel(StoreLogbook(store), revision)
+
+            viewModel.open("dive-2")
+            awaitState {
+                viewModel.state.value.previousDive?.dive?.id == "dive-3" &&
+                    viewModel.state.value.previousDive?.profile?.samples != null &&
+                    viewModel.state.value.samples != null
+            }
+            val initialCurrent = viewModel.state.value.samples
+            val initialPrevious = viewModel.state.value.previousDive?.profile?.samples
+            assertNotNull(initialCurrent)
+            assertNotNull(initialPrevious)
+
+            store.upsertSeries(series(recordingId = "rec-3").copy(valuesJson = "[3.0,4.0]"))
+            store.upsertSeries(series(recordingId = "rec-2").copy(valuesJson = "[5.0,6.0]"))
+            revision.value = 1
+            advanceTimeBy(300)
+            advanceUntilIdle()
+            awaitState {
+                viewModel.state.value.previousDive?.profile?.samples?.series?.firstOrNull()
+                    ?.values?.firstOrNull() == 3.0 &&
+                    viewModel.state.value.samples?.series?.firstOrNull()?.values?.firstOrNull() == 5.0
+            }
+
+            val updatedCurrent = viewModel.state.value.samples
+            val updatedPrevious = viewModel.state.value.previousDive?.profile?.samples
+            assertNotNull(updatedCurrent)
+            assertNotNull(updatedPrevious)
+            assertNotSame(initialCurrent, updatedCurrent)
+            assertNotSame(initialPrevious, updatedPrevious)
+            assertEquals(5.0, updatedCurrent!!.series.first().values.first(), 0.0)
+            assertEquals(3.0, updatedPrevious!!.series.first().values.first(), 0.0)
+            viewModel.forget()
+        } finally {
+            driver.close()
+        }
+    }
+
+    @Test
+    fun `a pending neighbour profile that arrives is shown on a store-write reread`() = runTest(dispatcher) {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val store = DiveStore.create(driver)
+        try {
+            store.upsertDive(dive(id = "dive-3", notes = "Previous"))
+            store.upsertDive(dive(id = "dive-2", notes = "Current"))
+            store.upsertDive(dive(id = "dive-1", notes = "Next"))
+            store.upsertRecording(recording(id = "rec-3", diveId = "dive-3"))
+            store.saveSyncState(store.syncState().copy(lastFullSyncAt = "2026-11-01T12:00:00.000Z"))
+            val revision = MutableStateFlow(0L)
+            val viewModel = viewModel(StoreLogbook(store), revision)
+
+            viewModel.open("dive-2")
+            awaitState {
+                viewModel.state.value.previousDive?.dive?.id == "dive-3" &&
+                    viewModel.state.value.previousDive?.profile?.samplesPending == true
+            }
+
+            store.upsertSeries(series(recordingId = "rec-3"))
+            revision.value = 1
+            advanceTimeBy(300)
+            advanceUntilIdle()
+            awaitState { viewModel.state.value.previousDive?.profile?.samples != null }
+
+            val profile = viewModel.state.value.previousDive?.profile
+            assertFalse(profile?.samplesPending ?: true)
+            assertNull(profile?.samplesError)
+            val samples = profile?.samples
+            assertNotNull(samples)
+            assertEquals(1.0, samples!!.series.first().values.first(), 0.0)
+            viewModel.forget()
+        } finally {
+            driver.close()
+        }
+    }
+
+    @Test
+    fun `the profile cache holds at most the open dive and its two neighbours`() = runTest(dispatcher) {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val store = DiveStore.create(driver)
+        try {
+            for (id in listOf("dive-4", "dive-3", "dive-2", "dive-1")) {
+                store.upsertDive(dive(id = id, notes = id))
+            }
+            for ((rec, diveId) in listOf(
+                "rec-4" to "dive-4",
+                "rec-3" to "dive-3",
+                "rec-2" to "dive-2",
+                "rec-1" to "dive-1",
+            )) {
+                store.upsertRecording(recording(id = rec, diveId = diveId))
+                store.upsertSeries(series(recordingId = rec))
+            }
+            store.saveSyncState(store.syncState().copy(lastFullSyncAt = "2026-11-01T12:00:00.000Z"))
+            val viewModel = viewModel(StoreLogbook(store), MutableStateFlow(0L))
+
+            viewModel.open("dive-4")
+            awaitState { viewModel.state.value.nextDive?.dive?.id == "dive-3" && viewModel.state.value.nextDive?.profile?.samples != null }
+            val firstDive4 = viewModel.state.value.samples
+            val firstDive3 = viewModel.state.value.nextDive?.profile?.samples
+
+            viewModel.openNeighbour("dive-3")
+            awaitState {
+                viewModel.state.value.dive?.id == "dive-3" &&
+                    viewModel.state.value.previousDive?.profile?.samples != null &&
+                    viewModel.state.value.nextDive?.profile?.samples != null
+            }
+            assertSame(firstDive3, viewModel.state.value.samples)
+
+            viewModel.openNeighbour("dive-2")
+            awaitState {
+                viewModel.state.value.dive?.id == "dive-2" &&
+                    viewModel.state.value.previousDive?.dive?.id == "dive-3" &&
+                    viewModel.state.value.nextDive?.dive?.id == "dive-1" &&
+                    viewModel.state.value.previousDive?.profile?.samples != null &&
+                    viewModel.state.value.nextDive?.profile?.samples != null
+            }
+            val dive2 = viewModel.state.value.samples
+
+            viewModel.openNeighbour("dive-3")
+            awaitState {
+                viewModel.state.value.dive?.id == "dive-3" &&
+                    viewModel.state.value.previousDive?.dive?.id == "dive-4" &&
+                    viewModel.state.value.nextDive?.dive?.id == "dive-2" &&
+                    viewModel.state.value.previousDive?.profile?.samples != null &&
+                    viewModel.state.value.nextDive?.profile?.samples != null
+            }
+            assertSame(firstDive3, viewModel.state.value.samples)
+            assertNotSame(firstDive4, viewModel.state.value.previousDive?.profile?.samples)
+            assertSame(dive2, viewModel.state.value.nextDive?.profile?.samples)
             viewModel.forget()
         } finally {
             driver.close()

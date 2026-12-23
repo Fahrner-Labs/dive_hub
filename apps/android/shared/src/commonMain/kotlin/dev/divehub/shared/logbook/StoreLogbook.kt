@@ -30,6 +30,7 @@ import dev.divehub.shared.store.DiveSite
 import dev.divehub.shared.store.DiveStore
 import dev.divehub.shared.store.Diver
 import dev.divehub.shared.store.Recording
+import dev.divehub.shared.store.RecordingSeries
 import kotlinx.serialization.json.Json
 
 private val JSON = Json { ignoreUnknownKeys = true; explicitNulls = false }
@@ -135,9 +136,6 @@ class StoreLogbook(private val store: DiveStore) {
         }
     }
 
-    /** Whether the store holds any series row for this Recording, even one that no longer decodes. */
-    fun hasSeries(recordingId: String): Boolean = store.series(recordingId).isNotEmpty()
-
     /**
      * The live Dive sites the store holds, by name: the same server-existing sites a picker may choose from, already
      * cached by the full sync, so a site can be chosen with no connection (ADR 0075, client contract "Offline writes").
@@ -147,14 +145,20 @@ class StoreLogbook(private val store: DiveStore) {
     /** The live Divers the store holds, for a Participants picker; cached by the sync, so it works offline too. */
     fun divers(): List<Diver> = store.divers()
 
+    /** The stored series rows behind a profile, so a caller can tell a cached decode from changed rows (FAH-862). */
+    fun seriesRows(recordingId: String): List<RecordingSeries> = store.series(recordingId)
+
     /** The stored depth and temperature series, or null when the profiles phase has not written them yet. */
-    fun samples(recordingId: String): RecordingSamplesView? = store.transaction {
-        val series = store.series(recordingId).mapNotNull { row ->
+    fun samples(recordingId: String): RecordingSamplesView? = decodeSamples(recordingId, store.series(recordingId))
+
+    /** Decodes stored [series] rows into the API shape, or null when none decode (FAH-862). */
+    fun decodeSamples(recordingId: String, series: List<RecordingSeries>): RecordingSamplesView? {
+        val decoded = series.mapNotNull { row ->
             val offsets = decode<List<Int>>(row.offsetsMsJson) ?: return@mapNotNull null
             val values = decode<List<Double>>(row.valuesJson) ?: return@mapNotNull null
             RecordingSamplesViewSeriesItem(channel = row.channel, offsetsMs = offsets, values = values)
         }
-        if (series.isEmpty()) null else RecordingSamplesView(recordingId = recordingId, series = series)
+        return if (decoded.isEmpty()) null else RecordingSamplesView(recordingId = recordingId, series = decoded)
     }
 
     private fun pendingProfiles(): Set<String> {
