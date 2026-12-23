@@ -77,10 +77,10 @@ Golden names are files in `apps/android/app/src/test/screenshots/`.
 | A-14d | Dialog: date and time picker | none | unknown | exists: `StartField` (`DatePickerDialog`) | no golden found. Platform picker: decide whether it is restyled (open). |
 | A-14e | Dialog: leave with unsaved edits | none | old | exists: `DiveEditScreen.kt` (`AlertDialog`) | no golden; **seen on device** (dark 1.0×): Material dialog, filled salmon "Discard" button, accent text "Keep editing"; the form behind it uses outlined fields with a notched label. |
 | A-15 | Plan (Tools index) | none | old | exists: `ui/tools/ToolsScreen.kt` `ToolsIndexScreen` | Mockup has the **Plan** destination in the bar but no Plan frame. Golden `tools_index`. Frame work. |
-| A-16 | Tool: bottom time and gas answer | none | old | exists: `ToolsScreen.kt` `BottomTimeBody`, `GasBody` | goldens `tools_*`. Safety-relevant limits: notice levels apply ([DESIGN.md](../../DESIGN.md#status-colours-and-notices)). Frame work. |
-| A-17 | Tool: gas plan (fits / does not fit / below rock bottom / outside limits) | none | old | exists: `ui/tools/GasPlanScreen.kt` | goldens `gas_plan_*`. Result states are warning/danger: needs frames. |
-| A-18 | Tool: lead estimate | none | old | exists: `ui/tools/LeadEstimateScreen.kt` | goldens `lead_*`. |
-| A-19 | Tool: current loadings | none | old | exists: `ui/tools/LoadingsScreen.kt` | goldens `loadings*`. |
+| A-16 | Tool: bottom time and gas answer | `gas` in FAH-768 (proposal until approved) | old | exists: `ToolsScreen.kt` `BottomTimeBody`, `GasBody` | goldens `tools_*`. Safety-relevant limits: notice levels apply ([DESIGN.md](../../DESIGN.md#status-colours-and-notices)). Frame work. |
+| A-17 | Tool: gas plan (fits / does not fit / below rock bottom / outside limits) | `plan` in FAH-768 (proposal until approved) | old | exists: `ui/tools/GasPlanScreen.kt` | goldens `gas_plan_*`. Result states are warning/danger: needs frames. |
+| A-18 | Tool: lead estimate | `lead` in FAH-768 (proposal until approved) | old | exists: `ui/tools/LeadEstimateScreen.kt` | goldens `lead_*`. |
+| A-19 | Tool: current loadings | `loadings` in FAH-768 (proposal until approved) | old | exists: `ui/tools/LoadingsScreen.kt` | goldens `loadings*`. |
 | A-20 | Places (dive sites, dive centres segment) | `places` | old | new | No Android route; no Android data store for sites (check [clients.md](../spec/clients.md)). |
 | A-21 | Gear (equipment) | none | old | new | **Fixed destination with no frame**; no Android route. Frame work. |
 

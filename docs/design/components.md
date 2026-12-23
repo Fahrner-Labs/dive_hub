@@ -127,6 +127,15 @@ and the conflicts screen (A-25) from kit rows 2, 3, 5, 7, 8, 10, 12, 16, 17 and 
 column (primary, secondary, quiet) of A-05, because the discard is a secondary button and never the loud one; the first conflict's `Keep selected` is the screen's one primary button, later ones are secondary;
 the "session ended" message on sign-in is an info `Notice`, not an error line; one new icon, `server` (see [icons.md](icons.md)).
 
+## Used by the F5 frames (FAH-768)
+
+[FAH-768/mockup.html](FAH-768/mockup.html) draws rows 2, 3, 5, 7, 10, 11, 12, 13 (checkbox variant), 16 and 17 in the four Tools pages (register rows A-16 to A-19).
+No kit value changed (one recorded `kitChanges` line: the checkbox check mark stays at stroke 3, as the approved kit sheet draws it). Uses, not new components:
+`Tile` per input group and per answer; `NumberField` with its unit as suffix and the help or error line below; `FilterChip` as `Segment` for water, suit, gas rule and material (selected = accent border, text and a check mark);
+`FactRow` (label muted left, value 500 right, tabular figures, 1 px `line` between) for limits, MOD and the per-Diver result; `Notice` at the levels listed in [states.md](states.md); `Badge` for "Controls the plan" and the binding limit;
+Button `Secondary` for "Add a level", "Add a guest", "Add a cylinder" (never loud: the pages have no loud button, the answer is the focus) and `Quiet` small with `trash` + "Remove"; a text link with `external-link` is a 48 dp target.
+The three-way arrangement (inputs first, answer under the fixed inputs, assumptions last) is a screen layout, not a kit row. The answer's one big figure (bottom time, starting point) is the `big` role (30 sp / 600), without the uppercase label (that stays on the summary card only).
+
 ## Raw platform components the gate would flag
 
 Material components that have a kit row above and are used directly in screens today (counts from `grep` outside
