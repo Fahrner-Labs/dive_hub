@@ -416,7 +416,7 @@ estimate beside a real zero (`loadings_missing_zero.png`).
 
 ## Settings and the bottom bar (T3)
 
-The signed-in shell has two bottom-bar places — Logbook and Tools (`ui/navigation/DiveHubBottomBar.kt`) — and Settings is a
+The signed-in shell has two bottom-bar places — Logbook and Plan, the tools route (`ui/navigation/DiveHubBottomBar.kt`) — and Settings is a
 pushed page reached from the account menu in each top-level bar (FAH-776); a Dive is pushed above the place that opened it,
 never into the bar; the bar stays on that place selected. A switch uses `saveState`/`restoreState`, so
 the logbook comes back where the User left it: its saved scroll position, or the Dive's row when a server-answered

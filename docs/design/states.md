@@ -155,13 +155,19 @@ blocks, real labels, no number, Save disabled with the reason. All are in [FAH-7
 **Implemented in S2 (FAH-776).** Settings and the account menu use the kit states above: row 2 `Button` in the dialog actions
 (quiet Cancel, Danger Change instance and Sign out; the informational polling picker and licences close through the named close button) and the pending/error states provided by `Dialog`; row 3 top bar
 with the back target on Settings and the account avatar on top-level bars; row 4 bottom bar on the two shipped destinations
-(Logbook, Tools) and hidden on the pushed Settings and Debug screens; rows 5, 12, 14 and 16 in the Settings grouped tiles
+(Logbook, Plan) and hidden on the pushed Settings and Debug screens; rows 5, 12, 14 and 16 in the Settings grouped tiles
 and account sheet; row 8 `Dialog` for A-22a to A-22d; row 9 `BottomSheet` for A-09. The account menu records the closed, open,
 pressed-row, pending-changes, long-account and 320 dp 2.0× German states in `account_menu_*`; Settings records the default,
 syncing, offline, never-synced, long-account and polling states plus the dialogs in `settings_*`. The kit Dialog already covers
 the pending and error states (`dialog_pending_light`, `dialog_error_light/dark/narrow_2x_de_light`); the session end has no
 failure path today, so the screen shows the default dialog. Goldens are in `apps/android/app/src/test/screenshots/`.
 
+
+**Implemented in S3b (FAH-779).** Plan (A-15) uses kit states above: row 3 top bar with the account avatar; row 4 bottom bar on the two
+shipped destinations (Logbook, Plan); row 5 tile with the F3 frame's 4 dp vertical inset; rows 12 `SettingsRow`s with press overlay and
+focus ring (whole row target, min 64 dp) and row 14 `Avatar` for the account target. Goldens `tools_index`, `tools_index_dark`,
+`tools_index_de`, `tools_index_pressed`, `tools_index_focus`, `tools_index_narrow_2x_de`. The frame's loading, empty, error and offline
+states are unreachable: the index reads no data and the four tools are fixed.
 
 ## Drawn in the F5 frames (FAH-768)
 

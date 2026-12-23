@@ -101,7 +101,7 @@ class BottomBarScreenshotTest {
                             BottomBarItem(R.drawable.ic_book, "Logbook", selected = true, onClick = {}),
                             BottomBarItem(
                                 R.drawable.ic_wrench,
-                                "Tools",
+                                "Plan",
                                 selected = false,
                                 onClick = {},
                                 interactionSource = focusSource,

@@ -130,6 +130,10 @@ class IconsScreenshotTest {
             "qr-code" to R.drawable.ic_qr_code,
             "file-text" to R.drawable.ic_file_text,
             "bug" to R.drawable.ic_bug,
+            "gauge" to R.drawable.ic_gauge,
+            "clipboard-list" to R.drawable.ic_clipboard_list,
+            "weight" to R.drawable.ic_weight,
+            "activity" to R.drawable.ic_activity,
         )
     }
 }
