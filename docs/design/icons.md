@@ -76,6 +76,11 @@ and `different` meant same meaning, visibly different drawing. The **K2 verdict*
 | qr | Scan a code (Settings) | `qr-code` | none | `ic_qr_code.xml` (built in S2, FAH-776) | not in K2 | new in F2; drawn on the F2 sheet ([FAH-765/mockup.html](FAH-765/mockup.html)), not compared with a mockup symbol |
 | file | Open-source licences | `file-text` | none | `ic_file_text.xml` (built in S2, FAH-776) | not in K2 | new in F2; drawn on the F2 sheet |
 | bug | Debug | `bug` | none | `ic_bug.xml` (built in S2, FAH-776) | not in K2 | new in F2; drawn on the F2 sheet |
+| list | Sync queue (Debug) | `list-checks` | none | `ic_list_checks.xml` (S7) | not in K2 | new in F7; drawn on the F7 sheet ([FAH-770/mockup.html](FAH-770/mockup.html)), not compared |
+| bell | Push (Debug) | `bell`, `bell-off` | none | `ic_bell.xml`, `ic_bell_off.xml` (S7) | not in K2 | new in F7; `bell-off` is the push-off row's shape |
+| flag | Report a problem | `flag` | none | `ic_flag.xml` (S7) | not in K2 | new in F7 |
+| share | Share local logs | `share-2` | none | `ic_share_2.xml` (S7) | not in K2 | new in F7 |
+| arrow | A scanned change, from to to | `arrow-right` | none (text `↓` / `→`) | `ic_arrow_right.xml` (S7) | not in K2 | new in F7; replaces the text arrow so it scales and is hidden from TalkBack |
 | refresh | Sync now, Try again | `refresh-cw` | none | `ic_refresh_cw.xml` (built with S1a) | not in K2 | drawn on the F1 Logbook and F2 frames; added in S1a (FAH-772) |
 | cloud-off | Offline status | `cloud-off` | none | `ic_cloud_off.xml` (built with S1a) | not in K2 | drawn on the F1 Logbook and F2 frames; added in S1a (FAH-772) |
 | flag | Brand lockup | `flag` | `ic_launcher_foreground` | keep brand mark | n/a: brand mark kept | the diver-down flag is the brand mark, not a Lucide icon: **no mapping**, keep the mark; mockup vs Lucide different (Lucide waving) |
