@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dive Hub Android frames F5 (FAH-768): Tools</title>
+<!--
+  Frames F5 (FAH-768). Source file: build.mjs inlines Poppins and the Lucide icons into mockup.html (double click opens it).
+  URL: ?screen=gas|plan|lead|loadings &theme=dark|light &lang=en|de &variant=1.0x|2.0x (font scale) &squint=1 &bare=1
+  Every specimen is drawn statically (pressed, focus, loading are classes), so one frame shows every state.
+-->
+<style>
+/*FONTS*/
+/* ===== TOKENS: values of docs/design/mockup.html (owner-approved, Q4), plus the tokens the kit sheet adds (marked NEW). Dark first. ===== */
+:root[data-theme=dark]{
+  --font:Poppins,system-ui,sans-serif;
+  --accent:#5eaee0; --on-accent:#08141d; --data:#4fbdb2;
+  --info:#aebdc9; --info-bg:#252f38; --warn:#f2b44a; --warn-bg:#3a2b10; --warn-bg-loud:#5e4207;
+  --danger:#ff8a97; --danger-bg:#3d151c; --danger-bg-loud:#661a26; --good:#5fc58a; --good-bg:#14301f;
+  --border-strong:#7d8e9c; --bg:#12171b; --card:#1b2229; --text:#eaeff2; --muted:#9aa8b3; --line:#2a333b;
+  --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 28px rgba(0,0,0,.4);
+  --skeleton:#2c363f; --scrim:rgba(0,0,0,.6);
+  /* NEW in K0 */ --dis-bg:#242c33; --dis-fg:#9aa8b3; --on-danger:#3d151c; --press:rgba(255,255,255,.12); --focus:#5eaee0; --on-ink:#12171b;
+}
+:root[data-theme=light]{
+  --font:Poppins,system-ui,sans-serif;
+  --accent:#1b6fa8; /* K0 proposal: mockup #1f78b4 is 4.32:1 on --bg, below 4.5:1 for text */ --on-accent:#fff; --data:#2a8f86;
+  --info:#3f5a70; --info-bg:#eaeff3; --warn:#8a5300; --warn-bg:#fff1d6; --warn-bg-loud:#ffd98a;
+  --danger:#b3122b; --danger-bg:#fdeaed; --danger-bg-loud:#f9c3cb; --good:#1f7a4a; --good-bg:#e4f4eb;
+  --border-strong:#6e8497; --bg:#f2f4f6; --card:#fff; --text:#141a1f; --muted:#5d6b76; --line:#e3e8ec;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.07);
+  --skeleton:#e3e8ec; --scrim:rgba(10,16,22,.5);
+  /* NEW in K0 */ --dis-bg:#e9edf0; --dis-fg:#5d6b76; --on-danger:#fff; --press:rgba(0,0,0,.10); --focus:#1f78b4; --on-ink:#fff;
+}
+
+/* ===== Shell (from the template) ===== */
+*{box-sizing:border-box} html,body{margin:0}
+body{font:15px/1.4 var(--font);background:#0000;color:var(--text)}
+html:not(.bare) body{background:#888 linear-gradient(45deg,#8a8a8a 25%,#0000 25% 75%,#8a8a8a 75%) 0 0/24px 24px;min-height:100vh}
+#bar{position:sticky;top:0;z-index:9;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;background:#1d1d1f;color:#f2f2f2;font:13px/1.2 system-ui,sans-serif}
+#bar label{display:flex;gap:4px;align-items:center} #bar select{font:inherit}
+#bar .note{margin-left:auto;background:#ffd54a;color:#222;padding:2px 8px;border-radius:4px;font-weight:600}
+#stage{padding:24px;display:flex;flex-direction:column;align-items:center;gap:8px}
+#frame{background:var(--bg);color:var(--text);container:frame/inline-size;overflow:auto;position:relative;display:flex;flex-direction:column;box-shadow:0 2px 24px #0006;border-radius:12px}
+#frame>*{flex:1 0 auto}
+#caption{font:12px system-ui,sans-serif;color:#111;background:#fffc;padding:2px 8px;border-radius:4px}
+html.bare #bar,html.bare #caption{display:none} html.bare #stage{padding:0}
+html.bare #frame{box-shadow:none;border-radius:0;height:auto!important;min-height:100vh;overflow:visible}
+html.squint #frame{filter:blur(6px)}
+[data-device=android] :is(button,a,select,input,[role=button],[role=tab],[role=switch],[role=checkbox],[role=radio]):not([data-target-exempt]){min-height:48px;min-width:48px}
+.sk{display:inline-block;height:.9em;border-radius:6px;background:var(--skeleton);vertical-align:middle;animation:sk 1.6s ease-in-out infinite}
+@keyframes sk{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ===== SCREEN CSS: the kit. Sizes in dp (= CSS px here); type in sp = dp x font scale (--s). ===== */
+.kit{--s:1;padding:12px 14px 20px;display:flex;flex-direction:column;gap:14px;font:400 calc(14px*var(--s))/1.4 var(--font)}
+svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h1{margin:0;font:600 calc(20px*var(--s))/1.25 var(--font)}
+h2{margin:0;font:500 calc(15px*var(--s))/1.3 var(--font)}
+.sec{font:600 calc(12px*var(--s))/1.3 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:6px 2px 0}
+.note{font:400 calc(12px*var(--s))/1.4 var(--font);color:var(--muted)}
+.role{font:400 11px/1.3 ui-monospace,Menlo,monospace;color:var(--muted)}
+.tile{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px}
+.grid{display:grid;gap:10px 12px}
+.g2{grid-template-columns:1fr 1fr} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+.lab{font:400 calc(11px*var(--s))/1.2 var(--font);color:var(--muted);margin-bottom:4px;display:block}
+.cell{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.stateline{display:flex;flex-direction:column;gap:2px}
+/* icons */
+.ic{display:flex;flex-direction:column;align-items:center;gap:4px;font:400 10px/1.2 var(--font);color:var(--muted);text-align:center;min-width:0;overflow-wrap:anywhere}
+.ic svg{width:24px;height:24px;color:var(--text)}
+/* Button (kit row 2): 12 dp rectangle, label 14 sp / 500, 48 dp target */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:12px;border:1px solid transparent;
+  font:500 calc(14px*var(--s))/1.25 var(--font);color:var(--text);background:transparent;position:relative;text-align:center}
+.btn svg{width:20px;height:20px}
+.btn.primary{background:var(--text);color:var(--on-ink)}
+.btn.primary.accent{background:var(--accent);color:var(--on-accent)}
+.btn.secondary{border-color:var(--border-strong);color:var(--text);background:transparent}
+.btn.quiet{color:var(--accent);padding:10px 12px}
+.btn.danger{background:var(--danger);color:var(--on-danger)}
+.btn.small{padding:10px 12px;font-size:calc(13px*var(--s))}
+.btn.pressed{transform:scale(.97)} .btn.pressed::after,.row.pressed::after,.chip.pressed::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--press)}
+.focus,.btn.focus,.chip.focus,.switch.focus,.cb.focus,.field .input.focus,.row.focus,.ib.focus{outline:2px solid var(--focus);outline-offset:2px}
+.btn.disabled{background:var(--dis-bg);color:var(--dis-fg);border-color:transparent}
+.btn.secondary.disabled{background:transparent;border-color:var(--dis-fg)}
+.btn.quiet.disabled{background:transparent}
+.btn.loading{pointer-events:none}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;flex:none}
+@media (prefers-reduced-motion:no-preference){.spin{animation:rot .9s linear infinite}} @keyframes rot{to{transform:rotate(360deg)}}
+.why{font:400 calc(12px*var(--s))/1.35 var(--font);color:var(--muted);margin-top:4px}
+/* Chip, Segment (row 11) */
+.chip{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:0 16px;border:1px solid var(--line);border-radius:999px;font-size:calc(13px*var(--s));color:var(--muted);background:var(--card)}
+.chip.on{border-color:var(--accent);color:var(--accent)} .chip svg{width:16px;height:16px}
+.chip.disabled{color:var(--dis-fg);background:var(--dis-bg);border-color:transparent}
+.seg{display:inline-flex;max-width:100%;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--card)}
+.seg span{display:inline-flex;align-items:center;min-height:48px;padding:0 14px;min-width:0;border-radius:999px;font-size:calc(13px*var(--s));color:var(--muted)}
+.seg span.on{background:var(--accent);color:var(--on-accent)}
+/* Switch (13) */
+.swrow{display:flex;align-items:center;gap:12px;min-height:48px;width:100%}
+.swrow .tx{flex:1;min-width:0}
+.switch{width:52px;height:48px;position:relative;flex:none;display:block}
+.switch::before{content:"";position:absolute;left:4px;top:11px;width:44px;height:26px;border-radius:999px;border:2px solid var(--border-strong);background:transparent}
+.switch::after{content:"";position:absolute;left:9px;top:16px;width:16px;height:16px;border-radius:50%;background:var(--border-strong)}
+.switch.on::before{background:var(--accent);border-color:var(--accent)} .switch.on::after{left:25px;top:14px;width:20px;height:20px;background:var(--on-accent)}
+.switch.pressed::after{outline:8px solid var(--press)}
+.switch.disabled::before{border-color:var(--dis-fg);background:transparent} .switch.disabled::after{background:var(--dis-fg)}
+.switch.on.disabled::before{background:var(--dis-bg);border-color:var(--dis-fg)}
+.switch.focus{outline-offset:-2px}
+/* Checkbox, radio */
+.cbrow{display:flex;align-items:center;gap:12px;min-height:48px}
+.cb{width:22px;height:22px;border:2px solid var(--border-strong);border-radius:6px;display:grid;place-items:center;flex:none;color:var(--on-accent)}
+.cb svg{width:16px;height:16px;stroke-width:3} .cb.on{background:var(--accent);border-color:var(--accent)}
+.cb.radio{border-radius:50%} .cb.radio.on{background:transparent;border-color:var(--accent)} .cb.radio.on::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.cb.disabled{border-color:var(--dis-fg);background:var(--dis-bg)} .cb.on.disabled{background:var(--dis-fg);color:var(--dis-bg)}
+.cb.err{border-color:var(--danger)}
+.cb.pressed{box-shadow:0 0 0 10px var(--press)}
+.dis-t{color:var(--dis-fg)}
+/* Fields (7): the mockup's .input, radius 12 */
+.field label{display:block;font:500 calc(13px*var(--s))/1.3 var(--font);margin-bottom:6px}
+.input{display:flex;align-items:center;gap:8px;min-height:48px;border:1.5px solid var(--border-strong);border-radius:12px;padding:0 14px;background:transparent;font:400 calc(16px*var(--s))/1.3 var(--font);color:var(--text)}
+.input .ph{color:var(--muted)} .input .sfx{margin-left:auto;color:var(--muted);font-size:calc(14px*var(--s))}
+.input svg{width:20px;height:20px;color:var(--muted)}
+.input.focus{border-color:var(--focus);outline-offset:1px}
+.input.err{border-color:var(--danger)}
+.input.disabled{background:var(--dis-bg);border-color:transparent;color:var(--dis-fg)}
+.ferr{display:flex;gap:6px;align-items:flex-start;margin-top:6px;color:var(--danger);font:400 calc(13px*var(--s))/1.35 var(--font)}
+.ferr svg{width:18px;height:18px;margin-top:1px}
+.help{margin-top:6px;color:var(--muted);font:400 calc(12px*var(--s))/1.35 var(--font)}
+.ib{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:var(--muted);position:relative;flex:none}
+.ib.pressed::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--press)}
+/* Dialog (8), Bottom sheet (9) on a scrim */
+.stage{position:relative;height:330px;border-radius:16px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}
+.stage.tall{height:400px}
+.ghost{position:absolute;inset:0;padding:16px;display:flex;flex-direction:column;gap:10px}
+.ghost i{display:block;height:46px;border-radius:14px;background:var(--card)}
+.scrim{position:absolute;inset:0;background:var(--scrim)}
+.dialog{position:absolute;left:14px;right:14px;top:50%;transform:translateY(-50%);background:var(--card);border-radius:16px;padding:24px;box-shadow:0 12px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:12px}
+.dialog h3{margin:0;font:500 calc(18px*var(--s))/1.3 var(--font)}
+.dialog p{margin:0;font:400 calc(14px*var(--s))/1.5 var(--font);color:var(--muted)}
+.dialog .acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:4px}
+.sheetb{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:16px 16px 0 0;padding:8px 24px 20px;box-shadow:0 -8px 30px rgba(0,0,0,.3)}
+.handle{width:36px;height:4px;border-radius:2px;background:var(--border-strong);margin:0 auto 10px}
+.sheetb .item{display:flex;align-items:center;gap:14px;min-height:48px;font:400 calc(15px*var(--s))/1.3 var(--font)}
+.sheetb .item svg{width:22px;height:22px;color:var(--muted)}
+/* Top bar (3), bottom bar (4) */
+.appbar{display:flex;align-items:center;gap:4px;min-height:56px;background:transparent}
+.appbar h1{flex:1;font:500 calc(20px*var(--s))/1.2 var(--font);min-width:0}
+.appbar .ib{color:var(--text)} .appbar .ib.more{color:var(--muted)}
+.barwrap{overflow:hidden;border-top:1px solid var(--line);background:var(--bg)}
+.fullbars{margin:0 -14px}
+.fullbars nav.bar{border-top:0}
+nav.bar{display:flex;min-height:72px;background:var(--card);border-top:1px solid var(--line);padding:8px 4px 10px}
+nav.bar a{flex:1;display:grid;justify-items:center;align-content:center;gap:3px;font-size:calc(11px*min(var(--s),1.2));color:var(--muted);min-width:0;position:relative;padding:0 2px}
+nav.bar a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav.bar a svg{width:22px;height:22px}
+nav.bar a[aria-current]{color:var(--text);font-weight:600}
+nav.bar.B a[aria-current]{font-weight:400} nav.bar.B a[aria-current] svg{stroke-width:2.5}
+nav.bar a.focus{outline:2px solid var(--focus);outline-offset:-6px;border-radius:12px}
+nav.bar a.pressed::after{content:"";position:absolute;inset:4px 8px;border-radius:12px;background:var(--press)}
+/* Summary card (6), list rows (12) */
+.label{font:400 calc(12px*var(--s))/1.2 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.fig4{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px}
+.big{font:600 calc(30px*var(--s))/1.1 var(--font)} .unit{font:400 calc(13px*var(--s)) var(--font);color:var(--muted);margin-left:2px}
+.fig4>div>.label{margin-bottom:6px}
+.row{position:relative;display:flex;align-items:center;gap:12px;min-height:48px;padding:12px 0;border-top:1px solid var(--line);font:400 calc(14px*var(--s))/1.3 var(--font)}
+.row:first-child{border-top:0}
+.row .grow{flex:1;min-width:0} .row .meta{font-size:calc(12px*var(--s));color:var(--muted)} .row .r{text-align:right}
+.row .lead{width:22px;height:22px;color:var(--muted)} .row .chev{width:18px;height:18px;color:var(--muted)}
+.row b{font-weight:500}
+.row.disabled .grow>b,.row.disabled .lead{color:var(--dis-fg)}
+.row.pressed::after{border-radius:12px;inset:2px -6px}
+.row.focus{outline-offset:-2px;border-radius:12px}
+/* Notice (10) */
+.notice{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--L-bg);color:var(--text)}
+.notice>svg{width:calc(20px*min(var(--s),1.4));height:calc(20px*min(var(--s),1.4));color:var(--L);margin-top:1px}
+.notice .nt{font:600 calc(14px*var(--s))/1.35 var(--font);color:var(--L)} .notice .nb{font:400 calc(13px*var(--s))/1.4 var(--font);margin-top:2px}
+.notice.info{--L:var(--info);--L-bg:var(--info-bg)} .notice.good{--L:var(--good);--L-bg:var(--good-bg)}
+.notice.warn{--L:var(--warn);--L-bg:var(--warn-bg)} .notice.danger{--L:var(--danger);--L-bg:var(--danger-bg)}
+.notice.loud.warn{--L-bg:var(--warn-bg-loud)} .notice.loud.danger{--L-bg:var(--danger-bg-loud)}
+.notice.loud>svg{width:26px;height:26px} .notice.loud .nt{font-size:calc(17px*var(--s))}
+/* Badge, avatar (14), menu */
+.avatar{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);font:500 calc(12px*var(--s)) var(--font);color:var(--muted);background:var(--card)}
+.avtarget{display:inline-grid;place-items:center;width:48px;height:48px}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);font:500 calc(11px*var(--s))/1.5 var(--font);color:var(--muted)}
+.badge svg{width:12px;height:12px}
+.menu{background:var(--card);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.28);padding:6px 0;min-width:200px;border:1px solid var(--line)}
+.menu .mi{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 16px;font:400 calc(14px*var(--s))/1.3 var(--font)}
+.menu .mi svg{width:20px;height:20px;color:var(--muted)} .menu .who{padding:10px 16px;border-bottom:1px solid var(--line)}
+/* Sync line, empty state, brand, chart */
+.sync{display:flex;align-items:center;gap:8px;font:400 calc(12px*var(--s))/1.35 var(--font);color:var(--muted)} .sync svg{width:16px;height:16px}
+.empty{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.empty h3{margin:0;font:500 calc(17px*var(--s))/1.3 var(--font)} .empty p{margin:0;color:var(--muted);font:400 calc(14px*var(--s))/1.5 var(--font)}
+.brand{display:flex;align-items:center;gap:10px;font:600 calc(15px*var(--s)) var(--font)} .brand svg{color:#c8102e;width:22px;height:22px;fill:#c8102e;stroke:none}
+.chart{width:100%;height:auto} .chart text{stroke:none;font:400 10px var(--font);fill:var(--muted)}
+.read{font:600 calc(22px*var(--s))/1.1 var(--font)}
+.sq{display:flex;flex-direction:column;gap:10px}
+
+/* ===== F2 additions (FAH-765): page, settings groups, account menu host, dialogs on stage, limits form ===== */
+.page{--s:1;padding:4px 14px 24px;display:flex;flex-direction:column;gap:14px;font:400 calc(14px*var(--s))/1.4 var(--font)}
+.gh{font:500 calc(13px*var(--s))/1.3 var(--font);color:var(--muted);margin:6px 4px -6px}
+.tile.list{padding:2px 16px;gap:0}
+.row .ttl{font-weight:500}
+.row .st{display:flex;gap:6px;align-items:flex-start;font-size:calc(12px*var(--s));color:var(--muted);margin-top:2px;line-height:1.35}
+.row .st svg{width:16px;height:16px;margin-top:0}
+.row .st.good svg{color:var(--good)} .row .st.info svg{color:var(--info)}
+.row .val{font:500 calc(14px*var(--s)) var(--font);color:var(--muted);white-space:nowrap}
+.row .ttl-wrap{overflow-wrap:anywhere}
+.row.disabled{color:var(--dis-fg)}
+.row .why{margin-top:2px}
+.row .spin{width:16px;height:16px;border-width:2px}
+.avb{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;position:relative;flex:none}
+.avb.focus{outline:2px solid var(--focus);outline-offset:-4px}
+.avb.pressed::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--press)}
+.avatar svg{width:18px;height:18px}
+.host{position:relative;display:flex;flex-direction:column;min-height:760px;--s:1}
+.host .body{padding:4px 14px 16px;display:flex;flex-direction:column;gap:12px;flex:1}
+.host nav.bar{margin-top:auto}
+.sheetb.acct{z-index:3;padding:8px 24px 16px}
+.host .scrim{z-index:2}
+.sheetb.acct .item{position:relative;gap:16px;padding:6px 0}
+.sheetb.acct .item .grow{flex:1;min-width:0}
+.sheetb.acct .item.pressed::after{content:"";position:absolute;inset:2px -12px;border-radius:12px;background:var(--press)}
+.sheetb.acct .item .sub{display:block;font-size:calc(12px*var(--s));color:var(--muted);line-height:1.35}
+.sheetb.acct .who{display:flex;gap:14px;align-items:center;padding:6px 0 12px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.sheetb.acct .who .avatar{flex:none}
+.sheetb.acct .who b{display:block;font-weight:500;font-size:calc(15px*var(--s));overflow-wrap:anywhere}
+.sheetb.acct .who span{display:block;font-size:calc(12px*var(--s));color:var(--muted);overflow-wrap:anywhere}
+.hrow{display:flex;align-items:center;gap:8px;min-height:56px}
+.hrow h1{flex:1;min-width:0;font:500 calc(20px*var(--s))/1.2 var(--font)}
+.hostrow{display:flex;gap:12px;align-items:center;min-height:48px;padding:10px 0;border-top:1px solid var(--line);color:var(--muted)}
+.hostrow:first-child{border-top:0}
+.ghostbar{height:12px;border-radius:6px;background:var(--skeleton);flex:1}
+.scroll{position:relative;max-height:var(--mh,230px);overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0}
+.scroll::after{content:"";position:absolute;right:0;top:12px;width:4px;height:70px;border-radius:2px;background:var(--border-strong)}
+.scroll h4{margin:0 0 4px;font:500 calc(14px*var(--s))/1.3 var(--font);color:var(--text)}
+.scroll p{margin:0 14px 12px 0;font:400 calc(13px*var(--s))/1.5 var(--font);color:var(--muted)}
+.opt{display:flex;align-items:center;gap:12px;min-height:48px;font:400 calc(15px*var(--s))/1.3 var(--font)}
+.dialog .nlist{display:flex;flex-direction:column}
+.stage.auto{height:auto;min-height:330px;padding:14px 0}
+.stage.auto .dialog{position:relative;transform:none;top:auto;margin:0 14px}
+.stage.auto .ghost{position:absolute}
+.cap{font:400 11px/1.3 ui-monospace,Menlo,monospace;color:var(--muted);margin:0 2px}
+.btn.block{width:100%}
+.field .lab2{font:500 calc(13px*var(--s))/1.3 var(--font);color:var(--muted);display:block}
+.lbl{display:block;font:500 calc(13px*var(--s))/1.3 var(--font);margin-bottom:6px}
+.input .v{flex:1;min-width:0;font-variant-numeric:tabular-nums}
+.input.ro{background:var(--dis-bg);border-color:transparent;color:var(--dis-fg)}
+.sk.block{height:1.1em;width:3.2em}
+.fieldrow{display:flex;flex-direction:column;gap:16px}
+.sync.ok svg{color:var(--good)}
+.avatar{flex:none;white-space:nowrap;font-size:calc(12px*min(var(--s),1.2))!important}
+
+/* ===== F5 additions (FAH-768): Tools pages. Kit rows only; these are layout helpers, no new values. ===== */
+.lbl{display:block;font:500 calc(13px*var(--s))/1.3 var(--font)}
+.tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(130px*var(--s)),1fr));gap:14px 12px}
+.sub{font:500 calc(14px*var(--s))/1.3 var(--font);margin:0}
+.fact{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--line);font:400 calc(14px*var(--s))/1.35 var(--font)}
+.fact:first-child{border-top:0;padding-top:0} .fact .k{color:var(--muted)} .fact .v{font-weight:500;font-variant-numeric:tabular-nums;text-align:right;margin-left:auto}
+.fact .v.neg{color:var(--danger);display:inline-flex;gap:4px;align-items:center} .fact .v.neg svg{width:16px;height:16px}
+.fact .v.pos{color:var(--accent);font-weight:500}
+.lim{display:flex;align-items:center;gap:8px}
+.lim .tag{display:inline-flex;align-items:center;gap:4px;font:500 calc(11px*var(--s))/1.5 var(--font);color:var(--text);border:1px solid var(--border-strong);border-radius:999px;padding:0 8px}
+.tile h2{margin:0}
+.ans-big{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.nlist2{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.step{display:flex;gap:12px;align-items:flex-start;font:400 calc(14px*var(--s))/1.4 var(--font)}
+.step i{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--border-strong);display:grid;place-items:center;font:500 calc(12px*min(var(--s),1.2))/1 var(--font);font-style:normal;color:var(--muted)}
+.lnk{display:inline-flex;align-items:center;gap:6px;min-height:48px;color:var(--accent);font:500 calc(14px*var(--s))/1.3 var(--font);text-decoration:underline;text-underline-offset:3px}
+.lnk svg{width:16px;height:16px}
+.sub2{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:12px}
+.rm{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cbrow .tx{flex:1;min-width:0;font:400 calc(14px*var(--s))/1.35 var(--font)}
+.lead-s{font:400 calc(13px*var(--s))/1.45 var(--font);color:var(--muted)}
+.skrow{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.skrow .sk{height:1em}
+.empty .btn{margin-top:4px}
+.ghd{display:flex;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="stage"><div id="frame"></div><div id="caption"></div></div>
+<script>
+/*ICONS*/
+/* ===== MOCK (FAH-768, F5). Text table: key: [English, German]. All names, dates and numbers are invented. ===== */
+const T={
+  back:['Back','Zurück'], loading:['Loading','Wird geladen'], retry:['Try again','Erneut versuchen'],
+  note:['An estimate, not advice: the dive computer and your training govern. No model guarantees safety.','Eine Schätzung, kein Rat: Tauchcomputer und deine Ausbildung gelten. Kein Modell garantiert Sicherheit.'],
+  noStoreT:['No dives synced yet','Noch keine Tauchgänge synchronisiert'], noStoreB:['No dives are synced on this device yet. The numbers use only what you type; your logbook syncs when you are online.','Auf diesem Gerät sind noch keine Tauchgänge synchronisiert. Die Zahlen nutzen nur deine Eingaben; dein Logbuch synchronisiert, wenn du online bist.'],
+  storeErrT:['The local logbook could not be read.','Das lokale Logbuch konnte nicht gelesen werden.'], storeErrB:['Try again. What you typed is kept.','Versuche es erneut. Deine Eingaben bleiben erhalten.'],
+  syncedAt:['Based on dives synced as of 18 Nov 2026, 09:00.','Basierend auf Tauchgängen, synchronisiert am 18. Nov. 2026, 09:00.'], profSync:['(profiles still syncing)','(Profile werden noch synchronisiert)'],
+  /* gas */
+  gasT:['Gas numbers','Gaswerte'], theDive:['The dive','Der Tauchgang'], o2:['Oxygen','Sauerstoff'], he:['Helium','Helium'], depth:['Depth','Tiefe'], cyl:['Cylinder (optional)','Flasche (optional)'], vol:['Volume','Volumen'], sp:['Start pressure','Anfangsdruck'],
+  settings:['Settings','Einstellungen'], water:['Water','Wasser'], fresh:['Fresh water','Süßwasser'], salt:['Salt water','Salzwasser'], en13319:['EN 13319 (1020 kg/m³)','EN 13319 (1020 kg/m³)'], alt:['Altitude','Höhe'],
+  rule:['Gas rule','Gasregel'], rb:['Rock bottom','Rock Bottom'], res:['Reserve','Reserve'], asc:['Ascent pressure','Aufstiegsdruck'], sac:['SAC','AMV'], gf:['GF high','GF high'], ppw:['Working ppO₂','ppO₂ Arbeit'], ppc:['Contingency ppO₂','ppO₂ Notfall'], narc:['Oxygen counts as narcotic for END','Sauerstoff zählt für END als narkotisch'],
+  ruleRb:['Rock bottom: you come up with enough gas for a stressed diver and their rescuer, and never below 50 bar.','Rock Bottom: Du tauchst mit genug Gas für einen gestressten Taucher und seinen Retter auf, nie unter 50 bar.'],
+  invalid:['Under 16 % oxygen is not breathable.','Unter 16 % Sauerstoff ist nicht atembar.'],
+  gasEmpty:['Enter the mix’s oxygen to see its limits.','Gib den Sauerstoff des Gemischs ein, um seine Grenzen zu sehen.'], bottomEmpty:['Enter a depth and the mix’s oxygen to see the bottom time.','Gib eine Tiefe und den Sauerstoff des Gemischs ein, um die Grundzeit zu sehen.'],
+  bt:['Bottom time','Grundzeit'], min:['min','Min.'], limBy:['Limited by the gas limit.','Begrenzt durch das Gaslimit.'], limits3:['The three limits','Die drei Grenzen'],
+  lNdl:['No-decompression','Nullzeit'], lO2:['Oxygen','Sauerstoff'], lGas:['Gas','Gas'], ascEnd:['The gas limit ends at 66 bar, the rock bottom, where you start up.','Das Gaslimit endet bei 66 bar, dem Rock Bottom, wo du aufsteigst.'], otu:['OTU 6','OTU 6'],
+  mix:['The mix','Das Gemisch'], mod14:['MOD at 1.4 bar','MOD bei 1,4 bar'], mod16:['MOD at 1.6 bar','MOD bei 1,6 bar'], ppd:['ppO₂ at 30 m','ppO₂ bei 30 m'], best:['Best mix at 30 m','Bestes Gemisch bei 30 m'], ead:['Equivalent air depth','Äquivalente Lufttiefe'], endd:['Equivalent narcotic depth','Äquivalente narkotische Tiefe'],
+  mrounded:['Depths from the MOD are rounded down to 0.1 m, never up.','Tiefen aus der MOD werden auf 0,1 m abgerundet, nie aufgerundet.'],
+  hypoT:['This mix is hypoxic.','Dieses Gemisch ist hypoxisch.'], hypoB:['Under 18 % oxygen at the surface. Do not breathe it at the surface.','Unter 18 % Sauerstoff an der Oberfläche. An der Oberfläche nicht atmen.'],
+  outT:['No bottom time.','Keine Grundzeit.'], outB:['The plan is deeper than 40 m.','Der Plan ist tiefer als 40 m.'],
+  aboveT:['ppO₂ at depth is 1.45 bar, above the working limit.','ppO₂ in der Tiefe beträgt 1,45 bar, über dem Arbeitslimit.'], aboveB:['The bottom time is still shown. The oxygen limit counts at the contingency ppO₂.','Die Grundzeit wird weiter gezeigt. Die Sauerstoffgrenze gilt beim Notfall-ppO₂.'],
+  recentT:['A dive ended 6 hours ago, within 48 hours.','Ein Tauchgang endete vor 6 Stunden, innerhalb von 48 Stunden.'], recentB:['This limit starts from clean tissues, so the real one is likely shorter.','Diese Grenze beginnt mit sauberem Gewebe, die echte ist wahrscheinlich kürzer.'],
+  assumes:['What the answer assumes','Wovon die Antwort ausgeht'],
+  as1:['GF high 85 %, from your latest recording.','GF high 85 %, aus deiner letzten Aufzeichnung.'], as2:['SAC 16.0 L/min, from your logbook (12 dives).','AMV 16,0 L/min, aus deinem Logbuch (12 Tauchgänge).'], as3:['Water: salt water, from your input.','Wasser: Salzwasser, aus deiner Eingabe.'], as4:['Sea level.','Meereshöhe.'], as5:['Gas rule: rock bottom, the default.','Gasregel: Rock Bottom, der Standard.'], as6:['Bühlmann ZHL-16C at the GF high above.','Bühlmann ZHL-16C mit dem GF high oben.'],
+  /* plan */
+  planT:['Gas plan','Gasplan'], planLead:['Plan the gas of one or more levels for yourself or a group. The plan follows the Diver who runs out of margin first.','Plane das Gas für eine oder mehrere Stufen für dich oder eine Gruppe. Der Plan folgt dem Taucher, dem zuerst die Reserve ausgeht.'],
+  noNdl:['This plan checks the gas, the MOD and 40 m. It does not check the no-decompression limit over several levels: your dive computer does.','Dieser Plan prüft das Gas, die MOD und 40 m. Er prüft nicht die Nullzeit über mehrere Stufen: das macht dein Tauchcomputer.'],
+  thePlan:['The plan','Der Plan'], mixF:['Mix (O₂ %)','Gemisch (O₂ %)'], mixH:['Oxygen in percent, nitrox to 40. Empty plans with air.','Sauerstoff in Prozent, Nitrox bis 40. Leer plant mit Luft.'],
+  levels:['Levels','Stufen'], lvl:['Level %n','Stufe %n'], time:['Time (min)','Zeit (Min.)'], timeH:['From arriving there; the way there comes on top.','Ab der Ankunft dort; der Weg dorthin kommt dazu.'], addLvl:['Add a level','Stufe hinzufügen'], remove:['Remove','Entfernen'],
+  divers:['Divers','Taucher'], dvr:['Diver %n','Taucher %n'], name:['Name','Name'], gasUse:['Gas use (L/min)','Gasverbrauch (L/min)'], sacLog:['Leave the gas use empty to plan with their recent dives.','Gasverbrauch leer lassen, um mit den letzten Tauchgängen zu planen.'], sacGuest:['A guest is only in this plan. Type their gas use, or plan with 20 L/min.','Ein Gast ist nur in diesem Plan. Gib seinen Gasverbrauch ein oder plane mit 20 L/min.'],
+  pick:['From your synced Divers:','Aus deinen synchronisierten Tauchern:'], addGuest:['Add a guest','Gast hinzufügen'], descent:['Descent (m/min)','Abstieg (m/min)'], ascentR:['Ascent (m/min)','Aufstieg (m/min)'],
+  noDiversT:['No Divers are synced on this device yet.','Auf diesem Gerät sind noch keine Taucher synchronisiert.'], noDiversB:['Add a guest with their cylinder and gas use, or sync your logbook.','Füge einen Gast mit Flasche und Gasverbrauch hinzu oder synchronisiere dein Logbuch.'],
+  answer:['The answer','Die Antwort'], planEmpty:['Add a level and a Diver to see the plan.','Füge eine Stufe und einen Taucher hinzu, um den Plan zu sehen.'],
+  fits:['The plan fits. The last level can last until minute 39 of the dive.','Der Plan passt. Die letzte Stufe kann bis Minute 39 des Tauchgangs dauern.'],
+  noFitT:['The plan does not fit.','Der Plan passt nicht.'], noFitB:['Leave 30.0 m by minute 31 at the latest, or bring more gas.','Verlasse 30,0 m spätestens in Minute 31 oder nimm mehr Gas mit.'],
+  belowT:['This rule leaves less than rock bottom.','Diese Regel lässt weniger als Rock Bottom.'], belowB:['For at least one Diver. Rock bottom is shown below; the plan still follows the rule you chose.','Für mindestens einen Taucher. Rock Bottom steht unten; der Plan folgt weiter der gewählten Regel.'],
+  planOutT:['No plan.','Kein Plan.'], planOutB:['A level (42.0 m) is deeper than 40 m.','Eine Stufe (42,0 m) ist tiefer als 40 m.'],
+  planRecent:['A Diver dived within the last 48 hours; the real limit is shorter than shown.','Ein Taucher ist in den letzten 48 Stunden getaucht; die echte Grenze ist kürzer als gezeigt.'],
+  brief:['Everyone follows Bob: we go up when anyone reaches their ascent pressure.','Alle folgen Bob: wir steigen auf, wenn jemand seinen Aufstiegsdruck erreicht.'],
+  controls:['Controls the plan','Bestimmt den Plan'], gasUsed:['Gas used','Gas verbraucht'], atEnd:['At the end','Am Ende'], ascAt:['Ascend at','Aufstieg bei'], margin:['Margin','Reserve'], turnAt:['Turn at','Umkehr bei'],
+  rbLevels:['Rock bottom at each level, for the Diver who controls the plan: 18.0 m: 40 bar, 30.0 m: 66 bar.','Rock Bottom auf jeder Stufe, für den Taucher, der den Plan bestimmt: 18,0 m: 40 bar, 30,0 m: 66 bar.'],
+  segs:['The way between the levels','Der Weg zwischen den Stufen'], sDesc:['Descent 0 m → 18.0 m · 2 min · run time 2 min','Abstieg 0 m → 18,0 m · 2 Min. · Laufzeit 2 Min.'], sAsc:['Ascent 30.0 m → 5 m · 3 min · run time 35 min','Aufstieg 30,0 m → 5 m · 3 Min. · Laufzeit 35 Min.'], sStop:['Safety stop 5 m · 3 min · run time 38 min','Sicherheitsstopp 5 m · 3 Min. · Laufzeit 38 Min.'],
+  pa1:['Mix: air (from your input).','Gemisch: Luft (aus deiner Eingabe).'], pa2:['Elena: gas use 16.0 L/min (from your logbook, 12 dives).','Elena: Gasverbrauch 16,0 L/min (aus deinem Logbuch, 12 Tauchgänge).'], pa3:['Bob: gas use 20 L/min (the default).','Bob: Gasverbrauch 20 L/min (der Standard).'], pa4:['Model: a 3 min stop at 5 m; rock bottom at twice the combined gas use for 1 minute, an ascent no faster than 9 m/min and 10 bar; air and nitrox 21 to 40 % to 40 m; real gas in the cylinder.','Modell: 3 Min. Stopp auf 5 m; Rock Bottom bei doppeltem gemeinsamem Gasverbrauch für 1 Minute, Aufstieg höchstens 9 m/min und 10 bar; Luft und Nitrox 21 bis 40 % bis 40 m; reales Gas in der Flasche.'],
+  halves:['Halves','Hälften'], thirds:['Thirds','Drittel'], sixths:['Sixths','Sechstel'],
+  /* lead */
+  leadT:['Lead estimate','Bleischätzung'], cond:['Planned conditions','Geplante Bedingungen'], suit:['Suit','Anzug'], noSuit:['No suit','Kein Anzug'], skin:['Skin','Skin'], wet:['Wetsuit','Nasstauchanzug'], semi:['Semidry suit','Halbtrockenanzug'], dry:['Drysuit','Trockentauchanzug'],
+  thick:['Thickness (mm)','Dicke (mm)'], hood:['Hood','Kopfhaube'], yes:['Yes','Ja'], no:['No','Nein'], notSaid:['Not said','Keine Angabe'], cylinders:['Cylinders','Flaschen'], cylN:['Cylinder %n','Flasche %n'], mat:['Material','Material'], alu:['Aluminium','Aluminium'], steel:['Steel','Stahl'], carbon:['Carbon','Carbon'], addCyl:['Add a cylinder','Flasche hinzufügen'],
+  estimate:['The estimate','Die Schätzung'], leadEmpty:['Choose the water, the suit and the size of at least one cylinder to get a starting point.','Wähle Wasser, Anzug und die Größe mindestens einer Flasche, um einen Startwert zu bekommen.'],
+  start:['Starting point','Startwert'], range:['Range 7.0 kg to 10.0 kg','Bereich 7,0 kg bis 10,0 kg'], conf:['Confidence: medium','Sicherheit: mittel'], notCert:['A starting point, not a certain number: check it with the weight check below.','Ein Startwert, keine sichere Zahl: prüfe ihn mit dem Gewichtscheck unten.'],
+  noNumT:['No number yet','Noch keine Zahl'], noNumB:['There is no dive with this suit and no body weight on record, so there is nothing to start from. Add a body weight, or log a dive with this suit and its lead.','Es gibt keinen Tauchgang mit diesem Anzug und kein Körpergewicht, also keinen Ausgangspunkt. Trage ein Körpergewicht ein oder logge einen Tauchgang mit diesem Anzug und seinem Blei.'],
+  synT:['Dive details still syncing','Tauchgangsdetails werden noch synchronisiert'], synB:['This rests on what is already on the device. A dive with this suit may not have arrived yet; check again when the sync has finished.','Das beruht auf dem, was schon auf dem Gerät ist. Ein Tauchgang mit diesem Anzug ist vielleicht noch nicht angekommen; prüfe nach Abschluss der Synchronisierung noch einmal.'],
+  basis:['Based on 1 of your dives with this suit:','Basierend auf 1 deiner Tauchgänge mit diesem Anzug:'], diveL:['Dive 12, 17 Nov 2026','Tauchgang 12, 17. Nov. 2026'], diveS:['carried 8.0 kg, needed 8.0 kg · counts ×2.00','getragen 8,0 kg, gebraucht 8,0 kg · zählt ×2,00'],
+  basisRule:['No dive with this suit. A rule of thumb for the body weight gives 8.0 kg, a first guess.','Kein Tauchgang mit diesem Anzug. Eine Faustregel für das Körpergewicht ergibt 8,0 kg, eine erste Schätzung.'],
+  adj:['What was added for these conditions','Was für diese Bedingungen dazukam'], adj1:['Cylinder: +1.5 kg. Its buoyancy when nearly empty, at the reserve below.','Flasche: +1,5 kg. Ihr Auftrieb, wenn sie fast leer ist, bei der Reserve unten.'], adj2:['Water, salt water: +0.5 kg. The density of the water changes how much weight a diver needs.','Wasser, Salzwasser: +0,5 kg. Die Dichte des Wassers ändert, wie viel Gewicht ein Taucher braucht.'],
+  resv:['For neutral buoyancy at 5 m with 50 bar left in the cylinder (assumed, as no end pressure is logged).','Für neutralen Auftrieb auf 5 m mit 50 bar Rest in der Flasche (angenommen, da kein Enddruck geloggt ist).'],
+  missing:['What is missing','Was fehlt'], miss1:['The material of the planned cylinder is not chosen; its buoyancy is a guess without it.','Das Material der geplanten Flasche ist nicht gewählt; ohne es ist ihr Auftrieb geraten.'], miss2:['The thickness of the suit is not given; enter it above for a closer estimate.','Die Dicke des Anzugs fehlt; gib sie oben für eine genauere Schätzung ein.'],
+  check:['Weight check','Gewichtscheck'], checkI:['Check your weight in the water before the dive. The estimate is only where to start.','Prüfe dein Gewicht vor dem Tauchgang im Wasser. Die Schätzung ist nur der Anfang.'], st1:['Float at eye level with an empty BC.','Schwebe auf Augenhöhe mit leerem Jacket.'], st2:['Hover neutral at 5 m with 50 bar left in the cylinder.','Schwebe neutral auf 5 m mit 50 bar Rest in der Flasche.'],
+  /* loadings */
+  loadT:['Current loadings','Aktuelle Belastungen'], leave:['What the dives leave in you','Was die Tauchgänge in dir hinterlassen'], n2:['Residual nitrogen','Reststickstoff'], n2v:['42.3 % of the limit at GF 85','42,3 % der Grenze bei GF 85'], n2d:['The synced profiles are downsampled: the server’s full-resolution replay can differ a little.','Die synchronisierten Profile sind heruntergerechnet: die Wiedergabe in voller Auflösung auf dem Server kann leicht abweichen.'],
+  n2m:['No estimate: no usable profile in the last 72 hours, or the latest dive ended over 48 hours ago.','Keine Schätzung: kein brauchbares Profil in den letzten 72 Stunden oder der letzte Tauchgang endete vor über 48 Stunden.'],
+  cns:['Oxygen clock (CNS)','Sauerstoffuhr (CNS)'], cnsv:['20.0 % now · 40.0 % at the end of the last dive','20,0 % jetzt · 40,0 % am Ende des letzten Tauchgangs'], cnsn:['CNS decays on the surface with a 90-minute half-life. OTU expire 24 hours after a dive.','CNS sinkt an der Oberfläche mit 90 Minuten Halbwertszeit. OTU verfallen 24 Stunden nach einem Tauchgang.'], cnsm:['No recording carries CNS.','Keine Aufzeichnung enthält CNS.'],
+  otuT:['OTU, last 24 hours','OTU, letzte 24 Stunden'], otuV:['12.5','12,5'], otuM:['No dive in the last 24 hours carries OTU.','Kein Tauchgang der letzten 24 Stunden enthält OTU.'],
+  fly:['Flying after the last dive','Fliegen nach dem letzten Tauchgang'], flyV:['Not before 20 Nov 2026, 06:00 (18 hours after several dives or days of diving).','Nicht vor 20. Nov. 2026, 06:00 (18 Stunden nach mehreren Tauchgängen oder Tauchtagen).'], flyPast:['The time has passed: 20 Nov 2026, 06:00. DAN’s guideline only; this page has no countdown.','Die Zeit ist vorbei: 20. Nov. 2026, 06:00. Nur die Richtlinie von DAN; diese Seite hat keinen Countdown.'], flyM:['No no-fly time: no logged dive to run it from.','Keine Flugsperre: kein geloggter Tauchgang als Grundlage.'], flyDan:['DAN 2002: guidelines for flying after diving','DAN 2002: Richtlinien zum Fliegen nach dem Tauchen'],
+  rest:['What the numbers rest on','Worauf die Zahlen beruhen'], r1:['From 2 logged dives in the last 72 hours; the last ended 19 Nov 2026, 09:00.','Aus 2 geloggten Tauchgängen der letzten 72 Stunden; der letzte endete am 19. Nov. 2026, 09:00.'], r2:['1 dive without a depth profile contributes nothing.','1 Tauchgang ohne Tiefenprofil trägt nichts bei.'], r3:['An estimate from your own logged dives, not advice: the dive computer and training govern.','Eine Schätzung aus deinen eigenen Tauchgängen, kein Rat: Tauchcomputer und Ausbildung gelten.'],
+  sources:['Sources:','Quellen:'], so1:['ADR 0071: current loadings from your dives','ADR 0071: aktuelle Belastungen aus deinen Tauchgängen'], so2:['Shearwater: the CNS oxygen clock','Shearwater: die CNS-Sauerstoffuhr'], so3:['Garmin Descent: surface interval','Garmin Descent: Oberflächenpause'],
+  nothingT:['Nothing to estimate yet.','Noch nichts zu schätzen.'], nothingB:['Log a dive in Dive Hub and it syncs here.','Logge einen Tauchgang in Dive Hub und er wird hier synchronisiert.'],
+  emptyL:['No dives are synced on this device yet. Your logbook syncs when you are online.','Auf diesem Gerät sind noch keine Tauchgänge synchronisiert. Dein Logbuch synchronisiert, wenn du online bist.'],
+  longName:['Bartholomäus-Friedrich von Seefeld-Hartmann','Bartholomäus-Friedrich von Seefeld-Hartmann'],
+  cA:['A-16 Gas numbers','A-16 Gaswerte'], cB:['A-17 Gas plan','A-17 Gasplan'], cC:['A-18 Lead estimate','A-18 Bleischätzung'], cD:['A-19 Current loadings','A-19 Aktuelle Belastungen']
+};
+const STR={en:{},de:{}}; for(const [k,[e,d]] of Object.entries(T)){STR.en[k]=e; STR.de[k]=d}
+const N=(lv,ic,tt,b,I,loud)=>`<div class="notice ${lv} ${loud?'loud':''}" role="${lv==='danger'?'alert':'status'}">${I(ic)}<div><div class="nt">${tt}</div>${b?`<div class="nb">${b}</div>`:''}</div></div>`;
+const NI=(t,I)=>N('info','info',t.note,'',I);
+const hdr=(t,I,title)=>`<div class="appbar"><span class="ib" role="button" aria-label="${t.back}">${I('chevron-left')}</span><h1>${title}</h1></div>`;
+const fld=(label,val,unit,o={})=>`<div class="field"><span class="lbl">${label}</span><div class="input ${o.err?'err':''} ${o.cls||''}" role="group" aria-label="${label}">${val===''||val==null?`<span class="v ph"></span>`:`<span class="v">${val}</span>`}${unit?`<span class="sfx">${unit}</span>`:''}</div>${o.err?`<div class="ferr" role="alert">${o.I('circle-alert')}<span>${o.err}</span></div>`:o.help?`<div class="help">${o.help}</div>`:''}</div>`;
+const seg=(opts,on)=>`<div class="wrap" role="radiogroup">${opts.map((o,i)=>`<span class="chip ${i===on?'on':''}" role="radio" aria-checked="${i===on}">${i===on?'<svg viewBox="0 0 24 24" aria-hidden="true">__CHK__</svg>':''}${o}</span>`).join('')}</div>`.replace(/__CHK__/g,ICONS.check);
+const fact=(k,v,cls='')=>`<div class="fact"><span class="k">${k}</span><span class="v ${cls}">${v}</span></div>`;
+const sk=(w)=>`<span class="sk" style="width:${w}"></span>`;
+const dec=(t,x)=>t===STR.de?String(x).replace(/(\d)\.(\d)/g,'$1,$2'):String(x);
+const frameHost=(s,html)=>`<div class="page" style="--s:${s}">${html}</div>`;
+const syncHead=(t,x)=>`<div class="sync" role="status">${x||t.syncedAt+' '+t.profSync}</div>`;
+const loadingTile=(t,rows)=>`<div class="tile" aria-busy="true"><span class="vh" role="status">${t.loading}</span>${Array.from({length:rows},(_,i)=>`<div class="skrow"><span class="sk" style="width:${46-i*4}%"></span><span class="sk" style="width:${24+i*3}%"></span></div>`).join('')}</div>`;
+const errBlock=(t,I)=>N('danger','octagon-alert',t.storeErrT,t.storeErrB,I)+`<button class="btn secondary block">${I('refresh-cw')}${t.retry}</button>`;
+const MOCK={
+  ticket:'FAH-768',
+  sampleNote:'Sample data, invented',
+  devices:['android'], themes:['dark','light'], langs:['en','de'], longestLang:'de',
+  states:['default','empty','hypoxic','above','outside','recent','invalid','noStore','loading','storeError','fits','noFit','below','noDivers','turn','long','noNumber','syncing','ruleOnly','missing','partial','nothing','flyPast'],
+  screenStates:{
+    gas:['default','empty','hypoxic','above','outside','recent','invalid','noStore','loading','storeError'],
+    plan:['default','empty','noFit','below','outside','recent','noDivers','turn','long','loading','storeError'],
+    lead:['default','empty','noNumber','syncing','ruleOnly','missing','long','loading','storeError'],
+    loadings:['default','partial','nothing','noStore','syncing','flyPast','long','loading','storeError']
+  },
+  stateSources:{
+    default:'exists: ui/tools/ToolsScreen.kt, GasPlanScreen.kt (fits), LeadEstimateScreen.kt, LoadingsScreen.kt (goldens tools_binding, gas_plan_fits, lead_estimate, loadings)',
+    empty:'exists: ToolsScreen.kt (golden tools_gas_empty text), GasPlanScreen.kt (gas_plan_empty), LeadEstimateScreen.kt (tools_lead_empty)',
+    hypoxic:'exists: ToolsScreen.kt (tools_gas_hypoxic; golden tools_notice area), restyled to a danger Notice',
+    above:'exists: ToolsScreen.kt (tools_bottom_above_working), restyled to a warning Notice',
+    outside:'exists: ToolsScreen.kt (golden tools_outside_limits), GasPlanScreen.kt (golden gas_plan_outside), restyled to a danger Notice',
+    recent:'exists: ToolsScreen.kt (tools_bottom_recent), GasPlanScreen.kt (tools_plan_recent), restyled to a warning Notice',
+    invalid:'exists: ToolsScreen.kt ErrorText (tools_error_gas_not_breathable), moved under the field',
+    noStore:'exists: ToolsScreen.kt (golden tools_offline_empty), LoadingsScreen.kt (tools_loadings_empty)',
+    loading:'exists: ToolsViewModel / GasPlanViewModel / LeadEstimateViewModel / LoadingsViewModel (state loading=true); drawn with the kit Skeleton, shown only after 150 ms',
+    storeError:'exists: the four view models (STORE_UNREADABLE; tools_store_unreadable), restyled to a danger Notice with a retry',
+    fits:'exists: GasPlanScreen.kt (golden gas_plan_fits)', noFit:'exists: GasPlanScreen.kt (golden gas_plan_does_not_fit)', below:'exists: GasPlanScreen.kt (golden gas_plan_below_rock_bottom)',
+    noDivers:'exists: GasPlanScreen.kt (tools_plan_no_divers_synced)', turn:'exists: GasPlanScreen.kt (golden gas_plan_turn)', long:'new',
+    noNumber:'exists: LeadEstimateScreen.kt (golden lead_no_number)', syncing:'exists: LeadEstimateScreen.kt (golden lead_no_number_syncing), LoadingsScreen.kt (profiles still syncing)',
+    ruleOnly:'exists: LeadEstimateScreen.kt (tools_lead_basis_rule)', missing:'exists: LeadEstimateScreen.kt (What is missing)', partial:'exists: LoadingsScreen.kt (golden loadings_missing_zero)',
+    nothing:'exists: LoadingsScreen.kt (tools_loadings_nothing)', flyPast:'new'
+  },
+  kit:{'.btn':{'border-radius':'12px'},'svg':{'stroke-width':'2px'},
+    '.tile':{'border-radius':'20px'},'.notice':{'border-radius':'12px'},'.input':{'border-radius':'12px'},
+    '.appbar':{'min-height':'56px'}},
+  kitChanges:{'svg stroke-width':'2px to 3px on the checkbox check mark only, as the approved kit sheet (FAH-751) draws it; every other icon stays at 2px'},
+  variants:['1.0x','2.0x'],
+  pairs:[['--text','--bg','text'],['--text','--card','text'],['--muted','--card','text'],['--muted','--bg','text'],
+    ['--accent','--card','text'],['--accent','--bg','text'],['--on-accent','--accent','text'],['--on-ink','--text','text'],['--on-danger','--danger','text'],
+    ['--dis-fg','--dis-bg','text'],['--warn','--warn-bg','text'],['--danger','--danger-bg','text'],['--danger','--danger-bg-loud','text'],['--warn','--warn-bg-loud','text'],['--danger','--card','text'],['--good','--card','text'],['--info','--info-bg','text'],['--text','--warn-bg','text'],['--text','--danger-bg','text'],['--text','--danger-bg-loud','text'],['--text','--warn-bg-loud','text'],['--text','--info-bg','text'],
+    ['--good','--card','non-text'],['--info','--card','non-text'],['--border-strong','--card','non-text'],['--border-strong','--bg','non-text'],['--focus','--bg','non-text'],['--danger','--bg','non-text'],['--border-strong','--dis-bg','non-text']],
+  strings:STR,
+  screens:{
+    gas(v){
+      const t=v.t,I=v.icon,s=v.variant==='2.0x'?2:1,st=v.state,de=v.lang==='de',d=(x)=>dec(t,x);
+      const emp=st==='empty', inv=st==='invalid', ld=st==='loading';
+      const o2=emp?'':inv?'14':'32', depth=st==='outside'?'45':st==='above'?'42':'30';
+      const dive=`<div class="tile"><h2>${t.theDive}</h2><div class="tg">${fld(t.o2,o2,'%',{err:inv?t.invalid:'',I})}${fld(t.he,'','%',{I})}</div>${fld(t.depth,emp?'':depth,'m',{I})}</div>
+        <div class="tile"><h2>${t.cyl}</h2><div class="tg">${fld(t.vol,emp?'':'8','L',{I})}${fld(t.sp,emp?'':'200','bar',{I})}</div></div>`;
+      let ans;
+      if(ld) ans=`<div class="tile" aria-busy="true"><h2>${t.answer}</h2><span class="vh" role="status">${t.loading}</span><div class="skrow"><span class="sk" style="width:36%;height:1.6em"></span></div>${[0,1,2].map(i=>`<div class="skrow"><span class="sk" style="width:${40-i*5}%"></span><span class="sk" style="width:20%"></span></div>`).join('')}</div>`;
+      else if(st==='storeError') ans=errBlock(t,I);
+      else if(emp||inv) ans=`<div class="tile"><h2>${t.answer}</h2><div class="lead-s">${t.gasEmpty}</div><div class="lead-s">${t.bottomEmpty}</div></div>`;
+      else {
+        const hyp=st==='hypoxic';
+        const alerts=(hyp?N('danger','octagon-alert',t.hypoT,t.hypoB,I,true):'')+(st==='outside'?N('danger','octagon-alert',t.outT,t.outB,I,true):'')+(st==='above'?N('warn','triangle-alert',t.aboveT,t.aboveB,I):'')+(st==='recent'?N('warn','triangle-alert',t.recentT,t.recentB,I):'')+(st==='noStore'?N('info','cloud-off',t.noStoreT,t.noStoreB,I):'');
+        const bt=st==='outside'||hyp?'':`<div><span class="lab2">${t.bt}</span><div class="ans-big"><span class="big">${st==='above'?'7':'6'}</span><span class="unit" style="font-size:calc(16px*var(--s))">${t.min}</span></div><div class="lead-s">${t.limBy}</div></div>
+          <div class="sq"><h2 class="sub">${t.limits3}</h2>${fact(t.lNdl,d('24 min'))}${fact(t.lO2,d('98 min'))}${fact(t.lGas,'<span class="lim"><span class="tag">'+I('check').replace('<svg','<svg style="width:12px;height:12px"')+(de?'bindend':'binding')+'</span>'+d('6 min')+'</span>')}</div>
+          <div class="lead-s">${t.ascEnd} ${t.otu}.</div>`;
+        ans=`<div class="tile"><h2>${t.answer}</h2>${alerts}${bt}<div class="sq"><h2 class="sub">${t.mix}</h2>${fact(t.mod14,d('33.4 m'))}${fact(t.mod16,d('38.8 m'))}${fact(t.ppd,d('1.28 bar'))}${fact(t.best,d('36 %'))}${fact(t.ead,d('26.2 m'))}${fact(t.endd,d('26.2 m'))}</div><div class="lead-s">${t.mrounded}</div></div>`;
+      }
+      const sett=`<div class="tile"><h2>${t.settings}</h2><div class="sq"><span class="lbl" style="margin:0">${t.water}</span>${seg([t.fresh,t.salt,t.en13319],1)}</div>${fld(t.alt,'','m',{I})}
+        <div class="sq"><span class="lbl" style="margin:0">${t.rule}</span>${seg([t.rb,t.res,t.asc],0)}<div class="lead-s">${t.ruleRb}</div></div>
+        <div class="tg">${fld(t.sac,'','L/min',{I})}${fld(t.gf,'','%',{I})}${fld(t.ppw,'','bar',{I})}${fld(t.ppc,'','bar',{I})}</div>
+        <div class="cbrow" role="checkbox" aria-checked="true"><span class="cb on">${I('check')}</span><span class="tx">${t.narc}</span></div></div>`;
+      const ass=emp||inv||ld||st==='storeError'?'':`<div class="tile"><h2>${t.assumes}</h2><ul class="nlist2 lead-s" style="padding-left:0">${[1,2,3,4,5,6].map(n=>`<li>${t['as'+n]}</li>`).join('')}</ul></div>`;
+      return frameHost(s,hdr(t,I,t.gasT)+NI(t,I)+dive+ans+sett+ass+(st==='noStore'?'':'')+(st==='default'||st==='recent'||st==='above'?`<div class="sync" role="status">${t.syncedAt}</div>`:''));
+    },
+    plan(v){
+      const t=v.t,I=v.icon,s=v.variant==='2.0x'?2:1,st=v.state,de=v.lang==='de',d=(x)=>dec(t,x);
+      const emp=st==='empty', long=st==='long', turn=st==='turn';
+      const dv=(n,name,vol,pr,sac,guest)=>`<div class="sub2"><div class="rm"><h2 class="sub">${t.dvr.replace('%n',n)}</h2><button class="btn quiet small">${I('trash')}${t.remove}</button></div>${fld(t.name,name,'',{I})}<div class="tg">${fld(t.vol,vol,'L',{I})}${fld(t.sp,pr,'bar',{I})}</div>${fld(t.gasUse,sac,'L/min',{I,help:guest?t.sacGuest:t.sacLog})}</div>`;
+      const lv=(n,dp,tm)=>`<div class="sub2"><div class="rm"><h2 class="sub">${t.lvl.replace('%n',n)}</h2><button class="btn quiet small">${I('trash')}${t.remove}</button></div><div class="tg">${fld(t.depth,dp,'m',{I})}${fld(t.time,tm,'min',{I,help:n==1?t.timeH:''})}</div></div>`;
+      const noD=st==='noDivers';
+      const inputs=`<div class="tile"><h2>${t.thePlan}</h2><div class="lead-s">${t.planLead}</div>${fld(t.mixF,'','%',{I,help:t.mixH})}
+        <div class="sq"><span class="lbl" style="margin:0">${t.rule}</span>${seg([t.halves,t.thirds,t.sixths,t.rb,t.res,t.asc],turn?1:3)}</div>
+        <h2 class="sub">${t.levels}</h2>${emp?'':lv(1,'18','10')+lv(2,'30','20')}<button class="btn secondary">${I('plus')}${t.addLvl}</button>
+        <h2 class="sub">${t.divers}</h2>${noD?N('info','info',t.noDiversT,t.noDiversB,I):''}${emp||noD?'':dv(1,long?t.longName:'Elena','12','200','',false)+dv(2,'Bob','15','210','20',true)}
+        ${noD||emp?'':`<div class="lead-s">${t.pick}</div><div class="wrap"><span class="chip">Elena (logbook)</span><span class="chip">Mira</span></div>`}<button class="btn secondary">${I('plus')}${t.addGuest}</button>
+        <div class="tg">${fld(t.descent,'18','',{I})}${fld(t.ascentR,'9','',{I})}</div></div>`;
+      let ans;
+      if(st==='loading') ans=loadingTile(t,5);
+      else if(st==='storeError') ans=errBlock(t,I);
+      else if(emp) ans=`<div class="tile"><h2>${t.answer}</h2><div class="lead-s">${t.planEmpty}</div></div>`;
+      else if(st==='outside') ans=`<div class="tile"><h2>${t.answer}</h2>${N('danger','octagon-alert',t.planOutT,t.planOutB,I,true)}</div>`;
+      else if(noD) ans=`<div class="tile"><h2>${t.answer}</h2><div class="lead-s">${t.planEmpty}</div></div>`;
+      else {
+        const nofit=st==='noFit', below=st==='below';
+        const head=nofit?N('danger','octagon-alert',t.noFitT,t.noFitB,I,true):below?N('warn','triangle-alert',t.belowT,t.belowB,I,false):`<div class="sync ok" role="status">${I('circle-check')}<span>${t.fits}</span></div>`;
+        const rec=st==='recent'?N('warn','triangle-alert',t.planRecent,'',I):'';
+        const res=(name,ctl,gas,end,rb,asc,mg,turnv,neg)=>`<div class="tile"><div class="rm"><h2 class="sub">${name}</h2>${ctl?`<span class="badge">${t.controls}</span>`:''}</div>${fact(t.gasUsed,d(gas))}${fact(t.atEnd,d(end))}${fact(t.rb,d(rb))}${turn?fact(t.turnAt,d(turnv)):''}${fact(t.ascAt,d(asc))}${fact(t.margin,neg?I('octagon-alert')+d(mg):d(mg),neg?'neg':'')}</div>`;
+        ans=`<div class="tile"><h2>${t.answer}</h2>${head}${rec}${N('info','info',t.noNdl,'',I)}<div class="lead-s" style="color:var(--text)">${t.brief}</div></div>
+          ${res(long?t.longName:'Elena',false,'1822 L',nofit?'42 bar':below?'60 bar':'105 bar','66 bar','66 bar',nofit?'−24 bar':below?'−6 bar':'53 bar','120 bar',nofit||below)}${res('Bob',true,'2050 L',nofit?'38 bar':below?'55 bar':'90 bar','66 bar','66 bar',nofit?'−28 bar':below?'−11 bar':'40 bar','110 bar',nofit||below)}
+          <div class="lead-s">${t.rbLevels}</div>
+          <div class="tile"><h2>${t.segs}</h2><ul class="nlist2 lead-s" style="padding:0">${['sDesc','sAsc','sStop'].map(k=>`<li>${t[k]}</li>`).join('')}</ul></div>
+          <div class="tile"><h2>${t.assumes}</h2><ul class="nlist2 lead-s" style="padding:0">${[1,2,3,4].map(n=>`<li>${t['pa'+n]}</li>`).join('')}</ul></div>`;
+      }
+      return frameHost(s,hdr(t,I,t.planT)+inputs+ans);
+    },
+    lead(v){
+      const t=v.t,I=v.icon,s=v.variant==='2.0x'?2:1,st=v.state,d=(x)=>dec(t,x);
+      const emp=st==='empty', long=st==='long';
+      const cyl=`<div class="sub2"><div class="rm"><h2 class="sub">${t.cylN.replace('%n',1)}</h2><button class="btn quiet small">${I('trash')}${t.remove}</button></div>${fld(t.vol,emp?'':'12','L',{I})}<div class="sq"><span class="lbl" style="margin:0">${t.mat}</span>${seg([t.notSaid,t.alu,t.steel,t.carbon],st==='missing'?0:2)}</div></div>`;
+      const conds=`<div class="tile"><h2>${t.cond}</h2><div class="sq"><span class="lbl" style="margin:0">${t.water}</span>${seg([t.fresh,t.salt],emp?-1:1)}</div>
+        <div class="sq"><span class="lbl" style="margin:0">${t.suit}</span>${seg([t.noSuit,t.skin,t.wet,t.semi,t.dry],emp?-1:2)}</div>${fld(t.thick,st==='missing'?'':'5','mm',{I})}
+        <div class="sq"><span class="lbl" style="margin:0">${t.hood}</span>${seg([t.notSaid,t.yes,t.no],0)}</div></div>
+        <div class="tile"><h2>${t.cylinders}</h2>${cyl}${long?cyl.replace('Cylinder 1','Cylinder 2').replace('Flasche 1','Flasche 2'):''}<button class="btn secondary">${I('plus')}${t.addCyl}</button></div>`;
+      let ans;
+      if(st==='loading') ans=loadingTile(t,4);
+      else if(st==='storeError') ans=errBlock(t,I);
+      else if(emp) ans=`<div class="tile"><h2>${t.estimate}</h2><div class="lead-s">${t.leadEmpty}</div></div>`;
+      else if(st==='noNumber') ans=`<div class="tile"><h2>${t.estimate}</h2>${N('info','info',t.noNumT,t.noNumB,I)}</div>`;
+      else {
+        const notes=(st==='syncing'?N('info','refresh-cw',t.synT,t.synB,I):'');
+        const basis=st==='ruleOnly'||st==='syncing'?`<div class="lead-s">${t.basisRule}</div>`:`<div><div class="lead-s" style="color:var(--text)">${t.basis}</div><div class="row" style="border:0"><span class="lnk" role="link">${t.diveL}${I('chevron-right')}</span></div><div class="lead-s">${t.diveS}</div></div>`;
+        ans=`<div class="tile"><h2>${t.estimate}</h2>${syncHead(t,st==='syncing'||st==='default'?null:t.syncedAt)}${notes}
+          <div><span class="lab2">${t.start}</span><div class="ans-big"><span class="big">${d(st==='ruleOnly'||st==='syncing'?'8.0':'8.5')}</span><span class="unit" style="font-size:calc(16px*var(--s))">kg</span></div><div style="font-weight:500">${st==='ruleOnly'||st==='syncing'?d('Range 6.0 kg to 10.0 kg'):t.range}</div><div>${st==='ruleOnly'||st==='syncing'?(v.lang==='de'?'Sicherheit: niedrig':'Confidence: low'):t.conf}</div></div>
+          <div class="lead-s">${t.notCert}</div>${basis}</div>
+          <div class="tile"><h2>${t.adj}</h2><ul class="nlist2" style="font-size:calc(14px*var(--s))"><li>${t.adj1}</li><li>${t.adj2}</li></ul><div class="lead-s">${t.resv}</div></div>
+          ${st==='missing'?`<div class="tile"><h2>${t.missing}</h2>${N('warn','triangle-alert',t.miss1,'',I)}${N('info','info',t.miss2,'',I)}</div>`:''}
+          <div class="tile"><h2>${t.check}</h2><div class="lead-s">${t.checkI}</div><ol class="nlist2" style="list-style:none"><li class="step"><i>1</i><span>${t.st1}</span></li><li class="step"><i>2</i><span>${t.st2}</span></li></ol></div>`;
+      }
+      return frameHost(s,hdr(t,I,t.leadT)+NI(t,I)+conds+ans);
+    },
+    loadings(v){
+      const t=v.t,I=v.icon,s=v.variant==='2.0x'?2:1,st=v.state,d=(x)=>dec(t,x);
+      const part=st==='partial', long=st==='long';
+      const miss=(x)=>`<div class="sync">${I('info')}<span>${x}</span></div>`;
+      let body;
+      if(st==='loading') body=loadingTile(t,5);
+      else if(st==='storeError') body=errBlock(t,I);
+      else if(st==='noStore') body=N('info','cloud-off',t.noStoreT,t.emptyL,I);
+      else if(st==='nothing') body=`<div class="tile empty"><h3>${t.nothingT}</h3><p>${t.nothingB}</p></div>`;
+      else {
+        const flyOk=st==='flyPast';
+        const fly=part?miss(t.flyM):flyOk?`<div class="sync" role="status">${I('info')}<span>${t.flyPast}</span></div>`:N('warn','plane',t.fly,t.flyV,I).replace('<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">'+ICONS.plane+'</svg>',I('triangle-alert'));
+        body=`${syncHead(t,st==='syncing'||st==='default'||long?null:t.syncedAt)}
+          <div class="tile"><h2>${t.leave}</h2>
+            <div class="sq"><h2 class="sub">${t.n2}</h2>${part?miss(t.n2m):`<div style="font-size:calc(18px*var(--s));font-weight:500">${t.n2v}</div><div class="lead-s">${t.n2d}</div>`}</div>
+            <div class="sq"><h2 class="sub">${t.cns}</h2>${part?miss(t.cnsm):`<div style="font-size:calc(18px*var(--s));font-weight:500">${t.cnsv}</div><div class="lead-s">${t.cnsn}</div>`}</div>
+            <div class="sq"><h2 class="sub">${t.otuT}</h2>${part?miss(t.otuM):`<div style="font-size:calc(18px*var(--s));font-weight:500">${t.otuV}</div>`}</div>
+          </div>
+          <div class="tile"><h2>${t.fly.replace(/^/,'')}</h2>${part?miss(t.flyM):''}${part?'':fly}${part?'':`<span class="lnk" role="link">${t.flyDan}${I('external-link')}</span>`}</div>
+          <div class="tile"><h2>${t.rest}</h2><ul class="nlist2 lead-s" style="padding:0"><li>${t.r1}</li><li>${t.r2}</li><li>${t.r3}</li></ul></div>
+          <div class="sq"><div class="lead-s" style="color:var(--text)">${t.sources}</div><span class="lnk" role="link">${t.so1}${I('external-link')}</span><span class="lnk" role="link">${t.so2}${I('external-link')}</span><span class="lnk" role="link">${t.so3}${I('external-link')}</span></div>`;
+      }
+      return frameHost(s,hdr(t,I,t.loadT)+N('info','info',t.note,'',I)+body);
+    }
+  }
+};
+const DEVICES={android:[412,915,'coarse']};
+const icon=(n,size=24)=>`<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${ICONS[n]||''}</svg>`;
+const q=new URLSearchParams(location.search);
+const S={screen:q.get('screen')||Object.keys(MOCK.screens)[0],device:q.get('device')||MOCK.devices[0],theme:q.get('theme')||MOCK.themes[0],
+  lang:q.get('lang')||MOCK.langs[0],state:q.get('state')||'default',variant:q.get('variant')||MOCK.variants[0],squint:q.get('squint')==='1'};
+if(q.get('bare')==='1')document.documentElement.classList.add('bare');
+function draw(){
+  const de=document.documentElement, f=document.getElementById('frame'), [w,h,pointer]=DEVICES[S.device];
+  de.dataset.theme=S.theme; de.lang=S.lang; de.classList.toggle('squint',S.squint);
+  Object.assign(f.style,{width:w+'px',height:h+'px'}); f.dataset.device=S.device; f.dataset.pointer=pointer;
+  f.innerHTML=MOCK.screens[S.screen]({...S,t:MOCK.strings[S.lang],icon});
+  document.getElementById('caption').textContent=[MOCK.sampleNote,MOCK.ticket,S.screen,S.device,S.theme,S.lang,S.state,S.variant].join(' · ');
+  try{history.replaceState(null,'','?'+new URLSearchParams({...S,squint:S.squint?'1':'0'}))}catch(e){}
+}
+function stateSel(){
+  const src=s=>(MOCK.stateSources||{})[s]||'source missing';
+  return `<label>state <select data-k="state">${(MOCK.screenStates[S.screen]||MOCK.states).map(o=>{const why=src(o), off=why.startsWith('unreachable');
+    return `<option value="${o}" title="${why}" ${off?'disabled':''} ${o===S.state?'selected':''}>${o} (${why.split(':')[0]})</option>`}).join('')}</select></label>`;
+}
+function bar(){
+  const sel=(k,opts)=>`<label>${k} <select data-k="${k}">${opts.map(o=>`<option ${o===S[k]?'selected':''}>${o}</option>`).join('')}</select></label>`;
+  const b=document.getElementById('bar');
+  b.innerHTML=sel('screen',Object.keys(MOCK.screens))+sel('device',MOCK.devices)+sel('theme',MOCK.themes)+sel('lang',MOCK.langs)
+    +stateSel()+sel('variant',MOCK.variants)+`<label><input type="checkbox" data-k="squint" ${S.squint?'checked':''}> squint</label><span class="note">${MOCK.sampleNote}</span>`;
+  b.onchange=e=>{const k=e.target.dataset.k; S[k]=k==='squint'?e.target.checked:e.target.value; if(k==='screen'&&!MOCK.screenStates[S.screen].includes(S.state))S.state='default'; draw(); bar()};
+}
+window.MOCK=MOCK; window.DEVICES=DEVICES;
+bar(); draw();
+</script>
+</body>
+</html>
