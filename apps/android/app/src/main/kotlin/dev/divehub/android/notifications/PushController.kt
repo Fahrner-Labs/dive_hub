@@ -39,6 +39,7 @@ internal class PushController(
     private val preferences: PushPreferences,
     private val notifications: DiveNotifications,
     private val diagnostics: DiagnosticCapture,
+    private val enabled: Boolean,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
     private val loaded = preferences.load()
@@ -55,38 +56,59 @@ internal class PushController(
     val permissionRequest: StateFlow<Boolean> = loop.permissionRequest
 
     init {
-        // Restore the persisted model (including a pending unregister) and let the reducer decide what to retry.
-        loop.post(PushEvent.Start(loaded, permissionGranted = notificationsAllowed(context), runtimePrompt = runtimePrompt()))
+        if (enabled) {
+            // Restore the persisted model (including a pending unregister) and let the reducer decide what to retry.
+            loop.post(PushEvent.Start(loaded, permissionGranted = notificationsAllowed(context), runtimePrompt = runtimePrompt()))
+        }
     }
 
     /** The instance URL is known but nothing waits on it: queue the config fetch. */
-    fun onInstanceKnown(instanceUrl: String) = loop.post(PushEvent.Configure(instanceUrl))
+    fun onInstanceKnown(instanceUrl: String) {
+        if (enabled) loop.post(PushEvent.Configure(instanceUrl))
+    }
 
     /** The starting sync's configure: wait until the config fetch and everything it starts are done. */
-    suspend fun configure(instanceUrl: String) = loop.handle(PushEvent.Configure(instanceUrl))
+    suspend fun configure(instanceUrl: String) {
+        if (enabled) loop.handle(PushEvent.Configure(instanceUrl))
+    }
 
     /** The first sync of a session finished; queue the permission/registration decision. */
-    fun onInitialSyncFinished() = loop.post(
-        PushEvent.InitialSyncFinished(permissionGranted = notificationsAllowed(context), runtimePrompt = runtimePrompt()),
-    )
+    fun onInitialSyncFinished() {
+        if (enabled) {
+            loop.post(
+                PushEvent.InitialSyncFinished(permissionGranted = notificationsAllowed(context), runtimePrompt = runtimePrompt()),
+            )
+        }
+    }
 
     /** The User answered the runtime prompt. */
-    fun onPermissionResult(granted: Boolean) = loop.post(PushEvent.PermissionResult(granted))
+    fun onPermissionResult(granted: Boolean) {
+        if (enabled) loop.post(PushEvent.PermissionResult(granted))
+    }
 
     /** Session end: finish the unregister before the caller clears the session token. */
-    suspend fun unregister() = loop.handle(PushEvent.SessionEnding)
+    suspend fun unregister() {
+        if (enabled) loop.handle(PushEvent.SessionEnding)
+    }
 
     /** The session has ended; nothing may register afterwards. */
-    fun onSignedOut() = loop.post(PushEvent.SignedOut)
+    fun onSignedOut() {
+        if (enabled) loop.post(PushEvent.SignedOut)
+    }
 
     /** FCM rotated the token: record the refresh and re-register (or retire the row without the permission). */
-    fun onNewToken(token: String) =
-        loop.post(PushEvent.TokenRefreshed(token, permissionGranted = notificationsAllowed(context)))
+    fun onNewToken(token: String) {
+        if (enabled) loop.post(PushEvent.TokenRefreshed(token, permissionGranted = notificationsAllowed(context)))
+    }
 
     /** The FCM worker's register-now: wait until the registration attempt is done. */
-    suspend fun registerNow(token: String? = null) = loop.handle(
-        PushEvent.RegisterRequested(token, permissionGranted = notificationsAllowed(context)),
-    )
+    suspend fun registerNow(token: String? = null) {
+        if (enabled) {
+            loop.handle(
+                PushEvent.RegisterRequested(token, permissionGranted = notificationsAllowed(context)),
+            )
+        }
+    }
 
     /** Run one reducer effect on the platform and turn its answer into the event the reducer expects. */
     private suspend fun runEffect(effect: PushEffect, state: PushModel): PushEvent? = when (effect) {

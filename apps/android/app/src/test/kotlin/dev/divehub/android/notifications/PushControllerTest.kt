@@ -261,10 +261,39 @@ class PushControllerTest {
         assertEquals("IllegalArgumentException", entry.context["error"])
     }
 
+    @Test
+    fun `the debug build config disables push`() {
+        assertFalse(dev.divehub.android.BuildConfig.PUSH_ENABLED)
+    }
+
+    @Test
+    fun `a build without push never contacts the server or starts Firebase`() = runBlocking {
+        val paths = Collections.synchronizedList(mutableListOf<String>())
+        val firebase = FakeFirebase()
+        val controller = controller(enabled = false, firebase = firebase) { request ->
+            paths += request.url.encodedPath
+            respondJson(DEVICE_JSON)
+        }
+
+        controller.onInstanceKnown(INSTANCE)
+        controller.configure(INSTANCE)
+        controller.onInitialSyncFinished()
+        controller.onNewToken(TOKEN_VALUE)
+        controller.registerNow(TOKEN_VALUE)
+        controller.unregister()
+        controller.onSignedOut()
+
+        assertTrue("expected no push request, got $paths", paths.isEmpty())
+        assertEquals(0, firebase.initializations)
+        assertEquals(PushState.Unknown, controller.status.value.state)
+        assertFalse(controller.permissionRequest.value)
+    }
+
     private fun controller(
         diagnostics: DiagnosticCapture = RecordingDiagnostics(),
         firebase: FakeFirebase = FakeFirebase(),
         sessionToken: String? = "session-token",
+        enabled: Boolean = true,
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
     ): PushController {
         val session = SessionRepository(
@@ -289,6 +318,7 @@ class PushControllerTest {
             preferences = preferences,
             notifications = DiveNotifications(context),
             diagnostics = diagnostics,
+            enabled = enabled,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
         )
     }

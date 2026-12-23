@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- The release Waypoint mark (FAH-305), on the Abyss background the debug build uses (FAH-853). -->
+    <group
+        android:translateX="21"
+        android:translateY="21"
+        android:scaleX="0.2578125"
+        android:scaleY="0.2578125">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M 50 32 H 206 A 18 18 0 0 1 224 50 V 206 A 18 18 0 0 1 206 224 H 50 A 18 18 0 0 1 32 206 V 50 A 18 18 0 0 1 50 32 Z M 32 60 V 50 A 18 18 0 0 1 50 32 H 60 L 224 196 V 206 A 18 18 0 0 1 206 224 H 196 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M128,84 a44,44 0 1,1 0,88 a44,44 0 1,1 0,-88 Z" />
+    </group>
+    <!-- DEV badge inside the adaptive-icon safe zone (66 dp circle of 108 dp), clear of the bead and the stripe. -->
+    <path
+        android:fillColor="#FF0E1A23"
+        android:pathData="M 39.25 67 H 53.75 A 5.25 5.25 0 0 1 53.75 77.5 H 39.25 A 5.25 5.25 0 0 1 39.25 67 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M 38.5 75.1 V 69.4 H 40.4 C 42 69.4 43 70.6 43 72.25 C 43 73.9 42 75.1 40.4 75.1 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M 48.3 69.4 H 44.8 V 75.1 H 48.3 M 44.8 72.25 H 47.7" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M 49.9 69.4 L 52.25 75.1 L 54.6 69.4" />
+</vector>

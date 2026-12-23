@@ -50,6 +50,7 @@ android {
         versionName = providers.environmentVariable("ANDROID_VERSION_NAME").orNull ?: "0.1.0-dev"
         buildConfigField("boolean", "SCANNER_ENABLED", scannerEnabled.toString())
         buildConfigField("boolean", "EDIT_DIVE_SCALARS", editDiveScalars.toString())
+        buildConfigField("boolean", "PUSH_ENABLED", "true")
     }
 
     signingConfigs {
@@ -75,7 +76,10 @@ android {
             buildConfigField("String", "DEFAULT_INSTANCE_URL", buildConfigString(defaultInstanceUrlFor(name)))
         }
         getByName("debug") {
+            applicationIdSuffix = ".debug"
             signingConfig = signingConfigs.getByName("debug")
+            // The Firebase Android app is registered for com.fahrnerlabs.divehub only (FAH-853).
+            buildConfigField("boolean", "PUSH_ENABLED", "false")
         }
         getByName("release") {
             if (missingReleaseSigningEnv.isEmpty()) {
