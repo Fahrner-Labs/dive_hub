@@ -81,7 +81,8 @@ data class ProfileReference(
 /** One tank pressure series with the name the screen gives it ("EAN32, 12 L", "Tank 2"). */
 data class ProfileTank(val label: String, val series: RecordingSamplesViewSeriesItem)
 
-private val ChartHeight = 190.dp
+/** The plot height of the depth profile; the pending profile slot reserves the same height (FAH-857). */
+internal val ProfileChartHeight = 190.dp
 private val AxisLeft = 34.dp
 private val AxisRight = 8.dp
 private val AxisTop = 10.dp
@@ -305,7 +306,7 @@ private fun ProfilePlot(
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(ChartHeight)
+            .height(ProfileChartHeight)
             .testTag("dive_profile_chart")
             .pointerInput(depth) {
                 detectTapGestures { offset ->
