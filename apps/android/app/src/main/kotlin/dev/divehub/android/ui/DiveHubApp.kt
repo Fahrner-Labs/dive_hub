@@ -66,6 +66,8 @@ import dev.divehub.android.ui.dive.DiveDetailRoute
 import dev.divehub.android.ui.dive.DiveDetailViewModel
 import dev.divehub.android.ui.dive.DiveEditScreenRoute
 import dev.divehub.android.ui.dive.DiveEditViewModel
+import dev.divehub.android.ui.home.HomeRoute
+import dev.divehub.android.ui.home.HomeViewModel
 import dev.divehub.android.ui.logbook.LogbookRoute
 import dev.divehub.android.ui.logbook.LogbookViewModel
 import dev.divehub.android.ui.navigation.AppNavHost
@@ -99,6 +101,7 @@ fun DiveHubApp(
     container: AppContainer,
     viewModel: MainViewModel,
     logbook: LogbookViewModel,
+    home: HomeViewModel,
     dive: DiveDetailViewModel,
     tools: ToolsViewModel,
     gasPlan: GasPlanViewModel,
@@ -130,8 +133,8 @@ fun DiveHubApp(
         navController.navigate(DiveRoute(id)) { launchSingleTop = true }
         container.consumePendingDive(id)
     }
-    val screens = remember(container, viewModel, logbook, dive, tools, gasPlan, lead, loadings, writes, scan) {
-        DiveHubScreens(container, viewModel, logbook, dive, tools, gasPlan, lead, loadings, writes, scan)
+    val screens = remember(container, viewModel, logbook, home, dive, tools, gasPlan, lead, loadings, writes, scan) {
+        DiveHubScreens(container, viewModel, logbook, home, dive, tools, gasPlan, lead, loadings, writes, scan)
     }
     val writeActions = remember(navController, writes) {
         WritesActions(
@@ -143,6 +146,7 @@ fun DiveHubApp(
     LaunchedEffect(state.user?.id, state.loading) {
         if (state.user == null) {
             logbook.forget()
+            home.forget()
             dive.forget()
             tools.forget()
             gasPlan.forget()
@@ -206,6 +210,7 @@ private class DiveHubScreens(
     private val container: AppContainer,
     private val viewModel: MainViewModel,
     private val logbook: LogbookViewModel,
+    private val home: HomeViewModel,
     private val dive: DiveDetailViewModel,
     private val tools: ToolsViewModel,
     private val gasPlan: GasPlanViewModel,
@@ -243,6 +248,22 @@ private class DiveHubScreens(
             onChangeInstance = viewModel::connectToSelfHosted,
             onCheckInstance = viewModel::checkInstance,
             onSignIn = viewModel::signIn,
+        )
+    }
+
+    @Composable
+    override fun home(onOpenDive: (String) -> Unit, onShowAll: () -> Unit) {
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        HomeRoute(
+            viewModel = home,
+            logbook = logbook,
+            userId = state.user?.id,
+            units = state.units,
+            onOpenDive = { id ->
+                dive.open(id)
+                onOpenDive(id)
+            },
+            onShowAll = onShowAll,
         )
     }
 

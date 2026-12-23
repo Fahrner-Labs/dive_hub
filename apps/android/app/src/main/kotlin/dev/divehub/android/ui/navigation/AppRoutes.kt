@@ -16,6 +16,10 @@ internal data object SignInRoute
 @Serializable
 internal data object MainRoute
 
+/** Home, the signed-in start screen (F3, FAH-778); it joins the bottom bar at T1. */
+@Serializable
+internal data object HomeRoute
+
 @Serializable
 internal data object LogbookRoute
 

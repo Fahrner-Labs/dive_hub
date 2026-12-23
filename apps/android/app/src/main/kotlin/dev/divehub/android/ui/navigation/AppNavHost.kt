@@ -48,6 +48,9 @@ internal interface AppScreens {
     fun signIn()
 
     @Composable
+    fun home(onOpenDive: (String) -> Unit, onShowAll: () -> Unit)
+
+    @Composable
     fun logbook(
         focusDiveId: String?,
         focusPosition: Int?,
@@ -78,10 +81,11 @@ internal interface AppScreens {
 }
 
 /**
- * The signed-in/out graph (ADR 0079): `instance` and `signin` at the root, the `main` nested graph with `logbook` as
- * its start destination, `dive/{id}` above it, `tools` beside it and `settings` pushed from the account menu, with
- * `settings/debug` above settings. The bottom bar exposes the two top-level signed-in places (Logbook, Tools) and
- * saves each tab's state; a Dive is pushed above its origin, not into the bar, and Settings hides the bar.
+ * The signed-in/out graph (ADR 0079): `instance` and `signin` at the root, the `main` nested graph with `home` as
+ * its start destination, `logbook` and `tools` as the two shipped bar places, `dive/{id}` above any of them and
+ * `settings` pushed from the account menu, with `settings/debug` above settings. Home stays out of the bar until T1
+ * (Q10), so the bar shows only on the shipped tab places; a Dive is pushed above its origin, not into the bar, and
+ * Settings hides the bar.
  */
 @Composable
 internal fun AppNavHost(
@@ -108,7 +112,15 @@ internal fun AppNavHost(
             composable<SignInRoute> {
                 if (requestedDestination.value == SignInRoute) currentScreens.value.signIn()
             }
-            navigation<MainRoute>(startDestination = LogbookRoute) {
+            navigation<MainRoute>(startDestination = HomeRoute) {
+                composable<HomeRoute> {
+                    MainShell(navController) {
+                        currentScreens.value.home(
+                            onOpenDive = { id -> navController.navigate(DiveRoute(id)) { launchSingleTop = true } },
+                            onShowAll = { navController.navigate(LogbookRoute) { launchSingleTop = true } },
+                        )
+                    }
+                }
                 composable<LogbookRoute> { entry ->
                     MainShell(navController) {
                         val focusDive by entry.savedStateHandle
