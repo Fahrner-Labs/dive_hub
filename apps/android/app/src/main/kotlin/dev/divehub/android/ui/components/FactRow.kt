@@ -44,6 +44,7 @@ fun FactRow(
     notes: List<String> = emptyList(),
     showTopDivider: Boolean = false,
     valueStyle: TextStyle = DiveHubText.label,
+    valueLeading: (@Composable () -> Unit)? = null,
 ) {
     ListRowFrame(modifier = modifier, showTopDivider = showTopDivider) {
         if (LocalDensity.current.fontScale >= LargeTextFontScale) {
@@ -54,7 +55,17 @@ fun FactRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(Spacing.s1))
-                Text(value, style = valueStyle)
+                if (valueLeading != null) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.s1),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        valueLeading()
+                        Text(value, style = valueStyle)
+                    }
+                } else {
+                    Text(value, style = valueStyle)
+                }
                 mark?.let { StackedNoteText(it) }
                 notes.forEach { StackedNoteText(it) }
             }
@@ -71,7 +82,17 @@ fun FactRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Column(Modifier.weight(0.6f), horizontalAlignment = Alignment.End) {
-                    Text(value, style = valueStyle, textAlign = TextAlign.End)
+                    if (valueLeading != null) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.s1),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            valueLeading()
+                            Text(value, style = valueStyle, textAlign = TextAlign.End)
+                        }
+                    } else {
+                        Text(value, style = valueStyle, textAlign = TextAlign.End)
+                    }
                     mark?.let { NoteText(it) }
                     notes.forEach { NoteText(it) }
                 }
