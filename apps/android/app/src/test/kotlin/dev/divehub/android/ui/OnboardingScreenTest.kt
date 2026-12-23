@@ -51,7 +51,7 @@ class OnboardingScreenTest {
     }
 
     @Test
-    fun `the address is read-only while the instance is being checked`() {
+    fun `the address cannot be edited while the instance is being checked`() {
         renderInstance(checking = true, error = null)
 
         compose.onAllNodes(hasSetTextAction()).assertCountEquals(0)

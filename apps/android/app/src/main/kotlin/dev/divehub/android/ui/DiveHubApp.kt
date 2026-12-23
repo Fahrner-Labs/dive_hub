@@ -64,7 +64,6 @@ import dev.divehub.android.ui.components.Button
 import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.KitSpinner
-import dev.divehub.android.ui.components.ListRowFrame
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.android.ui.components.PasswordField
@@ -474,7 +473,6 @@ private val FieldGap = 14.dp
 private val StatusGap = 6.dp
 private val LockupGap = 10.dp
 private val LockupIconSize = 26.dp
-private val RowIconSize = 22.dp
 private val StatusIconSize = 16.dp
 private val BackOffset = 8.dp
 
@@ -709,35 +707,13 @@ private fun InstanceStatusRow(
     reachability: Reachability,
     onCheck: () -> Unit,
 ) {
-    ListRowFrame {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DiveHubIcon(
-                icon = R.drawable.ic_globe,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(RowIconSize),
-            )
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = if (isDefaultInstance) stringResource(R.string.sign_in_destination) else instanceUrl,
-                    style = DiveHubText.label,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                if (isDefaultInstance) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        instanceUrl,
-                        style = DiveHubText.meta,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                InstanceStatus(reachability, modifier = Modifier.padding(top = 2.dp))
-            }
-            if (reachability is Reachability.Unreachable) {
+    SettingsRow(
+        title = if (isDefaultInstance) stringResource(R.string.sign_in_destination) else instanceUrl,
+        subtitle = if (isDefaultInstance) instanceUrl else null,
+        icon = R.drawable.ic_globe,
+        showChevron = false,
+        trailing = if (reachability is Reachability.Unreachable) {
+            {
                 Button(
                     text = stringResource(R.string.instance_check_again),
                     onClick = onCheck,
@@ -745,7 +721,11 @@ private fun InstanceStatusRow(
                     small = true,
                 )
             }
-        }
+        } else {
+            null
+        },
+    ) {
+        InstanceStatus(reachability, modifier = Modifier.padding(top = 2.dp))
     }
 }
 

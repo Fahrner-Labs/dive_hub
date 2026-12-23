@@ -138,10 +138,11 @@ internal fun ListRowFrame(
 
 /**
  * A settings row (components.md row 12): a 22 dp muted leading icon, the title and its subtitle, an optional 18 dp
- * muted chevron that opens the next place, and an optional [content] status slot under the subtitle (the connection
- * state or a syncing spinner). A group is one [SettingsTile] with a heading above it. Disabled rows keep the `dis-fg`
- * tone at 4.5:1 and show [disabledReason] as their supporting text instead of an action (Q7); [dimmed] dims the row
- * independently of [enabled] for a busy target. A row without [onClick] is plain content, not a button.
+ * muted chevron that opens the next place, an optional [content] status slot under the subtitle (the connection
+ * state or a syncing spinner) and an optional [trailing] action at the end of the row. A group is one [SettingsTile]
+ * with a heading above it. Disabled rows keep the `dis-fg` tone at 4.5:1 and show [disabledReason] as their
+ * supporting text instead of an action (Q7); [dimmed] dims the row independently of [enabled] for a busy target. A
+ * row without [onClick] is plain content, not a button.
  */
 @Composable
 fun SettingsRow(
@@ -156,6 +157,7 @@ fun SettingsRow(
     showChevron: Boolean = enabled,
     showTopDivider: Boolean = false,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    trailing: (@Composable () -> Unit)? = null,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val titleColor = if (dimmed) DiveHubColors.disabledFg else MaterialTheme.colorScheme.onSurface
@@ -193,6 +195,7 @@ fun SettingsRow(
                 }
                 content?.invoke(this)
             }
+            trailing?.invoke()
             if (showChevron) {
                 DiveHubIcon(
                     R.drawable.ic_chevron_right,
