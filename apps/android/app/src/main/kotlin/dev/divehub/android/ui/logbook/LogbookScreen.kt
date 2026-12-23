@@ -565,7 +565,7 @@ private fun SyncingSkeleton(done: Int, total: Int) {
 }
 
 @Composable
-private fun SyncProgressBar(done: Int, total: Int, announcedDone: Int, announcedText: String) {
+internal fun SyncProgressBar(done: Int, total: Int, announcedDone: Int, announcedText: String) {
     val fraction = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
     Box(
         Modifier
@@ -627,7 +627,7 @@ private fun rememberSyncSegmentOffset(): Float {
 }
 
 @Composable
-private fun SkeletonDiveRow(index: Int) {
+internal fun SkeletonDiveRow(index: Int) {
     val scale = LocalDensity.current.fontScale
     val titleFraction = when (index % 3) {
         0 -> 0.55f
@@ -713,7 +713,7 @@ private fun EmptyPage(title: String, message: String, action: @Composable () -> 
 }
 
 @Composable
-private fun EmptyTile(title: String, message: String, action: @Composable () -> Unit) {
+internal fun EmptyTile(title: String, message: String, action: @Composable () -> Unit) {
     Tile {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
             Text(
@@ -989,7 +989,7 @@ private fun ResultLine(data: DiveListView) {
 }
 
 @Composable
-private fun summaryFigures(data: DiveListView?, locale: Locale, imperial: Boolean): List<SummaryFigure> {
+internal fun summaryFigures(data: DiveListView?, locale: Locale, imperial: Boolean): List<SummaryFigure> {
     val context = LocalContext.current
     val divesLabel = stringResource(R.string.logbook_figure_dives)
     val waterLabel = stringResource(R.string.logbook_figure_water)
@@ -1048,7 +1048,7 @@ private fun MonthHead(context: Context, month: String, dives: Int?, durationSeco
 }
 
 @Composable
-private fun LogbookDiveRow(
+internal fun LogbookDiveRow(
     dive: DiveListViewDivesItem,
     scaleM: Double,
     providerName: (String) -> String,
