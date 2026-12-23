@@ -88,6 +88,23 @@ class BottomSheetScreenshotTest {
         capture("bottom_sheet_narrow_2x_de_light.png")
     }
 
+    @Test
+    fun `bottom sheet row with a supporting line in light`() {
+        render(darkTheme = false) {
+            BottomSheet(onDismissRequest = {}) {
+                BottomSheetRow("Settings", onClick = {}, icon = R.drawable.ic_settings)
+                BottomSheetRow(
+                    text = "Sign out",
+                    onClick = {},
+                    icon = R.drawable.ic_log_out,
+                    subtitle = "2 changes not synced. You are asked first.",
+                )
+            }
+        }
+        compose.waitForIdle()
+        capture("bottom_sheet_supporting_light.png")
+    }
+
     @Composable
     private fun ActionSheet() {
         BottomSheet(onDismissRequest = {}) {

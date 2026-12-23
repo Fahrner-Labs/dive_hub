@@ -1,6 +1,5 @@
 package dev.divehub.android.ui.settings
 
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,7 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -37,15 +35,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -70,16 +64,15 @@ import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.Dialog
 import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.KitSpinner
-import dev.divehub.android.ui.components.ListRowFrame
 import dev.divehub.android.ui.components.Radius
+import dev.divehub.android.ui.components.SettingsRow
+import dev.divehub.android.ui.components.SettingsTile
 import dev.divehub.android.ui.formatSyncTime
 import dev.divehub.android.ui.successColor
 import java.util.Locale
 
 private val SettingsGutter = 14.dp
 private val TileListVerticalInset = 2.dp
-private val RowIcon = 22.dp
-private val RowChevron = 18.dp
 private val StatusIcon = 16.dp
 private val StatusGap = 6.dp
 private val RadioSize = 22.dp
@@ -195,7 +188,7 @@ fun SettingsScreen(
                 ),
         ) {
             SettingsGroup(R.string.settings_section_connection) {
-                SettingsTileRow(
+                SettingsRow(
                     icon = R.drawable.ic_globe,
                     title = stringResource(R.string.settings_instance),
                     subtitle = state.instanceUrl,
@@ -204,13 +197,14 @@ fun SettingsScreen(
                 ) {
                     ConnectionStatus(connected = state.connected, offline = state.offline, syncedAt = state.syncedAt)
                 }
-                SettingsTileRow(
+                SettingsRow(
                     icon = R.drawable.ic_refresh_cw,
                     title = stringResource(R.string.settings_sync_now),
                     onClick = onSyncNow,
                     enabled = !state.syncing && !offlineOrNever,
                     dimmed = offlineOrNever,
                     disabledReason = if (offlineOrNever) stringResource(R.string.settings_sync_needs) else null,
+                    showChevron = false,
                     showTopDivider = true,
                 ) {
                     if (state.syncing) {
@@ -231,7 +225,7 @@ fun SettingsScreen(
                         }
                     }
                 }
-                SettingsTileRow(
+                SettingsRow(
                     icon = R.drawable.ic_clock,
                     title = stringResource(R.string.settings_polling_interval),
                     subtitle = stringResource(R.string.settings_polling_interval_value, state.pollingIntervalMinutes),
@@ -245,7 +239,7 @@ fun SettingsScreen(
             if (showScan) {
                 Spacer(Modifier.height(Spacing.s4))
                 SettingsGroup(R.string.settings_section_logbook) {
-                    SettingsTileRow(
+                    SettingsRow(
                         icon = R.drawable.ic_qr_code,
                         title = stringResource(R.string.settings_scan),
                         subtitle = stringResource(R.string.settings_scan_summary),
@@ -258,27 +252,30 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(Spacing.s4))
             SettingsGroup(R.string.settings_section_account) {
-                SettingsTileRow(
+                SettingsRow(
                     icon = R.drawable.ic_user,
                     title = stringResource(R.string.settings_signed_in_as),
                     subtitle = account.takeIf { it.isNotEmpty() },
+                    showChevron = false,
                 )
-                SettingsTileRow(
+                SettingsRow(
                     icon = R.drawable.ic_log_out,
                     title = stringResource(R.string.sign_out),
                     onClick = { confirmingSignOut = true },
+                    showChevron = false,
                     showTopDivider = true,
                 )
             }
 
             Spacer(Modifier.height(Spacing.s4))
             SettingsGroup(R.string.settings_section_about) {
-                SettingsTileRow(
+                SettingsRow(
                     icon = R.drawable.ic_info,
                     title = stringResource(R.string.settings_version),
                     subtitle = stringResource(R.string.settings_version_value, versionName, versionCode),
+                    showChevron = false,
                 )
-                SettingsTileRow(
+                SettingsRow(
                     icon = R.drawable.ic_file_text,
                     title = stringResource(R.string.settings_licenses),
                     subtitle = stringResource(R.string.settings_licenses_summary),
@@ -286,7 +283,7 @@ fun SettingsScreen(
                     showChevron = true,
                     showTopDivider = true,
                 )
-                SettingsTileRow(
+                SettingsRow(
                     icon = R.drawable.ic_bug,
                     title = stringResource(R.string.settings_section_debug),
                     subtitle = stringResource(R.string.settings_debug_summary),
@@ -375,107 +372,6 @@ private fun SettingsGroup(@StringRes title: Int, content: @Composable ColumnScop
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     SettingsTile(content = content)
-}
-
-/** The list tile surface from the kit (row 5) with the F2 frame's compact 2 dp top and bottom inset. */
-@Composable
-private fun SettingsTile(content: @Composable ColumnScope.() -> Unit) {
-    val shadow = DiveHubColors.tileShadow
-    val shape = RoundedCornerShape(Radius.tile)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .shadow(
-                elevation = shadow.elevation,
-                shape = shape,
-                clip = false,
-                ambientColor = shadow.ambient,
-                spotColor = shadow.spot,
-            )
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surface, shape)
-            .drawWithContent {
-                drawContent()
-                if (shadow.insetHighlight != Color.Transparent) {
-                    val stroke = 1.dp.toPx()
-                    val inset = stroke / 2f
-                    drawRoundRect(
-                        color = shadow.insetHighlight,
-                        topLeft = Offset(inset, inset),
-                        size = Size(size.width - stroke, size.height - stroke),
-                        cornerRadius = CornerRadius(
-                            (Radius.tile.toPx() - inset).coerceAtLeast(0f),
-                            (Radius.tile.toPx() - inset).coerceAtLeast(0f),
-                        ),
-                        style = Stroke(width = stroke),
-                    )
-                }
-            }
-            .padding(horizontal = Spacing.s4, vertical = TileListVerticalInset),
-        content = content,
-    )
-}
-
-/**
- * A settings row from F2 (kit row 12): 22 dp leading icon, title and subtitle, optional chevron. A row with
- * [onClick] is one button target; disabled rows keep the `dis-fg` tone and show [disabledReason]. [content] adds a
- * row's status line (the connection state, or the syncing spinner) under the subtitle.
- */
-@Composable
-private fun SettingsTileRow(
-    @DrawableRes icon: Int,
-    title: String,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    onClick: (() -> Unit)? = null,
-    enabled: Boolean = true,
-    dimmed: Boolean = !enabled,
-    disabledReason: String? = null,
-    showChevron: Boolean = false,
-    showTopDivider: Boolean = false,
-    content: (@Composable ColumnScope.() -> Unit)? = null,
-) {
-    val titleColor = if (dimmed) DiveHubColors.disabledFg else MaterialTheme.colorScheme.onSurface
-    val iconTint = if (dimmed) DiveHubColors.disabledFg else MaterialTheme.colorScheme.onSurfaceVariant
-    ListRowFrame(
-        modifier = modifier,
-        onClick = onClick,
-        enabled = enabled,
-        showTopDivider = showTopDivider,
-    ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DiveHubIcon(
-                icon = icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(RowIcon),
-            )
-            Column(Modifier.weight(1f)) {
-                Text(title, style = DiveHubText.label, color = titleColor)
-                subtitle?.let {
-                    Spacer(Modifier.height(2.dp))
-                    Text(it, style = DiveHubText.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (!enabled && disabledReason != null) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(disabledReason, style = DiveHubText.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                content?.invoke(this)
-            }
-            if (showChevron) {
-                DiveHubIcon(
-                    R.drawable.ic_chevron_right,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(RowChevron),
-                )
-            }
-        }
-    }
 }
 
 /**

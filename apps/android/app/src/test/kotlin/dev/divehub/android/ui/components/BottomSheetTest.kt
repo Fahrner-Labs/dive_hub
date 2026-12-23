@@ -151,6 +151,45 @@ class BottomSheetTest {
     }
 
     @Test
+    fun `a sheet row with a supporting line keeps 48 dp and clicks the whole row`() {
+        var clicked = 0
+        render {
+            BottomSheet(onDismissRequest = {}) {
+                BottomSheetRow(
+                    text = "Sign out",
+                    onClick = { clicked++ },
+                    icon = R.drawable.ic_log_out,
+                    subtitle = "2 changes not synced. You are asked first.",
+                )
+            }
+        }
+
+        compose.onNodeWithText("Sign out")
+            .assertIsDisplayed()
+            .assertHasClickAction()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        compose.onNodeWithText("2 changes not synced. You are asked first.").assertIsDisplayed()
+        assertEquals(1, clicked)
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `a sheet row with a supporting line at large text stays at least 48 dp`() {
+        render {
+            BottomSheet(onDismissRequest = {}) {
+                BottomSheetRow(
+                    text = "Sign out",
+                    onClick = {},
+                    subtitle = "2 changes not synced. You are asked first.",
+                )
+            }
+        }
+
+        compose.onNodeWithText("Sign out").assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
     fun `a sheet row with an icon keeps the icon decorative`() {
         render {
             BottomSheet(onDismissRequest = {}) {

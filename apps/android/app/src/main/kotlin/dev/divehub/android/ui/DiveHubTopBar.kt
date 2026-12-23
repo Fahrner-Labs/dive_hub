@@ -5,14 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,16 +33,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -63,10 +54,12 @@ import dev.divehub.android.R
 import dev.divehub.android.ui.components.Avatar
 import dev.divehub.android.ui.components.AvatarButton
 import dev.divehub.android.ui.components.BottomSheet
+import dev.divehub.android.ui.components.BottomSheetRow
 import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.Dialog
 import dev.divehub.android.ui.components.DiveHubIcon
-import dev.divehub.android.ui.components.Radius
+import dev.divehub.android.ui.components.PressFocusStyle
+import dev.divehub.android.ui.components.rememberPressFocus
 import dev.divehub.android.ui.components.SkeletonBar
 import dev.divehub.android.ui.components.SkeletonDelayMs
 import dev.divehub.android.ui.components.rememberSkeletonAlpha
@@ -79,19 +72,11 @@ private val TopBarHeight = 56.dp
 /** A top-bar action's target; the Lucide glyph is 24 dp inside it. */
 private val TopBarActionSize = 48.dp
 
-private val AccountAvatarTarget = 48.dp
-private val AccountAvatarSize = 34.dp
-private val AccountAvatarIcon = 18.dp
-private val AccountRowIcon = 22.dp
 private val AccountHeaderAvatarGap = 14.dp
 private val AccountHeaderBottom = 12.dp
 private val AccountHeaderGap = 4.dp
 private val AccountRowGap = 16.dp
 private val AccountRowPadding = 6.dp
-private val AccountPressInsetX = 12.dp
-private val AccountPressInsetY = 2.dp
-private val AccountFocusWidth = 2.dp
-private val AccountFocusOffset = 2.dp
 private const val AccountNameLine = 20
 
 private val AccountNameStyle: TextStyle = DiveHubText.body.copy(
@@ -99,8 +84,6 @@ private val AccountNameStyle: TextStyle = DiveHubText.body.copy(
     lineHeight = AccountNameLine.sp,
     fontWeight = FontWeight.Medium,
 )
-
-private val AccountRowStyle: TextStyle = DiveHubText.body.copy(fontSize = 15.sp, lineHeight = AccountNameLine.sp)
 
 /** The account menu the signed-in top-level top bars open (F2, A-09), provided by the shell. */
 data class AccountMenuModel(
@@ -116,10 +99,6 @@ val LocalAccountMenu = staticCompositionLocalOf<AccountMenuModel?> { null }
 
 /** The account menu sheet's test tag. */
 internal const val AccountMenuSheetTag = "account_menu_sheet"
-
-/** Focus ring: 2 dp `focus` at a 2 dp offset around a target, as on the kit sheet and the bottom bar. */
-private val TopBarFocusInset = 2.dp
-private val TopBarFocusWidth = 2.dp
 
 /** A title's skeleton bar, sized in the final title's line box so the bar never changes the bar's height. */
 private val TitleSkeletonWidth = 120.dp
@@ -181,7 +160,15 @@ fun DiveHubTopBar(
     var accountOpen by rememberSaveable { mutableStateOf(false) }
     var confirmingSignOut by rememberSaveable { mutableStateOf(false) }
     val trailingAvatar: (@Composable () -> Unit)? = avatar ?: topLevelAccount?.let { model ->
-        { AccountAvatarButton(account = model, onClick = { accountOpen = true }) }
+        {
+            val label = stringResource(R.string.account_menu_title)
+            val displayName = model.name?.takeIf { it.isNotBlank() }
+            AvatarButton(
+                initials = displayName?.let { initials(it) },
+                contentDescription = label,
+                onClick = { accountOpen = true },
+            )
+        }
     }
     Box(
         Modifier
@@ -434,17 +421,12 @@ internal fun TopBarActionButton(
     enabled: Boolean = true,
     stateText: String? = null,
 ) {
-    val sourceFocused by interactions.collectIsFocusedAsState()
-    val pressed by interactions.collectIsPressedAsState()
-    var nativeFocused by remember { mutableStateOf(false) }
-    val focused = enabled && (sourceFocused || nativeFocused)
-    val focusColor = DiveHubColors.focus
-    val pressColor = DiveHubColors.press
     val iconTint = if (enabled) tint else DiveHubColors.disabledFg
+    val pressFocus = rememberPressFocus(interactions, enabled, PressFocusStyle.Circle)
     Box(
         modifier = Modifier
             .size(TopBarActionSize)
-            .onFocusChanged { nativeFocused = it.isFocused }
+            .then(pressFocus.focus)
             .clickable(
                 interactionSource = interactions,
                 indication = null,
@@ -456,20 +438,7 @@ internal fun TopBarActionButton(
                 contentDescription = label
                 if (stateText != null) stateDescription = stateText
             }
-            .drawBehind {
-                if (pressed && enabled) {
-                    drawCircle(color = pressColor)
-                }
-                if (focused) {
-                    val stroke = TopBarFocusWidth.toPx()
-                    val inset = TopBarFocusInset.toPx()
-                    drawCircle(
-                        color = focusColor,
-                        radius = size.minDimension / 2f + inset + stroke / 2f,
-                        style = Stroke(width = stroke),
-                    )
-                }
-            }
+            .then(pressFocus.draw)
             .clip(CircleShape)
             .indication(interactions, ripple()),
         contentAlignment = Alignment.Center,
@@ -516,67 +485,6 @@ private fun TitleSkeleton(lineBox: Dp, lines: Int) {
     }
 }
 
-
-/** The F2 avatar target (A-09): the kit AvatarButton, or a `user` icon when the account has no name. */
-@Composable
-private fun AccountAvatarButton(account: AccountMenuModel, onClick: () -> Unit) {
-    val label = stringResource(R.string.account_menu_title)
-    val displayName = account.name?.takeIf { it.isNotBlank() }
-    val avatarInitials = displayName?.let { initials(it) }
-    if (!avatarInitials.isNullOrBlank()) {
-        AvatarButton(initials = avatarInitials, contentDescription = label, onClick = onClick)
-        return
-    }
-    val interactions = remember { MutableInteractionSource() }
-    val pressed by interactions.collectIsPressedAsState()
-    val sourceFocused by interactions.collectIsFocusedAsState()
-    var nativeFocused by remember { mutableStateOf(false) }
-    val focused = sourceFocused || nativeFocused
-    val pressColor = DiveHubColors.press
-    val focusColor = DiveHubColors.focus
-    Box(
-        modifier = Modifier
-            .size(AccountAvatarTarget)
-            .onFocusChanged { nativeFocused = it.isFocused }
-            .clickable(
-                interactionSource = interactions,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .semantics(mergeDescendants = true) { contentDescription = label }
-            .drawBehind {
-                val radius = size.minDimension / 2f
-                if (pressed) drawCircle(color = pressColor, radius = radius)
-                if (focused) {
-                    val stroke = AccountFocusWidth.toPx()
-                    drawCircle(
-                        color = focusColor,
-                        radius = radius - AccountFocusOffset.toPx() - stroke / 2f,
-                        style = Stroke(width = stroke),
-                    )
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier
-                .size(AccountAvatarSize)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surface, CircleShape)
-                .border(1.dp, DiveHubColors.border, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            DiveHubIcon(
-                icon = R.drawable.ic_user,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(AccountAvatarIcon),
-            )
-        }
-    }
-}
-
 /** The account menu inside the kit BottomSheet (A-09): header block, Settings and Sign out. */
 @Composable
 internal fun AccountMenuSheet(
@@ -590,12 +498,14 @@ internal fun AccountMenuSheet(
         modifier = Modifier.testTag(AccountMenuSheetTag),
     ) {
         AccountMenuHeader(account)
-        AccountMenuRow(
+        BottomSheetRow(
             icon = R.drawable.ic_settings,
             text = stringResource(R.string.settings_title),
             onClick = onOpenSettings,
+            iconGap = AccountRowGap,
+            verticalPadding = AccountRowPadding,
         )
-        AccountMenuRow(
+        BottomSheetRow(
             icon = R.drawable.ic_log_out,
             text = stringResource(R.string.sign_out),
             onClick = onSignOut,
@@ -608,6 +518,8 @@ internal fun AccountMenuSheet(
             } else {
                 null
             },
+            iconGap = AccountRowGap,
+            verticalPadding = AccountRowPadding,
         )
     }
 }
@@ -625,11 +537,7 @@ private fun AccountMenuHeader(account: AccountMenuModel) {
             horizontalArrangement = Arrangement.spacedBy(AccountHeaderAvatarGap),
             verticalAlignment = Alignment.Top,
         ) {
-            if (!avatarInitials.isNullOrBlank()) {
-                Avatar(initials = avatarInitials)
-            } else {
-                AccountAvatarIconCircle()
-            }
+            Avatar(initials = avatarInitials)
             Column(Modifier.weight(1f)) {
                 val firstLine = displayName ?: email.orEmpty()
                 if (firstLine.isNotEmpty()) {
@@ -662,95 +570,5 @@ private fun AccountMenuHeader(account: AccountMenuModel) {
                 .background(DiveHubColors.border),
         )
         Spacer(Modifier.height(AccountHeaderGap))
-    }
-}
-
-@Composable
-private fun AccountAvatarIconCircle() {
-    Box(
-        Modifier
-            .size(AccountAvatarSize)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surface, CircleShape)
-            .border(1.dp, DiveHubColors.border, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        DiveHubIcon(
-            icon = R.drawable.ic_user,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(AccountAvatarIcon),
-        )
-    }
-}
-
-@Composable
-private fun AccountMenuRow(
-    @DrawableRes icon: Int,
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-) {
-    val interactions = remember { MutableInteractionSource() }
-    val pressed by interactions.collectIsPressedAsState()
-    val sourceFocused by interactions.collectIsFocusedAsState()
-    var nativeFocused by remember { mutableStateOf(false) }
-    val focused = sourceFocused || nativeFocused
-    val pressColor = DiveHubColors.press
-    val focusColor = DiveHubColors.focus
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .onFocusChanged { nativeFocused = it.isFocused }
-            .clickable(
-                interactionSource = interactions,
-                indication = ripple(),
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .semantics(mergeDescendants = true) {}
-            .drawBehind {
-                val radius = Radius.control.toPx()
-                if (pressed) {
-                    val insetX = AccountPressInsetX.toPx()
-                    val insetY = AccountPressInsetY.toPx()
-                    drawRoundRect(
-                        color = pressColor,
-                        topLeft = Offset(-insetX, insetY),
-                        size = Size(size.width + insetX * 2, (size.height - insetY * 2).coerceAtLeast(0f)),
-                        cornerRadius = CornerRadius(radius, radius),
-                    )
-                }
-                if (focused) {
-                    val stroke = AccountFocusWidth.toPx()
-                    val center = AccountFocusOffset.toPx() + stroke / 2f
-                    drawRoundRect(
-                        color = focusColor,
-                        topLeft = Offset(-center, -center),
-                        size = Size(size.width + center * 2, size.height + center * 2),
-                        cornerRadius = CornerRadius(radius + center, radius + center),
-                        style = Stroke(width = stroke),
-                    )
-                }
-            }
-            .padding(vertical = AccountRowPadding),
-        horizontalArrangement = Arrangement.spacedBy(AccountRowGap),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        DiveHubIcon(
-            icon = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(AccountRowIcon),
-        )
-        Column(Modifier.weight(1f)) {
-            Text(text, style = AccountRowStyle, color = MaterialTheme.colorScheme.onSurface)
-            subtitle?.let {
-                Spacer(Modifier.height(2.dp))
-                Text(it, style = DiveHubText.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
     }
 }

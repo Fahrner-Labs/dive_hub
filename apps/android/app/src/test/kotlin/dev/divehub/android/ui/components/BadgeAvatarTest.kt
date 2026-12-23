@@ -104,6 +104,32 @@ class BadgeAvatarTest {
         assertEquals(1, clicks)
     }
 
+    @Test
+    fun `a no-name avatar button is a 48 dp target with the user icon and click`() {
+        var clicks = 0
+        render {
+            Column {
+                Box(Modifier.testTag("no_name_avatar")) { Avatar(initials = null) }
+                AvatarButton(
+                    initials = null,
+                    contentDescription = "Account menu",
+                    onClick = { clicks += 1 },
+                )
+            }
+        }
+
+        val avatar = compose.onNodeWithTag("no_name_avatar").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertEquals(34f, (avatar.right - avatar.left).value, 0.5f)
+        assertEquals(34f, (avatar.bottom - avatar.top).value, 0.5f)
+        compose.onNodeWithContentDescription("Account menu")
+            .assertHasClickAction()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertEquals(1, clicks)
+    }
+
     private fun render(content: @Composable () -> Unit) {
         compose.setContent {
             DiveHubTheme(darkTheme = false) {
