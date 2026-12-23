@@ -69,9 +69,9 @@ and `different` meant same meaning, visibly different drawing. The **K2 verdict*
 | warn | Warning notice (triangle) | `triangle-alert` | none (Notice has no icon) | `ic_triangle_alert.xml` | **exact** | notice icons are fixed shapes per level; mockup vs Lucide close |
 | plus | Add | `plus` | none | `ic_plus.xml` | **exact** | mockup vs Lucide close |
 | pin | Places | `map-pin` | none | `ic_map_pin.xml` | **exact** | mockup vs Lucide close |
-| qr | Scan a code (Settings) | `qr-code` | none | `ic_qr_code.xml` (built with F2) | not in K2 | new in F2; drawn on the F2 sheet ([FAH-765/mockup.html](FAH-765/mockup.html)), not compared with a mockup symbol |
-| file | Open-source licences | `file-text` | none | `ic_file_text.xml` (built with F2) | not in K2 | new in F2; drawn on the F2 sheet |
-| bug | Debug | `bug` | none | `ic_bug.xml` (built with F2) | not in K2 | new in F2; drawn on the F2 sheet |
+| qr | Scan a code (Settings) | `qr-code` | none | `ic_qr_code.xml` (built in S2, FAH-776) | not in K2 | new in F2; drawn on the F2 sheet ([FAH-765/mockup.html](FAH-765/mockup.html)), not compared with a mockup symbol |
+| file | Open-source licences | `file-text` | none | `ic_file_text.xml` (built in S2, FAH-776) | not in K2 | new in F2; drawn on the F2 sheet |
+| bug | Debug | `bug` | none | `ic_bug.xml` (built in S2, FAH-776) | not in K2 | new in F2; drawn on the F2 sheet |
 | refresh | Sync now, Try again | `refresh-cw` | none | `ic_refresh_cw.xml` (built with S1a) | not in K2 | drawn on the F1 Logbook and F2 frames; added in S1a (FAH-772) |
 | cloud-off | Offline status | `cloud-off` | none | `ic_cloud_off.xml` (built with S1a) | not in K2 | drawn on the F1 Logbook and F2 frames; added in S1a (FAH-772) |
 | flag | Brand lockup | `flag` | `ic_launcher_foreground` | keep brand mark | n/a: brand mark kept | the diver-down flag is the brand mark, not a Lucide icon: **no mapping**, keep the mark; mockup vs Lucide different (Lucide waving) |

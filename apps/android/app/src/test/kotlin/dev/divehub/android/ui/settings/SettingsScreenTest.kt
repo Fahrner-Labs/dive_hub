@@ -16,7 +16,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import dev.divehub.android.ui.DiveHubTheme
@@ -65,9 +64,11 @@ class SettingsScreenTest {
 
         compose.onNodeWithText("https://dive.example").assertIsDisplayed()
         compose.onNodeWithText("Connected").assertIsDisplayed()
-        compose.onNodeWithText("elena@example.com").assertIsDisplayed()
+        compose.onNodeWithText("Elena · elena@example.com").assertIsDisplayed()
         compose.onNodeWithText("0.1.0 (1001)").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Polling ·", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Open-source licences").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Poppins, IBM Plex Sans, Lucide, ZXing").assertIsDisplayed()
     }
 
     @Test
@@ -90,7 +91,19 @@ class SettingsScreenTest {
     fun `offline before the first sync says so beside the instance`() {
         render(connected = false, syncedAt = null)
 
-        compose.onNodeWithText("Offline — not synced yet.").assertIsDisplayed()
+        compose.onNodeWithText("Offline. Not synced yet.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `offline disables sync now and says it needs a connection`() {
+        render(connected = false, offline = true)
+
+        compose.onNodeWithText("Sync now").assertIsNotEnabled()
+        compose.onNodeWithText("Needs a connection.").assertIsDisplayed()
+
+        compose.onNodeWithText("Sync now").performClick()
+
+        assertEquals(0, syncs)
     }
 
     @Test
@@ -181,41 +194,36 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun `sign out is an icon on the account row and asks first`() {
+    fun `sign out is a plain row in the account group and asks first`() {
         render()
 
         compose.onNodeWithText("Signing out removes the session and the local data from this device.").assertDoesNotExist()
-
-        val headline = compose.onNodeWithText("Signed in as").getBoundsInRoot()
-        val email = compose.onNodeWithText("elena@example.com").getBoundsInRoot()
-        val icon = compose.onNodeWithContentDescription("Sign out").getBoundsInRoot()
-        val screen = compose.onRoot().getBoundsInRoot()
-        val iconCentre = (icon.top + icon.bottom) / 2
-        assertTrue("sign-out icon ${icon.left} is not in the trailing quarter of the ${screen.right} screen", icon.left >= screen.right * 0.75f)
-        assertTrue(
-            "sign-out icon centre $iconCentre is outside the account row ($headline–$email)",
-            iconCentre >= headline.top && iconCentre <= email.bottom,
-        )
-
-        compose.onNodeWithText("Signed in as").performClick()
-        compose.onNodeWithText("Sign out?").assertDoesNotExist()
-
-        compose.onNodeWithContentDescription("Sign out").performClick()
+        compose.onNodeWithText("Sign out").performScrollTo().performClick()
         compose.onNodeWithText("Sign out?").assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
         assertEquals(0, signOuts)
 
-        compose.onNodeWithContentDescription("Sign out").performClick()
-        compose.onNodeWithText("Sign out").performClick()
+        compose.onNodeWithText("Sign out").performScrollTo().performClick()
+        compose.onAllNodesWithText("Sign out").onLast().performClick()
 
         assertEquals(1, signOuts)
+    }
+
+    @Test
+    fun `the settings page has a back action`() {
+        var backs = 0
+        render(onBack = { backs += 1 })
+
+        compose.onNodeWithContentDescription("Back").performClick()
+
+        assertEquals(1, backs)
     }
 
     @Test
     fun `the licenses entry shows the bundled font and library licences`() {
         render()
 
-        compose.onNodeWithText("Open-source licenses").performClick()
+        compose.onNodeWithText("Open-source licences").performScrollTo().performClick()
         compose.onNodeWithText("Poppins (SIL Open Font License 1.1)", substring = true).assertIsDisplayed()
         compose.onNodeWithText("IBM Plex Sans (SIL Open Font License 1.1)", substring = true).assertIsDisplayed()
         compose.onNodeWithText("ZXing (Apache License 2.0)", substring = true).assertIsDisplayed()
@@ -230,6 +238,7 @@ class SettingsScreenTest {
         syncedAt: String? = "2026-11-18T12:00:00Z",
         syncing: Boolean = false,
         offline: Boolean = false,
+        onBack: () -> Unit = {},
     ) {
         compose.setContent {
             DiveHubTheme(darkTheme = false) {
@@ -242,6 +251,7 @@ class SettingsScreenTest {
                         offline = offline,
                     ),
                     email = "elena@example.com",
+                    name = "Elena",
                     versionName = "0.1.0",
                     versionCode = 1001,
                     onChangeInstance = { changes += 1 },
@@ -249,6 +259,7 @@ class SettingsScreenTest {
                     onSignOut = { signOuts += 1 },
                     onOpenDebug = { debugs += 1 },
                     onSetPollingInterval = { pollingIntervals += it },
+                    onBack = onBack,
                 )
             }
         }

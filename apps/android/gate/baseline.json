@@ -14,11 +14,6 @@
       "count": 5
     }
   },
-  "apps/android/app/src/main/kotlin/dev/divehub/android/ui/settings/SettingsScreen.kt": {
-    "material-text-button": {
-      "count": 6
-    }
-  },
   "apps/android/app/src/main/kotlin/dev/divehub/android/ui/tools/GasPlanScreen.kt": {
     "material-text-button": {
       "count": 5
