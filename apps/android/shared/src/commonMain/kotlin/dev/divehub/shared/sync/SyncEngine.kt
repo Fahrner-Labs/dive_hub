@@ -661,10 +661,11 @@ class SyncEngine(
                     refreshDivers = true
                 }
                 // A Recording lives inside its Dive's detail; refetch the parent when the store already holds it. One
-                // it does not hold arrives with the Dive's own event. Device, centre and equipment rows are not part
-                // of this store in v1, so their hints are ignored.
+                // it does not hold arrives with the Dive's own event. A revision may have rewritten its samples even
+                // when the Dive's detail is unchanged, so its profiles are stale either way. Device, centre and
+                // equipment rows are not part of this store in v1, so their hints are ignored.
                 "recording" -> store.recordingIncludingDeleted(event.entityId)?.let {
-                    fetchAndStoreDetail(it.diveId, now)
+                    fetchAndStoreDetail(it.diveId, now, recordingRevised = true)
                 }
                 else -> Unit
             }
@@ -823,14 +824,16 @@ class SyncEngine(
 
     /**
      * One Dive's detail into the store, with its profile checkpoint back to pending only when the Dive's version or
-     * its Recordings really changed; an unchanged refetch leaves both alone. A 404 (deleted) or 403 (the scope shrank,
-     * ADR 0083 D1) writes a tombstone: the cached row is kept rather than removed.
+     * its Recordings really changed, or when [recordingRevised] says a Recording hint may have rewritten its samples;
+     * an unchanged refetch leaves both alone otherwise. A 404 (deleted) or 403 (the scope shrank, ADR 0083 D1) writes
+     * a tombstone: the cached row is kept rather than removed.
      */
-    private suspend fun fetchAndStoreDetail(diveId: String, now: String): Boolean = try {
+    private suspend fun fetchAndStoreDetail(diveId: String, now: String, recordingRevised: Boolean = false): Boolean = try {
         val detail = fetchJson<DiveView>("/api/dives/${diveId.encodeURLParameter()}")
         store.transaction {
-            if (store.diveDetailChanged(detail)) {
-                writeDetail(detail)
+            val changed = store.diveDetailChanged(detail)
+            if (changed) writeDetail(detail)
+            if (changed || recordingRevised) {
                 store.saveCheckpoint(pendingProfileCheckpoint(diveId, now))
             }
         }

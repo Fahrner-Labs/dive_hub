@@ -628,6 +628,38 @@ class SyncRefreshTest {
     }
 
     @Test
+    fun `a Recording hint refetches its samples even when its Dive detail is unchanged`() = runTest {
+        val harness = seededWithFeed()
+        harness.engine.syncProfiles()
+        assertTrue(harness.engine.profileSynced("dive-1"))
+        RefreshData.samplePeak["recording-dive-1"] = 40.0
+        RefreshData.feedEntries += FeedEntry("recording", "recording-dive-1")
+
+        assertEquals(SyncResult.Complete, harness.engine.refresh())
+
+        assertFalse(harness.engine.profileSynced("dive-1"))
+        harness.paths.clear()
+        harness.refresher.profilesOnce()
+
+        assertTrue(harness.paths.any { it.startsWith("/api/recordings/recording-dive-1/samples") })
+        assertTrue(store.series("recording-dive-1", "depth")!!.valuesJson.contains("40.0"))
+        assertTrue(harness.engine.profileSynced("dive-1"))
+    }
+
+    @Test
+    fun `a Recording hint for a Recording the store does not hold does nothing`() = runTest {
+        val harness = seededWithFeed()
+        harness.engine.syncProfiles()
+        assertTrue(harness.engine.profileSynced("dive-1"))
+        RefreshData.feedEntries += FeedEntry("recording", "recording-unknown")
+
+        assertEquals(SyncResult.Complete, harness.engine.refresh())
+
+        assertTrue(harness.paths.none { it == "/api/dives/dive-1" })
+        assertTrue(harness.engine.profileSynced("dive-1"))
+    }
+
+    @Test
     fun `a replay of a Recording marks profiles pending and replaces its samples while keeping the stored profile shown`() = runTest {
         val harness = seeded()
         harness.engine.syncProfiles()
