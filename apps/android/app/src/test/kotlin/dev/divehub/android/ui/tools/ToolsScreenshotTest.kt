@@ -1,6 +1,7 @@
 package dev.divehub.android.ui.tools
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.down
@@ -10,9 +11,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.divehub.android.ui.AccountMenuModel
@@ -86,6 +89,10 @@ class ToolsScreenshotTest {
         compose.onNodeWithText("The mix").assertExists()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("MOD at 1.4 bar"))
         compose.onNodeWithText("No-decompression").assertExists()
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText("No-decompression", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertEquals("the limit label broke inside its word", 1, layouts.single().lineCount)
         compose.onNodeWithText("MOD at 1.4 bar").assertIsDisplayed()
         capture("tools_gas_default.png")
     }
@@ -213,6 +220,17 @@ class ToolsScreenshotTest {
         render(state(frameInputs(), personalizedSources()), darkTheme = true)
         compose.onNodeWithText("The answer").assertIsDisplayed()
         capture("tools_gas_dark.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
+    fun `the default answer in German keeps the limit label beside its value`() {
+        render(state(frameInputs(), personalizedSources()))
+        compose.onNodeWithText("Gaszahlen").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Nullzeit"))
+        compose.onNodeWithText("Nullzeit").assertExists()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("MOD bei 1,4 bar"))
+        capture("tools_gas_de.png")
     }
 
     @Test

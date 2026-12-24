@@ -1,8 +1,10 @@
 package dev.divehub.android.ui.tools
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
@@ -211,6 +213,7 @@ class PersonalizedScreenshotTest {
         )
         compose.onNodeWithText("Based on dives synced as of 18 Nov 2026, 09:00.").assertIsDisplayed()
         compose.onNodeWithText("What the dives leave in you").assertIsDisplayed()
+        compose.onAllNodesWithText("Flying after the last dive").assertCountEquals(1)
         capture("loadings_default.png")
     }
 

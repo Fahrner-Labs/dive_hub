@@ -258,7 +258,6 @@ private fun LoadingsAnswer(answer: ApiDiversIdLoadingsGet200Response) {
                         noFly.hours,
                     ),
                     level = NoticeLevel.Warning,
-                    title = stringResource(R.string.tools_loadings_no_fly),
                 )
             }
             ExternalLink(noFly.source.title, noFly.source.url)
