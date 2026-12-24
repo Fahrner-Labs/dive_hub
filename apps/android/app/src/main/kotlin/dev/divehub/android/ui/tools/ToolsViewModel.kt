@@ -20,6 +20,7 @@ import dev.divehub.shared.tools.pressureFromDisplay
 import dev.divehub.shared.tools.assembleToolSources
 import dev.divehub.shared.tools.bottomTime
 import dev.divehub.shared.tools.gasNumbers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,7 +69,10 @@ data class ToolsUiState(
  * The offline tools (FAH-274; ADR 0032). All maths is in `shared/tools` and `shared/planning`; this only holds the
  * typed inputs, assembles the synced Diver's values once, and keeps the last answer.
  */
-class ToolsViewModel(private val store: DiveStore) : ViewModel() {
+class ToolsViewModel(
+    private val store: DiveStore,
+    private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
+) : ViewModel() {
     private val _state = MutableStateFlow(ToolsUiState())
     val state: StateFlow<ToolsUiState> = _state.asStateFlow()
 
@@ -104,7 +108,8 @@ class ToolsViewModel(private val store: DiveStore) : ViewModel() {
 
     private fun load() {
         loadJob?.cancel()
-        loadJob = viewModelScope.launch(Dispatchers.Default) {
+        _state.update { it.copy(loading = true) }
+        loadJob = viewModelScope.launch(computeDispatcher) {
             try {
                 val read = assembleToolSources(store, System.currentTimeMillis())
                 sources = read
