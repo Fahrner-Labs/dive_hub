@@ -129,6 +129,15 @@ class LogbookViewModel(
         load(filters = emptySet())
     }
 
+    /**
+     * Starts the read Home shows: the whole logbook, never a filter left on the Logbook screen from an earlier visit
+     * (the Logbook's filtered list would narrow Home's recent dives and could read as an empty logbook).
+     */
+    fun startForHome(userId: String) {
+        start(userId)
+        if (_state.value.filters.isNotEmpty()) showAll()
+    }
+
     /** Forgets everything about the previous User (client contract §1 Security). */
     fun forget() {
         loadedFor = null

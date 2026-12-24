@@ -1,17 +1,19 @@
 package dev.divehub.android.ui.tools
 
 import android.content.Context
-import androidx.compose.foundation.clickable
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -23,7 +25,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -57,6 +58,8 @@ import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
+import dev.divehub.android.ui.components.SettingsRow
+import dev.divehub.android.ui.components.TileSurface
 import dev.divehub.android.ui.dive.DiveDetailText
 import dev.divehub.android.ui.formatSyncTime
 import dev.divehub.api.models.ApiToolsBottomTimeGet200Response
@@ -119,9 +122,14 @@ fun ToolsRoute(
     }
 }
 
+private val PlanGutter = 14.dp
+private val PlanBottom = 20.dp
+private val PlanTileInset = 4.dp
+private val PlanRowMinHeight = 64.dp
+
 /**
- * The Tools tab root (FAH-423): a plain list of every tool, the same shape as the Settings list. Each row pushes its
- * tool full-screen; the bottom bar stays on Tools and back returns here.
+ * The Plan tab root (A-15, S3b): one tile of the four tool rows from the kit, under the top bar with the account
+ * avatar. Each row pushes its tool full-screen; the bottom bar stays on Plan and back returns here.
  */
 @Composable
 fun ToolsIndexScreen(onOpen: (ToolPage) -> Unit) {
@@ -133,41 +141,60 @@ fun ToolsIndexScreen(onOpen: (ToolPage) -> Unit) {
                 .padding(padding)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(top = 8.dp, bottom = Spacing.s5),
+                .padding(start = PlanGutter, end = PlanGutter, bottom = PlanBottom),
         ) {
-            ToolLink(
-                title = stringResource(R.string.tools_gas_numbers),
-                summary = stringResource(R.string.tools_gas_numbers_summary),
-                onClick = { onOpen(ToolPage.Gas) },
-            )
-            ToolLink(
-                title = stringResource(R.string.tools_plan_title),
-                summary = stringResource(R.string.tools_plan_summary),
-                onClick = { onOpen(ToolPage.Plan) },
-            )
-            ToolLink(
-                title = stringResource(R.string.tools_lead_title),
-                summary = stringResource(R.string.tools_lead_summary),
-                onClick = { onOpen(ToolPage.Lead) },
-            )
-            ToolLink(
-                title = stringResource(R.string.tools_loadings_title),
-                summary = stringResource(R.string.tools_loadings_summary),
-                onClick = { onOpen(ToolPage.Loadings) },
-            )
+            TileSurface(
+                contentPadding = PaddingValues(horizontal = Spacing.s4, vertical = PlanTileInset),
+                verticalArrangement = Arrangement.Top,
+            ) {
+                ToolLink(
+                    icon = R.drawable.ic_gauge,
+                    title = stringResource(R.string.tools_gas_numbers),
+                    summary = stringResource(R.string.tools_gas_numbers_summary),
+                    onClick = { onOpen(ToolPage.Gas) },
+                )
+                ToolLink(
+                    icon = R.drawable.ic_clipboard_list,
+                    title = stringResource(R.string.tools_plan_title),
+                    summary = stringResource(R.string.tools_plan_summary),
+                    onClick = { onOpen(ToolPage.Plan) },
+                    showTopDivider = true,
+                )
+                ToolLink(
+                    icon = R.drawable.ic_weight,
+                    title = stringResource(R.string.tools_lead_title),
+                    summary = stringResource(R.string.tools_lead_summary),
+                    onClick = { onOpen(ToolPage.Lead) },
+                    showTopDivider = true,
+                )
+                ToolLink(
+                    icon = R.drawable.ic_activity,
+                    title = stringResource(R.string.tools_loadings_title),
+                    summary = stringResource(R.string.tools_loadings_summary),
+                    onClick = { onOpen(ToolPage.Loadings) },
+                    showTopDivider = true,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun ToolLink(title: String, summary: String, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(summary) },
-        trailingContent = {
-            DiveHubIcon(R.drawable.ic_chevron_right)
-        },
-        modifier = Modifier.clickable(onClick = onClick),
+private fun ToolLink(
+    @DrawableRes icon: Int,
+    title: String,
+    summary: String,
+    onClick: () -> Unit,
+    showTopDivider: Boolean = false,
+) {
+    SettingsRow(
+        title = title,
+        subtitle = summary,
+        icon = icon,
+        onClick = onClick,
+        showChevron = true,
+        showTopDivider = showTopDivider,
+        modifier = Modifier.heightIn(min = PlanRowMinHeight),
     )
 }
 
