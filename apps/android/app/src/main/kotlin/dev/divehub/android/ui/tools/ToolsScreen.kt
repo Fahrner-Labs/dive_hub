@@ -712,6 +712,16 @@ private fun GasAnswerContent(state: ToolsUiState, imperial: Boolean, locale: Loc
                 loud = true,
                 announce = true,
             )
+            if (bottom.reason != "mod") {
+                bottom.modM?.let { modM ->
+                    LeadText(
+                        stringResource(
+                            R.string.tools_bottom_mod,
+                            Formats.depth(context, modM, locale, imperial),
+                        ),
+                    )
+                }
+            }
         }
         if (bottom != null && !outside && !hypoxic) {
             if (bottom.ppO2AboveWorking == true) {
@@ -738,6 +748,9 @@ private fun GasAnswerContent(state: ToolsUiState, imperial: Boolean, locale: Loc
         }
         if (gas != null) {
             GasBody(gas, imperial, locale)
+        }
+        if (gas != null || bottom != null) {
+            LeadText(stringResource(R.string.tools_estimate_short))
         }
     }
 }

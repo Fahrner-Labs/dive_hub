@@ -503,7 +503,7 @@
     <string name="tools_pressure_bar">%1$s bar</string>
     <string name="tools_pressure_psi">%1$s psi</string>
 
-
+    <string name="tools_bottom_mod">MOD %1$s</string>
     <string name="tools_percent_value">%1$s %%</string>
     <string name="tools_bottom_ascent_rock_bottom">The gas limit ends at %1$s, the rock bottom, where you start up.</string>
     <string name="tools_date_pattern">d MMM yyyy, HH:mm</string>

@@ -139,6 +139,25 @@ class ToolsScreenshotTest {
     }
 
     @Test
+    fun `outside limits for depth also show the MOD`() {
+        render(state(frameInputs(o2 = "21", depth = "45")))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("The plan is deeper than 40 m."))
+        compose.onNodeWithText("No bottom time.").assertIsDisplayed()
+        compose.onNodeWithText("The plan is deeper than 40 m.").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("MOD 65.7 m"))
+        compose.onNodeWithText("MOD 65.7 m").assertIsDisplayed()
+        capture("tools_outside_depth.png")
+    }
+
+    @Test
+    fun `every answer repeats that it is an estimate`() {
+        render(state(frameInputs()))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("An estimate, not advice."))
+        compose.onNodeWithText("An estimate, not advice.").assertIsDisplayed()
+        capture("tools_estimate.png")
+    }
+
+    @Test
     fun `a hypoxic mix is a loud danger notice and no bottom time`() {
         render(state(frameInputs(o2 = "17")))
         compose.onNodeWithText("This mix is hypoxic.").assertIsDisplayed()
