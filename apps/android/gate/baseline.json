@@ -9,16 +9,6 @@
       "count": 5
     }
   },
-  "apps/android/app/src/main/kotlin/dev/divehub/android/ui/tools/GasPlanScreen.kt": {
-    "material-text-button": {
-      "count": 5
-    }
-  },
-  "apps/android/app/src/main/kotlin/dev/divehub/android/ui/tools/LeadEstimateScreen.kt": {
-    "material-text-button": {
-      "count": 4
-    }
-  },
   "apps/android/app/src/main/kotlin/dev/divehub/android/ui/tools/LoadingsScreen.kt": {
     "material-text-button": {
       "count": 1

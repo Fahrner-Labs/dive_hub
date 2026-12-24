@@ -135,6 +135,7 @@ class IconsScreenshotTest {
             "weight" to R.drawable.ic_weight,
             "activity" to R.drawable.ic_activity,
             "server" to R.drawable.ic_server,
+            "trash" to R.drawable.ic_trash,
         )
     }
 }

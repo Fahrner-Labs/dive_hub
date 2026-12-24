@@ -619,11 +619,9 @@ class LogbookScreenTest {
                 assertTrue("the skeleton must show after 150 ms", skeletonBars())
             }
             gate.complete(Unit)
-            var frames = 0
-            while (viewModel.state.value.data == null && frames < 8) {
+            compose.waitUntil(timeoutMillis = 5_000) {
                 shadowOf(Looper.getMainLooper()).idle()
-                compose.mainClock.advanceTimeByFrame()
-                frames += 1
+                viewModel.state.value.data != null
             }
             assertTrue("the delayed response did not land, state=${viewModel.state.value}", viewModel.state.value.data != null)
             uiState = viewModel.state.value

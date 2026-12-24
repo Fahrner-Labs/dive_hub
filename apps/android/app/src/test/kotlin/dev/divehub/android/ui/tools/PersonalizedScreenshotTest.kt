@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -30,6 +31,7 @@ import dev.divehub.shared.planning.SuitType
 import dev.divehub.shared.tools.WEIGHT_CHECK_STEPS
 import java.util.TimeZone
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -75,11 +77,13 @@ class PersonalizedScreenshotTest {
                 answer = leadAnswer(),
             ),
         )
+        compose.onNodeWithText("Brackish water").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Based on dives synced as of 18 Nov 2026, 09:00. (profiles still syncing)"))
         compose.onNodeWithText("Based on dives synced as of 18 Nov 2026, 09:00. (profiles still syncing)").assertIsDisplayed()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Starting point"))
         compose.onNodeWithText("Starting point").assertIsDisplayed()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("8.5 kg"))
-        compose.onNodeWithText("8.5 kg").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("8.5"))
+        compose.onNodeWithText("8.5").assertIsDisplayed()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Range 7.0 kg to 10.0 kg"))
         compose.onNodeWithText("Range 7.0 kg to 10.0 kg").assertIsDisplayed()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Confidence: medium"))
@@ -88,6 +92,7 @@ class PersonalizedScreenshotTest {
         compose.onNodeWithText("Based on 1 of your dives with this suit:").assertIsDisplayed()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Weight check"))
         compose.onNodeWithText("Weight check").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Starting point"))
         capture("lead_estimate.png")
     }
 
@@ -117,8 +122,13 @@ class PersonalizedScreenshotTest {
         compose.onNodeWithText("No number yet").assertIsDisplayed()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("What is missing"))
         compose.onNodeWithText("What is missing").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(
+            hasText("The thickness of the suit is not given; enter it above for a closer estimate."),
+        )
+        compose.onNodeWithText("The thickness of the suit is not given; enter it above for a closer estimate.").assertIsDisplayed()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Float at eye level with an empty BC."))
         compose.onNodeWithText("Float at eye level with an empty BC.").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("No number yet"))
         capture("lead_no_number.png")
     }
 
@@ -142,6 +152,9 @@ class PersonalizedScreenshotTest {
                 ),
             ),
         )
+        compose.onNode(hasScrollAction()).performScrollToNode(
+            hasText("Based on dives synced as of 18 Nov 2026, 09:00. (dive details still syncing)"),
+        )
         compose.onNodeWithText("Based on dives synced as of 18 Nov 2026, 09:00. (dive details still syncing)").assertIsDisplayed()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Dive details still syncing"))
         compose.onNodeWithText("Dive details still syncing").assertIsDisplayed()
@@ -152,6 +165,7 @@ class PersonalizedScreenshotTest {
         compose.onNodeWithText("What is missing").assertIsDisplayed()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("No body weight is set", substring = true))
         compose.onNodeWithText("No body weight is set", substring = true).assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Dive details still syncing"))
         capture("lead_no_number_syncing.png")
     }
 
@@ -173,6 +187,157 @@ class PersonalizedScreenshotTest {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Dive details are still syncing", substring = true))
         compose.onNodeWithText("Dive details are still syncing", substring = true).assertIsDisplayed()
         compose.onNodeWithText("No dive with this suit", substring = true).assertDoesNotExist()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Weight check"))
+        compose.onNodeWithText("Weight check").assertIsDisplayed()
+        capture("lead_rule_only_syncing.png")
+    }
+
+    @Test
+    fun `an empty lead estimate still shows the weight check`() {
+        renderLead(LeadEstimateUiState(loading = false))
+        compose.onNode(hasScrollAction()).performScrollToNode(
+            hasText("Choose the water, the suit and the size of at least one cylinder to get a starting point."),
+        )
+        compose.onNodeWithText("Choose the water, the suit and the size of at least one cylinder to get a starting point.")
+            .assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Weight check"))
+        compose.onNodeWithText("Weight check").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(
+            hasText("Choose the water, the suit and the size of at least one cylinder to get a starting point."),
+        )
+        capture("lead_empty.png")
+    }
+
+    @Test
+    fun `a lead estimate store error offers a retry`() {
+        var reloads = 0
+        renderLead(
+            LeadEstimateUiState(loading = false, storeError = LeadEstimateViewModel.STORE_UNREADABLE),
+            onReload = { reloads++ },
+        )
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("The local logbook could not be read."))
+        compose.onNodeWithText("The local logbook could not be read.").assertIsDisplayed()
+        compose.onNodeWithText("Try again. What you typed is kept.").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Try again"))
+        compose.onNodeWithText("Try again").performClick()
+        assertEquals(1, reloads)
+        capture("lead_store_error.png")
+    }
+
+    @Test
+    fun `missing material and thickness are warned about beside the number`() {
+        renderLead(
+            LeadEstimateUiState(
+                loading = false,
+                personalized = true,
+                syncedAt = "2026-11-18T08:00:00Z",
+                profilesComplete = true,
+                inputs = LeadInputs(
+                    suit = SuitType.wetsuit,
+                    cylinders = listOf(LeadCylinderInput("12", CylinderMaterial.steel)),
+                ),
+                answer = leadAnswer(
+                    missing = listOf(
+                        ApiDiversIdLeadEstimateGet200ResponseMissingItem(kind = "cylinder_material", planned = true),
+                        ApiDiversIdLeadEstimateGet200ResponseMissingItem(kind = "suit_thickness"),
+                    ),
+                ),
+            ),
+        )
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("What is missing"))
+        compose.onNodeWithText("What is missing").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(
+            hasText("The material of the planned cylinder is not chosen; its buoyancy is a guess without it."),
+        )
+        compose.onNodeWithText("The material of the planned cylinder is not chosen; its buoyancy is a guess without it.")
+            .assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(
+            hasText("The thickness of the suit is not given; enter it above for a closer estimate."),
+        )
+        compose.onNodeWithText("The thickness of the suit is not given; enter it above for a closer estimate.")
+            .assertIsDisplayed()
+        capture("lead_missing.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    fun `the lead estimate in dark`() {
+        renderLead(
+            LeadEstimateUiState(
+                loading = false,
+                personalized = true,
+                syncedAt = "2026-11-18T08:00:00Z",
+                profilesComplete = true,
+                inputs = LeadInputs(suit = SuitType.wetsuit, thickness = "5", cylinders = listOf(LeadCylinderInput("12", CylinderMaterial.steel))),
+                answer = leadAnswer(),
+            ),
+            darkTheme = true,
+        )
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Starting point"))
+        compose.onNodeWithText("Starting point").assertIsDisplayed()
+        capture("lead_estimate_dark.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `the lead estimate at 320 dp and 200 percent in German wraps without clipping`() {
+        renderLead(
+            LeadEstimateUiState(
+                loading = false,
+                personalized = true,
+                syncedAt = "2026-11-18T08:00:00Z",
+                profilesComplete = true,
+                inputs = LeadInputs(suit = SuitType.wetsuit, thickness = "5", cylinders = listOf(LeadCylinderInput("12", CylinderMaterial.steel))),
+                answer = leadAnswer(),
+            ),
+        )
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Ausgangspunkt"))
+        compose.onNodeWithText("Ausgangspunkt").assertIsDisplayed()
+        capture("lead_estimate_narrow_2x_de.png")
+    }
+
+    @Test
+    fun `a brackish water adjustment names brackish water`() {
+        renderLead(
+            LeadEstimateUiState(
+                loading = false,
+                personalized = true,
+                syncedAt = "2026-11-18T08:00:00Z",
+                profilesComplete = true,
+                inputs = LeadInputs(suit = SuitType.wetsuit, thickness = "5", cylinders = listOf(LeadCylinderInput("12", CylinderMaterial.steel))),
+                answer = leadAnswer(
+                    adjustments = listOf(
+                        ApiDiversIdLeadEstimateGet200ResponseAdjustmentsItem(kind = "water", amount = 0.5, water = "brackish"),
+                    ),
+                ),
+            ),
+        )
+        val line = "Water, brackish water: +0.5 kg. The density of the water changes how much weight a diver needs."
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(line))
+        compose.onNodeWithText(line).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the dive basis links to the dive`() {
+        val opened = mutableListOf<String>()
+        renderLead(
+            LeadEstimateUiState(
+                loading = false,
+                personalized = true,
+                syncedAt = "2026-11-18T08:00:00Z",
+                profilesComplete = true,
+                inputs = LeadInputs(
+                    suit = SuitType.wetsuit,
+                    thickness = "5",
+                    cylinders = listOf(LeadCylinderInput("12", CylinderMaterial.steel)),
+                ),
+                answer = leadAnswer(),
+            ),
+            onOpenDive = { opened += it },
+        )
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Dive 12, 17 Nov 2026"))
+        compose.onNodeWithText("Dive 12, 17 Nov 2026").performClick()
+        assertEquals(listOf("dive-1"), opened)
     }
 
     @Test
@@ -222,18 +387,23 @@ class PersonalizedScreenshotTest {
         capture("loadings_missing_zero.png")
     }
 
-    private fun renderLead(state: LeadEstimateUiState) {
+    private fun renderLead(
+        state: LeadEstimateUiState,
+        darkTheme: Boolean = false,
+        onOpenDive: (String) -> Unit = {},
+        onReload: () -> Unit = {},
+    ) {
         compose.setContent {
-            DiveHubTheme(darkTheme = false) {
+            DiveHubTheme(darkTheme = darkTheme) {
                 LeadEstimateScreen(
                     state = state,
                     imperial = false,
                     onBack = {},
-                    onOpenDive = {},
+                    onOpenDive = onOpenDive,
                     onChange = {},
                     onAddCylinder = {},
                     onRemoveCylinder = {},
-                    onReload = {},
+                    onReload = onReload,
                 )
             }
         }

@@ -1,51 +1,83 @@
 package dev.divehub.android.ui.tools
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.divehub.android.R
+import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.DiveHubTopBar
 import dev.divehub.android.ui.Formats
+import dev.divehub.android.ui.Spacing
+import dev.divehub.android.ui.components.Button
+import dev.divehub.android.ui.components.ButtonVariant
+import dev.divehub.android.ui.components.DiveHubIcon
+import dev.divehub.android.ui.components.FilterChip
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
+import dev.divehub.android.ui.components.NumberField as KitNumberField
+import dev.divehub.android.ui.components.Skeleton
+import dev.divehub.android.ui.components.Tile
+import dev.divehub.android.ui.components.TileTitleStyle
+import dev.divehub.android.ui.formatSyncTime
 import dev.divehub.api.models.ApiDiversIdLeadEstimateGet200Response
 import dev.divehub.api.models.ApiDiversIdLeadEstimateGet200ResponseAdjustmentsItem
+import dev.divehub.api.models.ApiDiversIdLeadEstimateGet200ResponseBasisDivesItem
 import dev.divehub.api.models.ApiDiversIdLeadEstimateGet200ResponseMissingItem
 import dev.divehub.shared.planning.CylinderMaterial
 import dev.divehub.shared.planning.SiteWaterType
 import dev.divehub.shared.planning.SuitType
 import dev.divehub.shared.planning.SuitUndergarment
+import dev.divehub.shared.tools.MAX_PLAN_CYLINDERS
 import java.util.Locale
+
+private val LeadGutter = 14.dp
+private val LeadGap = 14.dp
+private val LeadBottom = 24.dp
+private val StepSize = 24.dp
+private val StepBorder = 1.5.dp
+private val LinkIcon = 16.dp
+private val StepMaxFontScale = 1.2f
+private val LinkTarget = 48.dp
+
+private val Body14Style: TextStyle = DiveHubText.body.copy(fontSize = 14.sp, lineHeight = 20.sp)
+private val BigFigureStyle: TextStyle = DiveHubText.hero.copy(fontSize = 30.sp, lineHeight = 33.sp, letterSpacing = 0.sp)
+private val FigureUnitStyle: TextStyle = DiveHubText.body.copy(fontSize = 16.sp, lineHeight = 20.sp)
+private val PointLabelStyle: TextStyle = DiveHubText.label.copy(fontSize = 13.sp, lineHeight = 17.sp)
 
 /** The lead estimate route; the owned Diver's history is read from the synced store when the screen opens. */
 @Composable
@@ -74,10 +106,10 @@ fun LeadEstimateRoute(
 }
 
 /**
- * The lead estimate against the synced store (FAH-276; ADR 0031): the conditions, the answer with its range, reasons
- * and confidence in words, the weight check in every state, and the staleness label on every personalized result.
+ * The lead estimate against the synced store (FAH-276; ADR 0031), rebuilt from the kit and the approved F5 frame
+ * (FAH-768, A-18): the conditions, the estimate with its range, reasons and confidence in words, the adjustments,
+ * what is missing, the weight check in every state, and the staleness label on every personalized result.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LeadEstimateScreen(
     state: LeadEstimateUiState,
@@ -96,256 +128,315 @@ fun LeadEstimateScreen(
                 onBack = onBack,
             )
         },
+        containerColor = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
     ) { padding ->
-        if (state.loading) {
-            Column(
-                Modifier.padding(padding).fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                val label = stringResource(R.string.loading)
-                CircularProgressIndicator(Modifier.semantics { contentDescription = label })
-            }
-            return@Scaffold
-        }
         Column(
             Modifier
                 .padding(padding)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(start = LeadGutter, end = LeadGutter, top = Spacing.s1, bottom = LeadBottom),
+            verticalArrangement = Arrangement.spacedBy(LeadGap),
         ) {
-            Notice(stringResource(R.string.tools_notice), NoticeLevel.Info)
-            if (state.storeError != null) {
-                Spacer(Modifier.height(8.dp))
-                Card {
-                    Text(
-                        stringResource(R.string.tools_store_unreadable),
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    TextButton(onClick = onReload) { Text(stringResource(R.string.logbook_retry)) }
-                }
-            } else if (state.storeEmpty) {
-                Spacer(Modifier.height(8.dp))
-                Card {
-                    Text(
-                        stringResource(R.string.tools_empty_store),
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
+            Notice(
+                text = "",
+                title = stringResource(R.string.tools_notice),
+                level = NoticeLevel.Info,
+            )
+            ConditionsTile(state.inputs, onChange, onAddCylinder, onRemoveCylinder)
+            Skeleton(
+                loading = state.loading,
+                modifier = Modifier.fillMaxWidth(),
+                skeleton = { ToolLoadingTile(stringResource(R.string.tools_lead_answer), rows = 4) },
+                content = {
+                    Column(verticalArrangement = Arrangement.spacedBy(LeadGap)) {
+                        LeadAnswer(state, imperial, onOpenDive, onReload)
+                    }
+                },
+            )
+            if (!state.loading) {
+                WeightCheckTile(state.answer, imperial)
+                LeadNote(stringResource(R.string.tools_estimate_short))
             }
-            Spacer(Modifier.height(16.dp))
-            Conditions(state.inputs, imperial, onChange, onAddCylinder, onRemoveCylinder)
-            Spacer(Modifier.height(20.dp))
-            Heading(stringResource(R.string.tools_lead_answer))
-            if (state.personalized) {
-                StalenessLabel(
-                    state.syncedAt,
-                    state.profilesComplete,
-                    R.string.tools_not_fully_synced,
-                    detailsComplete = state.detailsComplete,
-                )
-            }
-            when {
-                state.error != null -> ErrorText(state.error)
-                state.answer == null -> Muted(stringResource(R.string.tools_lead_empty))
-                else -> Answer(state.answer, imperial, state.detailsComplete, onOpenDive)
-            }
-            Spacer(Modifier.height(20.dp))
-            WeightCheck(state.answer, imperial)
-            Spacer(Modifier.height(12.dp))
-            Muted(stringResource(R.string.tools_estimate_short))
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Conditions(
+private fun ConditionsTile(
     inputs: LeadInputs,
-    imperial: Boolean,
     onChange: ((LeadInputs) -> LeadInputs) -> Unit,
     onAddCylinder: () -> Unit,
     onRemoveCylinder: (Int) -> Unit,
 ) {
-    Heading(stringResource(R.string.tools_lead_conditions))
-    Spacer(Modifier.height(4.dp))
-    Text(stringResource(R.string.tools_water), style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SiteWaterType.entries.forEach { water ->
-            FilterChip(
-                selected = inputs.water == water,
-                onClick = { onChange { it.copy(water = water) } },
-                label = { Text(waterName(water)) },
-            )
-        }
-    }
-    Spacer(Modifier.height(8.dp))
-    Text(stringResource(R.string.tools_lead_suit), style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SuitType.entries.forEach { suit ->
-            FilterChip(
-                selected = inputs.suit == suit,
-                onClick = {
-                    onChange {
-                        it.copy(
-                            suit = suit,
-                            thickness = it.thickness.takeIf { _ -> suit == SuitType.wetsuit || suit == SuitType.semidry }.orEmpty(),
-                            hood = it.hood.takeIf { _ -> suit != SuitType.none },
-                            undergarment = it.undergarment.takeIf { _ -> suit == SuitType.drysuit },
-                        )
-                    }
-                },
-                label = { Text(suitName(suit)) },
-            )
-        }
-    }
-    if (inputs.suit == SuitType.wetsuit || inputs.suit == SuitType.semidry) {
-        NumberField(
-            value = inputs.thickness,
-            label = stringResource(R.string.tools_lead_thickness),
-            unit = "mm",
-            modifier = Modifier.fillMaxWidth(),
-            onChange = { value -> onChange { it.copy(thickness = value) } },
-        )
-    }
-    if (inputs.suit == SuitType.drysuit) {
-        Text(stringResource(R.string.tools_lead_undergarment), style = MaterialTheme.typography.labelLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(null, SuitUndergarment.light, SuitUndergarment.medium, SuitUndergarment.heavy).forEach { undergarment ->
-                FilterChip(
-                    selected = inputs.undergarment == undergarment,
-                    onClick = { onChange { it.copy(undergarment = undergarment) } },
-                    label = { Text(undergarmentName(undergarment)) },
-                )
-            }
-        }
-    }
-    if (inputs.suit != SuitType.none) {
-        Text(stringResource(R.string.tools_lead_hood), style = MaterialTheme.typography.labelLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(null, true, false).forEach { hood ->
-                FilterChip(
-                    selected = inputs.hood == hood,
-                    onClick = { onChange { it.copy(hood = hood) } },
-                    label = { Text(hoodName(hood)) },
-                )
-            }
-        }
-    }
-
-    Spacer(Modifier.height(16.dp))
-    Heading(stringResource(R.string.tools_lead_cylinders))
-    inputs.cylinders.forEachIndexed { index, cylinder ->
-        Card {
-            Text(
-                stringResource(R.string.tools_lead_cylinder_n, index + 1),
-                style = MaterialTheme.typography.titleSmall,
-            )
-            NumberField(
-                value = cylinder.volume,
-                label = stringResource(R.string.tools_lead_volume),
-                unit = stringResource(R.string.tools_unit_litres),
-                modifier = Modifier.fillMaxWidth(),
-                onChange = { value ->
-                    onChange { it.copy(cylinders = it.cylinders.mapIndexed { i, row -> if (i == index) row.copy(volume = value) else row }) }
-                },
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(null, CylinderMaterial.aluminium, CylinderMaterial.steel, CylinderMaterial.carbon).forEach { material ->
+    Tile {
+        Text(stringResource(R.string.tools_lead_conditions), style = TileTitleStyle)
+        ChoiceGroup(stringResource(R.string.tools_water)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
+                verticalArrangement = Arrangement.spacedBy(Spacing.s2),
+            ) {
+                SiteWaterType.entries.forEach { water ->
                     FilterChip(
-                        selected = cylinder.material == material,
-                        onClick = {
-                            onChange {
-                                it.copy(cylinders = it.cylinders.mapIndexed { i, row -> if (i == index) row.copy(material = material) else row })
-                            }
-                        },
-                        label = { Text(materialName(material)) },
+                        label = leadWaterName(water),
+                        selected = inputs.water == water,
+                        onClick = { onChange { it.copy(water = water) } },
                     )
                 }
             }
-            if (inputs.cylinders.size > 1) {
-                TextButton(onClick = { onRemoveCylinder(index) }) {
-                    Text(stringResource(R.string.tools_lead_remove_cylinder, index + 1))
+        }
+        ChoiceGroup(stringResource(R.string.tools_lead_suit)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
+                verticalArrangement = Arrangement.spacedBy(Spacing.s2),
+            ) {
+                SuitType.entries.forEach { suit ->
+                    FilterChip(
+                        label = suitName(suit),
+                        selected = inputs.suit == suit,
+                        onClick = {
+                            onChange {
+                                it.copy(
+                                    suit = suit,
+                                    thickness = it.thickness.takeIf { _ -> suit == SuitType.wetsuit || suit == SuitType.semidry }.orEmpty(),
+                                    hood = it.hood.takeIf { _ -> suit != SuitType.none },
+                                    undergarment = it.undergarment.takeIf { _ -> suit == SuitType.drysuit },
+                                )
+                            }
+                        },
+                    )
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
+        if (inputs.suit == SuitType.wetsuit || inputs.suit == SuitType.semidry) {
+            KitNumberField(
+                value = inputs.thickness,
+                label = stringResource(R.string.tools_lead_thickness),
+                unit = "mm",
+                modifier = Modifier.fillMaxWidth(),
+                onValueChange = { value -> onChange { it.copy(thickness = value) } },
+            )
+        }
+        if (inputs.suit == SuitType.drysuit) {
+            ChoiceGroup(stringResource(R.string.tools_lead_undergarment)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.s2),
+                ) {
+                    listOf(null, SuitUndergarment.light, SuitUndergarment.medium, SuitUndergarment.heavy).forEach { undergarment ->
+                        FilterChip(
+                            label = undergarmentName(undergarment),
+                            selected = inputs.undergarment == undergarment,
+                            onClick = { onChange { it.copy(undergarment = undergarment) } },
+                        )
+                    }
+                }
+            }
+        }
+        if (inputs.suit != SuitType.none) {
+            ChoiceGroup(stringResource(R.string.tools_lead_hood)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.s2),
+                ) {
+                    listOf(null, true, false).forEach { hood ->
+                        FilterChip(
+                            label = hoodName(hood),
+                            selected = inputs.hood == hood,
+                            onClick = { onChange { it.copy(hood = hood) } },
+                        )
+                    }
+                }
+            }
+        }
     }
-    if (inputs.cylinders.size < 4) {
-        TextButton(onClick = onAddCylinder) { Text(stringResource(R.string.tools_lead_add_cylinder)) }
+    Tile {
+        Text(stringResource(R.string.tools_lead_cylinders), style = TileTitleStyle)
+        inputs.cylinders.forEachIndexed { index, cylinder ->
+            InsetBlock {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.tools_lead_cylinder_n, index + 1),
+                        modifier = Modifier.weight(1f),
+                        style = DiveHubText.label,
+                    )
+                    RemoveButton(
+                        onClick = { onRemoveCylinder(index) },
+                        onClickLabel = stringResource(R.string.tools_lead_remove_cylinder, index + 1),
+                    )
+                }
+                KitNumberField(
+                    value = cylinder.volume,
+                    label = stringResource(R.string.tools_lead_volume),
+                    unit = stringResource(R.string.tools_unit_litres),
+                    modifier = Modifier.fillMaxWidth(),
+                    onValueChange = { value ->
+                        onChange { it.copy(cylinders = it.cylinders.mapIndexed { i, row -> if (i == index) row.copy(volume = value) else row }) }
+                    },
+                )
+                ChoiceGroup(stringResource(R.string.tools_lead_material)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.s2),
+                    ) {
+                        listOf(null, CylinderMaterial.aluminium, CylinderMaterial.steel, CylinderMaterial.carbon).forEach { material ->
+                            FilterChip(
+                                label = materialName(material),
+                                selected = cylinder.material == material,
+                                onClick = {
+                                    onChange {
+                                        it.copy(cylinders = it.cylinders.mapIndexed { i, row -> if (i == index) row.copy(material = material) else row })
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (inputs.cylinders.size < MAX_PLAN_CYLINDERS) {
+            Button(
+                text = stringResource(R.string.tools_lead_add_cylinder),
+                onClick = onAddCylinder,
+                modifier = Modifier.fillMaxWidth(),
+                variant = ButtonVariant.Secondary,
+                icon = R.drawable.ic_plus,
+            )
+        }
     }
 }
 
 @Composable
-private fun Answer(
-    answer: ApiDiversIdLeadEstimateGet200Response,
+private fun LeadAnswer(
+    state: LeadEstimateUiState,
     imperial: Boolean,
-    detailsComplete: Boolean,
     onOpenDive: (String) -> Unit,
+    onReload: () -> Unit,
 ) {
+    if (state.storeError != null) {
+        StoreErrorBlock(onReload)
+        return
+    }
+    val answer = state.answer
+    Tile {
+        Text(stringResource(R.string.tools_lead_answer), style = TileTitleStyle)
+        if (state.personalized) {
+            SyncStatusLine(state.syncedAt, state.profilesComplete, state.detailsComplete)
+        }
+        when {
+            state.error != null -> Notice(
+                text = toolErrorMessage(state.error),
+                level = NoticeLevel.Danger,
+                announce = true,
+            )
+            answer == null -> LeadNote(stringResource(R.string.tools_lead_empty))
+            answer.total == null || answer.range == null -> {
+                if (!state.detailsComplete) {
+                    Notice(
+                        text = stringResource(R.string.tools_lead_syncing_body),
+                        title = stringResource(R.string.tools_lead_syncing),
+                        level = NoticeLevel.Info,
+                        announce = true,
+                        icon = R.drawable.ic_refresh_cw,
+                    )
+                } else {
+                    Notice(
+                        text = stringResource(R.string.tools_lead_no_number_body),
+                        title = stringResource(R.string.tools_lead_no_number),
+                        level = NoticeLevel.Info,
+                        announce = true,
+                    )
+                }
+            }
+            else -> {
+                if (!state.detailsComplete) {
+                    Notice(
+                        text = stringResource(R.string.tools_lead_syncing_body),
+                        title = stringResource(R.string.tools_lead_syncing),
+                        level = NoticeLevel.Info,
+                        announce = true,
+                        icon = R.drawable.ic_refresh_cw,
+                    )
+                }
+                StartingPoint(answer)
+            }
+        }
+        if (answer != null && answer.total != null && answer.range != null) {
+            Basis(answer, state.detailsComplete, onOpenDive)
+        }
+    }
+    if (answer != null && state.error == null) {
+        AdjustmentsTile(answer, imperial)
+        MissingTile(answer, skipBodyWeight = answer.total == null && state.detailsComplete)
+        if (answer.leftOut.noWaterType > 0) {
+            Notice(
+                text = pluralStringResource(R.plurals.tools_lead_left_out, answer.leftOut.noWaterType, answer.leftOut.noWaterType),
+                level = NoticeLevel.Info,
+                announce = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StartingPoint(answer: ApiDiversIdLeadEstimateGet200Response) {
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
     val unit = answer.unit
-    val total = answer.total
-    val range = answer.range
-    if (total == null || range == null) {
-        Card {
+    val total = answer.total ?: return
+    val range = answer.range ?: return
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s1)) {
+        Text(stringResource(R.string.tools_lead_starting_point), style = PointLabelStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(verticalAlignment = Alignment.Bottom) {
             Text(
-                stringResource(if (detailsComplete) R.string.tools_lead_no_number else R.string.tools_lead_syncing),
-                style = MaterialTheme.typography.titleSmall,
+                Formats.decimal(locale, total, if (unit == "lb") 0 else 1),
+                modifier = Modifier.alignByBaseline(),
+                style = BigFigureStyle,
             )
             Text(
-                stringResource(if (detailsComplete) R.string.tools_lead_no_number_body else R.string.tools_lead_syncing_body),
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                style = MaterialTheme.typography.bodyMedium,
+                unitLabel(unit),
+                modifier = Modifier.alignByBaseline().padding(start = Spacing.s1),
+                style = FigureUnitStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    } else {
-        Text(stringResource(R.string.tools_lead_starting_point), style = MaterialTheme.typography.labelLarge)
-        Text(
-            amount(locale, total, unit),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold,
-        )
         Text(
             stringResource(
                 R.string.tools_lead_range,
                 amount(locale, range.low, unit),
                 amount(locale, range.high, unit),
             ),
-            style = MaterialTheme.typography.bodyLarge,
+            style = DiveHubText.label,
         )
         Text(
             stringResource(R.string.tools_lead_confidence, levelName(answer.confidence)),
-            style = MaterialTheme.typography.bodyMedium,
+            style = Body14Style,
         )
-        Muted(stringResource(R.string.tools_lead_not_certain))
     }
+    LeadNote(stringResource(R.string.tools_lead_not_certain))
+}
 
+@Composable
+private fun Basis(answer: ApiDiversIdLeadEstimateGet200Response, detailsComplete: Boolean, onOpenDive: (String) -> Unit) {
+    val context = LocalContext.current
+    val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+    val unit = answer.unit
     val basis = answer.basis
     val basisDives = basis?.dives
     val rule = basis?.rule
     val personalOffset = basis?.personalOffset
     val offsetFromSuits = basis?.offsetFromSuits
-    if (basis?.kind == "dives" && basisDives != null) {
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.tools_lead_basis_dives, basisDives.size), style = MaterialTheme.typography.bodyMedium)
-        basisDives.forEach { dive ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { onOpenDive(dive.diveId) }) {
-                    val number = dive.number
-                    Text(
-                        if (number != null) {
-                            stringResource(R.string.tools_lead_dive_label, number, dayDate(dive.startsAt))
-                        } else {
-                            dayDate(dive.startsAt)
-                        },
-                    )
-                }
-                Muted(
+    when {
+        basis?.kind == "dives" && basisDives != null -> {
+            LeadNote(
+                stringResource(R.string.tools_lead_basis_dives, basisDives.size),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            basisDives.forEach { dive ->
+                DiveLink(dive, onOpenDive)
+                LeadNote(
                     stringResource(
                         R.string.tools_lead_dive_line,
                         detail(locale, dive.carried, unit),
@@ -355,151 +446,211 @@ private fun Answer(
                 )
             }
         }
-    } else if (basis?.kind == "rule_of_thumb" && rule != null) {
-        Spacer(Modifier.height(8.dp))
-        Text(
-            stringResource(
-                if (detailsComplete) R.string.tools_lead_basis_rule else R.string.tools_lead_basis_rule_syncing,
-                amount(locale, rule, unit),
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        if (personalOffset != null && offsetFromSuits != null) {
-            Text(
-                context.resources.getQuantityString(
-                    R.plurals.tools_lead_basis_offset,
-                    offsetFromSuits,
-                    signed(locale, personalOffset, unit),
-                    offsetFromSuits,
+        basis?.kind == "rule_of_thumb" && rule != null -> {
+            LeadNote(
+                stringResource(
+                    if (detailsComplete) R.string.tools_lead_basis_rule else R.string.tools_lead_basis_rule_syncing,
+                    amount(locale, rule, unit),
                 ),
-                style = MaterialTheme.typography.bodyMedium,
             )
+            if (personalOffset != null && offsetFromSuits != null) {
+                LeadNote(
+                    context.resources.getQuantityString(
+                        R.plurals.tools_lead_basis_offset,
+                        offsetFromSuits,
+                        signed(locale, personalOffset, unit),
+                        offsetFromSuits,
+                    ),
+                )
+            }
         }
     }
+}
 
-    if (total != null && answer.adjustments.isNotEmpty()) {
-        Spacer(Modifier.height(8.dp))
-        HeadingSmall(stringResource(R.string.tools_lead_adjustments))
-        answer.adjustments.forEach { adjustment -> Adjustment(adjustment, unit) }
+@Composable
+private fun DiveLink(dive: ApiDiversIdLeadEstimateGet200ResponseBasisDivesItem, onOpenDive: (String) -> Unit) {
+    val number = dive.number
+    val label = if (number != null) {
+        stringResource(R.string.tools_lead_dive_label, number, dayDate(dive.startsAt))
+    } else {
+        dayDate(dive.startsAt)
     }
-
-    Spacer(Modifier.height(8.dp))
-    Muted(
-        stringResource(
-            R.string.tools_lead_reserve,
-            Formats.pressure(context, answer.reserve.bar, locale, imperial),
-            stringResource(if (answer.reserve.fromDives) R.string.tools_lead_reserve_dives else R.string.tools_lead_reserve_assumed),
-        ),
-    )
-
-    Missing(answer.missing, skipBodyWeight = total == null && detailsComplete)
-    if (answer.leftOut.noWaterType > 0) {
-        Spacer(Modifier.height(8.dp))
-        Notice(
-            context.resources.getQuantityString(
-                R.plurals.tools_lead_left_out,
-                answer.leftOut.noWaterType,
-                answer.leftOut.noWaterType,
-            ),
-            NoticeLevel.Info,
-            announce = true,
+    val accent = MaterialTheme.colorScheme.primary
+    Row(
+        Modifier
+            .defaultMinSize(minHeight = LinkTarget)
+            .clickable(role = Role.Button) { onOpenDive(dive.diveId) }
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s1 + 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            style = DiveHubText.label.copy(textDecoration = TextDecoration.Underline),
+            color = accent,
+        )
+        DiveHubIcon(
+            icon = R.drawable.ic_chevron_right,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(LinkIcon),
         )
     }
 }
 
 @Composable
-private fun Adjustment(adjustment: ApiDiversIdLeadEstimateGet200ResponseAdjustmentsItem, unit: String) {
+private fun AdjustmentsTile(answer: ApiDiversIdLeadEstimateGet200Response, imperial: Boolean) {
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
-    Text(
-        when (adjustment.kind) {
-            "cylinder" -> stringResource(
-                R.string.tools_lead_cylinder_adjustment,
-                signed(locale, adjustment.amount, unit),
-            ) + " " + stringResource(R.string.tools_lead_cylinder_reason)
-            "water" -> stringResource(
-                R.string.tools_lead_water_adjustment,
-                waterInSentence(adjustment.water),
-                signed(locale, adjustment.amount, unit),
-            ) + " " + stringResource(R.string.tools_lead_water_reason)
-            else -> stringResource(
-                R.string.tools_lead_offset_adjustment,
-                signed(locale, adjustment.amount, unit),
-            ) + " " + stringResource(R.string.tools_lead_offset_reason)
-        },
-        style = MaterialTheme.typography.bodyMedium,
-    )
-}
-
-@Composable
-private fun Missing(missing: List<ApiDiversIdLeadEstimateGet200ResponseMissingItem>, skipBodyWeight: Boolean) {
-    val context = LocalContext.current
-    val items = if (skipBodyWeight) missing.filter { it.kind != "body_weight" } else missing
-    if (items.isEmpty()) return
-    Spacer(Modifier.height(8.dp))
-    HeadingSmall(stringResource(R.string.tools_lead_missing))
-    items.forEach { item ->
-        Text(
-            when (item.kind) {
-                "body_weight" -> stringResource(R.string.tools_lead_missing_body_weight)
-                "cylinder_material" -> if (item.planned == true) {
-                    stringResource(R.string.tools_lead_missing_material_planned)
-                } else {
-                    context.resources.getQuantityString(
-                        R.plurals.tools_lead_missing_material_dives,
-                        item.diveIds?.size ?: 0,
-                        item.diveIds?.size ?: 0,
-                    )
+    val unit = answer.unit
+    Tile {
+        Text(stringResource(R.string.tools_lead_adjustments), style = TileTitleStyle)
+        if (answer.adjustments.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+                answer.adjustments.forEach { adjustment ->
+                    Text(adjustmentText(adjustment, unit, locale, context), style = Body14Style)
                 }
-                "cylinder" -> context.resources.getQuantityString(
-                    R.plurals.tools_lead_missing_cylinder,
-                    item.diveIds?.size ?: 0,
-                    item.diveIds?.size ?: 0,
-                )
-                "suit_thickness" -> stringResource(R.string.tools_lead_missing_thickness)
-                else -> stringResource(R.string.tools_lead_missing_undergarment)
-            },
-            style = MaterialTheme.typography.bodyMedium,
+            }
+        }
+        LeadNote(
+            stringResource(
+                R.string.tools_lead_reserve,
+                Formats.pressure(context, answer.reserve.bar, locale, imperial),
+                stringResource(if (answer.reserve.fromDives) R.string.tools_lead_reserve_dives else R.string.tools_lead_reserve_assumed),
+            ),
         )
     }
 }
 
 @Composable
-private fun WeightCheck(answer: ApiDiversIdLeadEstimateGet200Response?, imperial: Boolean) {
+private fun adjustmentText(
+    adjustment: ApiDiversIdLeadEstimateGet200ResponseAdjustmentsItem,
+    unit: String,
+    locale: Locale,
+    context: android.content.Context,
+): String = when (adjustment.kind) {
+    "cylinder" -> context.getString(R.string.tools_lead_cylinder_adjustment, signed(locale, adjustment.amount, unit)) + " " +
+        context.getString(R.string.tools_lead_cylinder_reason)
+    "water" -> context.getString(
+        R.string.tools_lead_water_adjustment,
+        waterInSentence(adjustment.water ?: ""),
+        signed(locale, adjustment.amount, unit),
+    ) + " " + context.getString(R.string.tools_lead_water_reason)
+    else -> context.getString(R.string.tools_lead_offset_adjustment, signed(locale, adjustment.amount, unit)) + " " +
+        context.getString(R.string.tools_lead_offset_reason)
+}
+
+@Composable
+private fun MissingTile(answer: ApiDiversIdLeadEstimateGet200Response, skipBodyWeight: Boolean) {
+    val context = LocalContext.current
+    val shown = if (skipBodyWeight) answer.missing.filter { it.kind != "body_weight" } else answer.missing
+    if (shown.isEmpty()) return
+    Tile {
+        Text(stringResource(R.string.tools_lead_missing), style = TileTitleStyle)
+        shown.forEach { item ->
+            val (text, level) = missingNotice(item, context)
+            Notice(text = "", title = text, level = level)
+        }
+    }
+}
+
+@Composable
+private fun missingNotice(
+    item: ApiDiversIdLeadEstimateGet200ResponseMissingItem,
+    context: android.content.Context,
+): Pair<String, NoticeLevel> = when (item.kind) {
+    "body_weight" -> context.getString(R.string.tools_lead_missing_body_weight) to NoticeLevel.Info
+    "cylinder_material" -> if (item.planned == true) {
+        context.getString(R.string.tools_lead_missing_material_planned) to NoticeLevel.Warning
+    } else {
+        val count = item.diveIds?.size ?: 0
+        context.resources.getQuantityString(R.plurals.tools_lead_missing_material_dives, count, count) to NoticeLevel.Warning
+    }
+    "cylinder" -> {
+        val count = item.diveIds?.size ?: 0
+        context.resources.getQuantityString(R.plurals.tools_lead_missing_cylinder, count, count) to NoticeLevel.Warning
+    }
+    "suit_thickness" -> context.getString(R.string.tools_lead_missing_thickness) to NoticeLevel.Info
+    else -> context.getString(R.string.tools_lead_missing_undergarment) to NoticeLevel.Info
+}
+
+@Composable
+private fun WeightCheckTile(answer: ApiDiversIdLeadEstimateGet200Response?, imperial: Boolean) {
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
     val reserveBar = answer?.weightCheck?.reserveBar ?: 50.0
-    Heading(stringResource(R.string.tools_lead_check))
-    Text(stringResource(R.string.tools_lead_check_intro), style = MaterialTheme.typography.bodyMedium)
+    Tile {
+        Text(stringResource(R.string.tools_lead_check), style = TileTitleStyle)
+        LeadNote(stringResource(R.string.tools_lead_check_intro))
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+            StepRow(1, stringResource(R.string.tools_lead_step_eye))
+            StepRow(
+                2,
+                stringResource(
+                    R.string.tools_lead_step_neutral,
+                    Formats.pressure(context, reserveBar, locale, imperial),
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun StepRow(number: Int, text: String) {
+    val density = LocalDensity.current
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Box(
+            Modifier
+                .size(StepSize)
+                .clip(CircleShape)
+                .border(StepBorder, MaterialTheme.colorScheme.outline, CircleShape)
+                .semantics(mergeDescendants = true) {},
+            contentAlignment = Alignment.Center,
+        ) {
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(StepMaxFontScale)),
+            ) {
+                Text(
+                    number.toString(),
+                    style = DiveHubText.metaStrong,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Text(text, modifier = Modifier.weight(1f), style = Body14Style)
+    }
+}
+
+@Composable
+private fun SyncStatusLine(syncedAt: String?, profilesComplete: Boolean, detailsComplete: Boolean) {
+    val context = LocalContext.current
+    val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+    val pattern = stringResource(R.string.tools_date_pattern)
+    val text = if (syncedAt != null) {
+        stringResource(R.string.tools_synced_at, formatSyncTime(syncedAt, locale, pattern))
+    } else {
+        stringResource(R.string.tools_not_synced)
+    }
+    val markers = buildList {
+        if (!detailsComplete) add(stringResource(R.string.tools_details_syncing))
+        if (!profilesComplete) add(stringResource(R.string.tools_profiles_syncing))
+    }
     Text(
-        stringResource(R.string.tools_lead_step_eye),
-        style = MaterialTheme.typography.bodyMedium,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-    )
-    Text(
-        stringResource(
-            R.string.tools_lead_step_neutral,
-            Formats.pressure(context, reserveBar, locale, imperial),
-        ),
-        style = MaterialTheme.typography.bodyMedium,
+        if (markers.isEmpty()) text else "$text ${markers.joinToString(" ")}",
+        style = DiveHubText.meta,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
 @Composable
-private fun waterName(water: SiteWaterType): String = stringResource(
+private fun leadWaterName(water: SiteWaterType): String = stringResource(
     when (water) {
         SiteWaterType.fresh -> R.string.water_fresh
         SiteWaterType.brackish -> R.string.water_brackish
         SiteWaterType.salt -> R.string.water_salt
-    },
-)
-
-@Composable
-private fun waterInSentence(water: String?): String = stringResource(
-    when (water) {
-        "fresh" -> R.string.water_in_sentence_fresh
-        "brackish" -> R.string.water_in_sentence_brackish
-        else -> R.string.water_in_sentence_salt
     },
 )
 

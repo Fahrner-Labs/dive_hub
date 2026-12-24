@@ -1,21 +1,25 @@
 package dev.divehub.android.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.DiveHubTheme
@@ -23,6 +27,8 @@ import dev.divehub.android.ui.LargeTextFontScale
 import dev.divehub.android.ui.Spacing
 
 private val FactLabelStyle = DiveHubText.label.copy(fontWeight = FontWeight.Normal, lineHeight = 19.sp)
+private val FactIconSize = 16.dp
+private val FactIconGap = 4.dp
 
 /**
  * A label–value line (components.md row 12, [ListRow]): the label in 14 sp regular and muted, the value in 14 sp
@@ -44,6 +50,8 @@ fun FactRow(
     notes: List<String> = emptyList(),
     showTopDivider: Boolean = false,
     valueStyle: TextStyle = DiveHubText.label,
+    @DrawableRes valueIcon: Int? = null,
+    valueColor: Color = Color.Unspecified,
 ) {
     ListRowFrame(modifier = modifier, showTopDivider = showTopDivider) {
         if (LocalDensity.current.fontScale >= LargeTextFontScale) {
@@ -54,7 +62,7 @@ fun FactRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(Spacing.s1))
-                Text(value, style = valueStyle)
+                FactValue(value, valueStyle, valueColor, valueIcon)
                 mark?.let { StackedNoteText(it) }
                 notes.forEach { StackedNoteText(it) }
             }
@@ -71,12 +79,33 @@ fun FactRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Column(Modifier.weight(0.6f), horizontalAlignment = Alignment.End) {
-                    Text(value, style = valueStyle, textAlign = TextAlign.End)
+                    FactValue(value, valueStyle, valueColor, valueIcon, endAligned = true)
                     mark?.let { NoteText(it) }
                     notes.forEach { NoteText(it) }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FactValue(
+    value: String,
+    style: TextStyle,
+    color: Color,
+    @DrawableRes icon: Int?,
+    endAligned: Boolean = false,
+) {
+    if (icon == null) {
+        Text(value, style = style, color = color, textAlign = if (endAligned) TextAlign.End else TextAlign.Start)
+        return
+    }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(FactIconGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DiveHubIcon(icon = icon, contentDescription = null, tint = color, modifier = Modifier.size(FactIconSize))
+        Text(value, style = style, color = color, textAlign = if (endAligned) TextAlign.End else TextAlign.Start)
     }
 }
 

@@ -503,6 +503,8 @@
 
     <string name="tools_synced_at">Based on dives synced as of %1$s.</string>
     <string name="tools_store_unreadable">The local logbook could not be read. Try again.</string>
+    <string name="tools_store_unreadable_title">The local logbook could not be read.</string>
+    <string name="tools_store_unreadable_body">Try again. What you typed is kept.</string>
 
     <string name="tools_not_synced">Not synced yet; this answer uses what you type.</string>
 
@@ -510,12 +512,13 @@
     <string name="tools_plan_inputs_title">The plan</string>
     <string name="tools_plan_lead">Plan the gas of one or more levels for yourself or a group. The plan follows the Diver who runs out of margin first.</string>
     <string name="tools_plan_empty">Add a level and a Diver to see the plan.</string>
-    <string name="tools_plan_no_divers_synced">No Divers are synced on this device yet. Add a guest with their cylinder and gas use, or sync your logbook.</string>
-    <string name="tools_plan_mix">Mix</string>
+    <string name="tools_plan_no_divers_title">No Divers are synced on this device yet.</string>
+    <string name="tools_plan_no_divers_body">Add a guest with their cylinder and gas use, or sync your logbook.</string>
+    <string name="tools_plan_mix">Mix (O₂ %)</string>
     <string name="tools_plan_mix_hint">Oxygen in percent, nitrox to 40. Empty plans with air.</string>
     <string name="tools_plan_levels">Levels</string>
     <string name="tools_plan_level_n">Level %1$d</string>
-    <string name="tools_plan_time">Time</string>
+    <string name="tools_plan_time">Time (min)</string>
     <string name="tools_plan_time_hint">From arriving there; the way there comes on top.</string>
     <string name="tools_plan_unit_minutes">min</string>
     <string name="tools_plan_add_level">Add a level</string>
@@ -532,16 +535,18 @@
     <string name="tools_plan_sac_default">Not enough recent dives: 20 L/min stands unless you type their gas use.</string>
     <string name="tools_plan_sac_no_dives">No recent dives are synced: 20 L/min stands unless you type their gas use.</string>
     <string name="tools_plan_sac_other">Only they see their logbook: type their gas use, or plan with 20 L/min.</string>
+    <string name="tools_plan_gas_use">Gas use (L/min)</string>
     <string name="tools_plan_sac_guest">A guest is only in this plan. Type their gas use, or plan with 20 L/min.</string>
-    <string name="tools_plan_descent_rate">Descent</string>
-    <string name="tools_plan_ascent_rate">Ascent</string>
+    <string name="tools_plan_descent_rate">Descent (%1$s)</string>
+    <string name="tools_plan_ascent_rate">Ascent (%1$s)</string>
     <string name="tools_plan_unit_rate_metric">m/min</string>
     <string name="tools_plan_unit_rate_imperial">ft/min</string>
     <string name="tools_plan_result_caption">The answer</string>
     <string name="tools_plan_no_ndl">This plan checks the gas, the MOD and 40 m. It does not check the no-decompression limit over several levels: your dive computer does.</string>
     <string name="tools_plan_recent">A Diver dived within the last 48 hours; the real limit is shorter than shown.</string>
     <string name="tools_plan_fits_until">The plan fits. The last level can last until minute %1$d of the dive.</string>
-    <string name="tools_plan_leave_by">The plan does not fit. Leave %1$s by minute %2$d at the latest, or bring more gas.</string>
+    <string name="tools_plan_does_not_fit">The plan does not fit.</string>
+    <string name="tools_plan_leave_by">Leave %1$s by minute %2$d at the latest, or bring more gas.</string>
     <string name="tools_plan_briefing">Everyone follows %1$s: we go up when anyone reaches their ascent pressure.</string>
     <string name="tools_plan_briefing_turn">Everyone follows %1$s: we turn when anyone reaches their turn pressure, and go up when anyone reaches their ascent pressure.</string>
     <string name="tools_plan_controls">Controls the plan</string>
@@ -553,9 +558,11 @@
     <string name="tools_plan_col_ascend">Ascend at</string>
     <string name="tools_plan_col_margin">Margin</string>
     <string name="tools_plan_litres">%1$s L</string>
-    <string name="tools_plan_below_rock_bottom">For at least one Diver this rule leaves less than rock bottom.</string>
+    <string name="tools_plan_below_rock_bottom_title">This rule leaves less than rock bottom.</string>
+    <string name="tools_plan_below_rock_bottom">For at least one Diver. Rock bottom is shown below; the plan still follows the rule you chose.</string>
     <string name="tools_plan_below_rock_bottom_diver">This rule leaves less than this Diver’s rock bottom.</string>
     <string name="tools_plan_rock_bottom_levels">Rock bottom at each level, for the Diver who controls the plan: %1$s.</string>
+    <string name="tools_plan_no_plan">No plan.</string>
     <string name="tools_plan_outside_depth">A level (%1$s) is deeper than 40 m.</string>
     <string name="tools_plan_outside_mod">A level (%1$s) is beyond the MOD of this mix at the contingency ppO2.</string>
     <string name="tools_plan_outside_gas">Only air and nitrox 21 to 40 %% are planned here.</string>
@@ -610,13 +617,14 @@
     <string name="tools_lead_answer">The estimate</string>
     <string name="tools_lead_conditions">Planned conditions</string>
     <string name="tools_lead_suit">Suit</string>
-    <string name="tools_lead_thickness">Thickness</string>
+    <string name="tools_lead_thickness">Thickness (mm)</string>
     <string name="tools_lead_hood">Hood</string>
     <string name="tools_lead_hood_yes">Yes</string>
     <string name="tools_lead_hood_no">No</string>
     <string name="tools_lead_not_said">Not said</string>
     <string name="tools_lead_undergarment">Undergarment</string>
     <string name="tools_lead_cylinders">Cylinders</string>
+    <string name="tools_lead_material">Material</string>
     <string name="tools_lead_cylinder_n">Cylinder %1$d</string>
     <string name="tools_lead_volume">Volume</string>
     <string name="tools_lead_remove_cylinder">Remove cylinder %1$d</string>

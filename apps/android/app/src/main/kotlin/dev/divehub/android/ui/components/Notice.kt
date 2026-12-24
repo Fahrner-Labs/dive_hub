@@ -1,5 +1,6 @@
 package dev.divehub.android.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -74,6 +75,7 @@ fun Notice(
     announce: Boolean = false,
     action: (@Composable () -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
+    @DrawableRes icon: Int? = null,
 ) {
     val background = when (level) {
         NoticeLevel.Info -> DiveHubColors.infoBg
@@ -87,7 +89,7 @@ fun Notice(
         NoticeLevel.Warning -> DiveHubColors.warn
         NoticeLevel.Danger -> DiveHubColors.danger
     }
-    val icon = when (level) {
+    val iconRes = icon ?: when (level) {
         NoticeLevel.Info -> R.drawable.ic_info
         NoticeLevel.Good -> R.drawable.ic_circle_check
         NoticeLevel.Warning -> R.drawable.ic_triangle_alert
@@ -104,7 +106,7 @@ fun Notice(
         verticalAlignment = if (action != null) Alignment.CenterVertically else Alignment.Top,
     ) {
         DiveHubIcon(
-            icon = icon,
+            icon = iconRes,
             contentDescription = null,
             modifier = Modifier.size(iconSize),
             tint = tone,
@@ -117,14 +119,16 @@ fun Notice(
             ) {
                 title?.let {
                     Text(it, style = DiveHubText.bodyStrong, color = tone)
-                    Spacer(Modifier.height(NoticeTitleGap))
+                    if (text.isNotEmpty()) Spacer(Modifier.height(NoticeTitleGap))
                 }
-                Text(
-                    text,
-                    style = NoticeBodyStyle,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Start,
-                )
+                if (text.isNotEmpty()) {
+                    Text(
+                        text,
+                        style = NoticeBodyStyle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Start,
+                    )
+                }
             }
             footer?.let {
                 Spacer(Modifier.height(NoticeFooterGap))
