@@ -526,18 +526,15 @@ class LogbookScreenTest {
         val gate = CompletableDeferred<Unit>()
         val requests = mutableListOf<String>()
         val headers = headersOf(HttpHeaders.ContentType, "application/json")
-        val engine = MockEngine.create {
-            dispatcher = Dispatchers.Main
-            addHandler { request ->
-                when (request.url.encodedPath) {
-                    "/api/providers", "/api/connections" -> respond("[]", HttpStatusCode.OK, headers)
-                    "/api/dives" -> {
-                        requests += request.url.encodedQuery.orEmpty()
-                        gate.await()
-                        respond(filteredPageJson(), HttpStatusCode.OK, headers)
-                    }
-                    else -> respond("{}", HttpStatusCode.OK, headers)
+        val engine = MockEngine { request ->
+            when (request.url.encodedPath) {
+                "/api/providers", "/api/connections" -> respond("[]", HttpStatusCode.OK, headers)
+                "/api/dives" -> {
+                    requests += request.url.encodedQuery.orEmpty()
+                    gate.await()
+                    respond(filteredPageJson(), HttpStatusCode.OK, headers)
                 }
+                else -> respond("{}", HttpStatusCode.OK, headers)
             }
         }
         val api = ApiClient(engine, "test", { null }, {}, Json { ignoreUnknownKeys = true }).also {
