@@ -1,5 +1,12 @@
 package dev.divehub.android.ui.writes
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -41,11 +48,11 @@ class ConflictsScreenTest {
     fun `conflict values read in the logbook's units`() {
         val context = RuntimeEnvironment.getApplication()
 
-        assertEquals("45 min", conflictValueText(context, "set.durationSeconds", JsonPrimitive(2700), Locale.US, false))
-        assertEquals("1 h 5 min", conflictValueText(context, "set.durationSeconds", JsonPrimitive(3900), Locale.US, false))
-        assertEquals("24.8 m", conflictValueText(context, "set.maxDepthM", JsonPrimitive(24.8), Locale.US, false))
-        assertEquals("81.4 ft", conflictValueText(context, "set.maxDepthM", JsonPrimitive(24.8), Locale.US, true))
-        assertEquals("18 °C", conflictValueText(context, "set.waterTemperatureC", JsonPrimitive(18), Locale.US, false))
+        assertEquals("45\u00A0min", conflictValueText(context, "set.durationSeconds", JsonPrimitive(2700), Locale.US, false))
+        assertEquals("1\u00A0h 5\u00A0min", conflictValueText(context, "set.durationSeconds", JsonPrimitive(3900), Locale.US, false))
+        assertEquals("24.8\u00A0m", conflictValueText(context, "set.maxDepthM", JsonPrimitive(24.8), Locale.US, false))
+        assertEquals("81.4\u00A0ft", conflictValueText(context, "set.maxDepthM", JsonPrimitive(24.8), Locale.US, true))
+        assertEquals("18\u00A0°C", conflictValueText(context, "set.waterTemperatureC", JsonPrimitive(18), Locale.US, false))
         assertEquals("Buddy", conflictValueText(context, "participants.diver-1", JsonPrimitive("buddy"), Locale.US, false))
     }
 
@@ -130,17 +137,54 @@ class ConflictsScreenTest {
     }
 
     @Test
-    fun `the primary action is disabled while a decision is being sent`() {
+    fun `a decision being sent keeps the pressed action pending and disables the rest`() {
+        var busy by mutableStateOf(false)
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                ConflictsScreen(
+                    state = WritesUiState(
+                        writeable = true,
+                        conflicted = 1,
+                        conflicts = listOf(conflict()),
+                        busy = busy,
+                    ),
+                    units = "metric",
+                    onBack = {},
+                    onResolve = { entryId, choices -> resolved += entryId to choices },
+                    onRetry = {},
+                    onDismissNotices = {},
+                    onOpenDive = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Keep selected").performClick()
+        assertEquals(1, resolved.size)
+
+        compose.runOnUiThread { busy = true }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Keep selected").assertIsDisplayed()
+        compose.onNodeWithText("Keep selected").performClick()
+        compose.onNodeWithText("Use the server’s for everything").assertIsNotEnabled()
+        compose.onNodeWithTag("conflict_notes_server").assertIsNotEnabled()
+        compose.onNodeWithText("Saving your choice.").assertIsDisplayed()
+        assertEquals(1, resolved.size)
+    }
+
+    @Test
+    fun `a failed save is a live danger notice`() {
         render(
             WritesUiState(
                 writeable = true,
                 conflicted = 1,
                 conflicts = listOf(conflict()),
-                busy = true,
+                actionFailed = true,
             ),
         )
 
-        compose.onNodeWithText("Keep selected").assertIsNotEnabled()
+        compose.onNodeWithText("Your choice couldn’t be saved. Try again.")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Assertive))
     }
 
     @Test

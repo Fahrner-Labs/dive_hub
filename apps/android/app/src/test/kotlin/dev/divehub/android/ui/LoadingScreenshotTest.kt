@@ -4,7 +4,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -35,7 +38,9 @@ class LoadingScreenshotTest {
 
         compose.onNodeWithText("DiveHub").assertIsDisplayed()
         compose.onNodeWithText("The central hub for your diving life").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Loading…").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Loading…")
+            .assertIsDisplayed()
+            .assert(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
         capture("loading_brand_en_light.png")
     }
 

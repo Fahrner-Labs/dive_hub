@@ -12,8 +12,15 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,10 +30,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -37,10 +48,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubColors
+import dev.divehub.android.ui.Spacing
 import kotlinx.coroutines.delay
 
 /** The skeleton bar's fixed height; not a spacing step. Its corner is the brief's [Radius.control]. */
 private val SkeletonBarHeight = 12.dp
+
+private val SkeletonNumberHeight = 12.dp
+private val SkeletonTitleHeight = 16.dp
+private val SkeletonLineHeight = 13.dp
+private val SkeletonRowGap = 6.dp
+private val SkeletonNumberWidth = 16.dp
+private val SkeletonFigureWidth = 36.dp
 
 private const val SkeletonPulseMs = 1_600
 private const val SkeletonPulseAlpha = 0.7f
@@ -189,4 +208,41 @@ fun SkeletonBar(modifier: Modifier, height: Dp = SkeletonBarHeight, alpha: Float
             .clip(RoundedCornerShape(Radius.control))
             .background(DiveHubColors.skeleton),
     )
+}
+
+@Composable
+fun SkeletonDiveRow(index: Int) {
+    val scale = LocalDensity.current.fontScale
+    val titleFraction = when (index % 3) {
+        0 -> 0.55f
+        1 -> 0.45f
+        else -> 0.60f
+    }
+    val lineFraction = when (index % 3) {
+        0 -> 0.70f
+        1 -> 0.80f
+        else -> 0.65f
+    }
+    val line = DiveHubColors.border
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .drawBehind {
+                if (index > 0) {
+                    val y = 0.5.dp.toPx()
+                    drawLine(line, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                }
+            }
+            .padding(vertical = Spacing.s3),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
+        verticalAlignment = Alignment.Top,
+    ) {
+        SkeletonBar(Modifier.width(SkeletonNumberWidth * scale), height = SkeletonNumberHeight)
+        Column(Modifier.weight(1f)) {
+            SkeletonBar(Modifier.fillMaxWidth(titleFraction), height = SkeletonTitleHeight)
+            Spacer(Modifier.height(SkeletonRowGap))
+            SkeletonBar(Modifier.fillMaxWidth(lineFraction), height = SkeletonLineHeight)
+        }
+        SkeletonBar(Modifier.width(SkeletonFigureWidth * scale), height = SkeletonTitleHeight)
+    }
 }

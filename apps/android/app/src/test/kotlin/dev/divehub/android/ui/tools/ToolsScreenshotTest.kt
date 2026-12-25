@@ -100,12 +100,12 @@ class ToolsScreenshotTest {
     fun `outside limits show the reason and the MOD, never a number`() {
         render(state(inputs(o2 = "32", depth = "40")))
         compose.onNode(hasScrollAction()).performScrollToNode(
-            hasText("The plan is beyond the MOD of 39.6 m at the contingency ppO2."),
+            hasText("The plan is beyond the MOD of 39.6\u00A0m at the contingency ppO2."),
         )
         compose.onNodeWithText("No bottom time.").assertIsDisplayed()
-        compose.onNodeWithText("The plan is beyond the MOD of 39.6 m at the contingency ppO2.").assertIsDisplayed()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("MOD 39.6 m"))
-        compose.onNodeWithText("MOD 39.6 m").assertIsDisplayed()
+        compose.onNodeWithText("The plan is beyond the MOD of 39.6\u00A0m at the contingency ppO2.").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("MOD 39.6\u00A0m"))
+        compose.onNodeWithText("MOD 39.6\u00A0m").assertIsDisplayed()
         capture("tools_outside_limits.png")
     }
 

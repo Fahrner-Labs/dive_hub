@@ -661,7 +661,7 @@ const failedRef = (step) => `${RECORDS}/failed-${step}`;
 export const REPORT = 'apps/web/test-results/report.json';
 
 /** Calls `visit(spec, line)` for each spec of a Playwright JSON report; `line` is its `--test-list` line. */
-function eachSpec(report, visit) {
+export function eachSpec(report, visit) {
   const walk = (suite, describes) => {
     for (const spec of suite.specs ?? []) visit(spec, [spec.file, ...describes, spec.title].join(' › '));
     for (const child of suite.suites ?? []) walk(child, [...describes, child.title]);
