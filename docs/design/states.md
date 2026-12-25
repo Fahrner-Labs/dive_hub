@@ -192,7 +192,8 @@ warning; polite live region) including the queue warning when failed or conflict
 `Skeleton` for the checking status line (150 ms delay, 400 ms minimum); row 10 `Notice` for the report result (good
 sent, warning limited, info offline with `cloud-off`, danger failed/disabled, `announce`); row 2 quiet `Button`
 "Allow notifications" under the push row when permission is missing; an in-tile entries block for the latest captured
-entries. Goldens `settings_debug_*` (21) record the frame's states: default (light and dark, English and German),
+entries, whose texts are the raw stored diagnostic log lines (English and unlocalised, only the heading is translated).
+Goldens `settings_debug_*` (21) record the frame's states: default (light and dark, English and German),
 checking, off, no entries, reporting, sent, limited, report offline, report failed, push off / permission / failed /
 unknown, queue attention, long German, narrow 2x and bottom spacing. Status stays `old` until the running-app
 critique (D7).
