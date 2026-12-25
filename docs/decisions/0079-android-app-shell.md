@@ -97,3 +97,9 @@ D2's `logbook (start destination)` line and D4's "back from gas returns to the l
 destination) leaves the app, a Dive opened from Home returns to Home, and "Show all dives" opens the Logbook. The
 bottom bar stays on the places that exist until T1 (Q10, FAH-793), so it shows on Logbook and Tools only and Home
 stays out of it; T1 keeps Home as the start destination and adds it to the five-destination bar.
+
+## Amendment 2026-12-24 — Home-rooted tabs (FAH-793, T1)
+Home is one of the bottom-bar destinations; the bar ships the places that exist (Home, Logbook, Plan) on the
+five-item-capable component until S8. A bottom-bar switch saves the tab being left and roots at Home, so back from a
+tab returns to Home and back from Home leaves the app; back from a tool page returns the Plan index. This supersedes
+Amendment 2026-11-22's “back from the index returns to the logbook” and the T1 wording in Amendment 2026-12-23.
