@@ -37,9 +37,9 @@ import androidx.compose.ui.unit.sp
 import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.DiveHubTheme
+import dev.divehub.android.ui.Formats
 import dev.divehub.android.ui.LargeTextFontScale
 import dev.divehub.android.ui.Spacing
-import dev.divehub.android.ui.logbook.LogbookText
 import dev.divehub.api.models.DiveListViewDivesItem
 import dev.divehub.api.models.DiveListViewDivesItemParticipantsItem
 import dev.divehub.shared.logbook.SAME_DAY_SECONDS
@@ -217,14 +217,14 @@ fun DiveListRow(
 ) {
     val context = LocalContext.current
     val numberWidth = NumberColumn * LocalDensity.current.fontScale
-    val day = LogbookText.diveDay(context, dive.startsAt, dive.utcOffsetSeconds, dive.utcOffsetSource, locale)
+    val day = KitText.diveDay(context, dive.startsAt, dive.utcOffsetSeconds, dive.utcOffsetSource, locale)
     val noSite = stringResource(R.string.logbook_no_site)
     val air = stringResource(R.string.dive_air)
     val noRecording = stringResource(R.string.logbook_no_recording)
     val profileSyncing = stringResource(R.string.logbook_profile_pending)
     val fromProvider = dive.fromProvider?.let { stringResource(R.string.logbook_from_provider, providerName(it)) }
     val surfaceInterval = dive.surfaceIntervalSeconds?.takeIf { it < SAME_DAY_SECONDS }?.let {
-        stringResource(R.string.logbook_surface_interval, LogbookText.duration(context, it))
+        stringResource(R.string.logbook_surface_interval, Formats.duration(context, it))
     }
     val facts = buildList {
         add(if (dive.site != null) day else noSite)
@@ -238,12 +238,12 @@ fun DiveListRow(
             add(profileSyncing)
         }
     }
-    val depth = dive.maxDepthM?.let { LogbookText.depthFigure(context, it, locale, imperial) }
+    val depth = dive.maxDepthM?.let { KitText.depthFigure(context, it, locale, imperial) }
     DiveRow(
         title = dive.site?.name ?: day,
         depth = depth?.first ?: "–",
         depthUnit = depth?.second?.takeIf { it.isNotEmpty() },
-        duration = LogbookText.duration(context, dive.durationSeconds),
+        duration = Formats.duration(context, dive.durationSeconds),
         modifier = modifier,
         leading = {
             Text(
@@ -277,7 +277,7 @@ private fun Participants(people: List<DiveListViewDivesItemParticipantsItem>) {
     val context = LocalContext.current
     val description = context.getString(
         R.string.logbook_with,
-        people.joinToString(", ") { "${it.name} (${LogbookText.role(context, it.role)})" },
+        people.joinToString(", ") { "${it.name} (${Formats.role(context, it.role)})" },
     )
     Box(Modifier.semantics(mergeDescendants = true) { contentDescription = description }) {
         AvatarStack(people.map { initials(it.name) })

@@ -56,7 +56,6 @@ import dev.divehub.android.ui.components.Tile
 import dev.divehub.android.ui.components.TileSurface
 import dev.divehub.android.ui.components.summaryFigures
 import dev.divehub.android.ui.formatSyncTime
-import dev.divehub.android.ui.logbook.LogbookText
 import dev.divehub.android.ui.logbook.LogbookUiState
 import dev.divehub.android.ui.logbook.LogbookViewModel
 import dev.divehub.api.models.DiveListView
@@ -207,7 +206,7 @@ private fun HomeBody(
 ) {
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
-    val imperial = LogbookText.imperial(units, locale)
+    val imperial = Formats.imperial(units, locale)
     if (data.total == 0) {
         EmptyPage(
             title = stringResource(R.string.logbook_empty_title),
@@ -457,7 +456,7 @@ private fun OfflineLine(syncedAt: String?) {
 private fun LoadingBody() {
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
-    val imperial = LogbookText.imperial(null, locale)
+    val imperial = Formats.imperial(null, locale)
     Column(
         Modifier
             .fillMaxSize()

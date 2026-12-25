@@ -13,15 +13,5 @@
     "material-text-button": {
       "count": 4
     }
-  },
-  "apps/android/app/src/main/kotlin/dev/divehub/android/ui/tools/LoadingsScreen.kt": {
-    "material-text-button": {
-      "count": 1
-    }
-  },
-  "apps/android/app/src/main/kotlin/dev/divehub/android/ui/tools/ToolsScreen.kt": {
-    "material-text-button": {
-      "count": 1
-    }
   }
 }

@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -24,7 +25,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.divehub.android.R
@@ -208,6 +211,23 @@ class ListRowTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Assertive))
         compose.onNodeWithText("Try again").assertHasClickAction().performClick()
         assertEquals(1, retries)
+    }
+
+    @Test
+    fun `a fact row keeps a long label on one line beside its value`() {
+        render {
+            Box(Modifier.padding(16.dp)) {
+                FactRow(label = "No-decompression", value = "24 min")
+            }
+        }
+
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText("No-decompression", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertEquals("the label broke inside its word", 1, layouts.single().lineCount)
+        val label = compose.onNodeWithText("No-decompression", useUnmergedTree = true).getBoundsInRoot()
+        val value = compose.onNodeWithText("24 min", useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("expected the value beside the label: label=$label value=$value", value.left >= label.right)
     }
 
     @Test

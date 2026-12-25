@@ -135,6 +135,10 @@ class IconsScreenshotTest {
             "weight" to R.drawable.ic_weight,
             "activity" to R.drawable.ic_activity,
             "server" to R.drawable.ic_server,
+            "external-link" to R.drawable.ic_external_link,
+            "calendar" to R.drawable.ic_calendar,
+            "user-plus" to R.drawable.ic_user_plus,
+            "minus" to R.drawable.ic_minus,
         )
     }
 }

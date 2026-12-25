@@ -206,6 +206,8 @@
     <string name="dive_sac_litres_value">%1$s&#160;l/min</string>
     <string name="dive_sac_bar_value">%1$s/min</string>
     <string name="dive_edit">Bearbeiten</string>
+    <string name="dive_edit_saving">Wird gespeichert</string>
+    <string name="dive_edit_date">Datum</string>
     <string name="dive_edit_title">Tauchgang bearbeiten</string>
     <string name="dive_edit_values">Werte</string>
     <string name="dive_edit_number_note">Wird von Dive Hub vergeben, nicht hier änderbar.</string>
@@ -436,10 +438,16 @@
     <string name="tools_gas_best_mix">Bestes Gemisch bei %1$s</string>
     <string name="tools_gas_ead">Äquivalente Lufttiefe</string>
     <string name="tools_gas_end">Äquivalente narkotische Tiefe</string>
-    <string name="tools_gas_hypoxic">Dieses Gemisch ist hypoxisch: unter 18&#160;% Sauerstoff an der Oberfläche.</string>
+    <string name="tools_gas_hypoxic">Dieses Gemisch ist hypoxisch.</string>
+    <string name="tools_gas_hypoxic_body">Unter 18&#160;% Sauerstoff an der Oberfläche. An der Oberfläche nicht atmen.</string>
     <string name="tools_gas_rounded">Tiefen aus dem MOD werden auf 0,1&#160;m abgerundet, nie aufgerundet.</string>
 
     <string name="tools_bottom_time">Grundzeit</string>
+    <string name="tools_answer">Die Antwort</string>
+    <string name="tools_limit_binding">bindend</string>
+    <string name="tools_no_store_title">Noch keine Tauchgänge synchronisiert</string>
+    <string name="tools_store_error_title">Das lokale Logbuch konnte nicht gelesen werden.</string>
+    <string name="tools_store_error_body">Versuche es erneut. Deine Eingaben bleiben erhalten.</string>
     <string name="tools_bottom_empty">Gib eine Tiefe und den Sauerstoff des Gemischs ein, um die Grundzeit zu sehen.</string>
     <string name="tools_bottom_minutes">%1$d&#160;min</string>
     <string name="tools_bottom_limited_by">Begrenzt durch %1$s.</string>
@@ -456,18 +464,20 @@
     <string name="tools_bottom_ascent">Die Gasgrenze endet bei %1$s, wo du aufsteigst.</string>
     <string name="tools_bottom_otu">OTU %1$d</string>
     <string name="tools_bottom_above_working">Der ppO2 in der Tiefe ist %1$s&#160;bar, über der Arbeitsgrenze.</string>
+    <string name="tools_bottom_above_body">Die Grundzeit wird weiter gezeigt. Die Sauerstoffgrenze gilt beim Notfall-ppO2.</string>
     <string name="tools_bottom_outside">Keine Grundzeit.</string>
     <string name="tools_bottom_reason_depth">Der Plan ist tiefer als 40&#160;m.</string>
     <string name="tools_bottom_reason_mod">Der Plan liegt jenseits des MOD von %1$s beim Notfall-ppO2.</string>
     <string name="tools_bottom_reason_gas">Das Gemisch ist nicht Luft oder Nitrox 21–40&#160;%.</string>
-    <string name="tools_bottom_recent">Ein Tauchgang endete %1$s, innerhalb von 48 Stunden. Diese Grenze startet mit sauberem Gewebe, die echte ist also wahrscheinlich kürzer.</string>
+    <string name="tools_bottom_recent_title">Ein Tauchgang endete %1$s, innerhalb von 48 Stunden.</string>
+    <string name="tools_bottom_recent_body">Diese Grenze startet mit sauberem Gewebe, die echte ist also wahrscheinlich kürzer.</string>
 
     <string name="tools_assumptions">Was die Antwort annimmt</string>
     <string name="tools_assumed_gf">GF high %1$s, %2$s.</string>
-    <string name="tools_assumed_sac">AMV %1$s, %2$s.</string>
+    <string name="tools_assumed_sac">AMV %1$s&#160;L/min, %2$s.</string>
     <plurals name="tools_assumed_sac_based">
-        <item quantity="one">AMV %1$s, %2$s, auf %3$d Tauchgang gestützt.</item>
-        <item quantity="other">AMV %1$s, %2$s, auf %3$d Tauchgänge gestützt.</item>
+        <item quantity="one">AMV %1$s&#160;L/min, %2$s (%3$d Tauchgang).</item>
+        <item quantity="other">AMV %1$s&#160;L/min, %2$s (%3$d Tauchgänge).</item>
     </plurals>
     <string name="tools_assumed_water">Wasser: %1$s, %2$s.</string>
     <string name="tools_assumed_altitude">Höhe %1$s, %2$s.</string>
@@ -481,7 +491,7 @@
     <string name="tools_source_default">die Vorgabe</string>
 
     <string name="tools_rule_title">Die Gasregel</string>
-    <string name="tools_rule_rock_bottom_explanation">Rock Bottom: Du kommst mit genug Gas für einen gestressten Taucher und dessen Retter hoch, nie unter 50&#160;bar. Das lehrt die meisten Ausbildung. Es reicht nicht, wenn du denselben Weg zurückmusst.</string>
+    <string name="tools_rule_rock_bottom_explanation">Rock Bottom: Du kommst mit genug Gas für einen gestressten Taucher und dessen Retter hoch, nie unter 50&#160;bar.</string>
     <string name="tools_rule_reserve_explanation">Reserve: Du beendest den Tauchgang mit dem eingestellten Druck. Es reicht nicht, wenn der Rückweg länger ist als der Hinweg.</string>
     <string name="tools_rule_ascent_explanation">Aufstiegsdruck: Du steigst auf, wenn die Flasche den eingestellten Druck erreicht.</string>
     <string name="tools_rule_rock_bottom_always">Rock Bottom ist die Vorgabe und wird immer gezeigt, nie unter 50&#160;bar.</string>
@@ -495,7 +505,6 @@
     <string name="tools_pressure_psi">%1$s&#160;psi</string>
 
     <string name="tools_bottom_mod">MOD %1$s</string>
-
     <string name="tools_percent_value">%1$s&#160;%%</string>
     <string name="tools_bottom_ascent_rock_bottom">Die Gasgrenze endet bei %1$s, dem Rock Bottom, wo du aufsteigst.</string>
     <string name="tools_date_pattern">d. MMM yyyy, HH:mm</string>
@@ -673,16 +682,17 @@
     <string name="tools_lead_step_eye">Auf Augenhöhe schweben, BC leer.</string>
     <string name="tools_lead_step_neutral">Auf 5&#160;m neutral schweben mit %1$s Restdruck in der Flasche.</string>
 
-    <string name="tools_loadings_title">Aktuelle Belastung</string>
-    <string name="tools_loadings_numbers">Was die Tauchgänge hinterlassen</string>
+    <string name="tools_loadings_title">Aktuelle Belastungen</string>
+    <string name="tools_loadings_numbers">Was die Tauchgänge in dir hinterlassen</string>
     <string name="tools_loadings_empty">Auf diesem Gerät sind noch keine Tauchgänge synchronisiert. Dein Logbuch synchronisiert, wenn du online bist.</string>
-    <string name="tools_loadings_nothing">Noch nichts zu schätzen. Logge einen Tauchgang in Dive Hub, dann synchronisiert er hierher.</string>
+    <string name="tools_loadings_nothing_title">Noch nichts zu schätzen.</string>
+    <string name="tools_loadings_nothing_body">Logge einen Tauchgang in Dive Hub und er wird hier synchronisiert.</string>
     <string name="tools_loadings_n2">Reststickstoff</string>
     <string name="tools_loadings_n2_value">%1$s des Limits bei GF %2$s</string>
     <string name="tools_loadings_n2_missing">Keine Schätzung: kein nutzbares Profil in den letzten 72 Stunden, oder der letzte Tauchgang endete vor über 48 Stunden.</string>
     <string name="tools_loadings_cns">Sauerstoffuhr (CNS)</string>
     <string name="tools_loadings_cns_value">%1$s jetzt · %2$s am Ende des letzten Tauchgangs</string>
-    <string name="tools_loadings_cns_note">CNS baut an der Oberfläche mit einer Halbwertszeit von %1$d Minuten ab. OTU verfallen 24 Stunden nach einem Tauchgang.</string>
+    <string name="tools_loadings_cns_note">CNS sinkt an der Oberfläche mit %1$d Minuten Halbwertszeit. OTU verfallen 24 Stunden nach einem Tauchgang.</string>
     <string name="tools_loadings_cns_missing">Keine Aufzeichnung trägt CNS.</string>
     <string name="tools_loadings_otu">OTU, letzte 24 Stunden</string>
     <string name="tools_loadings_otu_missing">Kein Tauchgang der letzten 24 Stunden trägt OTU.</string>
@@ -690,7 +700,8 @@
     <string name="tools_loadings_no_fly_single">Nicht vor %1$s (%2$d Stunden nach einem einzelnen Tauchgang ohne Dekompressionsstopps).</string>
     <string name="tools_loadings_no_fly_several">Nicht vor %1$s (%2$d Stunden nach mehreren Tauchgängen oder Tauchtagen).</string>
     <string name="tools_loadings_no_fly_decompression">Nicht vor %1$s (%2$d Stunden; nach Dekompressionsstopps sagt DAN deutlich mehr als 18).</string>
-    <string name="tools_loadings_no_fly_missing">Keine Flugzeit: kein geloggter Tauchgang, von dem sie liefe.</string>
+    <string name="tools_loadings_no_fly_missing">Keine Flugsperre: kein geloggter Tauchgang als Grundlage.</string>
+    <string name="tools_loadings_no_fly_past">Die Zeit ist vorbei: %1$s. Nur die Richtlinie von DAN; diese Seite hat keinen Countdown.</string>
     <string name="tools_loadings_basis_title">Worauf die Zahlen beruhen</string>
     <string name="tools_loadings_basis">Aus %1$d geloggten Tauchgängen der letzten %2$d Stunden; der letzte endete %3$s.</string>
     <string name="tools_loadings_basis_none">Kein geloggter Tauchgang der letzten %1$d Stunden konnte nachgerechnet werden; der letzte endete %2$s.</string>
@@ -699,13 +710,13 @@
         <item quantity="one">%1$d Tauchgang ohne Tiefenprofil trägt nichts bei.</item>
         <item quantity="other">%1$d Tauchgänge ohne Tiefenprofil tragen nichts bei.</item>
     </plurals>
-    <string name="tools_loadings_note">Eine Schätzung aus deinen eigenen geloggten Tauchgängen, kein Rat: Tauchcomputer und Ausbildung entscheiden.</string>
+    <string name="tools_loadings_note">Eine Schätzung aus deinen eigenen geloggten Tauchgängen, kein Rat: Tauchcomputer und Ausbildung gelten.</string>
     <string name="tools_loadings_sources">Quellen:</string>
-    <string name="tools_loadings_source_rules">ADR 0071: aktuelle Belastung aus deinen Tauchgängen</string>
+    <string name="tools_loadings_source_rules">ADR 0071: aktuelle Belastungen aus deinen Tauchgängen</string>
     <string name="tools_loadings_source_cns">Shearwater: die CNS-Sauerstoffuhr</string>
-    <string name="tools_loadings_source_otu">Garmin Descent: Oberflächenintervall</string>
+    <string name="tools_loadings_source_otu">Garmin Descent: Oberflächenpause</string>
     <string name="tools_not_fully_synced">Noch nicht synchronisiert: Das beruht auf dem, was schon auf dem Gerät ist.</string>
-    <string name="tools_loadings_n2_downsampled">Die synchronisierten Profile sind heruntergerechnet: Die volle Auflösung des Servers kann leicht abweichen.</string>
+    <string name="tools_loadings_n2_downsampled">Die synchronisierten Profile sind heruntergerechnet: die Wiedergabe in voller Auflösung auf dem Server kann leicht abweichen.</string>
 
     <string name="settings_title">Einstellungen</string>
     <string name="account_menu_title">Kontomenü</string>

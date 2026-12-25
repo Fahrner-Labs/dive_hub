@@ -32,9 +32,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -91,13 +89,6 @@ private val ConflictFieldLabelStyle: TextStyle = DiveHubText.label.copy(fontSize
 private val ConflictChoiceNameStyle: TextStyle = DiveHubText.label.copy(fontSize = 14.sp, lineHeight = 18.sp)
 private val ConflictChoiceValueStyle: TextStyle = DiveHubText.body.copy(fontSize = 13.sp, lineHeight = 18.sp)
 
-/** Which action of the screen is in flight, so only the pressed button shows the pending spinner. */
-private sealed interface PendingConflictAction {
-    data class Keep(val entryId: Long, val serverVersion: Long) : PendingConflictAction
-    data class UseServer(val entryId: Long, val serverVersion: Long) : PendingConflictAction
-    data object Retry : PendingConflictAction
-}
-
 /** The queue screen's route: reread the queue on entry, then draw exactly what the shared core holds. */
 @Composable
 fun ConflictsRoute(
@@ -132,7 +123,7 @@ fun ConflictsScreen(
     state: WritesUiState,
     units: String?,
     onBack: () -> Unit,
-    onResolve: (Long, Map<String, ConflictSide>) -> Unit,
+    onResolve: (PendingAction.Resolution, Map<String, ConflictSide>) -> Unit,
     onRetry: () -> Unit,
     onDismissNotices: () -> Unit,
     onOpenDive: (String) -> Unit,
@@ -196,15 +187,13 @@ private fun ConflictsEmpty(onBack: () -> Unit) {
 private fun ChangesList(
     state: WritesUiState,
     units: String?,
-    onResolve: (Long, Map<String, ConflictSide>) -> Unit,
+    onResolve: (PendingAction.Resolution, Map<String, ConflictSide>) -> Unit,
     onRetry: () -> Unit,
     onDismissNotices: () -> Unit,
     onOpenDive: (String) -> Unit,
 ) {
     // A field with no choice keeps the preselected "this phone" side; the map only holds explicit moves to the server.
     val selections = remember { mutableStateMapOf<String, ConflictSide>() }
-    var pending: PendingConflictAction? by remember { mutableStateOf(null) }
-    LaunchedEffect(state.busy) { if (!state.busy) pending = null }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
@@ -234,15 +223,10 @@ private fun ChangesList(
             }
         }
         itemsIndexed(state.conflicts, key = { _, conflict -> "conflict-${conflict.entryId}" }) { index, conflict ->
-            val pendingKeep = state.busy && when (val action = pending) {
-                is PendingConflictAction.Keep ->
-                    action.entryId == conflict.entryId && action.serverVersion == conflict.serverVersion
-                null -> index == 0
-                else -> false
-            }
-            val pendingUseServer = state.busy && (pending as? PendingConflictAction.UseServer)?.let {
-                it.entryId == conflict.entryId && it.serverVersion == conflict.serverVersion
-            } == true
+            val pendingKeep = state.busy &&
+                state.inFlight == PendingAction.Keep(conflict.entryId, conflict.serverVersion)
+            val pendingUseServer = state.busy &&
+                state.inFlight == PendingAction.UseServer(conflict.entryId, conflict.serverVersion)
             ConflictTile(
                 conflict = conflict,
                 units = units,
@@ -258,27 +242,24 @@ private fun ChangesList(
                     selections[selectionKey(conflict.entryId, conflict.serverVersion, field)] = side
                 },
                 onKeep = { choices ->
-                    pending = PendingConflictAction.Keep(conflict.entryId, conflict.serverVersion)
-                    onResolve(conflict.entryId, choices)
+                    onResolve(PendingAction.Keep(conflict.entryId, conflict.serverVersion), choices)
                 },
                 onUseServer = {
-                    pending = PendingConflictAction.UseServer(conflict.entryId, conflict.serverVersion)
-                    onResolve(conflict.entryId, conflict.fields.associate { it.field to ConflictSide.Server })
+                    onResolve(
+                        PendingAction.UseServer(conflict.entryId, conflict.serverVersion),
+                        conflict.fields.associate { it.field to ConflictSide.Server },
+                    )
                 },
             )
         }
         if (state.queued.isNotEmpty()) {
-            val pendingRetry = state.busy && (pending == PendingConflictAction.Retry ||
-                (pending == null && state.conflicts.isEmpty()))
+            val pendingRetry = state.busy && state.inFlight == PendingAction.Retry
             item(key = "queued") {
                 QueuedTile(
                     entries = state.queued,
                     busy = state.busy,
                     pendingRetry = pendingRetry,
-                    onRetry = {
-                        pending = PendingConflictAction.Retry
-                        onRetry()
-                    },
+                    onRetry = onRetry,
                 )
             }
         }
