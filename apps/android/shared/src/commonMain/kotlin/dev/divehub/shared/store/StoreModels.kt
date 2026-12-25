@@ -1,5 +1,8 @@
 package dev.divehub.shared.store
 
+import dev.divehub.api.models.SiteView
+import kotlinx.serialization.json.Json
+
 /**
  * One row of the offline store's `dive` table: the columns the logbook list and the detail screen read, plus the
  * server's identity/version/tombstone fields the later sync and change feed need (ADR 0075).
@@ -86,6 +89,22 @@ data class DiveSite(
     val deletedAt: String? = null,
     val payloadJson: String = "{}",
 )
+
+/** A site's place values for a picker row: the stored country code and the water body from its API view. */
+data class SitePlace(
+    val country: String?,
+    val waterBody: String?,
+)
+
+private val SITE_PAYLOAD_JSON = Json { ignoreUnknownKeys = true; explicitNulls = false }
+
+/** The stored [SiteView]'s place values; the row's country column wins, and a payload-less row falls back to it. */
+fun DiveSite.place(): SitePlace? {
+    val view = runCatching { SITE_PAYLOAD_JSON.decodeFromString(SiteView.serializer(), payloadJson) }.getOrNull()
+    val country = countryCode?.takeIf { it.isNotBlank() } ?: view?.country?.takeIf { it.isNotBlank() }
+    val waterBody = view?.waterBody?.takeIf { it.isNotBlank() }
+    return if (country == null && waterBody == null) null else SitePlace(country, waterBody)
+}
 
 data class Diver(
     val id: String,

@@ -366,6 +366,72 @@ class PersonalizedScreenshotTest {
     }
 
     @Test
+    fun `the loadings basis line puts one dive in the singular`() {
+        renderLoadings(
+            LoadingsUiState(
+                loading = false,
+                personalized = true,
+                syncedAt = "2026-11-18T08:00:00Z",
+                profilesComplete = true,
+                answer = loadingsAnswer(divesUsed = 1),
+            ),
+        )
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("From 1 logged dive in the last 72 hours", substring = true))
+        compose.onNodeWithText("From 1 logged dive in the last 72 hours", substring = true).assertIsDisplayed()
+        capture("loadings_singular.png")
+    }
+
+    @Test
+    fun `the loadings basis line keeps two dives in the plural`() {
+        renderLoadings(
+            LoadingsUiState(
+                loading = false,
+                personalized = true,
+                syncedAt = "2026-11-18T08:00:00Z",
+                profilesComplete = true,
+                answer = loadingsAnswer(divesUsed = 2),
+            ),
+        )
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("From 2 logged dives in the last 72 hours", substring = true))
+        compose.onNodeWithText("From 2 logged dives in the last 72 hours", substring = true).assertIsDisplayed()
+        capture("loadings_plural.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
+    fun `the loadings basis line puts one dive in the singular in German`() {
+        renderLoadings(
+            LoadingsUiState(
+                loading = false,
+                personalized = true,
+                syncedAt = "2026-11-18T08:00:00Z",
+                profilesComplete = true,
+                answer = loadingsAnswer(divesUsed = 1),
+            ),
+        )
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Aus 1 geloggten Tauchgang der letzten 72 Stunden", substring = true))
+        compose.onNodeWithText("Aus 1 geloggten Tauchgang der letzten 72 Stunden", substring = true).assertIsDisplayed()
+        capture("loadings_singular_de.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
+    fun `the loadings basis line keeps two dives in the plural in German`() {
+        renderLoadings(
+            LoadingsUiState(
+                loading = false,
+                personalized = true,
+                syncedAt = "2026-11-18T08:00:00Z",
+                profilesComplete = true,
+                answer = loadingsAnswer(divesUsed = 2),
+            ),
+        )
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Aus 2 geloggten Tauchgängen der letzten 72 Stunden", substring = true))
+        compose.onNodeWithText("Aus 2 geloggten Tauchgängen der letzten 72 Stunden", substring = true).assertIsDisplayed()
+        capture("loadings_plural_de.png")
+    }
+
+    @Test
     fun `the loadings default in light`() {
         renderLoadings(
             LoadingsUiState(
@@ -587,6 +653,7 @@ class PersonalizedScreenshotTest {
     )
 
     private fun loadingsAnswer(
+        divesUsed: Int = 2,
         n2: ApiDiversIdLoadingsGet200ResponseN2? = ApiDiversIdLoadingsGet200ResponseN2(42.3, 85.0),
         cns: ApiDiversIdLoadingsGet200ResponseCns = ApiDiversIdLoadingsGet200ResponseCns(
             percentNow = 20.0,
@@ -607,7 +674,7 @@ class PersonalizedScreenshotTest {
         computedAt = "2026-11-19T12:00:00.000Z",
         basis = ApiDiversIdLoadingsGet200ResponseBasis(
             windowHours = 72,
-            divesUsed = 2,
+            divesUsed = divesUsed,
             divesSkippedNoProfile = 1,
             lastDiveEndedAt = "2026-11-19T09:00:00.000Z",
         ),

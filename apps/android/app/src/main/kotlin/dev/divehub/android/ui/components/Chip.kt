@@ -63,10 +63,11 @@ private val FocusOffset = 2.dp
 private val ChipLabel = DiveHubText.label.copy(fontSize = 13.sp, lineHeight = 16.sp)
 
 /**
- * The kit's filter chip (components.md row 11): a 48 dp pill in `card` with a 1 px `line`, 13 sp `muted` label and
- * optional [count]. Selected is the `accent` border, text and a 16 dp check mark, never colour alone. Pressed shows the
- * `press` overlay; focus shows the 2 dp `focus` ring with a 2 dp offset. Disabled uses `dis-bg` / `dis-fg` and ignores
- * taps (Q7). [role] is [Role.Checkbox] for a multi-select filter and [Role.RadioButton] for a single-select group.
+ * The kit's filter chip (components.md row 11): a 48 dp pill in `card` with a 1 px `border-strong`, 13 sp `muted`
+ * label and optional [count]. Selected is the `accent` border, text and a 16 dp check mark, never colour alone. Pressed
+ * shows the `press` overlay; focus shows the 2 dp `focus` ring with a 2 dp offset. Disabled uses `dis-bg` / `dis-fg` and
+ * ignores taps (Q7). [role] is [Role.Checkbox] for a multi-select filter and [Role.RadioButton] for a single-select
+ * group.
  */
 @Composable
 fun FilterChip(
@@ -82,7 +83,7 @@ fun FilterChip(
     val accent = MaterialTheme.colorScheme.primary
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val card = MaterialTheme.colorScheme.surface
-    val line = DiveHubColors.border
+    val controlBorder = MaterialTheme.colorScheme.outline
     val pressColor = DiveHubColors.press
     val focusColor = DiveHubColors.focus
     val containerColor = if (enabled) card else DiveHubColors.disabledBg
@@ -94,7 +95,7 @@ fun FilterChip(
     val borderColor = when {
         !enabled -> Color.Transparent
         selected -> accent
-        else -> line
+        else -> controlBorder
     }
     val pressed by interactionSource.collectIsPressedAsState()
     val sourceFocused by interactionSource.collectIsFocusedAsState()
@@ -185,9 +186,10 @@ private fun chipText(label: String, count: Int?, color: Color) = if (count == nu
 }
 
 /**
- * The kit's segmented control (components.md row 11): a pill container on `card` with a 1 px `line` and 3 dp inner
- * padding plus its 1 dp border; each option is a 48 dp pill with 14 dp side padding and a 13 sp label. The selected
- * option is solid `accent` with `on-accent` text; the others are `muted`. Focus shows the 2 dp ring around the control.
+ * The kit's segmented control (components.md row 11): a pill container on `card` with a 1 px `border-strong` and 3 dp
+ * inner padding plus its 1 dp border; each option is a 48 dp pill with 14 dp side padding and a 13 sp label. The
+ * selected option is solid `accent` with `on-accent` text; the others are `muted`. Focus shows the 2 dp ring around the
+ * control.
  */
 @Composable
 fun Segment(
@@ -200,7 +202,7 @@ fun Segment(
     val onAccent = MaterialTheme.colorScheme.onPrimary
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val card = MaterialTheme.colorScheme.surface
-    val line = DiveHubColors.border
+    val controlBorder = MaterialTheme.colorScheme.outline
     val pressColor = DiveHubColors.press
     val focusColor = DiveHubColors.focus
     val interactions = remember(options.size) { List(options.size) { MutableInteractionSource() } }
@@ -218,7 +220,7 @@ fun Segment(
                 val stroke = 1.dp.toPx()
                 val half = stroke / 2f
                 drawRoundRect(
-                    color = line,
+                    color = controlBorder,
                     topLeft = Offset(half, half),
                     size = Size(size.width - stroke, size.height - stroke),
                     cornerRadius = CornerRadius(radius - half, radius - half),

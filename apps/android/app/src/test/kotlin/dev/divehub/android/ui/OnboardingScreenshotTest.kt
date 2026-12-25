@@ -61,7 +61,7 @@ class OnboardingScreenshotTest {
         renderSignIn(darkTheme = false)
 
         compose.onNodeWithText(BuildConfig.DEFAULT_INSTANCE_URL).assertIsDisplayed()
-        compose.onNodeWithText("Mit einer selbst gehosteten Instanz verbinden").assertIsDisplayed()
+        compose.onNodeWithText("Selbst gehostete Instanz verbinden").assertIsDisplayed()
         compose.onNodeWithText("Gib E-Mail-Adresse und Passwort ein.").assertIsDisplayed()
         capture("onboarding_signin_de_light.png")
     }

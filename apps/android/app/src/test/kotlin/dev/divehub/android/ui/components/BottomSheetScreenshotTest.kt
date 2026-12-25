@@ -1,6 +1,7 @@
 package dev.divehub.android.ui.components
 
 import androidx.compose.foundation.interaction.FocusInteraction
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -10,7 +11,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -89,6 +92,24 @@ class BottomSheetScreenshotTest {
     }
 
     @Test
+    fun `bottom sheet action row in focus in light`() {
+        val focus = MutableInteractionSource()
+        render(darkTheme = false) { ActionSheet(rowSource = focus) }
+        compose.runOnIdle { focus.tryEmit(FocusInteraction.Focus()) }
+        compose.waitForIdle()
+        capture("bottom_sheet_row_focus_light.png")
+    }
+
+    @Test
+    fun `bottom sheet action row pressed in light`() {
+        val pressed = MutableInteractionSource()
+        render(darkTheme = false) { ActionSheet(rowSource = pressed) }
+        compose.runOnIdle { pressed.tryEmit(PressInteraction.Press(Offset.Zero)) }
+        compose.waitForIdle()
+        capture("bottom_sheet_row_pressed_light.png")
+    }
+
+    @Test
     fun `bottom sheet row with a supporting line in light`() {
         render(darkTheme = false) {
             BottomSheet(onDismissRequest = {}) {
@@ -106,10 +127,16 @@ class BottomSheetScreenshotTest {
     }
 
     @Composable
-    private fun ActionSheet() {
+    private fun ActionSheet(rowSource: MutableInteractionSource? = null) {
+        val defaultSource = remember { MutableInteractionSource() }
         BottomSheet(onDismissRequest = {}) {
             BottomSheetRow("Add photo", onClick = {}, icon = R.drawable.ic_plus)
-            BottomSheetRow("Edit dive", onClick = {}, icon = R.drawable.ic_pencil)
+            BottomSheetRow(
+                "Edit dive",
+                onClick = {},
+                icon = R.drawable.ic_pencil,
+                interactionSource = rowSource ?: defaultSource,
+            )
             BottomSheetRow("Export profile", onClick = {}, icon = R.drawable.ic_download)
             BottomSheetRow("Share", onClick = {}, icon = R.drawable.ic_chevron_right)
         }

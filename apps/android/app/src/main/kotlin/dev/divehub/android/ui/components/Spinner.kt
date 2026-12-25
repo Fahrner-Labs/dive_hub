@@ -19,17 +19,26 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-private val KitSpinnerSize = 18.dp
+internal enum class KitSpinnerSize(val diameter: Dp, val stroke: Dp) {
+    Default(18.dp, 2.5.dp),
+    Row(16.dp, 2.dp),
+}
 
 /**
- * The kit's 18 dp busy indicator: a 270° arc in [color] rotating at 900 ms per turn, so it reads against every fill
- * even in a still capture (Material's indeterminate ring starts as a near-zero sweep). [contentDescription] names the
- * busy state for TalkBack and the node carries an indeterminate progress range.
+ * The kit's busy indicator: a 270° arc in [color] rotating at 900 ms per turn, so it reads against every fill
+ * even in a still capture (Material's indeterminate ring starts as a near-zero sweep). [size] picks the 18 dp
+ * button spinner or the 16 dp row spinner; [contentDescription] names the busy state for TalkBack and the node
+ * carries an indeterminate progress range.
  */
 @Composable
-internal fun KitSpinner(color: Color, contentDescription: String) {
+internal fun KitSpinner(
+    color: Color,
+    contentDescription: String,
+    size: KitSpinnerSize = KitSpinnerSize.Default,
+) {
     val transition = rememberInfiniteTransition(label = "kitSpinner")
     val rotation by transition.animateFloat(
         initialValue = 0f,
@@ -37,15 +46,16 @@ internal fun KitSpinner(color: Color, contentDescription: String) {
         animationSpec = infiniteRepeatable(tween(durationMillis = 900, easing = LinearEasing)),
         label = "kitSpinnerRotation",
     )
+    val strokeWidth = size.stroke
     Canvas(
         Modifier
-            .size(KitSpinnerSize)
+            .size(size.diameter)
             .semantics {
                 this.contentDescription = contentDescription
                 progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
             },
     ) {
-        val stroke = 2.5.dp.toPx()
+        val stroke = strokeWidth.toPx()
         val inset = stroke / 2f
         drawArc(
             color = color,
@@ -53,7 +63,7 @@ internal fun KitSpinner(color: Color, contentDescription: String) {
             sweepAngle = 270f,
             useCenter = false,
             topLeft = Offset(inset, inset),
-            size = Size(size.width - stroke, size.height - stroke),
+            size = Size(this.size.width - stroke, this.size.height - stroke),
             style = Stroke(width = stroke, cap = StrokeCap.Round),
         )
     }

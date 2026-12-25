@@ -9,7 +9,7 @@
     <string name="instance_label">Adresse der Instanz</string>
     <string name="instance_hint">https://tauchen.beispiel</string>
     <string name="instance_continue">Weiter</string>
-    <string name="instance_self_hosted">Mit einer selbst gehosteten Instanz verbinden</string>
+    <string name="instance_self_hosted">Selbst gehostete Instanz verbinden</string>
     <string name="instance_back">Zurück</string>
     <string name="instance_change">Instanz ändern</string>
     <string name="instance_checking">Wird geprüft…</string>
@@ -227,8 +227,14 @@
     <string name="dive_edit_offset_decrease">UTC-Versatz um 15 Minuten verringern</string>
     <string name="dive_edit_offset_increase">UTC-Versatz um 15 Minuten erhöhen</string>
     <string name="dive_edit_date_pattern">d. MMM yyyy</string>
+    <string name="dive_edit_date_headline_pattern">EEE, d. MMM yyyy</string>
     <string name="dive_edit_time_pattern">HH:mm</string>
     <string name="dive_edit_time">Uhrzeit</string>
+    <string name="dive_edit_hour">Stunde</string>
+    <string name="dive_edit_minute">Minute</string>
+    <string name="dive_edit_time_note">24-Stunden-Uhr, wie auf deinem Telefon eingestellt.</string>
+    <string name="dive_edit_minute_error">Gib eine Minute von 00 bis 59 ein.</string>
+    <string name="dive_edit_hour_error">Gib eine Stunde von 00 bis 23 ein.</string>
     <string name="dive_edit_set">Übernehmen</string>
     <string name="dive_edit_cancel">Abbrechen</string>
     <string name="dive_edit_save">Speichern</string>
@@ -588,7 +594,7 @@
         <item quantity="one">%1$s: Gasverbrauch %2$s&#160;L/min (%3$s, %4$d Tauchgang)</item>
         <item quantity="other">%1$s: Gasverbrauch %2$s&#160;L/min (%3$s, %4$d Tauchgänge)</item>
     </plurals>
-    <string name="tools_plan_assumed_rates">Abstieg %1$s %2$s (%3$s), Aufstieg %4$s %5$s (%6$s).</string>
+    <string name="tools_plan_assumed_rates">Abstieg %1$s&#160;%2$s (%3$s), Aufstieg %4$s&#160;%5$s (%6$s).</string>
     <string name="tools_plan_assumed_model">Modell: 3&#160;Min. Stopp auf 5&#160;m; Rock Bottom aus doppeltem gemeinsamen Gasverbrauch für 1 Minute, Aufstieg nicht schneller als 9&#160;m/min und 10&#160;bar; Luft und Nitrox 21 bis 40&#160;% bis 40&#160;m; echtes Gas in der Flasche.</string>
     <string name="tools_plan_rule_halves">Hälften</string>
     <string name="tools_plan_rule_thirds">Drittel</string>
@@ -711,7 +717,10 @@
     <string name="tools_loadings_no_fly_missing">Keine Flugsperre: kein geloggter Tauchgang als Grundlage.</string>
     <string name="tools_loadings_no_fly_past">Die Zeit ist vorbei: %1$s. Nur die Richtlinie von DAN; diese Seite hat keinen Countdown.</string>
     <string name="tools_loadings_basis_title">Worauf die Zahlen beruhen</string>
-    <string name="tools_loadings_basis">Aus %1$d geloggten Tauchgängen der letzten %2$d Stunden; der letzte endete %3$s.</string>
+    <plurals name="tools_loadings_basis">
+        <item quantity="one">Aus %1$d geloggten Tauchgang der letzten %2$d Stunden; der letzte endete %3$s.</item>
+        <item quantity="other">Aus %1$d geloggten Tauchgängen der letzten %2$d Stunden; der letzte endete %3$s.</item>
+    </plurals>
     <string name="tools_loadings_basis_none">Kein geloggter Tauchgang der letzten %1$d Stunden konnte nachgerechnet werden; der letzte endete %2$s.</string>
     <string name="tools_loadings_basis_no_dive">Noch kein geloggter Tauchgang.</string>
     <plurals name="tools_loadings_skipped">

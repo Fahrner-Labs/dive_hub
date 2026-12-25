@@ -228,8 +228,14 @@
     <string name="dive_edit_offset_decrease">Decrease the UTC offset by 15 minutes</string>
     <string name="dive_edit_offset_increase">Increase the UTC offset by 15 minutes</string>
     <string name="dive_edit_date_pattern">d MMM yyyy</string>
+    <string name="dive_edit_date_headline_pattern">EEE, d MMM yyyy</string>
     <string name="dive_edit_time_pattern">HH:mm</string>
     <string name="dive_edit_time">Time</string>
+    <string name="dive_edit_hour">Hour</string>
+    <string name="dive_edit_minute">Minute</string>
+    <string name="dive_edit_time_note">24-hour clock, as your phone is set.</string>
+    <string name="dive_edit_minute_error">Enter a minute from 00 to 59.</string>
+    <string name="dive_edit_hour_error">Enter an hour from 00 to 23.</string>
     <string name="dive_edit_set">Set</string>
     <string name="dive_edit_cancel">Cancel</string>
     <string name="dive_edit_save">Save</string>
@@ -589,7 +595,7 @@
         <item quantity="one">%1$s: gas use %2$s&#160;L/min (%3$s, %4$d dive)</item>
         <item quantity="other">%1$s: gas use %2$s&#160;L/min (%3$s, %4$d dives)</item>
     </plurals>
-    <string name="tools_plan_assumed_rates">Descent %1$s %2$s (%3$s), ascent %4$s %5$s (%6$s).</string>
+    <string name="tools_plan_assumed_rates">Descent %1$s&#160;%2$s (%3$s), ascent %4$s&#160;%5$s (%6$s).</string>
     <string name="tools_plan_assumed_model">Model: a 3&#160;min stop at 5&#160;m; rock bottom at twice the combined gas use for 1 minute, an ascent no faster than 9&#160;m/min and 10&#160;bar; air and nitrox 21 to 40&#160;% to 40&#160;m; real gas in the cylinder.</string>
     <string name="tools_plan_rule_halves">Halves</string>
     <string name="tools_plan_rule_thirds">Thirds</string>
@@ -712,7 +718,10 @@
     <string name="tools_loadings_no_fly_missing">No no-fly time: no logged dive to run it from.</string>
     <string name="tools_loadings_no_fly_past">The time has passed: %1$s. DAN’s guideline only; this page has no countdown.</string>
     <string name="tools_loadings_basis_title">What the numbers rest on</string>
-    <string name="tools_loadings_basis">From %1$d logged dives in the last %2$d hours; the last ended %3$s.</string>
+    <plurals name="tools_loadings_basis">
+        <item quantity="one">From %1$d logged dive in the last %2$d hours; the last ended %3$s.</item>
+        <item quantity="other">From %1$d logged dives in the last %2$d hours; the last ended %3$s.</item>
+    </plurals>
     <string name="tools_loadings_basis_none">No logged dive in the last %1$d hours could be replayed; the last ended %2$s.</string>
     <string name="tools_loadings_basis_no_dive">No logged dive yet.</string>
     <plurals name="tools_loadings_skipped">

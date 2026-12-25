@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -55,6 +57,8 @@ private val BottomSheetRowSubtitleGap = 2.dp
 private val BottomSheetHandleWidth = 36.dp
 private val BottomSheetHandleHeight = 4.dp
 private val BottomSheetHandleBottomGap = 10.dp
+private val SheetSearchAvatar = 34.dp
+private val SheetSearchRowMinHeight = 56.dp
 
 private val BottomSheetRowStyle: TextStyle = DiveHubText.body.copy(fontSize = 15.sp, lineHeight = 20.sp)
 
@@ -163,6 +167,44 @@ fun BottomSheetRow(
     }
 }
 
+/**
+ * The search sheet's loading rows (F4): two 34 dp avatar circles and lines, with a hidden busy label for TalkBack.
+ * The search sheet shows these after the 150 ms delay and for the 400 ms minimum once shown, like [Skeleton].
+ */
+@Composable
+fun SheetSearchSkeleton(modifier: Modifier = Modifier) {
+    val label = stringResource(R.string.loading)
+    val alpha = rememberSkeletonAlpha("sheet search")
+    Column(
+        modifier
+            .fillMaxWidth()
+            .semantics {
+                contentDescription = label
+                progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+            },
+        verticalArrangement = Arrangement.spacedBy(Spacing.s3),
+    ) {
+        listOf(0.55f, 0.40f).forEach { fraction ->
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = SheetSearchRowMinHeight),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier
+                        .size(SheetSearchAvatar)
+                        .alpha(alpha)
+                        .clip(CircleShape)
+                        .background(DiveHubColors.skeleton),
+                )
+                Column(Modifier.weight(1f)) {
+                    SkeletonBar(Modifier.fillMaxWidth(fraction), alpha = alpha)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun BottomSheetHandle() {
     Box(
@@ -228,6 +270,7 @@ private fun BottomSheetPreview() {
             BottomSheetRow("Add photo", onClick = {}, icon = R.drawable.ic_plus)
             BottomSheetRow("Edit dive", onClick = {}, icon = R.drawable.ic_pencil)
             BottomSheetRow("Export profile", onClick = {}, icon = R.drawable.ic_download)
+            SheetSearchSkeleton()
         }
     }
 }
