@@ -149,7 +149,13 @@ class WritesScreenshotTest {
     @Test
     fun `a decision being sent in English and light`() {
         renderConflicts(
-            WritesUiState(writeable = true, conflicted = 1, conflicts = listOf(conflict()), busy = true),
+            WritesUiState(
+                writeable = true,
+                conflicted = 1,
+                conflicts = listOf(conflict()),
+                busy = true,
+                inFlight = PendingAction.Keep(7, 5),
+            ),
         )
 
         compose.onNodeWithText("Saving your choice.").assertIsDisplayed()
