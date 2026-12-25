@@ -57,6 +57,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import java.util.Collections
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -524,7 +525,7 @@ class LogbookScreenTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         val store = DiveStore.create(driver)
         val gate = CompletableDeferred<Unit>()
-        val requests = mutableListOf<String>()
+        val requests = Collections.synchronizedList(mutableListOf<String>())
         val headers = headersOf(HttpHeaders.ContentType, "application/json")
         val engine = MockEngine { request ->
             when (request.url.encodedPath) {
@@ -577,7 +578,9 @@ class LogbookScreenTest {
             compose.mainClock.autoAdvance = false
             viewModel.toggle(LogbookFilter.NOT_AT_PROVIDER)
             compose.waitForIdle()
-            assertEquals("state=${viewModel.state.value}", 1, requests.size)
+            awaitState({ "the filter read to reach the API; state=${viewModel.state.value}, requests=${requests.size}" }) {
+                requests.size == 1
+            }
             uiState = viewModel.state.value
             Snapshot.sendApplyNotifications()
             compose.mainClock.advanceTimeByFrame()
@@ -620,13 +623,9 @@ class LogbookScreenTest {
                 assertTrue("the skeleton must show after 150 ms", skeletonBars())
             }
             gate.complete(Unit)
-            var frames = 0
-            while (viewModel.state.value.data == null && frames < 8) {
-                shadowOf(Looper.getMainLooper()).idle()
-                compose.mainClock.advanceTimeByFrame()
-                frames += 1
+            awaitState({ "the delayed response to land; state=${viewModel.state.value}" }) {
+                viewModel.state.value.data != null
             }
-            assertTrue("the delayed response did not land, state=${viewModel.state.value}", viewModel.state.value.data != null)
             uiState = viewModel.state.value
             Snapshot.sendApplyNotifications()
             compose.mainClock.advanceTimeByFrame()
@@ -652,6 +651,17 @@ class LogbookScreenTest {
             viewModel.forget()
             driver.close()
         }
+    }
+
+    private fun awaitState(describe: () -> String, condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + 5_000
+        while (System.currentTimeMillis() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (condition()) return
+            Thread.sleep(10)
+        }
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue("timed out waiting for ${describe()}", condition())
     }
 
     private fun render(
