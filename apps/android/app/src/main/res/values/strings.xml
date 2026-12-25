@@ -439,10 +439,16 @@
     <string name="tools_gas_best_mix">Best mix at %1$s</string>
     <string name="tools_gas_ead">Equivalent air depth</string>
     <string name="tools_gas_end">Equivalent narcotic depth</string>
-    <string name="tools_gas_hypoxic">This mix is hypoxic: under 18&#160;% oxygen at the surface.</string>
+    <string name="tools_gas_hypoxic">This mix is hypoxic.</string>
+    <string name="tools_gas_hypoxic_body">Under 18&#160;% oxygen at the surface. Do not breathe it at the surface.</string>
     <string name="tools_gas_rounded">Depths from the MOD are rounded down to 0.1&#160;m, never up.</string>
 
     <string name="tools_bottom_time">Bottom time</string>
+    <string name="tools_answer">The answer</string>
+    <string name="tools_limit_binding">binding</string>
+    <string name="tools_no_store_title">No dives synced yet</string>
+    <string name="tools_store_error_title">The local logbook could not be read.</string>
+    <string name="tools_store_error_body">Try again. What you typed is kept.</string>
     <string name="tools_bottom_empty">Enter a depth and the mix’s oxygen to see the bottom time.</string>
     <string name="tools_bottom_minutes">%1$d&#160;min</string>
     <string name="tools_bottom_limited_by">Limited by %1$s.</string>
@@ -459,18 +465,20 @@
     <string name="tools_bottom_ascent">The gas limit ends at %1$s, where you start up.</string>
     <string name="tools_bottom_otu">OTU %1$d</string>
     <string name="tools_bottom_above_working">ppO2 at depth is %1$s&#160;bar, above the working limit.</string>
+    <string name="tools_bottom_above_body">The bottom time is still shown. The oxygen limit counts at the contingency ppO2.</string>
     <string name="tools_bottom_outside">No bottom time.</string>
     <string name="tools_bottom_reason_depth">The plan is deeper than 40&#160;m.</string>
     <string name="tools_bottom_reason_mod">The plan is beyond the MOD of %1$s at the contingency ppO2.</string>
     <string name="tools_bottom_reason_gas">The mix is not air or nitrox 21–40&#160;%.</string>
-    <string name="tools_bottom_recent">A dive ended %1$s, within 48 hours. This limit starts from clean tissues, so the real one is likely shorter.</string>
+    <string name="tools_bottom_recent_title">A dive ended %1$s, within 48 hours.</string>
+    <string name="tools_bottom_recent_body">This limit starts from clean tissues, so the real one is likely shorter.</string>
 
     <string name="tools_assumptions">What the answer assumes</string>
     <string name="tools_assumed_gf">GF high %1$s, %2$s.</string>
-    <string name="tools_assumed_sac">SAC %1$s, %2$s.</string>
+    <string name="tools_assumed_sac">SAC %1$s&#160;L/min, %2$s.</string>
     <plurals name="tools_assumed_sac_based">
-        <item quantity="one">SAC %1$s, %2$s, based on %3$d dive.</item>
-        <item quantity="other">SAC %1$s, %2$s, based on %3$d dives.</item>
+        <item quantity="one">SAC %1$s&#160;L/min, %2$s (%3$d dive).</item>
+        <item quantity="other">SAC %1$s&#160;L/min, %2$s (%3$d dives).</item>
     </plurals>
     <string name="tools_assumed_water">Water: %1$s, %2$s.</string>
     <string name="tools_assumed_altitude">Altitude %1$s, %2$s.</string>
@@ -484,7 +492,7 @@
     <string name="tools_source_default">the default</string>
 
     <string name="tools_rule_title">The gas rule</string>
-    <string name="tools_rule_rock_bottom_explanation">Rock bottom: you come up with enough gas for a stressed diver and their rescuer, and never below 50&#160;bar. It is what most training teaches. It is not enough when you must come back the way you went.</string>
+    <string name="tools_rule_rock_bottom_explanation">Rock bottom: you come up with enough gas for a stressed diver and their rescuer, and never below 50&#160;bar.</string>
     <string name="tools_rule_reserve_explanation">Reserve: you finish the dive with the bar you set. It is not enough when the way back is longer than the way out.</string>
     <string name="tools_rule_ascent_explanation">Ascent pressure: you start up when the cylinder reaches the pressure you set.</string>
     <string name="tools_rule_rock_bottom_always">Rock bottom is the default and is always shown, never below 50&#160;bar.</string>
@@ -498,7 +506,6 @@
     <string name="tools_pressure_psi">%1$s&#160;psi</string>
 
     <string name="tools_bottom_mod">MOD %1$s</string>
-
     <string name="tools_percent_value">%1$s&#160;%%</string>
     <string name="tools_bottom_ascent_rock_bottom">The gas limit ends at %1$s, the rock bottom, where you start up.</string>
     <string name="tools_date_pattern">d MMM yyyy, HH:mm</string>
@@ -679,7 +686,8 @@
     <string name="tools_loadings_title">Current loadings</string>
     <string name="tools_loadings_numbers">What the dives leave in you</string>
     <string name="tools_loadings_empty">No dives are synced on this device yet. Your logbook syncs when you are online.</string>
-    <string name="tools_loadings_nothing">Nothing to estimate yet. Log a dive in Dive Hub and it syncs here.</string>
+    <string name="tools_loadings_nothing_title">Nothing to estimate yet.</string>
+    <string name="tools_loadings_nothing_body">Log a dive in Dive Hub and it syncs here.</string>
     <string name="tools_loadings_n2">Residual nitrogen</string>
     <string name="tools_loadings_n2_value">%1$s of the limit at GF %2$s</string>
     <string name="tools_loadings_n2_missing">No estimate: no usable profile in the last 72 hours, or the latest dive ended over 48 hours ago.</string>
@@ -694,6 +702,7 @@
     <string name="tools_loadings_no_fly_several">Not before %1$s (%2$d hours after several dives or days of diving).</string>
     <string name="tools_loadings_no_fly_decompression">Not before %1$s (%2$d hours; after decompression stops DAN says well over 18).</string>
     <string name="tools_loadings_no_fly_missing">No no-fly time: no logged dive to run it from.</string>
+    <string name="tools_loadings_no_fly_past">The time has passed: %1$s. DAN’s guideline only; this page has no countdown.</string>
     <string name="tools_loadings_basis_title">What the numbers rest on</string>
     <string name="tools_loadings_basis">From %1$d logged dives in the last %2$d hours; the last ended %3$s.</string>
     <string name="tools_loadings_basis_none">No logged dive in the last %1$d hours could be replayed; the last ended %2$s.</string>
