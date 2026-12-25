@@ -10,6 +10,7 @@ import dev.divehub.api.models.ApiDiversIdLoadingsGet200Response
 import dev.divehub.shared.store.DiveStore
 import dev.divehub.shared.tools.assemblePersonalizedSources
 import dev.divehub.shared.tools.currentLoadings
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,7 +34,10 @@ data class LoadingsUiState(
  * The current loadings from the synced store (FAH-276; ADR 0071): replaying the Diver's profiles, the latest CNS,
  * the last 24 hours of OTU and DAN's no-fly time. Nothing is fetched from the API.
  */
-class LoadingsViewModel(private val store: DiveStore) : ViewModel() {
+class LoadingsViewModel(
+    private val store: DiveStore,
+    private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
+) : ViewModel() {
     private val _state = MutableStateFlow(LoadingsUiState())
     val state: StateFlow<LoadingsUiState> = _state.asStateFlow()
 
@@ -50,7 +54,8 @@ class LoadingsViewModel(private val store: DiveStore) : ViewModel() {
 
     private fun load() {
         loadJob?.cancel()
-        loadJob = viewModelScope.launch(Dispatchers.Default) {
+        _state.update { it.copy(loading = true) }
+        loadJob = viewModelScope.launch(computeDispatcher) {
             try {
                 val now = System.currentTimeMillis()
                 val sources = assemblePersonalizedSources(store, now)
