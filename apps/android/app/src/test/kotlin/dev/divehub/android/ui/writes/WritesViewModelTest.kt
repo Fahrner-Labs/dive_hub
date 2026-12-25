@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -91,7 +92,7 @@ class WritesViewModelTest {
 
         snapshot = WriteQueueSnapshot(pending = 1)
         conflicts = emptyList()
-        viewModel.resolve(7, mapOf("notes" to ConflictSide.Server))
+        viewModel.resolve(PendingAction.Keep(7, 5), mapOf("notes" to ConflictSide.Server))
         advanceUntilIdle()
 
         assertEquals(1, resolutions.size)
@@ -125,12 +126,45 @@ class WritesViewModelTest {
         )
         advanceUntilIdle()
 
-        viewModel.resolve(7, emptyMap())
+        val action = PendingAction.Keep(7, 5)
+        viewModel.resolve(action, emptyMap())
+        assertEquals(action, viewModel.state.value.inFlight)
+        assertTrue(viewModel.state.value.busy)
         advanceUntilIdle()
 
         assertTrue(viewModel.state.value.actionFailed)
         assertFalse(viewModel.state.value.busy)
+        assertNull(viewModel.state.value.inFlight)
         assertEquals(0, drains)
+    }
+
+    @Test
+    fun `resolving reports the pressed action and clears it on success`() = runTest(dispatcher) {
+        val action = PendingAction.UseServer(7, 5)
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.resolve(action, mapOf("notes" to ConflictSide.Server))
+        assertEquals(action, viewModel.state.value.inFlight)
+        assertTrue(viewModel.state.value.busy)
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.inFlight)
+        assertFalse(viewModel.state.value.busy)
+    }
+
+    @Test
+    fun `retry reports Retry and clears it when the retry finishes`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.retryFailed()
+        assertEquals(PendingAction.Retry, viewModel.state.value.inFlight)
+        assertTrue(viewModel.state.value.busy)
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.inFlight)
+        assertFalse(viewModel.state.value.busy)
     }
 
     @Test

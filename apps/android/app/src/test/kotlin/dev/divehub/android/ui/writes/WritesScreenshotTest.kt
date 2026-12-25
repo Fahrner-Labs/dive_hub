@@ -13,7 +13,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.android.ui.PendingChangeWarning
@@ -51,9 +53,9 @@ class WritesScreenshotTest {
 
         compose.onNodeWithText("Dive 42").assertIsDisplayed()
         // The logbook's words, not the API's numbers: a duration, a depth with its unit and a temperature (FAH-480).
-        compose.onNodeWithText("45 min").assertIsDisplayed()
-        compose.onNodeWithText("24.8 m").assertIsDisplayed()
-        compose.onNodeWithText("18 °C").assertIsDisplayed()
+        compose.onNodeWithText("45\u00A0min").assertIsDisplayed()
+        compose.onNodeWithText("24.8\u00A0m").assertIsDisplayed()
+        compose.onNodeWithText("18\u00A0°C").assertIsDisplayed()
         capture("conflicts_en_light.png")
     }
 
@@ -118,6 +120,77 @@ class WritesScreenshotTest {
         compose.onNodeWithText("Start").assertIsDisplayed()
         compose.onAllNodesWithText("Tue 24 Nov 2026, 08:00 (UTC+2)").onFirst().assertIsDisplayed()
         capture("conflicts_start_narrow_2x.png")
+    }
+
+    @Test
+    fun `a field switched to the server in English and light`() {
+        renderConflicts(WritesUiState(writeable = true, conflicted = 1, conflicts = listOf(conflict())))
+        compose.onNodeWithTag("conflict_notes_server").performClick()
+
+        compose.onAllNodesWithText("The server").onFirst().assertIsDisplayed()
+        capture("conflicts_server_en_light.png")
+    }
+
+    @Test
+    fun `two conflicts in English and light`() {
+        val short = conflict().copy(fields = conflict().fields.filter { it.field == "notes" })
+        renderConflicts(
+            WritesUiState(
+                writeable = true,
+                conflicted = 2,
+                conflicts = listOf(short, short.copy(entryId = 8, diveNumber = 43)),
+            ),
+        )
+
+        compose.onNodeWithText("Dive 43").assertIsDisplayed()
+        capture("conflicts_many_en_light.png")
+    }
+
+    @Test
+    fun `a decision being sent in English and light`() {
+        renderConflicts(
+            WritesUiState(
+                writeable = true,
+                conflicted = 1,
+                conflicts = listOf(conflict()),
+                busy = true,
+                inFlight = PendingAction.Keep(7, 5),
+            ),
+        )
+
+        compose.onNodeWithText("Saving your choice.").assertIsDisplayed()
+        capture("conflicts_busy_en_light.png")
+    }
+
+    @Test
+    fun `a failed save in English and light`() {
+        renderConflicts(
+            WritesUiState(
+                writeable = true,
+                conflicted = 1,
+                conflicts = listOf(conflict()),
+                actionFailed = true,
+            ),
+        )
+
+        compose.onNodeWithText("Your choice couldn’t be saved. Try again.").assertIsDisplayed()
+        capture("conflicts_save_error_en_light.png")
+    }
+
+    @Test
+    fun `a failed queue entry in English and light`() {
+        renderConflicts(
+            WritesUiState(
+                writeable = true,
+                failed = 1,
+                queued = listOf(
+                    QueuedWriteView(entryId = 9, fields = listOf("notes"), failed = true, diveNumber = 44),
+                ),
+            ),
+        )
+
+        compose.onNodeWithText("Couldn’t be sent").assertIsDisplayed()
+        capture("conflicts_retry_en_light.png")
     }
 
     @Test
@@ -229,30 +302,79 @@ class WritesScreenshotTest {
 
     @Test
     fun `sign-out warning in English and light`() {
-        compose.setContent {
-            DiveHubTheme(darkTheme = false) {
-                PendingWarningDialog(
-                    warning = PendingChangeWarning.SignOut(count = 2, changeInstance = false),
-                    onSyncNow = {},
-                    onDiscard = {},
-                    onCancel = {},
-                )
-            }
-        }
+        renderWarning(PendingChangeWarning.SignOut(count = 2, changeInstance = false))
 
         compose.onNodeWithText("2 changes haven’t synced").assertIsDisplayed()
-        compose.onNode(isDialog()).captureRoboImage("src/test/screenshots/pending_sign_out_en_light.png")
+        captureDialog("pending_sign_out_en_light.png")
     }
 
-    private fun renderConflicts(darkTheme: Boolean) {
+    @Test
+    fun `sign-out warning for one change in English and light`() {
+        renderWarning(PendingChangeWarning.SignOut(count = 1, changeInstance = false))
+
+        compose.onNodeWithText("1 change hasn’t synced").assertIsDisplayed()
+        captureDialog("pending_sign_out_one_en_light.png")
+    }
+
+    @Test
+    fun `sign-out warning for a long queue in English and light`() {
+        renderWarning(PendingChangeWarning.SignOut(count = 128, changeInstance = false))
+
+        compose.onNodeWithText("128 changes haven’t synced").assertIsDisplayed()
+        captureDialog("pending_sign_out_long_en_light.png")
+    }
+
+    @Test
+    fun `sign-out warning while syncing in English and light`() {
+        renderWarning(PendingChangeWarning.SignOut(count = 2, changeInstance = false, syncing = true))
+
+        compose.onNodeWithText("Syncing…").assertIsDisplayed()
+        compose.onNodeWithText("Syncing. The other buttons wait until it finishes.").assertIsDisplayed()
+        captureDialog("pending_sign_out_syncing_en_light.png")
+    }
+
+    @Test
+    fun `sign-out warning with a waiting queue in English and light`() {
+        renderWarning(PendingChangeWarning.SignOut(count = 2, changeInstance = false, stillWaiting = true))
+
+        compose.onNodeWithText("Some changes still wait. They may need a decision or another try.").assertIsDisplayed()
+        captureDialog("pending_sign_out_waiting_en_light.png")
+    }
+
+    @Test
+    fun `sign-out warning for changing instance in English and light`() {
+        renderWarning(PendingChangeWarning.SignOut(count = 2, changeInstance = true))
+
+        compose.onNodeWithText("Discard and change instance").assertIsDisplayed()
+        captureDialog("pending_sign_out_instance_en_light.png")
+    }
+
+    @Test
+    fun `sign-in warning in English and light`() {
+        renderWarning(PendingChangeWarning.SignIn(count = 2, email = "other@example.com"))
+
+        compose.onNodeWithText("2 changes belong to another account").assertIsDisplayed()
+        captureDialog("pending_sign_in_en_light.png")
+    }
+
+    @Test
+    fun `sign-in warning with a long e-mail in English and light`() {
+        renderWarning(
+            PendingChangeWarning.SignIn(
+                count = 128,
+                email = "mira.tester-hartmann@tauchclub-rotes-meer.example.org",
+            ),
+        )
+
+        compose.onNodeWithText("128 changes belong to another account").assertIsDisplayed()
+        captureDialog("pending_sign_in_long_en_light.png")
+    }
+
+    private fun renderConflicts(state: WritesUiState, darkTheme: Boolean = false) {
         compose.setContent {
             DiveHubTheme(darkTheme = darkTheme) {
                 ConflictsScreen(
-                    state = WritesUiState(
-                        writeable = true,
-                        conflicted = 1,
-                        conflicts = listOf(conflict()),
-                    ),
+                    state = state,
                     units = "metric",
                     onBack = {},
                     onResolve = { _, _ -> },
@@ -262,6 +384,30 @@ class WritesScreenshotTest {
                 )
             }
         }
+    }
+
+    private fun renderConflicts(darkTheme: Boolean) {
+        renderConflicts(
+            WritesUiState(writeable = true, conflicted = 1, conflicts = listOf(conflict())),
+            darkTheme = darkTheme,
+        )
+    }
+
+    private fun renderWarning(warning: PendingChangeWarning) {
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                PendingWarningDialog(
+                    warning = warning,
+                    onSyncNow = {},
+                    onDiscard = {},
+                    onCancel = {},
+                )
+            }
+        }
+    }
+
+    private fun captureDialog(name: String) {
+        compose.onNode(isDialog()).captureRoboImage("src/test/screenshots/$name")
     }
 
     private fun renderLine(state: WritesUiState, darkTheme: Boolean = false) {
