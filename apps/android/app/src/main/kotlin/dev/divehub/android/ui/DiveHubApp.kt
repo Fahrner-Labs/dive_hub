@@ -65,6 +65,7 @@ import dev.divehub.android.ui.components.Button
 import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.KitSpinner
+import dev.divehub.android.ui.components.KitSpinnerSize
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.android.ui.components.PasswordField
@@ -808,6 +809,7 @@ private fun InstanceStatus(reachability: Reachability, modifier: Modifier = Modi
             Reachability.Unknown, Reachability.Checking -> KitSpinner(
                 color = muted,
                 contentDescription = label,
+                size = KitSpinnerSize.Row,
             )
         }
         Text(
