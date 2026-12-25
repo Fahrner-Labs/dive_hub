@@ -1022,9 +1022,15 @@
     <string name="gear_loading">Wird geladen</string>
     <string name="gear_retry">Erneut versuchen</string>
     <string name="gear_needs_connection">Benötigt eine Verbindung.</string>
-    <string name="gear_tab_in_use">Im Einsatz</string>
-    <string name="gear_tab_past">Frühere</string>
+    <string name="gear_tab_in_use">Aktiv</string>
+    <string name="gear_tab_past">Früheres</string>
     <string name="gear_serial">Seriennr. %1$s</string>
+    <string name="gear_reason_month">fällig %1$s</string>
+    <string name="gear_reason_annual_due">Jahreswartung fällig %1$s</string>
+    <string name="gear_reason_service_due">Wartung fällig %1$s</string>
+    <string name="gear_reason_and_last">%1$s und %2$s</string>
+    <string name="gear_reason_earlier_two">%1$s (der frühere Wert zählt)</string>
+    <string name="gear_reason_earlier_more">%1$s (der frühere Wert zählt)</string>
     <string name="gear_status_overdue">Überfällig</string>
     <string name="gear_status_due">Fällig</string>
     <string name="gear_status_soon">Bald fällig</string>
@@ -1060,6 +1066,22 @@
     <string name="gear_category_camera">Kameras</string>
     <string name="gear_category_fins">Flossen</string>
     <string name="gear_category_other">Sonstiges</string>
+    <plurals name="gear_reason_dives_of">
+        <item quantity="one">%1$d von %2$d Tauchgang</item>
+        <item quantity="other">%1$d von %2$d Tauchgängen</item>
+    </plurals>
+    <plurals name="gear_reason_dives_reached">
+        <item quantity="one">%1$d Tauchgang erreicht</item>
+        <item quantity="other">%1$d Tauchgänge erreicht</item>
+    </plurals>
+    <plurals name="gear_reason_hours_of">
+        <item quantity="one">%1$s von %2$s Stunde</item>
+        <item quantity="other">%1$s von %2$s Stunden</item>
+    </plurals>
+    <plurals name="gear_reason_hours_reached">
+        <item quantity="one">%1$s Stunde erreicht</item>
+        <item quantity="other">%1$s Stunden erreicht</item>
+    </plurals>
     <plurals name="gear_summary_danger_title">
         <item quantity="one">%1$d Teil braucht Wartung</item>
         <item quantity="other">%1$d Teile brauchen Wartung</item>

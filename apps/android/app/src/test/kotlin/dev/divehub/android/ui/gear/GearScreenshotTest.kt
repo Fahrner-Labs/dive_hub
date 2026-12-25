@@ -88,14 +88,14 @@ class GearScreenshotTest {
                 id = "item-1",
                 name = "Scubapro MK25 EVO",
                 serial = "8841",
-                schedules = listOf(gearSchedule("due_soon", "due 2027-03")),
+                schedules = listOf(gearMonthsSchedule("due_soon", "2027-03-15", remainingDays = 20, reason = "due 2027-03")),
             ),
             gearItem(
                 id = "item-2",
                 name = "Faber 12 L steel",
                 category = "cylinder",
                 serial = "5567",
-                schedules = listOf(gearSchedule("due_soon", "96 of 100 dives")),
+                schedules = listOf(gearDivesSchedule("due_soon", used = 96, remaining = 4, reason = "4 dives to go")),
             ),
             gearItem(
                 id = "item-3",
@@ -211,8 +211,12 @@ class GearScreenshotTest {
                 serial = "8841-B / 6620-17 / 19-004412",
                 schedules = listOf(
                     gearSchedule(
-                        "overdue",
-                        "100 dives reached and annual service due 2026-11 (the earlier of the two counts)",
+                        state = "overdue",
+                        intervalMonths = 12,
+                        intervalDives = 100,
+                        months = dueMonths("due", "2026-11-15", remainingDays = 0),
+                        dives = dueDives("overdue", used = 101, remaining = -1),
+                        reason = "100 dives reached",
                     ),
                 ),
             ),
@@ -221,7 +225,7 @@ class GearScreenshotTest {
                 name = "Faber 12 L steel",
                 category = "cylinder",
                 serial = "5567",
-                schedules = listOf(gearSchedule("due_soon", "96 of 100 dives")),
+                schedules = listOf(gearDivesSchedule("due_soon", used = 96, remaining = 4, reason = "4 dives to go")),
             ),
             gearItem(
                 id = "item-3",
@@ -240,6 +244,13 @@ class GearScreenshotTest {
     fun `German at 320 dp and 200 percent`() {
         render(loaded(gearMixedItems()), fontScale = 2f)
         capture("gear_de_narrow_2x.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
+    fun `German at normal width shows due soon and overdue rows`() {
+        render(loaded(gearMixedItems()))
+        capture("gear_de.png")
     }
 
     private fun render(state: GearUiState, darkTheme: Boolean = false, fontScale: Float? = null) {

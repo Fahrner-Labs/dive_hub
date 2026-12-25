@@ -5,10 +5,27 @@ import dev.divehub.api.models.EquipmentItem
 /** How an in-use item's worst service schedule reads in its row's status line. */
 enum class GearItemStatus { Overdue, Due, Soon, Ok, None }
 
+/** The due dimension a reason part comes from (F8: months, dives or hours). */
+enum class GearDueDimension { Months, Dives, Hours }
+
+/**
+ * One non-ok dimension of the worst service schedule, with the structured parts the screen formats in the UI language
+ * (FAH-941 critique: never the server's English `reason`). [interval] is the schedule's interval, [used] and
+ * [remaining] come from the due numbers, and [dueMonth] is YYYY-MM for the months dimension.
+ */
+data class GearDuePart(
+    val dimension: GearDueDimension,
+    val state: String,
+    val interval: Double,
+    val used: Double,
+    val remaining: Double,
+    val dueMonth: String? = null,
+)
+
 data class GearRow(
     val item: EquipmentItem,
     val status: GearItemStatus,
-    val reason: String?,
+    val parts: List<GearDuePart>,
 ) {
     val severity: Int
         get() = when (status) {
@@ -21,6 +38,8 @@ data class GearRow(
 }
 
 data class GearGroup(val category: String, val rows: List<GearRow>)
+
+data class GearServiceStatus(val status: GearItemStatus, val parts: List<GearDuePart>)
 
 /** The frame's category order (F8): Regulators, Cylinders, Dive computers, Backplates, then the rest. */
 private val CategoryOrder = listOf(
@@ -43,8 +62,8 @@ private val KnownCategories = CategoryOrder.toSet()
 /** Groups the items by category, categories in the frame's order and due items first inside each tile. */
 fun gearGroups(items: List<EquipmentItem>): List<GearGroup> = items
     .map { item ->
-        val (status, reason) = gearStatus(item)
-        GearRow(item, status, reason)
+        val status = gearStatus(item)
+        GearRow(item, status.status, status.parts)
     }
     .groupBy { if (it.item.category in KnownCategories) it.item.category else "other" }
     .entries
@@ -56,17 +75,63 @@ fun gearGroups(items: List<EquipmentItem>): List<GearGroup> = items
         )
     }
 
-/** The item's worst active schedule; an item with no active schedule has no service line. */
-fun gearStatus(item: EquipmentItem): Pair<GearItemStatus, String?> {
-    val dues = item.schedules.filter { it.active }.mapNotNull { it.due }
-    if (dues.isEmpty()) return GearItemStatus.None to null
-    val worst = dues.maxByOrNull { dueRank(it.state) } ?: return GearItemStatus.None to null
-    return when (worst.state) {
+/** The item's worst active schedule and each non-ok dimension of it, worst first; no active schedule means no line. */
+fun gearStatus(item: EquipmentItem): GearServiceStatus {
+    val worst = item.schedules
+        .filter { it.active && it.due != null }
+        .maxByOrNull { dueRank(it.due!!.state) }
+        ?: return GearServiceStatus(GearItemStatus.None, emptyList())
+    val due = worst.due ?: return GearServiceStatus(GearItemStatus.None, emptyList())
+    val status = when (due.state) {
         "overdue" -> GearItemStatus.Overdue
         "due" -> GearItemStatus.Due
         "due_soon" -> GearItemStatus.Soon
         else -> GearItemStatus.Ok
-    } to worst.reason
+    }
+    if (status == GearItemStatus.Ok) return GearServiceStatus(status, emptyList())
+    val parts = buildList {
+        worst.intervalMonths?.let { interval ->
+            due.months?.takeIf { it.state != "ok" }?.let { months ->
+                add(
+                    GearDuePart(
+                        dimension = GearDueDimension.Months,
+                        state = months.state,
+                        interval = interval.toDouble(),
+                        used = 0.0,
+                        remaining = months.remainingDays.toDouble(),
+                        dueMonth = months.dueDate.take(7),
+                    ),
+                )
+            }
+        }
+        worst.intervalDives?.let { interval ->
+            due.dives?.takeIf { it.state != "ok" }?.let { dives ->
+                add(
+                    GearDuePart(
+                        dimension = GearDueDimension.Dives,
+                        state = dives.state,
+                        interval = interval.toDouble(),
+                        used = dives.used.toDouble(),
+                        remaining = dives.remaining.toDouble(),
+                    ),
+                )
+            }
+        }
+        worst.intervalHours?.let { interval ->
+            due.hours?.takeIf { it.state != "ok" }?.let { hours ->
+                add(
+                    GearDuePart(
+                        dimension = GearDueDimension.Hours,
+                        state = hours.state,
+                        interval = interval,
+                        used = hours.used,
+                        remaining = hours.remaining,
+                    ),
+                )
+            }
+        }
+    }.sortedByDescending { dueRank(it.state) }
+    return GearServiceStatus(status, parts)
 }
 
 private fun dueRank(state: String): Int = when (state) {

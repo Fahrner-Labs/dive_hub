@@ -3,34 +3,80 @@ package dev.divehub.android.ui.gear
 import dev.divehub.api.models.EquipmentItem
 import dev.divehub.api.models.ServiceSchedule
 import dev.divehub.api.models.ServiceScheduleDue
+import dev.divehub.api.models.ServiceScheduleDueDives
+import dev.divehub.api.models.ServiceScheduleDueHours
+import dev.divehub.api.models.ServiceScheduleDueMonths
 import dev.divehub.shared.equipment.GearDiver
 import dev.divehub.shared.equipment.GearSnapshot
 
-internal fun gearDue(state: String, reason: String? = null): ServiceScheduleDue = ServiceScheduleDue(
-    anchor = "2026-01-01",
-    state = state,
-    reason = reason,
-    months = null,
-    dives = null,
-    hours = null,
-)
+internal fun dueMonths(state: String, dueDate: String, remainingDays: Int = 0): ServiceScheduleDueMonths =
+    ServiceScheduleDueMonths(dueDate = dueDate, remainingDays = remainingDays, state = state)
+
+internal fun dueDives(state: String, used: Int, remaining: Int): ServiceScheduleDueDives =
+    ServiceScheduleDueDives(used = used, remaining = remaining, state = state)
+
+internal fun dueHours(state: String, used: Double, remaining: Double): ServiceScheduleDueHours =
+    ServiceScheduleDueHours(used = used, remaining = remaining, state = state)
 
 internal fun gearSchedule(
     state: String,
-    reason: String? = null,
     id: String = "schedule-$state",
     active: Boolean = true,
+    intervalMonths: Int? = null,
+    intervalDives: Int? = null,
+    intervalHours: Double? = null,
+    months: ServiceScheduleDueMonths? = null,
+    dives: ServiceScheduleDueDives? = null,
+    hours: ServiceScheduleDueHours? = null,
+    reason: String? = null,
 ): ServiceSchedule = ServiceSchedule(
     id = id,
     itemId = "item",
     name = "Service",
-    intervalMonths = 12,
-    intervalDives = 100,
-    intervalHours = null,
+    intervalMonths = intervalMonths,
+    intervalDives = intervalDives,
+    intervalHours = intervalHours,
     startDate = "2026-01-01",
     active = active,
     version = 1,
-    due = gearDue(state, reason),
+    due = ServiceScheduleDue(
+        anchor = "2026-01-01",
+        state = state,
+        reason = reason,
+        months = months,
+        dives = dives,
+        hours = hours,
+    ),
+)
+
+internal fun gearMonthsSchedule(
+    state: String,
+    dueDate: String,
+    remainingDays: Int,
+    interval: Int = 12,
+    id: String = "schedule-$state",
+    reason: String? = null,
+): ServiceSchedule = gearSchedule(
+    state = state,
+    id = id,
+    intervalMonths = interval,
+    months = dueMonths(state, dueDate, remainingDays),
+    reason = reason,
+)
+
+internal fun gearDivesSchedule(
+    state: String,
+    used: Int,
+    remaining: Int,
+    interval: Int = 100,
+    id: String = "schedule-$state",
+    reason: String? = null,
+): ServiceSchedule = gearSchedule(
+    state = state,
+    id = id,
+    intervalDives = interval,
+    dives = dueDives(state, used, remaining),
+    reason = reason,
 )
 
 internal fun gearItem(
@@ -73,21 +119,21 @@ internal fun gearMixedItems(): List<EquipmentItem> = listOf(
         name = "Scubapro MK25 EVO",
         category = "regulator",
         serial = "8841",
-        schedules = listOf(gearSchedule("overdue", "100 dives reached")),
+        schedules = listOf(gearDivesSchedule("overdue", used = 101, remaining = -1, reason = "100 dives reached")),
     ),
     gearItem(
         id = "item-2",
         name = "Apeks XTX50",
         category = "regulator",
         serial = "3120",
-        schedules = listOf(gearSchedule("due_soon", "due 2027-03")),
+        schedules = listOf(gearMonthsSchedule("due_soon", "2027-03-15", remainingDays = 20, reason = "due 2027-03")),
     ),
     gearItem(
         id = "item-3",
         name = "Faber 12 L steel",
         category = "cylinder",
         serial = "5567",
-        schedules = listOf(gearSchedule("due_soon", "96 of 100 dives")),
+        schedules = listOf(gearDivesSchedule("due_soon", used = 96, remaining = 4, reason = "4 dives to go")),
     ),
     gearItem(
         id = "item-4",

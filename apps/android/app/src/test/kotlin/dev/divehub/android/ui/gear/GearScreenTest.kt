@@ -1,12 +1,14 @@
 package dev.divehub.android.ui.gear
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
 import dev.divehub.android.ui.AccountMenuModel
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.android.ui.LocalAccountMenu
@@ -57,10 +59,13 @@ class GearScreenTest {
         onRetry: () -> Unit = {},
         onSelectTab: (GearTab) -> Unit = {},
         onToggleDiver: (String) -> Unit = {},
+        fontScale: Float? = null,
     ) {
         compose.setContent {
             DiveHubTheme(darkTheme = false) {
+                val density = LocalDensity.current
                 CompositionLocalProvider(
+                    LocalDensity provides Density(density.density, fontScale ?: density.fontScale),
                     LocalAccountMenu provides AccountMenuModel(
                         name = "Mara Tauber",
                         email = "mara@example.org",
@@ -89,6 +94,58 @@ class GearScreenTest {
         compose.onNodeWithText("Due soon \u00b7 96 of 100 dives").assertIsDisplayed()
         compose.onNodeWithText("Service up to date").assertIsDisplayed()
         compose.onNodeWithText("No service schedule").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
+    fun `German service lines format the due dimensions with German strings and plurals`() {
+        render(state(gearSnapshot(gearDiver("diver-1", "Mira", gearMixedItems())), selected = setOf("diver-1")))
+
+        compose.onNodeWithText("Überfällig \u00b7 100 Tauchgänge erreicht").assertIsDisplayed()
+        compose.onNodeWithText("Bald fällig \u00b7 fällig 2027-03").assertIsDisplayed()
+        compose.onNodeWithText("Bald fällig \u00b7 96 von 100 Tauchgängen").assertIsDisplayed()
+        compose.onNodeWithText("Aktiv").assertIsDisplayed()
+        compose.onNodeWithText("Früheres").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `German segment labels stay on one line at 320 dp and 200 percent`() {
+        render(
+            state(gearSnapshot(gearDiver("diver-1", "Mira", gearMixedItems())), selected = setOf("diver-1")),
+            fontScale = 2f,
+        )
+
+        val active = compose.onNodeWithText("Aktiv").fetchSemanticsNode().boundsInRoot
+        val past = compose.onNodeWithText("Früheres").fetchSemanticsNode().boundsInRoot
+
+        assertEquals(active.height, past.height, 0.5f)
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
+    fun `German long reason names both due dimensions in German`() {
+        val items = listOf(
+            gearItem(
+                id = "item-1",
+                name = "Scubapro MK25 EVO",
+                schedules = listOf(
+                    gearSchedule(
+                        state = "overdue",
+                        intervalMonths = 12,
+                        intervalDives = 100,
+                        months = dueMonths("due", "2026-11-15", remainingDays = 0),
+                        dives = dueDives("overdue", used = 101, remaining = -1),
+                        reason = "100 dives reached and annual service due 2026-11",
+                    ),
+                ),
+            ),
+        )
+        render(state(gearSnapshot(gearDiver("diver-1", "Mira", items)), selected = setOf("diver-1")))
+
+        compose.onNodeWithText(
+            "Überfällig \u00b7 100 Tauchgänge erreicht und Jahreswartung fällig 2026-11 (der frühere Wert zählt)",
+        ).assertIsDisplayed()
     }
 
     @Test

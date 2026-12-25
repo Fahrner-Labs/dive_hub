@@ -74,8 +74,8 @@ directly from it. Goldens `bottom_bar_home.png`, `bottom_bar_home_dark.png`, `bo
 clear, several Divers (filter chips), past gear, loading (segment + skeleton rows after 150 ms), empty (no button),
 never loaded (offline, disabled Try again with its reason), error (Try again), offline cached (line with the sync
 time) and long text; goldens `gear_mixed_light`, `gear_mixed_dark`, `gear_soon`, `gear_allok`, `gear_multi`,
-`gear_retired`, `gear_loading`, `gear_empty`, `gear_never`, `gear_error`, `gear_offline`, `gear_long` and
-`gear_de_narrow_2x`.
+`gear_retired`, `gear_loading`, `gear_empty`, `gear_never`, `gear_error`, `gear_offline`, `gear_long`,
+`gear_de_narrow_2x` and `gear_de` (German at normal width with an overdue and a due-soon row).
 
 **Implemented in K4 (FAH-755).** `DiveHubTopBar` fills row 3 in code and its states are captured in the goldens
 `top_bar_default.png`, `top_bar_default_dark.png`, `top_bar_focus.png`, `top_bar_pressed.png`,

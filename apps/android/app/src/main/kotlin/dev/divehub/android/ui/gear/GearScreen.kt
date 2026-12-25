@@ -45,6 +45,7 @@ import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubColors
 import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.DiveHubTopBar
+import dev.divehub.android.ui.Formats
 import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.components.Button
 import dev.divehub.android.ui.components.ButtonVariant
@@ -62,6 +63,8 @@ import dev.divehub.android.ui.components.SkeletonBar
 import dev.divehub.android.ui.formatSyncTime
 import dev.divehub.api.models.EquipmentItem
 import dev.divehub.shared.equipment.GearDiver
+import dev.divehub.shared.equipment.GearDueDimension
+import dev.divehub.shared.equipment.GearDuePart
 import dev.divehub.shared.equipment.GearGroup
 import dev.divehub.shared.equipment.GearItemStatus
 import dev.divehub.shared.equipment.GearRow
@@ -242,8 +245,8 @@ private fun GearLoadedBody(
         val inUseItems = shownItems.filter { it.equipmentStatus == "in_use" }
         val pastItems = shownItems.filter { it.equipmentStatus != "in_use" }
         val inUseRows = inUseItems.map { item ->
-            val (status, reason) = gearStatus(item)
-            GearRow(item, status, reason)
+            val status = gearStatus(item)
+            GearRow(item, status.status, status.parts)
         }
         if (state.tab == GearTab.InUse && inUseRows.isNotEmpty()) {
             GearSummary(inUseRows)
@@ -439,14 +442,15 @@ private fun GearStatusLine(row: GearRow) {
         }
     }
     val labelText = stringResource(label)
+    val reason = gearReason(row.parts)
     val text = buildAnnotatedString {
         when (row.status) {
             GearItemStatus.Ok, GearItemStatus.None -> append(labelText)
             else -> {
                 withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = tone)) { append(labelText) }
-                row.reason?.takeIf { it.isNotBlank() }?.let {
+                if (reason.isNotBlank()) {
                     append(" \u00B7 ")
-                    append(it)
+                    append(reason)
                 }
             }
         }
@@ -463,6 +467,60 @@ private fun GearStatusLine(row: GearRow) {
             modifier = Modifier.size(GearStatusIcon),
         )
         Text(text, style = DiveHubText.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun gearReason(parts: List<GearDuePart>): String {
+    if (parts.isEmpty()) return ""
+    val combined = parts.size > 1
+    val phrases = ArrayList<String>(parts.size)
+    for (part in parts) phrases.add(gearPartPhrase(part, combined))
+    if (phrases.size == 1) return phrases[0]
+    val head = phrases.dropLast(1).joinToString(", ")
+    val joined = stringResource(R.string.gear_reason_and_last, head, phrases.last())
+    return stringResource(
+        if (parts.size == 2) R.string.gear_reason_earlier_two else R.string.gear_reason_earlier_more,
+        joined,
+    )
+}
+
+@Composable
+private fun gearPartPhrase(part: GearDuePart, combined: Boolean): String {
+    val context = LocalContext.current
+    val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+    return when (part.dimension) {
+        GearDueDimension.Months -> {
+            val month = part.dueMonth.orEmpty()
+            when {
+                !combined -> stringResource(R.string.gear_reason_month, month)
+                part.interval == 12.0 -> stringResource(R.string.gear_reason_annual_due, month)
+                else -> stringResource(R.string.gear_reason_service_due, month)
+            }
+        }
+        GearDueDimension.Dives -> {
+            val used = part.used.toInt()
+            val interval = part.interval.toInt()
+            if (part.state == "due_soon") {
+                pluralStringResource(R.plurals.gear_reason_dives_of, interval, used, interval)
+            } else {
+                pluralStringResource(R.plurals.gear_reason_dives_reached, interval, interval)
+            }
+        }
+        GearDueDimension.Hours -> {
+            fun text(value: Double) = Formats.decimal(locale, value, if (value % 1.0 == 0.0) 0 else 1)
+            val quantity = if (part.interval == 1.0) 1 else 2
+            if (part.state == "due_soon") {
+                pluralStringResource(
+                    R.plurals.gear_reason_hours_of,
+                    quantity,
+                    text(part.used),
+                    text(part.interval),
+                )
+            } else {
+                pluralStringResource(R.plurals.gear_reason_hours_reached, quantity, text(part.interval))
+            }
+        }
     }
 }
 

@@ -1426,10 +1426,12 @@ dives, all off until the User turns them on. *Web:* `ProviderAutomation.tsx` (se
   no per-category defaults. The item form says the numbers come from the manual, the shop or the cylinder's stamp, and
   a schedule needs at least one of months, dives or hours (`schedule_interval_required`).
 - **Due is computed, never stored.** Each schedule carries `due` with `state` (`ok`, `due_soon`, `due`, `overdue`), the
-  `anchor` (the newest service record resetting it, else its start date), a `reason` (the worst dimension's text, e.g.
-  "100 dives reached" or "due 2027-03"; null when ok) and the `months`, `dives` and `hours` numbers. Show the reason,
-  not only the colour. Due soon is within 30 days, or within 10 % of a dive or hour interval. An inactive schedule has
-  `due: null`.
+  `anchor` (the newest service record resetting it, else its start date), a `reason` (the worst dimension's English
+  text, e.g. "100 dives reached" or "due 2027-03"; null when ok) and the `months`, `dives` and `hours` numbers. Show
+  the reason, not only the colour, but a client with its own texts formats the reason from the worst dimension's
+  structured numbers (`months`, `dives`, `hours` and the schedule's interval) in the UI language with plurals; the
+  server's English `reason` is for clients that have no translated text. Due soon is within 30 days, or within 10 % of
+  a dive or hour interval. An inactive schedule has `due: null`.
 - **Usage Dives count strictly after the anchor** ([ADR 0034 D5](../decisions/0034-equipment-items-and-service-schedules.md)):
   a Dive on the service day itself was before the service. The same rule applies to a schedule's start date, so a
   schedule started from "last done before Dive Hub" counts only later Dives. A backdated record is a fact but never moves
@@ -1476,9 +1478,11 @@ dives, all off until the User turns them on. *Web:* `ProviderAutomation.tsx` (se
   shared offline store; the full sync's meta phase fetches each Diver's equipment (`GET /api/divers/{id}/equipment`)
   into it, and the refresh keeps it current. The screen is read-only: items grouped by category with the worst active
   schedule's state and reason as text (danger for due and overdue, warning for due soon, good for up to date, info for no
-  schedule), the In use / Past gear segment, a Diver filter when the User keeps several, the loud service summary or the
-  calm all-clear line, and the cached read offline with its sync time; adding or servicing gear stays on the web.
-  *Android:* `ui/gear/GearScreen.kt`, `StoreGear` (`shared/equipment`).
+  schedule; the reason formatted in the UI language from the due dimension's interval and used/remaining count or its
+  due month, and both due dimensions named when several are due), the In use / Past gear segment, a Diver filter when
+  the User keeps several, the loud service summary or the calm all-clear line, and the cached read offline with its sync
+  time; adding or servicing gear stays on the web.
+  *Android:* `ui/gear/GearScreen.kt`, `GearDisplay` / `StoreGear` (`shared/equipment`).
 - **Notices are dismissible client-side**, keyed by the digest of the due schedules: dismissing hides the logbook notice
   until the due set changes (a new schedule becomes due, or one is serviced). Due state is derived data, so nothing is
   persisted on the server. The navigation's count is the length of `GET /api/equipment/due` (the approved F8 Android frame draws no count on the Gear bar item; recorded as a deviation in the design register, A-21).

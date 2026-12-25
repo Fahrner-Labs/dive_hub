@@ -1026,6 +1026,12 @@
     <string name="gear_tab_in_use">In use</string>
     <string name="gear_tab_past">Past gear</string>
     <string name="gear_serial">Serial %1$s</string>
+    <string name="gear_reason_month">due %1$s</string>
+    <string name="gear_reason_annual_due">annual service due %1$s</string>
+    <string name="gear_reason_service_due">service due %1$s</string>
+    <string name="gear_reason_and_last">%1$s and %2$s</string>
+    <string name="gear_reason_earlier_two">%1$s (the earlier of the two counts)</string>
+    <string name="gear_reason_earlier_more">%1$s (the earlier of the counts)</string>
     <string name="gear_status_overdue">Overdue</string>
     <string name="gear_status_due">Due</string>
     <string name="gear_status_soon">Due soon</string>
@@ -1061,6 +1067,22 @@
     <string name="gear_category_camera">Cameras</string>
     <string name="gear_category_fins">Fins</string>
     <string name="gear_category_other">Other</string>
+    <plurals name="gear_reason_dives_of">
+        <item quantity="one">%1$d of %2$d dive</item>
+        <item quantity="other">%1$d of %2$d dives</item>
+    </plurals>
+    <plurals name="gear_reason_dives_reached">
+        <item quantity="one">%1$d dive reached</item>
+        <item quantity="other">%1$d dives reached</item>
+    </plurals>
+    <plurals name="gear_reason_hours_of">
+        <item quantity="one">%1$s of %2$s hour</item>
+        <item quantity="other">%1$s of %2$s hours</item>
+    </plurals>
+    <plurals name="gear_reason_hours_reached">
+        <item quantity="one">%1$s hour reached</item>
+        <item quantity="other">%1$s hours reached</item>
+    </plurals>
     <plurals name="gear_summary_danger_title">
         <item quantity="one">%1$d item needs service</item>
         <item quantity="other">%1$d items need service</item>
