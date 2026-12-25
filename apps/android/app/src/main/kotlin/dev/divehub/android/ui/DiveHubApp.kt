@@ -70,6 +70,8 @@ import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.KitSpinner
 import dev.divehub.android.ui.components.KitSpinnerSize
+import dev.divehub.android.ui.components.LocalButtonEndEdge
+import dev.divehub.android.ui.components.LocalButtonStartEdge
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.android.ui.components.PasswordField
@@ -624,14 +626,19 @@ internal fun InstanceForm(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             )
-            Button(
-                text = stringResource(R.string.instance_continue),
-                onClick = { onContinue(address) },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = address.isNotBlank(),
-                pending = checking,
-                disabledReason = stringResource(R.string.instance_continue_reason),
-            )
+            CompositionLocalProvider(
+                LocalButtonStartEdge provides true,
+                LocalButtonEndEdge provides true,
+            ) {
+                Button(
+                    text = stringResource(R.string.instance_continue),
+                    onClick = { onContinue(address) },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = address.isNotBlank(),
+                    pending = checking,
+                    disabledReason = stringResource(R.string.instance_continue_reason),
+                )
+            }
         }
     }
 }
@@ -709,17 +716,22 @@ internal fun SignInForm(
                     enabled = !busy,
                 )
             }
-            Button(
-                text = stringResource(R.string.sign_in_submit),
-                onClick = {
-                    passwordVisible = false
-                    onSignIn(email, password)
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = email.isNotBlank() && password.isNotEmpty(),
-                pending = busy,
-                disabledReason = stringResource(R.string.sign_in_submit_reason),
-            )
+            CompositionLocalProvider(
+                LocalButtonStartEdge provides true,
+                LocalButtonEndEdge provides true,
+            ) {
+                Button(
+                    text = stringResource(R.string.sign_in_submit),
+                    onClick = {
+                        passwordVisible = false
+                        onSignIn(email, password)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = email.isNotBlank() && password.isNotEmpty(),
+                    pending = busy,
+                    disabledReason = stringResource(R.string.sign_in_submit_reason),
+                )
+            }
         }
         Text(
             stringResource(R.string.sign_in_no_account),
