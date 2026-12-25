@@ -276,6 +276,27 @@ class DiveStoreTest {
     }
 
     @Test
+    fun `a site's place decodes the generated payload and falls back to the country column`() {
+        val payload = """{"id":"site-1","name":"Vobster Quay","position":null,"country":"GB","waterBody":"Vobster Lake","description":null,"maxDepthM":null,"waterType":"fresh","externalIds":[],"version":1,"diveCount":0,"inUse":false,"canDelete":true,"mergedInto":null}"""
+        val site = DiveSite(
+            id = "site-1",
+            name = "Vobster Quay",
+            countryCode = "GB",
+            payloadJson = payload,
+        )
+
+        assertEquals(SitePlace("GB", "Vobster Lake"), site.place())
+        assertEquals(SitePlace("CH", "Vobster Lake"), DiveSite(
+            id = "site-2",
+            name = "Other",
+            countryCode = "CH",
+            payloadJson = payload,
+        ).place())
+        assertEquals(SitePlace("GB", null), DiveSite(id = "site-3", name = "No payload", countryCode = "GB").place())
+        assertNull(DiveSite(id = "site-4", name = "Bare").place())
+    }
+
+    @Test
     fun `divers round trip their flags, with live rows separate from tombstones`() {
         val store = newStore()
         val diver = Diver(

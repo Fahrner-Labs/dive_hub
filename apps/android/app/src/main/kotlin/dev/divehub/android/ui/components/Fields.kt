@@ -52,9 +52,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -71,6 +73,7 @@ private val FieldHPadding = 14.dp
 private val FieldTrailingPadding = 4.dp
 private val FieldRingWidth = 2.dp
 private val FieldRingOffset = 2.dp
+internal val FieldRingSpace = FieldRingWidth + FieldRingOffset
 internal val FieldBorderWidth = 1.5.dp
 private val FieldMessageGap = 6.dp
 internal val FieldLabelGap = FieldMessageGap
@@ -78,6 +81,13 @@ private val FieldIconSize = 20.dp
 private val FieldErrorIconSize = 18.dp
 private val FieldSkeletonHeight = 14.dp
 private val DefaultSkeletonWidth = 72.dp
+private val TimeFieldWidth = 96.dp
+private val TimeFieldHeight = 72.dp
+private val TimeDigitsStyle: TextStyle = DiveHubText.body.copy(
+    fontSize = 36.sp,
+    lineHeight = 72.sp,
+    fontWeight = FontWeight.Medium,
+)
 
 private val FieldLabelStyle: TextStyle = DiveHubText.label.copy(fontSize = 13.sp, lineHeight = 17.sp)
 private val FieldSuffixStyle: TextStyle = DiveHubText.body.copy(fontSize = 14.sp, lineHeight = 20.sp)
@@ -333,6 +343,7 @@ fun SearchField(
     label: String,
     modifier: Modifier = Modifier,
     placeholder: String? = null,
+    showLabel: Boolean = true,
     help: String? = null,
     error: String? = null,
     enabled: Boolean = true,
@@ -357,6 +368,7 @@ fun SearchField(
         enabled = enabled,
         disabledReason = disabledReason,
         interactionSource = interactionSource,
+        showLabel = showLabel,
         leading = {
             DiveHubIcon(
                 icon = R.drawable.ic_search,
@@ -398,6 +410,66 @@ fun SearchField(
         },
         trailingIsButton = !searching && enabled && value.isNotEmpty(),
     )
+}
+
+/**
+ * The time dialog's 96 × 72 dp number field (F4, row 7/8): the kit field chrome, focus ring, error border and
+ * TalkBack state, with large centred figures. [error] marks the border and the field's error state; the caller shows
+ * the shared [FieldError] message row under the pair.
+ */
+@Composable
+fun TimeField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    error: String? = null,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+) {
+    KitField(
+        value = value,
+        onValueChange = { input -> onValueChange(input.filter { it.isDigit() }.take(2)) },
+        label = label,
+        modifier = modifier.padding(FieldRingSpace).size(TimeFieldWidth, TimeFieldHeight),
+        error = error,
+        enabled = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        interactionSource = interactionSource,
+        showLabel = false,
+        showErrorText = false,
+        minHeight = TimeFieldHeight,
+        textStyle = TimeDigitsStyle.copy(textAlign = TextAlign.Center),
+    )
+}
+
+/** The kit field error row: `circle-alert` icon and the message below the field, announced assertively. */
+@Composable
+fun FieldError(
+    message: String,
+    modifier: Modifier = Modifier,
+    color: Color = DiveHubColors.danger,
+) {
+    val fontScale = LocalDensity.current.fontScale
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(FieldMessageGap),
+        verticalAlignment = Alignment.Top,
+    ) {
+        DiveHubIcon(
+            icon = R.drawable.ic_circle_alert,
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier
+                .padding(top = 1.dp * fontScale)
+                .size(FieldErrorIconSize * fontScale),
+        )
+        Text(
+            message,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+            style = FieldErrorStyle,
+            color = color,
+        )
+    }
 }
 
 /** The shared field look: outline or disabled fill, optional press overlay, error/focus border and the focus ring. */
@@ -469,6 +541,8 @@ private fun KitField(
     helpLiveRegion: Boolean = false,
     loading: Boolean = false,
     showLabel: Boolean = true,
+    showErrorText: Boolean = true,
+    textStyle: TextStyle = DiveHubText.body,
     minHeight: Dp = FieldMinHeight,
     skeletonWidth: Dp = DefaultSkeletonWidth,
 ) {
@@ -486,7 +560,6 @@ private fun KitField(
     val fieldDescription = if (supporting != null) "$label. $supporting" else label
     val textColor = if (enabled) colors.onSurface else disabledFg
     val placeholderColor = if (enabled) muted else disabledFg
-    val fontScale = LocalDensity.current.fontScale
 
     Column(modifier) {
         if (showLabel && label.isNotEmpty()) {
@@ -540,7 +613,7 @@ private fun KitField(
                     if (error != null) error(error)
                 },
             enabled = enabled,
-            textStyle = DiveHubText.body.copy(color = textColor),
+            textStyle = textStyle.copy(color = textColor),
             cursorBrush = SolidColor(if (enabled) accent else disabledFg),
             singleLine = singleLine,
             keyboardOptions = keyboardOptions,
@@ -577,11 +650,16 @@ private fun KitField(
                             .padding(vertical = if (singleLine) 0.dp else Spacing.s3),
                     ) {
                         if (value.isEmpty() && placeholder != null) {
+                            val placeholderLines = when {
+                                !singleLine -> Int.MAX_VALUE
+                                showLabel -> 1
+                                else -> 2
+                            }
                             Text(
                                 placeholder,
                                 style = DiveHubText.body,
                                 color = placeholderColor,
-                                maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+                                maxLines = placeholderLines,
                                 overflow = if (singleLine) TextOverflow.Ellipsis else TextOverflow.Clip,
                             )
                         }
@@ -592,41 +670,23 @@ private fun KitField(
             },
         )
         }
-        val message = error ?: supporting
-        if (message != null) {
-            Spacer(Modifier.height(FieldMessageGap))
-            if (error != null) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(FieldMessageGap),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    DiveHubIcon(
-                        icon = R.drawable.ic_circle_alert,
-                        contentDescription = null,
-                        tint = errorColor,
-                        modifier = Modifier
-                            .padding(top = 1.dp * fontScale)
-                            .size(FieldErrorIconSize * fontScale),
-                    )
-                    Text(
-                        error,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-                        style = FieldErrorStyle,
-                        color = errorColor,
-                    )
-                }
-            } else {
-                Text(
-                    message,
-                    modifier = if (helpLiveRegion) {
-                        Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                    } else {
-                        Modifier
-                    },
-                    style = DiveHubText.meta,
-                    color = muted,
-                )
+        if (error != null) {
+            if (showErrorText) {
+                Spacer(Modifier.height(FieldMessageGap))
+                FieldError(error, color = errorColor)
             }
+        } else if (supporting != null) {
+            Spacer(Modifier.height(FieldMessageGap))
+            Text(
+                supporting,
+                modifier = if (helpLiveRegion) {
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                } else {
+                    Modifier
+                },
+                style = DiveHubText.meta,
+                color = muted,
+            )
         }
     }
 }
@@ -640,6 +700,19 @@ private fun TextFieldPreview() {
             NumberField("42", {}, "Max depth", "m", help = "Metres, 0 to 100.")
             PasswordField("secret", {}, "Password", visible = false, onToggleVisibility = {})
             SearchField("", {}, "Search field", placeholder = "Search a site", searching = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    TimeField("10", {}, "Hour")
+                    Spacer(Modifier.height(FieldMessageGap))
+                    Text("Hour", style = DiveHubText.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    TimeField("75", {}, "Minute", error = "Enter a minute from 00 to 59.")
+                    Spacer(Modifier.height(FieldMessageGap))
+                    Text("Minute", style = DiveHubText.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            FieldError("Enter a minute from 00 to 59.")
         }
     }
 }

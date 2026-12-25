@@ -2,14 +2,18 @@ package dev.divehub.android.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
@@ -20,6 +24,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -27,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.divehub.android.ui.DiveHubTheme
 import org.junit.Assert.assertEquals
@@ -263,11 +269,53 @@ class FieldsTest {
         assertFalse(compose.onNode(hasSetTextAction()).fetchSemanticsNode().config.contains(SemanticsProperties.Disabled))
     }
 
-    private fun render(content: @androidx.compose.runtime.Composable () -> Unit) {
+    @Test
+    fun `a time field keeps room around its focus ring inside its box`() {
+        val source = MutableInteractionSource()
+        render {
+            TimeField(value = "10", onValueChange = {}, label = "Hour", interactionSource = source)
+        }
+
+        compose.runOnIdle { source.tryEmit(FocusInteraction.Focus()) }
+        compose.waitForIdle()
+        val bounds = compose.onNode(hasSetTextAction()).getUnclippedBoundsInRoot()
+        assertTrue("the field leaves ring space on the left", bounds.left >= 4.dp)
+        assertTrue("the field leaves ring space at the top", bounds.top >= 4.dp)
+        assertEquals(96f, (bounds.right - bounds.left).value, 0.5f)
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `a search placeholder wraps instead of truncating at large text`() {
+        render(fontScale = 2f) {
+            Box(Modifier.fillMaxSize().padding(24.dp)) {
+                SearchField(
+                    value = "",
+                    onValueChange = {},
+                    label = "Taucher suchen",
+                    placeholder = "Taucher suchen",
+                    showLabel = false,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
+        compose.onNode(hasSetTextAction()).assertHeightIsAtLeast(80.dp)
+    }
+
+    private fun render(
+        fontScale: Float? = null,
+        content: @androidx.compose.runtime.Composable () -> Unit,
+    ) {
         compose.setContent {
             DiveHubTheme(darkTheme = false) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    Box(Modifier.fillMaxSize()) { content() }
+                val density = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density.density, fontScale ?: density.fontScale),
+                ) {
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        Box(Modifier.fillMaxSize()) { content() }
+                    }
                 }
             }
         }
