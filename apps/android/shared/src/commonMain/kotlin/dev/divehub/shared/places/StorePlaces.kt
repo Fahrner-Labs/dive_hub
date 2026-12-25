@@ -6,6 +6,7 @@ import dev.divehub.shared.store.DiveCentre
 import dev.divehub.shared.store.DiveSite
 import dev.divehub.shared.store.DiveStore
 import dev.divehub.shared.store.SitePlace
+import dev.divehub.shared.store.SyncCheckpointNames
 import dev.divehub.shared.store.place
 import kotlinx.serialization.json.Json
 
@@ -53,13 +54,17 @@ data class PlacesRead(
 class StorePlaces(private val store: DiveStore) {
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
 
-    fun read(): PlacesRead {
-        val sites = store.diveSites().map { it.toPlaceSite() }
+    fun read(): PlacesRead = store.transaction {
+        val divesDone = checkpoint(SyncCheckpointNames.ENTITY_DIVES, SyncCheckpointNames.PHASE_META)?.done == true
+        val liveCounts = if (divesDone) liveDiveCountsBySite() else emptyMap()
+        val sites = diveSites().map { site ->
+            site.toPlaceSite(if (divesDone) liveCounts[site.id] ?: 0 else null)
+        }
         val placesById = sites.associate { it.id to it.place }
-        val centres = store.diveCentres().map { it.toPlaceCentre(placesById) }
-        val sitesCheckpoint = store.checkpoint(ENTITIES_SITES, PHASE_META)
-        val centresCheckpoint = store.checkpoint(ENTITIES_CENTRES, PHASE_META)
-        return PlacesRead(
+        val centres = diveCentres().map { it.toPlaceCentre(placesById) }
+        val sitesCheckpoint = checkpoint(SyncCheckpointNames.ENTITY_DIVE_SITES, SyncCheckpointNames.PHASE_META)
+        val centresCheckpoint = checkpoint(SyncCheckpointNames.ENTITY_DIVE_CENTRES, SyncCheckpointNames.PHASE_META)
+        PlacesRead(
             snapshot = PlacesSnapshot(sites = sites, centres = centres),
             sitesSyncedAt = sitesCheckpoint?.updatedAt,
             centresSyncedAt = centresCheckpoint?.updatedAt,
@@ -68,7 +73,7 @@ class StorePlaces(private val store: DiveStore) {
         )
     }
 
-    private fun DiveSite.toPlaceSite(): PlaceSite {
+    private fun DiveSite.toPlaceSite(liveDiveCount: Int?): PlaceSite {
         val view = decode<SiteView>(payloadJson)
         val attribution = view?.externalIds
             ?.firstNotNullOfOrNull { id ->
@@ -81,7 +86,7 @@ class StorePlaces(private val store: DiveStore) {
             id = id,
             name = name,
             place = place(),
-            diveCount = view?.diveCount,
+            diveCount = liveDiveCount ?: view?.diveCount,
             attribution = attribution,
         )
     }
@@ -99,10 +104,4 @@ class StorePlaces(private val store: DiveStore) {
 
     private inline fun <reified T> decode(payloadJson: String): T? =
         runCatching { json.decodeFromString<T>(payloadJson) }.getOrNull()
-
-    private companion object {
-        const val ENTITIES_SITES = "dive_sites"
-        const val ENTITIES_CENTRES = "dive_centres"
-        const val PHASE_META = "meta"
-    }
 }

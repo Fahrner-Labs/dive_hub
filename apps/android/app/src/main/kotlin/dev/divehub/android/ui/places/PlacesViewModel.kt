@@ -19,6 +19,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -63,6 +64,8 @@ class PlacesViewModel(
 
     private var loadedFor: String? = null
     private var read = PlacesRead(PlacesSnapshot(emptyList(), emptyList()), null, null, false, false)
+    private var loadJob: Job? = null
+    private var loadSeq = 0
     private var refreshJob: Job? = null
     private var observing: Job? = null
     private var refreshing = false
@@ -74,21 +77,25 @@ class PlacesViewModel(
         if (loadedFor == userId) return
         loadedFor = userId
         observe()
-        viewModelScope.launch {
-            load()
-            if (!allDone(read) && !offlineState.value && !syncProgress.value.syncing) loadFromSync()
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            val fresh = load()
+            if (loadedFor != null && fresh != null && !allDone(fresh) && !offlineState.value && !syncProgress.value.syncing) {
+                loadFromSync()
+            }
         }
     }
-
-    fun refresh() = loadFromSync()
 
     fun retry() = loadFromSync()
 
     /** Forgets the previous User's lists, segment and query (client contract §1 Security). */
     fun forget() {
         loadedFor = null
+        loadSeq += 1
+        loadJob?.cancel()
         refreshJob?.cancel()
         observing?.cancel()
+        loadJob = null
         refreshJob = null
         observing = null
         refreshing = false
@@ -111,7 +118,7 @@ class PlacesViewModel(
         observing?.cancel()
         observing = viewModelScope.launch {
             launch {
-                revision.collect { load() }
+                revision.drop(1).collect { load() }
             }
             launch {
                 offlineState.collect {
@@ -157,12 +164,15 @@ class PlacesViewModel(
         }
     }
 
-    private suspend fun load() {
+    private suspend fun load(): PlacesRead? {
+        val seq = ++loadSeq
         val fresh = readStore()
+        if (seq != loadSeq) return null
         read = fresh
         if (allDone(fresh)) failed = false
         _state.update { it.copy(sites = fresh.snapshot.sites, centres = fresh.snapshot.centres) }
         applyState()
+        return fresh
     }
 
     private fun applyState() {

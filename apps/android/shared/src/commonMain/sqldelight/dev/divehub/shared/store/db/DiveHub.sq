@@ -207,6 +207,11 @@ WHERE deletedAt IS NULL
 selectDiveCount:
 SELECT count(*) FROM dive;
 
+selectLiveDiveCountsBySite:
+SELECT siteId, count(*) AS diveCount FROM dive
+WHERE deletedAt IS NULL AND siteId IS NOT NULL
+GROUP BY siteId;
+
 upsertDive:
 INSERT OR REPLACE INTO dive(
     id, diverId, version, deletedAt, startsAt, utcOffsetSeconds, utcOffsetSource, durationSeconds, maxDepthM,

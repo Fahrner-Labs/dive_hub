@@ -18,6 +18,7 @@ import dev.divehub.shared.store.DiveStore
 import dev.divehub.shared.store.Recording
 import dev.divehub.shared.store.RecordingSeries
 import dev.divehub.shared.store.SyncCheckpoint
+import dev.divehub.shared.store.SyncCheckpointNames
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.encodeURLParameter
 import io.ktor.http.isSuccess
@@ -1014,14 +1015,14 @@ class SyncEngine(
     private fun retryable(error: DiveHubException): Boolean = error.status in 500..599
 
     private companion object {
-        const val PHASE_META = "meta"
+        const val PHASE_META = SyncCheckpointNames.PHASE_META
         const val PHASE_DETAILS = "details"
         const val PHASE_PROFILES = "profiles"
         const val ENTITY_DIVERS = "divers"
         const val ENTITY_BODY_WEIGHTS = "body_weights"
-        const val ENTITY_DIVE_SITES = "dive_sites"
-        const val ENTITY_DIVE_CENTRES = "dive_centres"
-        const val ENTITY_DIVES = "dives"
+        const val ENTITY_DIVE_SITES = SyncCheckpointNames.ENTITY_DIVE_SITES
+        const val ENTITY_DIVE_CENTRES = SyncCheckpointNames.ENTITY_DIVE_CENTRES
+        const val ENTITY_DIVES = SyncCheckpointNames.ENTITY_DIVES
         const val ENTITY_DIVE_DETAILS = "dive_details"
         const val ENTITY_DELETED_DIVES = "deleted_dives"
         const val ENTITY_PROFILE_PREFIX = "profiles:"

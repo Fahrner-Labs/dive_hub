@@ -1,6 +1,7 @@
 package dev.divehub.shared.places
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import dev.divehub.shared.store.Dive
 import dev.divehub.shared.store.DiveCentre
 import dev.divehub.shared.store.DiveSite
 import dev.divehub.shared.store.DiveStore
@@ -88,6 +89,29 @@ class StorePlacesTest {
         assertEquals(true, read.sitesDone)
         assertEquals("2026-12-19T13:03:00Z", read.centresSyncedAt)
         assertEquals(false, read.centresDone)
+    }
+
+    @Test
+    fun `counts live stored dives per site once the dives phase has synced`() {
+        store.upsertDiveSite(site(id = "site-1", name = "Blue Hole", diveCount = 31))
+        store.upsertDiveSite(site(id = "site-2", name = "Canyon", diveCount = 5))
+        store.upsertDive(Dive(id = "dive-1", diverId = "diver-1", startsAt = "2026-12-19T10:00:00Z", siteId = "site-1"))
+        store.upsertDive(Dive(id = "dive-2", diverId = "diver-1", startsAt = "2026-12-19T11:00:00Z", siteId = "site-1"))
+        store.upsertDive(
+            Dive(
+                id = "dive-3",
+                diverId = "diver-1",
+                startsAt = "2026-12-19T12:00:00Z",
+                siteId = "site-1",
+                deletedAt = "2026-12-20T00:00:00Z",
+            ),
+        )
+        store.saveCheckpoint(SyncCheckpoint("dives", "meta", done = true, updatedAt = "2026-12-19T13:02:00Z"))
+
+        val sites = StorePlaces(store).read().snapshot.sites
+
+        assertEquals(2, sites.first { it.id == "site-1" }.diveCount)
+        assertEquals(0, sites.first { it.id == "site-2" }.diveCount)
     }
 
     @Test

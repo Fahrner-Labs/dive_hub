@@ -196,6 +196,18 @@ class PlacesViewModelTest {
     }
 
     @Test
+    fun `forget cancels an in-flight start read`() = runTest(dispatcher) {
+        seed()
+        val viewModel = viewModel()
+
+        viewModel.start("user-1")
+        viewModel.forget()
+        advanceUntilIdle()
+
+        assertEquals(PlacesUiState(), viewModel.state.value)
+    }
+
+    @Test
     fun `mid first sync shows the syncing count over rows already held and stops when done`() = runTest(dispatcher) {
         seed(sitesDone = true, centresDone = true)
         store.saveCheckpoint(SyncCheckpoint("dive_sites", "meta", done = false, updatedAt = "2026-12-19T13:01:00Z"))

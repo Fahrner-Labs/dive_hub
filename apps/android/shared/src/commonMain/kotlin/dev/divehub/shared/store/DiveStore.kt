@@ -41,6 +41,10 @@ class DiveStore internal constructor(private val database: DiveHubDatabase) : Us
 
     fun diveCount(): Long = queries.selectDiveCount().executeAsOne()
 
+    /** Live (non-tombstoned) Dives per site, for Places' site counts (A-20). */
+    fun liveDiveCountsBySite(): Map<String, Int> =
+        queries.selectLiveDiveCountsBySite().executeAsList().associate { it.siteId.orEmpty() to it.diveCount.toInt() }
+
     fun activeDiveCount(): Long = queries.selectActiveDiveCount().executeAsOne()
 
     fun detailedDiveCount(): Long = queries.selectDetailedDiveCount().executeAsOne()
@@ -602,3 +606,11 @@ private fun Pending_write.toModel() = PendingWrite(
     lastError = lastError,
     conflictJson = conflictJson,
 )
+
+/** The sync checkpoint entity and phase names shared by the sync engine and the read models. */
+internal object SyncCheckpointNames {
+    const val PHASE_META = "meta"
+    const val ENTITY_DIVE_SITES = "dive_sites"
+    const val ENTITY_DIVE_CENTRES = "dive_centres"
+    const val ENTITY_DIVES = "dives"
+}
