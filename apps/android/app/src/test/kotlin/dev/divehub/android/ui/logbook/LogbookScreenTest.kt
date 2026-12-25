@@ -35,6 +35,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.unit.dp
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import dev.divehub.android.ui.DiveHubTheme
+import dev.divehub.android.ui.components.ProgressBarTag
 import dev.divehub.api.models.DiveListView
 import dev.divehub.api.models.DiveListViewCounts
 import dev.divehub.api.models.DiveListViewDivesItem
@@ -313,7 +314,7 @@ class LogbookScreenTest {
 
         compose.onNodeWithText("Syncing your dives…").assertIsDisplayed()
         compose.onNodeWithText("You can leave this screen; the sync continues.").assertIsDisplayed()
-        compose.onNodeWithTag(LogbookSyncProgressTag)
+        compose.onNodeWithTag(ProgressBarTag)
             .assert(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
     }
 
@@ -394,7 +395,7 @@ class LogbookScreenTest {
             val crossing = crossings.lastOrNull { it <= done }
             val expectedAnnouncement = if (crossing == null) starting else progress(crossing, total)
             compose.onAllNodesWithContentDescription(expectedAnnouncement).assertCountEquals(1)
-            val bar = compose.onNodeWithTag(LogbookSyncProgressTag)
+            val bar = compose.onNodeWithTag(ProgressBarTag)
                 .assert(liveMatcher)
                 .assert(
                     SemanticsMatcher.expectValue(

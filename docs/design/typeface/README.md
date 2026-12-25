@@ -78,7 +78,7 @@ new contrast check applies. Touch targets are not part of this comparison (no in
 
 1. The **profile table** (`DiveDetailScreen.kt` `ProfileTable`): time, depth, temperature and pressure columns, 5 to hundreds of rows.
 2. The **scrubbed crosshair readout** (`ScrubReadout`: time, depth, temperature, pressure of the sample under the finger, changing on every move).
-3. **Dive-row columns** in the logbook (`LogbookDiveRow`: depth and duration end-aligned over many rows) and the wide-screen logbook table.
+3. **Dive-row columns** in the logbook (`DiveListRow`: depth and duration end-aligned over many rows) and the wide-screen logbook table.
 4. **Stacked fact lists** such as cylinder pressures and the tools' result lists (`Cylinders`, `LimitRow`, gas plan) when the eye compares lines.
 5. The **four-figure card**, only when two dives or an old and a new value are compared (rule 10: old value struck through next to the new one).
 

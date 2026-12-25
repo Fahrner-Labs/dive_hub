@@ -1,5 +1,6 @@
 package dev.divehub.android.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,6 +64,30 @@ fun EmptyState(
             LocalQuietActionAlignment provides Alignment.CenterStart,
         ) {
             action()
+        }
+    }
+}
+
+@Composable
+fun EmptyTile(title: String, message: String, action: @Composable () -> Unit) {
+    Tile {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+            Text(
+                title,
+                modifier = Modifier.semantics { heading() },
+                style = DiveHubText.bodyStrong,
+            )
+            Text(
+                message,
+                style = DiveHubText.body,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            CompositionLocalProvider(
+                LocalButtonStartEdge provides true,
+                LocalQuietActionAlignment provides Alignment.CenterStart,
+            ) {
+                action()
+            }
         }
     }
 }
