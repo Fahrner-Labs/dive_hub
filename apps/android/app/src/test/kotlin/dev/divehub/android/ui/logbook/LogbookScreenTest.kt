@@ -53,6 +53,7 @@ import dev.divehub.shared.store.DiveStore
 import dev.divehub.shared.store.SyncState
 import dev.divehub.shared.sync.SyncProgress
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -527,17 +528,22 @@ class LogbookScreenTest {
         val gate = CompletableDeferred<Unit>()
         val requests = Collections.synchronizedList(mutableListOf<String>())
         val headers = headersOf(HttpHeaders.ContentType, "application/json")
-        val engine = MockEngine { request ->
-            when (request.url.encodedPath) {
-                "/api/providers", "/api/connections" -> respond("[]", HttpStatusCode.OK, headers)
-                "/api/dives" -> {
-                    requests += request.url.encodedQuery.orEmpty()
-                    gate.await()
-                    respond(filteredPageJson(), HttpStatusCode.OK, headers)
+        val engine = MockEngine(
+            MockEngineConfig().apply {
+                dispatcher = Dispatchers.Main
+                addHandler { request ->
+                    when (request.url.encodedPath) {
+                        "/api/providers", "/api/connections" -> respond("[]", HttpStatusCode.OK, headers)
+                        "/api/dives" -> {
+                            requests += request.url.encodedQuery.orEmpty()
+                            gate.await()
+                            respond(filteredPageJson(), HttpStatusCode.OK, headers)
+                        }
+                        else -> respond("{}", HttpStatusCode.OK, headers)
+                    }
                 }
-                else -> respond("{}", HttpStatusCode.OK, headers)
-            }
-        }
+            },
+        )
         val api = ApiClient(engine, "test", { null }, {}, Json { ignoreUnknownKeys = true }).also {
             it.baseUrl = "http://test"
         }
@@ -654,11 +660,9 @@ class LogbookScreenTest {
     }
 
     private fun awaitState(describe: () -> String, condition: () -> Boolean) {
-        val deadline = System.currentTimeMillis() + 5_000
-        while (System.currentTimeMillis() < deadline) {
+        repeat(100) {
             shadowOf(Looper.getMainLooper()).idle()
             if (condition()) return
-            Thread.sleep(10)
         }
         shadowOf(Looper.getMainLooper()).idle()
         assertTrue("timed out waiting for ${describe()}", condition())
