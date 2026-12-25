@@ -572,7 +572,7 @@
         <item quantity="one">%1$s: Gasverbrauch %2$s&#160;L/min (%3$s, %4$d Tauchgang)</item>
         <item quantity="other">%1$s: Gasverbrauch %2$s&#160;L/min (%3$s, %4$d Tauchgänge)</item>
     </plurals>
-    <string name="tools_plan_assumed_rates">Abstieg %1$s %2$s (%3$s), Aufstieg %4$s %5$s (%6$s).</string>
+    <string name="tools_plan_assumed_rates">Abstieg %1$s&#160;%2$s (%3$s), Aufstieg %4$s&#160;%5$s (%6$s).</string>
     <string name="tools_plan_assumed_model">Modell: 3&#160;Min. Stopp auf 5&#160;m; Rock Bottom aus doppeltem gemeinsamen Gasverbrauch für 1 Minute, Aufstieg nicht schneller als 9&#160;m/min und 10&#160;bar; Luft und Nitrox 21 bis 40&#160;% bis 40&#160;m; echtes Gas in der Flasche.</string>
     <string name="tools_plan_rule_halves">Hälften</string>
     <string name="tools_plan_rule_thirds">Drittel</string>
