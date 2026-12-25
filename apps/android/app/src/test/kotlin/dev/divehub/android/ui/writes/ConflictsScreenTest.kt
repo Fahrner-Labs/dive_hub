@@ -4,11 +4,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -41,7 +45,7 @@ class ConflictsScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val resolved = mutableListOf<Pair<Long, Map<String, ConflictSide>>>()
+    private val resolved = mutableListOf<Pair<PendingAction.Resolution, Map<String, ConflictSide>>>()
     private var retries = 0
 
     @Test
@@ -138,19 +142,23 @@ class ConflictsScreenTest {
 
     @Test
     fun `a decision being sent keeps the pressed action pending and disables the rest`() {
-        var busy by mutableStateOf(false)
+        var state by mutableStateOf(
+            WritesUiState(
+                writeable = true,
+                conflicted = 1,
+                conflicts = listOf(conflict()),
+            ),
+        )
         compose.setContent {
             DiveHubTheme(darkTheme = false) {
                 ConflictsScreen(
-                    state = WritesUiState(
-                        writeable = true,
-                        conflicted = 1,
-                        conflicts = listOf(conflict()),
-                        busy = busy,
-                    ),
+                    state = state,
                     units = "metric",
                     onBack = {},
-                    onResolve = { entryId, choices -> resolved += entryId to choices },
+                    onResolve = { action, choices ->
+                        resolved += action to choices
+                        state = state.copy(busy = true, inFlight = action)
+                    },
                     onRetry = {},
                     onDismissNotices = {},
                     onOpenDive = {},
@@ -159,9 +167,7 @@ class ConflictsScreenTest {
         }
         compose.onNodeWithText("Keep selected").performClick()
         assertEquals(1, resolved.size)
-
-        compose.runOnUiThread { busy = true }
-        compose.waitForIdle()
+        assertEquals(PendingAction.Keep(7, 5), resolved.single().first)
 
         compose.onNodeWithText("Keep selected").assertIsDisplayed()
         compose.onNodeWithText("Keep selected").performClick()
@@ -169,6 +175,66 @@ class ConflictsScreenTest {
         compose.onNodeWithTag("conflict_notes_server").assertIsNotEnabled()
         compose.onNodeWithText("Saving your choice.").assertIsDisplayed()
         assertEquals(1, resolved.size)
+    }
+
+    @Test
+    fun `busy with a UseServer action on the second conflict shows the spinner on that button only`() {
+        val first = conflict()
+        val second = conflict().copy(entryId = 8, serverVersion = 6, diveNumber = 43)
+        render(
+            WritesUiState(
+                writeable = true,
+                conflicted = 2,
+                conflicts = listOf(first, second),
+                busy = true,
+                inFlight = PendingAction.UseServer(second.entryId, second.serverVersion),
+            ),
+        )
+
+        val spinner = hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)
+        compose.onAllNodes(hasText("Keep selected") and spinner).assertCountEquals(0)
+        val spinning = compose.onAllNodes(hasText("Use the server’s for everything") and spinner)
+        spinning.assertCountEquals(1)
+        val secondUseServer = compose.onAllNodesWithText("Use the server’s for everything")[1]
+            .fetchSemanticsNode().boundsInRoot
+        assertEquals(secondUseServer, spinning[0].fetchSemanticsNode().boundsInRoot)
+        compose.onAllNodesWithText("Saving your choice.").assertCountEquals(1)
+    }
+
+    @Test
+    fun `busy without a matching action leaves every button without a spinner`() {
+        render(
+            WritesUiState(
+                writeable = true,
+                conflicted = 2,
+                conflicts = listOf(conflict(), conflict().copy(entryId = 8, serverVersion = 6, diveNumber = 43)),
+                busy = true,
+            ),
+        )
+
+        compose.onAllNodes(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertCountEquals(0)
+        compose.onAllNodesWithText("Saving your choice.").assertCountEquals(0)
+        compose.onAllNodesWithText("Keep selected")[0].assertIsNotEnabled()
+        compose.onAllNodesWithText("Use the server’s for everything")[0].assertIsNotEnabled()
+    }
+
+    @Test
+    fun `busy with Retry shows the spinner on the retry button`() {
+        render(
+            WritesUiState(
+                writeable = true,
+                failed = 1,
+                queued = listOf(
+                    QueuedWriteView(entryId = 9, fields = listOf("notes"), failed = true, diveNumber = 44),
+                ),
+                busy = true,
+                inFlight = PendingAction.Retry,
+            ),
+        )
+
+        compose.onNode(
+            hasText("Try again") and hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate),
+        ).assertIsDisplayed()
     }
 
     @Test
@@ -330,7 +396,7 @@ class ConflictsScreenTest {
                     state = state,
                     units = "metric",
                     onBack = {},
-                    onResolve = { entryId, choices -> resolved += entryId to choices },
+                    onResolve = { action, choices -> resolved += action to choices },
                     onRetry = { retries += 1 },
                     onDismissNotices = onDismissNotices,
                     onOpenDive = onOpenDive,
