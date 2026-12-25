@@ -1,12 +1,14 @@
 package dev.divehub.android.ui.tools
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -23,6 +25,7 @@ import dev.divehub.shared.tools.ToolSources
 import dev.divehub.shared.tools.gasPlan
 import java.util.TimeZone
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -97,6 +100,7 @@ class GasPlanScreenshotTest {
         compose.onNodeWithText("Rock bottom at each level", substring = true).assertIsDisplayed()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Elena: gas use 16.0\u00A0L/min (from your logbook, 12 dives)"))
         compose.onNodeWithText("Elena: gas use 16.0\u00A0L/min (from your logbook, 12 dives)").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("The plan fits.", substring = true))
         capture("gas_plan_fits.png")
     }
 
@@ -122,10 +126,16 @@ class GasPlanScreenshotTest {
             bar = "30",
         )
         render(state)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("This rule leaves less than rock bottom."))
+        compose.onNodeWithText("This rule leaves less than rock bottom.").assertIsDisplayed()
         compose.onNode(hasScrollAction()).performScrollToNode(
-            hasText("For at least one Diver this rule leaves less than rock bottom."),
+            hasText("For at least one Diver. Rock bottom is shown below; the plan still follows the rule you chose."),
         )
-        compose.onNodeWithText("For at least one Diver this rule leaves less than rock bottom.").assertIsDisplayed()
+        compose.onNodeWithText("For at least one Diver. Rock bottom is shown below; the plan still follows the rule you chose.")
+            .assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("This rule leaves less than this Diver’s rock bottom."))
+        compose.onNodeWithText("This rule leaves less than this Diver’s rock bottom.").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("This rule leaves less than rock bottom."))
         capture("gas_plan_below_rock_bottom.png")
     }
 
@@ -140,6 +150,7 @@ class GasPlanScreenshotTest {
         compose.onNode(hasScrollAction()).performScrollToNode(
             hasText("Only air and nitrox 21 to 40\u00A0% are planned here."),
         )
+        compose.onNodeWithText("No plan.").assertIsDisplayed()
         compose.onNodeWithText("Only air and nitrox 21 to 40\u00A0% are planned here.").assertIsDisplayed()
         capture("gas_plan_outside.png")
     }
@@ -157,12 +168,77 @@ class GasPlanScreenshotTest {
         render(state)
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("we turn when anyone", substring = true))
         compose.onNodeWithText("we turn when anyone", substring = true).assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Turn at"))
+        compose.onAllNodesWithText("Turn at").onFirst().assertIsDisplayed()
         capture("gas_plan_turn.png")
     }
 
-    private fun render(state: GasPlanUiState) {
+    @Test
+    fun `loading shows the answer skeleton after the delay`() {
+        val state = state(
+            levels = listOf(GasPlanToolLevel(18.0, 10.0)),
+            divers = listOf(GasPlanToolDiver("Elena", 12.0, 200.0, sacLpm = 16.0)),
+        ).copy(loading = true, answer = null)
+        render(state)
+        compose.mainClock.advanceTimeBy(250)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("The answer"))
+        compose.onNodeWithText("The answer").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Loading…"))
+        compose.onNodeWithContentDescription("Loading…").assertIsDisplayed()
+        capture("gas_plan_loading.png")
+    }
+
+    @Test
+    fun `a store error offers a retry and keeps the inputs`() {
+        var reloads = 0
+        render(
+            GasPlanUiState(loading = false, storeError = GasPlanViewModel.STORE_UNREADABLE),
+            onReload = { reloads++ },
+        )
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("The local logbook could not be read."))
+        compose.onNodeWithText("The local logbook could not be read.").assertIsDisplayed()
+        compose.onNodeWithText("Try again. What you typed is kept.").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Try again"))
+        compose.onNodeWithText("Try again").performClick()
+        assertEquals(1, reloads)
+        capture("gas_plan_store_error.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    fun `a plan that fits in dark`() {
+        val state = state(
+            levels = listOf(GasPlanToolLevel(18.0, 20.0), GasPlanToolLevel(30.0, 10.0)),
+            divers = listOf(
+                GasPlanToolDiver("Elena", 15.0, 240.0, diverId = "diver"),
+                GasPlanToolDiver("Bob", 15.0, 240.0, sacLpm = 18.0),
+            ),
+        )
+        render(state, darkTheme = true)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("The plan fits.", substring = true))
+        compose.onNodeWithText("The plan fits.", substring = true).assertIsDisplayed()
+        capture("gas_plan_fits_dark.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `a plan that fits at 320 dp and 200 percent in German wraps without clipping`() {
+        val state = state(
+            levels = listOf(GasPlanToolLevel(18.0, 20.0), GasPlanToolLevel(30.0, 10.0)),
+            divers = listOf(
+                GasPlanToolDiver("Elena", 15.0, 240.0, diverId = "diver"),
+                GasPlanToolDiver("Bob", 15.0, 240.0, sacLpm = 18.0),
+            ),
+        )
+        render(state)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Der Plan passt.", substring = true))
+        compose.onNodeWithText("Der Plan passt.", substring = true).assertIsDisplayed()
+        capture("gas_plan_fits_narrow_2x_de.png")
+    }
+
+    private fun render(state: GasPlanUiState, darkTheme: Boolean = false, onReload: () -> Unit = {}) {
         compose.setContent {
-            DiveHubTheme(darkTheme = false) {
+            DiveHubTheme(darkTheme = darkTheme) {
                 GasPlanScreen(
                     state = state,
                     imperial = false,
@@ -173,7 +249,7 @@ class GasPlanScreenshotTest {
                     onAddDiver = {},
                     onAddGuest = {},
                     onRemoveDiver = {},
-                    onReload = {},
+                    onReload = onReload,
                 )
             }
         }

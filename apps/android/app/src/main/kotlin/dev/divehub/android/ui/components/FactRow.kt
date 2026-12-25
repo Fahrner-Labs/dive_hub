@@ -1,5 +1,6 @@
 package dev.divehub.android.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -7,12 +8,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +33,8 @@ private val FactLabelStyle = DiveHubText.label.copy(fontWeight = FontWeight.Norm
 private val FactLabelMinShare = 0.4f
 private val FactLabelMaxShare = 0.6f
 private val FactLabelSlack = 0.5.dp
+private val FactIconSize = 16.dp
+private val FactIconGap = 4.dp
 
 /**
  * A label–value line (components.md row 12, [ListRow]): the label in 14 sp regular and muted, the value in 14 sp
@@ -53,6 +58,8 @@ fun FactRow(
     notes: List<String> = emptyList(),
     showTopDivider: Boolean = false,
     valueStyle: TextStyle = DiveHubText.label,
+    @DrawableRes valueIcon: Int? = null,
+    valueColor: Color = Color.Unspecified,
     valueLeading: (@Composable () -> Unit)? = null,
 ) {
     ListRowFrame(modifier = modifier, showTopDivider = showTopDivider) {
@@ -64,17 +71,7 @@ fun FactRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(Spacing.s1))
-                if (valueLeading != null) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.s1),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        valueLeading()
-                        Text(value, style = valueStyle)
-                    }
-                } else {
-                    Text(value, style = valueStyle)
-                }
+                FactValue(value, valueStyle, valueColor, valueIcon, leading = valueLeading)
                 mark?.let { StackedNoteText(it) }
                 notes.forEach { StackedNoteText(it) }
             }
@@ -108,23 +105,38 @@ fun FactRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                        if (valueLeading != null) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(Spacing.s1),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                valueLeading()
-                                Text(value, style = valueStyle, textAlign = TextAlign.End)
-                            }
-                        } else {
-                            Text(value, style = valueStyle, textAlign = TextAlign.End)
-                        }
+                        FactValue(value, valueStyle, valueColor, valueIcon, endAligned = true, leading = valueLeading)
                         mark?.let { NoteText(it) }
                         notes.forEach { NoteText(it) }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FactValue(
+    value: String,
+    style: TextStyle,
+    color: Color,
+    @DrawableRes icon: Int?,
+    endAligned: Boolean = false,
+    leading: (@Composable () -> Unit)? = null,
+) {
+    if (icon == null && leading == null) {
+        Text(value, style = style, color = color, textAlign = if (endAligned) TextAlign.End else TextAlign.Start)
+        return
+    }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(FactIconGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        leading?.invoke()
+        if (icon != null) {
+            DiveHubIcon(icon = icon, contentDescription = null, tint = color, modifier = Modifier.size(FactIconSize))
+        }
+        Text(value, style = style, color = color, textAlign = if (endAligned) TextAlign.End else TextAlign.Start)
     }
 }
 
