@@ -89,6 +89,7 @@ import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.FieldBorderWidth
 import dev.divehub.android.ui.components.FieldError
 import dev.divehub.android.ui.components.FilterChip
+import dev.divehub.android.ui.components.LocalButtonEndEdge
 import dev.divehub.android.ui.components.LocalButtonStartEdge
 import dev.divehub.android.ui.components.LocalQuietActionAlignment
 import dev.divehub.android.ui.components.Notice
@@ -414,6 +415,7 @@ private fun EditorSkeleton(imperial: Boolean) {
             SkeletonActionButton(
                 text = stringResource(R.string.dive_edit_add_participant),
                 icon = R.drawable.ic_user_plus,
+                tag = "dive_edit_skeleton_add_participant",
             )
         }
         FormGroup(stringResource(R.string.dive_notes)) {
@@ -437,6 +439,7 @@ private fun EditorSkeleton(imperial: Boolean) {
             SkeletonActionButton(
                 text = stringResource(R.string.dive_edit_add_cylinder),
                 icon = R.drawable.ic_plus,
+                tag = "dive_edit_skeleton_add_cylinder",
             )
         }
         FormGroup(stringResource(R.string.dive_weighting)) {
@@ -510,12 +513,15 @@ private fun SkeletonStepper() {
 }
 
 @Composable
-private fun SkeletonActionButton(text: String, @DrawableRes icon: Int) {
-    Box(Modifier.clearAndSetSemantics {}) {
+private fun SkeletonActionButton(text: String, @DrawableRes icon: Int, tag: String) {
+    CompositionLocalProvider(
+        LocalButtonStartEdge provides true,
+        LocalButtonEndEdge provides true,
+    ) {
         Button(
             text = text,
             onClick = {},
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag(tag).clearAndSetSemantics {},
             variant = ButtonVariant.Secondary,
             icon = icon,
         )
@@ -893,13 +899,18 @@ private fun ParticipantsFields(
                 }
             }
         }
-        Button(
-            text = stringResource(R.string.dive_edit_add_participant),
-            onClick = onAdd,
-            modifier = Modifier.fillMaxWidth(),
-            variant = ButtonVariant.Secondary,
-            icon = R.drawable.ic_user_plus,
-        )
+        CompositionLocalProvider(
+            LocalButtonStartEdge provides true,
+            LocalButtonEndEdge provides true,
+        ) {
+            Button(
+                text = stringResource(R.string.dive_edit_add_participant),
+                onClick = onAdd,
+                modifier = Modifier.fillMaxWidth(),
+                variant = ButtonVariant.Secondary,
+                icon = R.drawable.ic_user_plus,
+            )
+        }
         if (draft.participants.isNotEmpty()) {
             // ADR 0082: the union runs on the server and arrives through the feed; a removal stays on this Dive.
             Text(
@@ -1623,17 +1634,19 @@ private fun EditedHint(
         ?: stringResource(R.string.dive_edit_edited)
     FlowRow(
         Modifier.fillMaxWidth().padding(top = TightGap),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.s1),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, style = DiveHubText.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (recordedText != null) {
-            Button(
-                stringResource(R.string.dive_edit_use_recording),
-                onReset,
-                variant = ButtonVariant.Quiet,
-                small = true,
-            )
+            CompositionLocalProvider(LocalButtonStartEdge provides true) {
+                Button(
+                    stringResource(R.string.dive_edit_use_recording),
+                    onReset,
+                    variant = ButtonVariant.Quiet,
+                    small = true,
+                )
+            }
         }
     }
 }

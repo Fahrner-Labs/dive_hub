@@ -166,13 +166,26 @@ jobs:
           before: ${{ github.event.before }}
           baseBranch: ${{ github.base_ref || 'main' }}
 
-      # The Android lane (ADR 0073): the shared JVM tests and the debug APK. `cache: gradle` keeps the wrapper and
-      # dependencies between runs.
+      # The Android lane (ADR 0073): the shared JVM tests and the debug APK.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
+      # Its own Gradle cache key: the shared `setup-java` `cache: gradle` key is also saved by the APK-only workflows
+      # (android-debug.yml, android-release.yml), which never resolve the unit-test dependencies. On 2026-12-23 the
+      # debug APK run saved the shared key first (716 MB, without the test dependencies) and this lane's save lost the
+      # race; every later Android run restored that incomplete cache and re-downloaded the test dependencies from
+      # Maven Central (429s, FAH-929). `actions/cache` saves only when the job succeeds, and `restore-keys` restores the
+      # previous complete lane cache when a Gradle input changes.
+      - name: Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-check-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/*.versions.toml', '**/gradle.properties', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-check-${{ runner.os }}-
       # The runner image already carries an Android SDK with `ANDROID_HOME`; install the platform AGP 9.5 and
       # Compose 1.12 need. (android-actions/setup-android@v3 fails on the runner's SDK because it asks for the
       # removed `tools` package, so the existing SDK is used directly.)
@@ -191,6 +204,21 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: node scripts/check.mjs $CHECK_FLAGS --only android
+      # Keep the lane's captured step log and Gradle's test reports on a failure, so the cause stays recoverable even
+      # when the job log is cut short (FAH-929).
+      - name: Android reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-reports
+          path: |
+            node_modules/.cache/check/logs/android.log
+            apps/android/app/build/reports/
+            apps/android/app/build/test-results/
+            apps/android/shared/build/reports/
+            apps/android/shared/build/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
 
   browser:
     name: browser tests (shard ${{ matrix.shard }}/4)
