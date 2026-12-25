@@ -264,6 +264,20 @@ Uses, not new components: `SettingsRow` without chevron for actions (Report a pr
 radio rows as in the F2 polling dialog (22 dp ring, 10 dp dot, 48 dp row). The camera is not a kit screen: a fixed dark scene (`CameraChrome`, same in both themes) whose close and torch circles are 48 dp targets on 50 % black.
 Proposals needing the approval: a quiet "Open Android settings" action in the blocked-camera notice, a quiet "Allow notifications" action under the push row when permission is missing, dropping the single radio when a buddy code has no candidates, and sentence-case sentence errors (the strings now start with a capital).
 
+## Used by S7b (FAH-791)
+
+Debug (A-24) uses kit rows 3, 5, 10, 12 and 16: the top bar with back, `SettingsTile` with kit `SettingsRow`s under the
+F2 sentence-case 13 sp / 500 `muted` group headings (Diagnostics, Sync and push, Report and share), a 16 dp Lucide level
+shape with 12 sp muted text as the status line under each status row (live region polite), the `Skeleton` status line
+for the checking state (150 ms delay, 400 ms minimum), `KitSpinner` while a report is sending, the kit `Notice` for the
+report result (good sent, warning limited, info offline with `cloud-off`, danger failed/disabled, `announce`), and the
+quiet `Button` "Allow notifications" under the push row when permission is missing (wired in `DiveHubApp` to the runtime
+permission on Android 13+ and the app's notification settings below). The diagnostics entries block uses a 1 px `line`
+hairline and a 12 sp `Latest entries` header. No kit value changed. The four F7 icons `list-checks`, `bell-off`, `flag`
+and `share-2` were added in `res/drawable/` and join `icons_light/dark`. New strings: the two other group headings,
+`Latest entries` and `Allow notifications`. Goldens `settings_debug_*` (21). Register row A-24 stays `old` until the
+running-app critique (D7).
+
 ## Raw platform components the gate would flag
 
 Material components that have a kit row above and are used directly in screens today (counts from `grep` outside
@@ -281,7 +295,9 @@ dialog calls (`TextButton` 5, `AlertDialog` 2, `ModalBottomSheet` 3, `OutlinedTe
 `OutlinedTextField`, `IconButton` and other call sites are in the Tools and Scan screens for their S tickets.
 S5b (FAH-785) also removed the Tools answer's raw Checkbox and its Loadings and Plan-index TextButton calls. S5a
 (FAH-784) moved the Gas plan and Lead estimate `TextButton` and Material `FilterChip` call sites to the kit, so
-`GasPlanScreen.kt` and `LeadEstimateScreen.kt` leave the G1 baseline. Some of
+`GasPlanScreen.kt` and `LeadEstimateScreen.kt` leave the G1 baseline. S7b (FAH-791) replaced the Debug screen's raw
+`ListItem`s, 8 dp dot and `CircularProgressIndicator` with kit rows, a Lucide status line and `KitSpinner`, leaving
+the `CircularProgressIndicator` count at 1 (Scan). Some of
 these are inside local wrappers that become kit components, so the count is an upper bound; the gate ticket works
 from the real baseline. The G1 baseline drops `PendingWarningDialog.kt` (S6b), `DiveEditScreen.kt` (S4b), and
 `GasPlanScreen.kt` and `LeadEstimateScreen.kt` (S5a), so it is empty.

@@ -767,11 +767,15 @@
 
     <string name="settings_section_debug">Debug</string>
     <string name="settings_debug_summary">Diagnostics, reports and local logs.</string>
+    <string name="settings_debug_group_sync_push">Sync and push</string>
+    <string name="settings_debug_group_report_share">Report and share</string>
     <string name="settings_debug_diagnostics">Diagnostics</string>
     <string name="settings_debug_checking">Checking whether this Dive Hub accepts diagnostics…</string>
     <string name="settings_debug_on">This Dive Hub accepts diagnostics.</string>
     <string name="settings_debug_off">Client diagnostics are switched off on this Dive Hub.</string>
     <string name="settings_debug_capture">Local capture is on. Entries kept on this device: %1$d.</string>
+    <string name="settings_debug_latest_entries">Latest entries</string>
+    <string name="settings_debug_allow_notifications">Allow notifications</string>
     <string name="settings_debug_report">Report a problem</string>
     <string name="settings_debug_report_off">An admin can switch diagnostics on. Errors stay on this device.</string>
     <string name="settings_debug_report_nothing">No errors have been captured on this device yet.</string>

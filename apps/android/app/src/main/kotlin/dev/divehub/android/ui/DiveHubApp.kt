@@ -1,7 +1,9 @@
 package dev.divehub.android.ui
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -37,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -124,6 +127,7 @@ fun DiveHubApp(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val writesState by writes.state.collectAsStateWithLifecycle()
     val navController = rememberNavController()
+    val context = LocalContext.current
 
     // Push is optional (ADR 0085): fetch the instance's public config once its URL is known, ask for the Android 13
     // notification permission after the first sync, and route a notification tap to its Dive once signed in.
@@ -144,8 +148,31 @@ fun DiveHubApp(
         navController.navigate(DiveRoute(id)) { launchSingleTop = true }
         container.consumePendingDive(id)
     }
+    val allowNotifications: () -> Unit = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            context.startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+            )
+        }
+    }
     val screens = remember(container, viewModel, logbook, home, dive, tools, gasPlan, lead, loadings, writes, scan) {
-        DiveHubScreens(container, viewModel, logbook, home, dive, tools, gasPlan, lead, loadings, writes, scan)
+        DiveHubScreens(
+            container,
+            viewModel,
+            logbook,
+            home,
+            dive,
+            tools,
+            gasPlan,
+            lead,
+            loadings,
+            writes,
+            scan,
+            allowNotifications,
+        )
     }
     val writeActions = remember(navController, writes) {
         WritesActions(
@@ -229,6 +256,7 @@ private class DiveHubScreens(
     private val loadings: LoadingsViewModel,
     private val writes: WritesViewModel,
     private val scan: ScanViewModel,
+    private val allowNotifications: () -> Unit,
 ) : AppScreens {
     @Composable
     override fun instance() {
@@ -337,7 +365,12 @@ private class DiveHubScreens(
             viewModelStoreOwner = owner,
             factory = SettingsViewModel.factory(container),
         )
-        SettingsDebugRoute(viewModel = settings, onBack = onBack, onOpenQueue = onOpenQueue)
+        SettingsDebugRoute(
+            viewModel = settings,
+            onBack = onBack,
+            onOpenQueue = onOpenQueue,
+            onAllowNotifications = allowNotifications,
+        )
     }
 
     @Composable

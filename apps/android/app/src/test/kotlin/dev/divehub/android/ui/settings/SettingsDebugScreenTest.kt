@@ -4,6 +4,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -12,6 +14,8 @@ import dev.divehub.shared.push.PushState
 import dev.divehub.shared.push.PushStatus
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.shared.ErrorCodes
+import dev.divehub.shared.diagnostics.DiagnosticEntry
+import dev.divehub.shared.diagnostics.DiagnosticLevel
 import dev.divehub.shared.diagnostics.ReportProblemResult
 import java.util.TimeZone
 import org.junit.After
@@ -50,14 +54,42 @@ class SettingsDebugScreenTest {
     private var shares = 0
     private var backs = 0
     private var queueOpens = 0
+    private var notificationAllows = 0
 
     @Test
-    fun `the screen shows the diagnostics status`() {
+    fun `the screen shows the three group headings and the diagnostics status`() {
         render(SettingsDiagnosticsState(enabled = true, count = 2))
 
-        compose.onNodeWithText("Diagnostics").assertIsDisplayed()
+        compose.onAllNodesWithText("Diagnostics").onFirst().assertIsDisplayed()
+        compose.onNodeWithText("Sync and push").assertIsDisplayed()
+        compose.onNodeWithText("Report and share").assertIsDisplayed()
         compose.onNodeWithText("This Dive Hub accepts diagnostics.").assertIsDisplayed()
         compose.onNodeWithText("Local capture is on. Entries kept on this device: 2.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the latest entries are listed under the diagnostics row`() {
+        render(
+            SettingsDiagnosticsState(
+                enabled = true,
+                count = 2,
+                preview = listOf(entry("Sync failed: no answer from server"), entry("Push token refresh failed")),
+            ),
+        )
+
+        compose.onNodeWithText("Latest entries").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Sync failed: no answer from server").assertIsDisplayed()
+        compose.onNodeWithText("Push token refresh failed").assertIsDisplayed()
+    }
+
+    @Test
+    fun `checking shows a skeleton status line and hides the entry preview`() {
+        render(SettingsDiagnosticsState(enabled = null, count = 2, preview = listOf(entry("kept while checking"))))
+
+        compose.onNodeWithText("This Dive Hub accepts diagnostics.").assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(250)
+        compose.onNodeWithContentDescription("Loading…").assertExists()
+        compose.onNodeWithText("Latest entries").assertDoesNotExist()
     }
 
     @Test
@@ -132,12 +164,44 @@ class SettingsDebugScreenTest {
     }
 
     @Test
-    fun `the push row names missing notifications permission`() {
+    fun `the push row names missing notifications permission and offers to allow them`() {
         render(push = PushStatus(PushState.PermissionMissing))
 
         compose.onNodeWithText("Not registered — notifications are not allowed for this app")
             .performScrollTo()
             .assertIsDisplayed()
+        compose.onNodeWithText("Allow notifications").performScrollTo().assertIsDisplayed().performClick()
+
+        assertEquals(1, notificationAllows)
+    }
+
+    @Test
+    fun `allow notifications appears only while permission is missing`() {
+        render(
+            push = PushStatus(
+                PushState.Registered,
+                deviceId = "device-1",
+                lastSeenAt = "2026-11-28T10:00:00Z",
+            ),
+        )
+
+        compose.onNodeWithText("Allow notifications").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the push row shows the off shape`() {
+        render(push = PushStatus(PushState.Off))
+
+        compose.onNodeWithText("Not registered — push is switched off on this Dive Hub")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `the push row shows the unknown shape`() {
+        render(push = PushStatus(PushState.Unknown))
+
+        compose.onNodeWithText("Not registered — not checked yet").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -175,6 +239,19 @@ class SettingsDebugScreenTest {
 
         compose.onNodeWithText("Sync queue").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Waiting:\u00A00\u00A0· Failed:\u00A00\u00A0· To\u00A0decide:\u00A00").assertIsDisplayed()
+        compose.onNodeWithText("Sync queue").performClick()
+
+        assertEquals(1, queueOpens)
+    }
+
+    @Test
+    fun `a queue needing attention keeps the counts and opens the queue`() {
+        render(queue = SettingsQueueState(pending = 3, failed = 1, conflicted = 2))
+
+        compose.onNodeWithText("Sync queue").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Waiting:\u00A03\u00A0· Failed:\u00A01\u00A0· To\u00A0decide:\u00A02")
+            .performScrollTo()
+            .assertIsDisplayed()
         compose.onNodeWithText("Sync queue").performClick()
 
         assertEquals(1, queueOpens)
@@ -262,6 +339,37 @@ class SettingsDebugScreenTest {
             .assertIsDisplayed()
     }
 
+    @Test
+    fun `another report failure asks to try again later`() {
+        render(
+            SettingsDiagnosticsState(
+                enabled = true,
+                count = 2,
+                reportResult = ReportProblemResult.Failed("http_500"),
+            ),
+        )
+
+        compose.onNodeWithText("Could not send diagnostics. Try again later.")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `reporting shows the spinner and disables report a problem`() {
+        render(SettingsDiagnosticsState(enabled = true, count = 2, reporting = true))
+
+        compose.onNodeWithText("Sending…").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Report a problem").performScrollTo().assertIsNotEnabled()
+        assertEquals(0, reports)
+    }
+
+    private fun entry(message: String) = DiagnosticEntry(
+        occurredAt = "2026-11-20T12:00:00Z",
+        level = DiagnosticLevel.ERROR,
+        code = "sync_failed",
+        message = message,
+    )
+
     private fun render(
         diagnostics: SettingsDiagnosticsState = SettingsDiagnosticsState(),
         push: PushStatus = PushStatus(),
@@ -277,6 +385,7 @@ class SettingsDebugScreenTest {
                     onReportProblem = { reports += 1 },
                     onShareLogs = { shares += 1 },
                     onOpenQueue = { queueOpens += 1 },
+                    onAllowNotifications = { notificationAllows += 1 },
                 )
             }
         }

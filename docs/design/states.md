@@ -183,6 +183,20 @@ Row 10 `Notice` carries every result level of the four Tools pages: info (not-ad
 
 **Implemented in S5a (FAH-784).** The Gas plan (A-17) and Lead estimate (A-18) use the states above: row 2 `Button` Secondary with `plus` and Quiet small with `trash` + "Remove"; row 3 top bar with back; row 5 `Tile`; row 7 `NumberField` / `TextField` labels above with suffix units and help (the plan error is a danger notice in "The answer"); row 10 `Notice` title-only and with body, loud danger for does-not-fit and outside limits, warning for below rock bottom / a Dive within 48 hours / missing material, info for the not-advice note, no-decompression note, no Divers, syncing and no number (the syncing notice uses `refresh-cw`), and the calm `circle-check` line for a plan that fits; row 11 `FilterChip` selection chips with the check mark; row 12 `FactRow` with the negative margin as `octagon-alert` in danger; row 14 `Badge` "Controls the plan"; row 16 `Skeleton` on the answer tile after 150 ms and at least 400 ms, with the static title as real text and no placeholder digits. The lead shows the weight check in every non-loading state, including no number and empty, as the client contract asks. Goldens `gas_plan_empty`, `gas_plan_fits`, `gas_plan_fits_dark`, `gas_plan_fits_narrow_2x_de`, `gas_plan_does_not_fit`, `gas_plan_below_rock_bottom`, `gas_plan_outside`, `gas_plan_turn`, `gas_plan_loading`, `gas_plan_store_error`, `lead_estimate`, `lead_estimate_dark`, `lead_estimate_narrow_2x_de`, `lead_empty`, `lead_no_number`, `lead_no_number_syncing`, `lead_rule_only_syncing`, `lead_missing` and `lead_store_error`; `icons_light` / `icons_dark` gain `trash`. Status stays `old` until the running-app critique (D5).
 
+**Implemented in S7b (FAH-791).** Debug (A-24) uses the kit states above: row 3 top bar with back; row 5
+`SettingsTile`; row 12 `SettingsRow`s with the 48 dp whole-row target, press overlay and focus ring from the kit
+(plain rows for Diagnostics and Push, the Sync queue as a button row with chevron; Report a problem dimmed to `dis-fg`
+with its reason as text while diagnostics is off, empty or reporting; Share local logs enabled in every state),
+status lines with a 16 dp Lucide shape (`circle-check` good, `info` / `bell-off` / `clock` info, `triangle-alert`
+warning; polite live region) including the queue warning when failed or conflicted entries need a look; row 16
+`Skeleton` for the checking status line (150 ms delay, 400 ms minimum); row 10 `Notice` for the report result (good
+sent, warning limited, info offline with `cloud-off`, danger failed/disabled, `announce`); row 2 quiet `Button`
+"Allow notifications" under the push row when permission is missing; an in-tile entries block for the latest captured
+entries. Goldens `settings_debug_*` (21) record the frame's states: default (light and dark, English and German),
+checking, off, no entries, reporting, sent, limited, report offline, report failed, push off / permission / failed /
+unknown, queue attention, long German, narrow 2x and bottom spacing. Status stays `old` until the running-app
+critique (D7).
+
 ## Drawn in the F4 frames (FAH-767)
 
 **Implemented in S4a (FAH-781).** The Dive edit form uses the kit states above: row 2 `Button` Save disabled with the
