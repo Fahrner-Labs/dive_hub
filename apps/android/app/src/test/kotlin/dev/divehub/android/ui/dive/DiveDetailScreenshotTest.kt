@@ -132,7 +132,7 @@ class DiveDetailScreenshotTest {
                 ),
             ),
         )
-        compose.onNodeWithText("edited · recording: 20.0 m").assertIsDisplayed()
+        compose.onNodeWithText("edited · recording: 20.0\u00A0m").assertIsDisplayed()
         capture("dive_edited_mark.png")
     }
 
@@ -198,7 +198,7 @@ class DiveDetailScreenshotTest {
         compose.onNodeWithText("Water type differs from the site").assertIsDisplayed()
         compose.onNodeWithText(
             "Your computer was set to salt water; this site is fresh water. " +
-                "Its depths read about 2 % shallow.",
+                "Its depths read about 2\u00A0% shallow.",
         ).assertIsDisplayed()
         capture("dive_water_mismatch.png")
     }
@@ -226,10 +226,10 @@ class DiveDetailScreenshotTest {
             ),
         )
         compose.onNodeWithText("Dive 42").assertIsDisplayed()
-        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("Surface break 4 min"))
-        compose.onNodeWithText("Surface break 4 min").assertIsDisplayed()
-        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("Surface break 2 min"))
-        compose.onNodeWithText("Surface break 2 min").assertIsDisplayed()
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("Surface break 4\u00A0min"))
+        compose.onNodeWithText("Surface break 4\u00A0min").assertIsDisplayed()
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("Surface break 2\u00A0min"))
+        compose.onNodeWithText("Surface break 2\u00A0min").assertIsDisplayed()
         capture("dive_surface_breaks.png")
     }
 
@@ -245,8 +245,8 @@ class DiveDetailScreenshotTest {
         compose.onNodeWithText("Time").assertIsDisplayed()
         compose.onNodeWithText("Depth").assertIsDisplayed()
         compose.onNodeWithText("Temperature").assertIsDisplayed()
-        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("EAN32, 12 L"))
-        compose.onNodeWithText("EAN32, 12 L").assertIsDisplayed()
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("EAN32, 12\u00A0L"))
+        compose.onNodeWithText("EAN32, 12\u00A0L").assertIsDisplayed()
         compose.onNodeWithText("Deepest point").assertDoesNotExist()
         capture("dive_profile_scrub.png")
     }
@@ -261,8 +261,8 @@ class DiveDetailScreenshotTest {
         }
         assertTrue(opened.isEmpty())
         compose.onNodeWithText("50:00").assertIsDisplayed()
-        compose.onNodeWithText("0.0 m").assertIsDisplayed()
-        compose.onNodeWithText("50 bar").assertIsDisplayed()
+        compose.onNodeWithText("0.0\u00A0m").assertIsDisplayed()
+        compose.onNodeWithText("50\u00A0bar").assertIsDisplayed()
     }
 
     @Test
@@ -283,10 +283,10 @@ class DiveDetailScreenshotTest {
         assertNeighbourChartShown()
         compose.onNode(
             hasTestTag("dive_profile_chart") and hasAnyAncestor(hasTestTag("dive_next_page")),
-        ).assert(hasContentDescription("Deepest point 24.3 m after 27 min; 50 min in total.", substring = true))
+        ).assert(hasContentDescription("Deepest point 24.3\u00A0m after 27\u00A0min; 50\u00A0min in total.", substring = true))
         compose.onNode(
             hasTestTag("dive_profile_chart") and hasAnyAncestor(hasTestTag("dive_next_page")),
-        ).assert(hasContentDescription("Average 9.0 m", substring = true))
+        ).assert(hasContentDescription("Average 9.0\u00A0m", substring = true))
         capture("dive_neighbour_stored.png")
     }
 
@@ -1053,9 +1053,9 @@ class DiveDetailScreenshotTest {
         render(state(dive = dive()))
         compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("Profile as a table"))
         compose.onNodeWithText("Profile as a table").performClick()
-        compose.onAllNodesWithText("EAN32, 12 L").onLast().assertExists()
-        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("170 bar"))
-        compose.onNodeWithText("170 bar").assertIsDisplayed()
+        compose.onAllNodesWithText("EAN32, 12\u00A0L").onLast().assertExists()
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("170\u00A0bar"))
+        compose.onNodeWithText("170\u00A0bar").assertIsDisplayed()
     }
 
     @Test
@@ -1064,7 +1064,7 @@ class DiveDetailScreenshotTest {
         compose.onNodeWithTag("dive_scroll").performScrollToNode(hasTestTag("dive_profile_chart"))
         compose.onNodeWithTag("dive_profile_chart").performSemanticsAction(SemanticsActions.SetProgress) { it(0.25f) }
         compose.onNodeWithText("12:40").assertIsDisplayed()
-        compose.onNodeWithText("162 bar").assertIsDisplayed()
+        compose.onNodeWithText("162\u00A0bar").assertIsDisplayed()
     }
 
     @Test
@@ -1086,9 +1086,9 @@ class DiveDetailScreenshotTest {
         )
         compose.onNodeWithTag("dive_scroll").performScrollToNode(hasTestTag("dive_profile_chart"))
         compose.onNodeWithTag("dive_profile_chart").performSemanticsAction(SemanticsActions.SetProgress) { it(0.25f) }
-        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("Tank 2 (EAN50, 11.1 L)"))
-        compose.onNodeWithText("Tank 1 (EAN32, 12 L)").assertIsDisplayed()
-        compose.onNodeWithText("Tank 2 (EAN50, 11.1 L)").assertIsDisplayed()
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("Tank 2 (EAN50, 11.1\u00A0L)"))
+        compose.onNodeWithText("Tank 1 (EAN32, 12\u00A0L)").assertIsDisplayed()
+        compose.onNodeWithText("Tank 2 (EAN50, 11.1\u00A0L)").assertIsDisplayed()
     }
 
     @Test
@@ -1096,7 +1096,7 @@ class DiveDetailScreenshotTest {
         render(state(dive = dive()))
         compose.onNodeWithTag("dive_scroll").performScrollToNode(hasTestTag("dive_profile_chart"))
         compose.onNodeWithTag("dive_profile_chart")
-            .assert(hasContentDescription("Average 12.0 m", substring = true))
+            .assert(hasContentDescription("Average 12.0\u00A0m", substring = true))
     }
 
     @Test
@@ -1104,8 +1104,8 @@ class DiveDetailScreenshotTest {
         render(state(dive = dive()))
         compose.onNodeWithTag("dive_scroll").performScrollToNode(hasTestTag("dive_profile_chart"))
         compose.onNodeWithTag("dive_profile_chart")
-            .assert(hasContentDescription("Deepest point 24.3 m after 27 min; 50 min in total.", substring = true))
-        compose.onNodeWithText("Deepest point 24.3 m after 27 min; 50 min in total.", substring = true)
+            .assert(hasContentDescription("Deepest point 24.3\u00A0m after 27\u00A0min; 50\u00A0min in total.", substring = true))
+        compose.onNodeWithText("Deepest point 24.3\u00A0m after 27\u00A0min; 50\u00A0min in total.", substring = true)
             .assertExists()
     }
 
@@ -1115,10 +1115,10 @@ class DiveDetailScreenshotTest {
         render(state(dive = dive()), fontScale = 2f)
         compose.onNodeWithTag("dive_scroll").performScrollToNode(hasTestTag("dive_profile_chart"))
         compose.onNodeWithTag("dive_profile_chart")
-            .assert(hasContentDescription("Mittlere Tiefe 12,0 m", substring = true))
+            .assert(hasContentDescription("Mittlere Tiefe 12,0\u00A0m", substring = true))
         compose.onNodeWithTag("dive_profile_chart")
-            .assert(hasContentDescription("Tiefster Punkt 24,3 m nach 27 Min.; insgesamt 50 Min.", substring = true))
-        compose.onNodeWithText("50 Min..", substring = true).assertDoesNotExist()
+            .assert(hasContentDescription("Tiefster Punkt 24,3\u00A0m nach 27\u00A0Min.; insgesamt 50\u00A0Min.", substring = true))
+        compose.onNodeWithText("50\u00A0Min..", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -1277,15 +1277,15 @@ class DiveDetailScreenshotTest {
         )
         val list = compose.onNodeWithTag("dive_scroll")
         list.performScrollToNode(hasText("Cylinder 1"))
-        compose.onNodeWithText("12 L · Steel · 232 bar working pressure · Air").assertIsDisplayed()
-        compose.onNodeWithText("200 bar → 50 bar (150 bar used)").assertIsDisplayed()
-        list.performScrollToNode(hasText("16.5 L/min"))
-        compose.onNodeWithText("16.5 L/min").assertIsDisplayed()
-        compose.onNodeWithText("11.0 bar/min").assertIsDisplayed()
+        compose.onNodeWithText("12\u00A0L · Steel · 232\u00A0bar working pressure · Air").assertIsDisplayed()
+        compose.onNodeWithText("200\u00A0bar → 50\u00A0bar (150\u00A0bar used)").assertIsDisplayed()
+        list.performScrollToNode(hasText("16.5\u00A0L/min"))
+        compose.onNodeWithText("16.5\u00A0L/min").assertIsDisplayed()
+        compose.onNodeWithText("11.0\u00A0bar/min").assertIsDisplayed()
         list.performScrollToNode(hasText("Weighting"))
-        compose.onNodeWithText("Wetsuit, 5 mm, with hood").assertIsDisplayed()
-        compose.onNodeWithText("4.0 kg on a belt\n1.0 kg trim\nTotal 5.0 kg").assertIsDisplayed()
-        compose.onNodeWithText("Too heavy by 1.0 kg").assertIsDisplayed()
+        compose.onNodeWithText("Wetsuit, 5\u00A0mm, with hood").assertIsDisplayed()
+        compose.onNodeWithText("4.0\u00A0kg on a belt\n1.0\u00A0kg trim\nTotal 5.0\u00A0kg").assertIsDisplayed()
+        compose.onNodeWithText("Too heavy by 1.0\u00A0kg").assertIsDisplayed()
         list.performScrollToNode(hasText("Drifted along the wall and met a turtle."))
         compose.onNodeWithText("Drifted along the wall and met a turtle.").assertIsDisplayed()
         capture("dive_gear_weighting_notes.png")
@@ -1313,8 +1313,8 @@ class DiveDetailScreenshotTest {
             ),
             units = "imperial",
         )
-        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("160 psi/min"))
-        compose.onNodeWithText("160 psi/min").assertIsDisplayed()
+        compose.onNodeWithTag("dive_scroll").performScrollToNode(hasText("160\u00A0psi/min"))
+        compose.onNodeWithText("160\u00A0psi/min").assertIsDisplayed()
     }
 
     @Test

@@ -76,7 +76,7 @@ class DiveEditScreenshotTest {
     fun `an edited value says what the recording had and offers its value back`() {
         render(state(draft = DiveEditDraft.of(dive(overrides = listOf("maxDepthM")))))
 
-        compose.onNodeWithText("edited · recording: 20.0 m").assertExists()
+        compose.onNodeWithText("edited · recording: 20.0\u00A0m").assertExists()
         compose.onNodeWithText("Use the recording’s value").assertExists()
         capture("dive_edit_edited.png")
     }

@@ -1,4 +1,4 @@
-package dev.divehub.android.ui.logbook
+package dev.divehub.android.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth

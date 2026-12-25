@@ -82,18 +82,18 @@
     <string name="dive_choose_site_for_water">The water type comes from the dive site. Choose a site to set it.</string>
     <string name="dive_water_mismatch">Your computer was set to %1$s; this site is %2$s.</string>
     <string name="dive_water_mismatch_title">Water type differs from the site</string>
-    <string name="dive_water_reads_shallow">Its depths read about %1$s %% shallow.</string>
-    <string name="dive_water_reads_deep">Its depths read about %1$s %% deep.</string>
+    <string name="dive_water_reads_shallow">Its depths read about %1$s&#160;%% shallow.</string>
+    <string name="dive_water_reads_deep">Its depths read about %1$s&#160;%% deep.</string>
     <string name="dive_water_reads_off">Its depths may read a little off.</string>
     <string name="water_fresh">Fresh water</string>
     <string name="water_salt">Salt water</string>
     <string name="water_brackish">Brackish water</string>
-    <string name="water_en13319">EN 13319 (1020 kg/m³)</string>
+    <string name="water_en13319">EN 13319 (1020&#160;kg/m³)</string>
     <string name="water_custom">Custom density</string>
     <string name="water_in_sentence_fresh">fresh water</string>
     <string name="water_in_sentence_salt">salt water</string>
     <string name="water_in_sentence_brackish">brackish water</string>
-    <string name="water_in_sentence_en13319">EN 13319 (1020 kg/m³)</string>
+    <string name="water_in_sentence_en13319">EN 13319 (1020&#160;kg/m³)</string>
     <string name="water_in_sentence_custom">a custom density</string>
 
     <string name="dive_edited_value">edited · recording: %1$s</string>
@@ -131,16 +131,16 @@
     <string name="dive_profile_failed">The depth profile couldn’t be drawn.</string>
     <string name="dive_profile_failed_unaffected">The values above are not affected.</string>
     <string name="dive_surface_break">Surface break %1$s</string>
-    <string name="dive_temperature_celsius">%1$s °C</string>
-    <string name="dive_temperature_fahrenheit">%1$s °F</string>
-    <string name="dive_litres">%1$s L</string>
-    <string name="dive_mass_kilograms">%1$s kg</string>
-    <string name="dive_mass_pounds">%1$s lb</string>
+    <string name="dive_temperature_celsius">%1$s&#160;°C</string>
+    <string name="dive_temperature_fahrenheit">%1$s&#160;°F</string>
+    <string name="dive_litres">%1$s&#160;L</string>
+    <string name="dive_mass_kilograms">%1$s&#160;kg</string>
+    <string name="dive_mass_pounds">%1$s&#160;lb</string>
     <string name="dive_gas_air">Air</string>
     <string name="dive_gas_nitrox">EAN%1$s</string>
     <string name="dive_gas_trimix">Trimix %1$s/%2$s</string>
     <string name="dive_gas_unknown">Gas not known</string>
-    <string name="dive_suit_thickness">%1$s mm</string>
+    <string name="dive_suit_thickness">%1$s&#160;mm</string>
     <string name="dive_suit_with_hood">with hood</string>
     <string name="dive_suit_without_hood">without hood</string>
     <string name="dive_undergarment_light">light undergarment</string>
@@ -204,7 +204,7 @@
     <string name="dive_not_found_title">Dive not found</string>
     <string name="dive_error_not_found">This dive doesn’t exist or isn’t yours.</string>
     <string name="dive_sac">SAC</string>
-    <string name="dive_sac_litres_value">%1$s L/min</string>
+    <string name="dive_sac_litres_value">%1$s&#160;L/min</string>
     <string name="dive_sac_bar_value">%1$s/min</string>
     <string name="dive_edit">Edit</string>
     <string name="dive_edit_title">Edit dive</string>
@@ -272,7 +272,7 @@
     <string name="dive_edit_cylinder_no_series">Not linked</string>
     <string name="dive_edit_series_tank">tank %1$d</string>
     <string name="dive_edit_cylinder_end_above_start">The end pressure is above the start pressure.</string>
-    <string name="dive_edit_cylinder_gas_over_100">Oxygen and helium add up to more than 100 %.</string>
+    <string name="dive_edit_cylinder_gas_over_100">Oxygen and helium add up to more than 100&#160;%.</string>
     <string name="dive_edit_cylinder_series_twice">This tank pod already measures another cylinder.</string>
     <string name="dive_edit_lead_help">Empty = unknown; 0 = no lead.</string>
     <string name="dive_edit_lead_n">Lead %1$d</string>
@@ -335,12 +335,12 @@
     <string name="logbook_from_provider">from %1$s</string>
     <string name="logbook_surface_interval">%1$s after the dive before</string>
     <string name="logbook_with">with %1$s</string>
-    <string name="logbook_depth_metres">%1$s m</string>
-    <string name="logbook_depth_feet">%1$s ft</string>
+    <string name="logbook_depth_metres">%1$s&#160;m</string>
+    <string name="logbook_depth_feet">%1$s&#160;ft</string>
     <string name="logbook_day_pattern">EEE d MMM, HH:mm</string>
     <string name="logbook_month_pattern">LLLL yyyy</string>
-    <string name="logbook_duration_minutes">%1$d min</string>
-    <string name="logbook_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="logbook_duration_minutes">%1$d&#160;min</string>
+    <string name="logbook_duration_hours_minutes">%1$d&#160;h %2$d&#160;min</string>
     <string name="logbook_loading_more">Loading more dives…</string>
     <string name="logbook_page_failed">Couldn’t load more dives.</string>
     <string name="logbook_page_kept">The dives already shown stay on screen.</string>
@@ -431,15 +431,15 @@
     <string name="tools_gas_numbers">Gas numbers</string>
     <string name="tools_gas_empty">Enter the mix’s oxygen to see its limits.</string>
     <string name="tools_gas_mix_title">The mix</string>
-    <string name="tools_gas_mod_working">MOD at %1$s bar</string>
-    <string name="tools_gas_mod_contingency">MOD at %1$s bar</string>
+    <string name="tools_gas_mod_working">MOD at %1$s&#160;bar</string>
+    <string name="tools_gas_mod_contingency">MOD at %1$s&#160;bar</string>
     <string name="tools_gas_ppo2">ppO2 at %1$s</string>
     <string name="tools_gas_best_mix">Best mix at %1$s</string>
     <string name="tools_gas_ead">Equivalent air depth</string>
     <string name="tools_gas_end">Equivalent narcotic depth</string>
     <string name="tools_gas_hypoxic">This mix is hypoxic.</string>
-    <string name="tools_gas_hypoxic_body">Under 18 % oxygen at the surface. Do not breathe it at the surface.</string>
-    <string name="tools_gas_rounded">Depths from the MOD are rounded down to 0.1 m, never up.</string>
+    <string name="tools_gas_hypoxic_body">Under 18&#160;% oxygen at the surface. Do not breathe it at the surface.</string>
+    <string name="tools_gas_rounded">Depths from the MOD are rounded down to 0.1&#160;m, never up.</string>
 
     <string name="tools_bottom_time">Bottom time</string>
     <string name="tools_answer">The answer</string>
@@ -448,7 +448,7 @@
     <string name="tools_store_error_title">The local logbook could not be read.</string>
     <string name="tools_store_error_body">Try again. What you typed is kept.</string>
     <string name="tools_bottom_empty">Enter a depth and the mix’s oxygen to see the bottom time.</string>
-    <string name="tools_bottom_minutes">%1$d min</string>
+    <string name="tools_bottom_minutes">%1$d&#160;min</string>
     <string name="tools_bottom_limited_by">Limited by %1$s.</string>
     <string name="tools_bottom_and">and</string>
     <string name="tools_limit_ndl">the no-decompression limit</string>
@@ -462,21 +462,21 @@
     <string name="tools_limit_no_cylinder">No cylinder</string>
     <string name="tools_bottom_ascent">The gas limit ends at %1$s, where you start up.</string>
     <string name="tools_bottom_otu">OTU %1$d</string>
-    <string name="tools_bottom_above_working">ppO2 at depth is %1$s bar, above the working limit.</string>
+    <string name="tools_bottom_above_working">ppO2 at depth is %1$s&#160;bar, above the working limit.</string>
     <string name="tools_bottom_above_body">The bottom time is still shown. The oxygen limit counts at the contingency ppO2.</string>
     <string name="tools_bottom_outside">No bottom time.</string>
-    <string name="tools_bottom_reason_depth">The plan is deeper than 40 m.</string>
+    <string name="tools_bottom_reason_depth">The plan is deeper than 40&#160;m.</string>
     <string name="tools_bottom_reason_mod">The plan is beyond the MOD of %1$s at the contingency ppO2.</string>
-    <string name="tools_bottom_reason_gas">The mix is not air or nitrox 21–40 %.</string>
+    <string name="tools_bottom_reason_gas">The mix is not air or nitrox 21–40&#160;%.</string>
     <string name="tools_bottom_recent_title">A dive ended %1$s, within 48 hours.</string>
     <string name="tools_bottom_recent_body">This limit starts from clean tissues, so the real one is likely shorter.</string>
 
     <string name="tools_assumptions">What the answer assumes</string>
     <string name="tools_assumed_gf">GF high %1$s, %2$s.</string>
-    <string name="tools_assumed_sac">SAC %1$s L/min, %2$s.</string>
+    <string name="tools_assumed_sac">SAC %1$s&#160;L/min, %2$s.</string>
     <plurals name="tools_assumed_sac_based">
-        <item quantity="one">SAC %1$s L/min, %2$s (%3$d dive).</item>
-        <item quantity="other">SAC %1$s L/min, %2$s (%3$d dives).</item>
+        <item quantity="one">SAC %1$s&#160;L/min, %2$s (%3$d dive).</item>
+        <item quantity="other">SAC %1$s&#160;L/min, %2$s (%3$d dives).</item>
     </plurals>
     <string name="tools_assumed_water">Water: %1$s, %2$s.</string>
     <string name="tools_assumed_altitude">Altitude %1$s, %2$s.</string>
@@ -490,21 +490,21 @@
     <string name="tools_source_default">the default</string>
 
     <string name="tools_rule_title">The gas rule</string>
-    <string name="tools_rule_rock_bottom_explanation">Rock bottom: you come up with enough gas for a stressed diver and their rescuer, and never below 50 bar.</string>
+    <string name="tools_rule_rock_bottom_explanation">Rock bottom: you come up with enough gas for a stressed diver and their rescuer, and never below 50&#160;bar.</string>
     <string name="tools_rule_reserve_explanation">Reserve: you finish the dive with the bar you set. It is not enough when the way back is longer than the way out.</string>
     <string name="tools_rule_ascent_explanation">Ascent pressure: you start up when the cylinder reaches the pressure you set.</string>
-    <string name="tools_rule_rock_bottom_always">Rock bottom is the default and is always shown, never below 50 bar.</string>
+    <string name="tools_rule_rock_bottom_always">Rock bottom is the default and is always shown, never below 50&#160;bar.</string>
     <string name="tools_flying">Flying after diving: DAN’s guideline only. This page has no countdown.</string>
 
     <string name="tools_error_invalid_input">Check the values: one is outside the range this page accepts.</string>
-    <string name="tools_error_gas_not_breathable">Under 16 % oxygen is not breathable.</string>
+    <string name="tools_error_gas_not_breathable">Under 16&#160;% oxygen is not breathable.</string>
     <string name="tools_error_unknown">Something went wrong. Check the values and try again.</string>
 
-    <string name="tools_pressure_bar">%1$s bar</string>
-    <string name="tools_pressure_psi">%1$s psi</string>
+    <string name="tools_pressure_bar">%1$s&#160;bar</string>
+    <string name="tools_pressure_psi">%1$s&#160;psi</string>
 
     <string name="tools_bottom_mod">MOD %1$s</string>
-    <string name="tools_percent_value">%1$s %%</string>
+    <string name="tools_percent_value">%1$s&#160;%%</string>
     <string name="tools_bottom_ascent_rock_bottom">The gas limit ends at %1$s, the rock bottom, where you start up.</string>
     <string name="tools_date_pattern">d MMM yyyy, HH:mm</string>
 
@@ -536,16 +536,16 @@
     <string name="tools_plan_add_guest">Add a guest</string>
     <string name="tools_plan_remove_diver">Remove %1$s</string>
     <string name="tools_plan_sac_logbook">Leave the gas use empty to plan with their recent dives.</string>
-    <string name="tools_plan_sac_default">Not enough recent dives: 20 L/min stands unless you type their gas use.</string>
-    <string name="tools_plan_sac_no_dives">No recent dives are synced: 20 L/min stands unless you type their gas use.</string>
-    <string name="tools_plan_sac_other">Only they see their logbook: type their gas use, or plan with 20 L/min.</string>
-    <string name="tools_plan_sac_guest">A guest is only in this plan. Type their gas use, or plan with 20 L/min.</string>
+    <string name="tools_plan_sac_default">Not enough recent dives: 20&#160;L/min stands unless you type their gas use.</string>
+    <string name="tools_plan_sac_no_dives">No recent dives are synced: 20&#160;L/min stands unless you type their gas use.</string>
+    <string name="tools_plan_sac_other">Only they see their logbook: type their gas use, or plan with 20&#160;L/min.</string>
+    <string name="tools_plan_sac_guest">A guest is only in this plan. Type their gas use, or plan with 20&#160;L/min.</string>
     <string name="tools_plan_descent_rate">Descent</string>
     <string name="tools_plan_ascent_rate">Ascent</string>
     <string name="tools_plan_unit_rate_metric">m/min</string>
     <string name="tools_plan_unit_rate_imperial">ft/min</string>
     <string name="tools_plan_result_caption">The answer</string>
-    <string name="tools_plan_no_ndl">This plan checks the gas, the MOD and 40 m. It does not check the no-decompression limit over several levels: your dive computer does.</string>
+    <string name="tools_plan_no_ndl">This plan checks the gas, the MOD and 40&#160;m. It does not check the no-decompression limit over several levels: your dive computer does.</string>
     <string name="tools_plan_recent">A Diver dived within the last 48 hours; the real limit is shorter than shown.</string>
     <string name="tools_plan_fits_until">The plan fits. The last level can last until minute %1$d of the dive.</string>
     <string name="tools_plan_leave_by">The plan does not fit. Leave %1$s by minute %2$d at the latest, or bring more gas.</string>
@@ -559,37 +559,37 @@
     <string name="tools_plan_col_turn">Turn at</string>
     <string name="tools_plan_col_ascend">Ascend at</string>
     <string name="tools_plan_col_margin">Margin</string>
-    <string name="tools_plan_litres">%1$s L</string>
+    <string name="tools_plan_litres">%1$s&#160;L</string>
     <string name="tools_plan_below_rock_bottom">For at least one Diver this rule leaves less than rock bottom.</string>
     <string name="tools_plan_below_rock_bottom_diver">This rule leaves less than this Diver’s rock bottom.</string>
     <string name="tools_plan_rock_bottom_levels">Rock bottom at each level, for the Diver who controls the plan: %1$s.</string>
-    <string name="tools_plan_outside_depth">A level (%1$s) is deeper than 40 m.</string>
+    <string name="tools_plan_outside_depth">A level (%1$s) is deeper than 40&#160;m.</string>
     <string name="tools_plan_outside_mod">A level (%1$s) is beyond the MOD of this mix at the contingency ppO2.</string>
-    <string name="tools_plan_outside_gas">Only air and nitrox 21 to 40 %% are planned here.</string>
+    <string name="tools_plan_outside_gas">Only air and nitrox 21 to 40&#160;%% are planned here.</string>
     <string name="tools_plan_segments_title">The way between the levels</string>
     <string name="tools_plan_segment_descent">Descent</string>
     <string name="tools_plan_segment_ascent">Ascent</string>
     <string name="tools_plan_segment_safety_stop">Safety stop</string>
     <string name="tools_plan_level_at">Level %1$s</string>
     <string name="tools_plan_move">%1$s %2$s → %3$s</string>
-    <string name="tools_plan_segment_line">%1$s · %2$s min · run time %3$d min</string>
+    <string name="tools_plan_segment_line">%1$s · %2$s&#160;min · run time %3$d&#160;min</string>
     <string name="tools_plan_assumed_air">Mix: air (%1$s)</string>
     <string name="tools_plan_assumed_nitrox">Mix: nitrox %1$s (%2$s)</string>
-    <string name="tools_plan_assumed_sac">%1$s: gas use %2$s L/min (%3$s)</string>
+    <string name="tools_plan_assumed_sac">%1$s: gas use %2$s&#160;L/min (%3$s)</string>
     <plurals name="tools_plan_assumed_sac_based">
-        <item quantity="one">%1$s: gas use %2$s L/min (%3$s, %4$d dive)</item>
-        <item quantity="other">%1$s: gas use %2$s L/min (%3$s, %4$d dives)</item>
+        <item quantity="one">%1$s: gas use %2$s&#160;L/min (%3$s, %4$d dive)</item>
+        <item quantity="other">%1$s: gas use %2$s&#160;L/min (%3$s, %4$d dives)</item>
     </plurals>
     <string name="tools_plan_assumed_rates">Descent %1$s %2$s (%3$s), ascent %4$s %5$s (%6$s).</string>
-    <string name="tools_plan_assumed_model">Model: a 3 min stop at 5 m; rock bottom at twice the combined gas use for 1 minute, an ascent no faster than 9 m/min and 10 bar; air and nitrox 21 to 40 % to 40 m; real gas in the cylinder.</string>
+    <string name="tools_plan_assumed_model">Model: a 3&#160;min stop at 5&#160;m; rock bottom at twice the combined gas use for 1 minute, an ascent no faster than 9&#160;m/min and 10&#160;bar; air and nitrox 21 to 40&#160;% to 40&#160;m; real gas in the cylinder.</string>
     <string name="tools_plan_rule_halves">Halves</string>
     <string name="tools_plan_rule_thirds">Thirds</string>
     <string name="tools_plan_rule_sixths">Sixths</string>
-    <string name="tools_plan_rule_rock_bottom_about">Rock bottom: you go up when the gas left is what two divers need to reach the surface from that depth, both breathing at twice their normal rate for one minute, then a direct ascent at 9 m/min, plus 10 bar. Never below 50 bar here. Taught by UTD and GUE; Subsurface and GasPlanner calculate it too.</string>
+    <string name="tools_plan_rule_rock_bottom_about">Rock bottom: you go up when the gas left is what two divers need to reach the surface from that depth, both breathing at twice their normal rate for one minute, then a direct ascent at 9&#160;m/min, plus 10&#160;bar. Never below 50&#160;bar here. Taught by UTD and GUE; Subsurface and GasPlanner calculate it too.</string>
     <string name="tools_plan_rule_rock_bottom_limits">It needs your real SAC. It assumes the problem happens at that depth and says nothing about a long swim back.</string>
-    <string name="tools_plan_rule_reserve_about">Fixed reserve: you finish the dive with this much left in the cylinder, so the ascent and the safety stop are counted on top. Dive centres and agencies teach a fixed reserve, from about 30 to 50 bar.</string>
-    <string name="tools_plan_rule_reserve_limits">A fixed number ignores depth: at 30 m it is well below rock bottom, at 12 m it is generous.</string>
-    <string name="tools_plan_rule_ascent_about">Fixed ascent pressure: you start going up when the gauge reaches this pressure. “Up at 100 bar” is a common dive-centre rule.</string>
+    <string name="tools_plan_rule_reserve_about">Fixed reserve: you finish the dive with this much left in the cylinder, so the ascent and the safety stop are counted on top. Dive centres and agencies teach a fixed reserve, from about 30 to 50&#160;bar.</string>
+    <string name="tools_plan_rule_reserve_limits">A fixed number ignores depth: at 30&#160;m it is well below rock bottom, at 12&#160;m it is generous.</string>
+    <string name="tools_plan_rule_ascent_about">Fixed ascent pressure: you start going up when the gauge reaches this pressure. “Up at 100&#160;bar” is a common dive-centre rule.</string>
     <string name="tools_plan_rule_ascent_limits">A fixed number ignores depth and group size; compare it with rock bottom, which is always shown.</string>
     <string name="tools_plan_rule_halves_about">Halves: half the gas for the way out, half for the way back. Taught for dives that return the way they went. In a group the smaller supply decides how many litres are spent before turning.</string>
     <string name="tools_plan_rule_halves_limits">It leaves nothing in reserve: not enough for trouble on an open-water ascent.</string>
@@ -656,7 +656,7 @@
     <string name="tools_lead_water_reason">The density of the water changes how much weight a diver needs.</string>
     <string name="tools_lead_offset_adjustment">Your usual difference: %1$s.</string>
     <string name="tools_lead_offset_reason">How your dives with other suits compare with the rule of thumb.</string>
-    <string name="tools_lead_reserve">For neutral buoyancy at 5 m with %1$s left in the cylinder (%2$s).</string>
+    <string name="tools_lead_reserve">For neutral buoyancy at 5&#160;m with %1$s left in the cylinder (%2$s).</string>
     <string name="tools_lead_reserve_dives">the median of your logged end pressures</string>
     <string name="tools_lead_reserve_assumed">assumed, as no end pressure is logged</string>
     <string name="tools_lead_missing">What is missing</string>
@@ -679,7 +679,7 @@
     <string name="tools_lead_check">Weight check</string>
     <string name="tools_lead_check_intro">Check your weight in the water before the dive. The estimate is only where to start.</string>
     <string name="tools_lead_step_eye">Float at eye level with an empty BC.</string>
-    <string name="tools_lead_step_neutral">Hover neutral at 5 m with %1$s left in the cylinder.</string>
+    <string name="tools_lead_step_neutral">Hover neutral at 5&#160;m with %1$s left in the cylinder.</string>
 
     <string name="tools_loadings_title">Current loadings</string>
     <string name="tools_loadings_numbers">What the dives leave in you</string>
@@ -819,6 +819,7 @@
     <string name="pending_discard_sign_out">Discard and sign out</string>
     <string name="pending_discard_change_instance">Discard and change instance</string>
     <string name="pending_still_waiting">Some changes still wait. They may need a decision or another try.</string>
+    <string name="pending_syncing_wait">Syncing. The other buttons wait until it finishes.</string>
     <plurals name="pending_sign_in_title">
         <item quantity="one">%1$d change belongs to another account</item>
         <item quantity="other">%1$d changes belong to another account</item>
@@ -854,6 +855,7 @@
     <string name="queued_change_not_sent">Couldn’t be sent</string>
     <string name="conflict_use_server">Use the server’s for everything</string>
     <string name="conflict_resolve_failed">Your choice couldn’t be saved. Try again.</string>
+    <string name="conflict_saving">Saving your choice.</string>
     <string name="conflict_field_notes">Notes</string>
     <string name="conflict_field_site">Dive site</string>
     <string name="conflict_field_start">Start</string>
@@ -947,10 +949,10 @@
     <string name="notification_new_dives_body">Tap to open your logbook.</string>
 
     <string name="settings_polling_interval">Polling interval</string>
-    <string name="settings_polling_interval_value">Every %1$d min</string>
+    <string name="settings_polling_interval_value">Every %1$d&#160;min</string>
     <string name="settings_polling_interval_title">Polling interval</string>
     <string name="settings_polling_interval_body">How often the app syncs in the background. Shorter intervals use more battery. Android\'s shortest interval is 15 minutes. Notifications are separate and arrive immediately on push-enabled instances.</string>
-    <string name="settings_polling_interval_option">%1$d min</string>
+    <string name="settings_polling_interval_option">%1$d&#160;min</string>
 
     <string name="home_title">Home</string>
     <string name="home_next">Next step</string>

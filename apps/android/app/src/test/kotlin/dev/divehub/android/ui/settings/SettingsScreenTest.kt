@@ -173,26 +173,26 @@ class SettingsScreenTest {
         render()
 
         compose.onNodeWithText("Polling interval").assertIsDisplayed()
-        compose.onNodeWithText("Every 15 min").performClick()
+        compose.onNodeWithText("Every 15\u00A0min").performClick()
 
-        compose.onNode(hasText("30 min") and hasClickAction())
+        compose.onNode(hasText("30\u00A0min") and hasClickAction())
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
-        compose.onNodeWithText("30 min").performClick()
+        compose.onNodeWithText("30\u00A0min").performClick()
 
         assertEquals(listOf(30), pollingIntervals)
-        compose.onNodeWithText("30 min").assertDoesNotExist()
+        compose.onNodeWithText("30\u00A0min").assertDoesNotExist()
     }
 
     @Test
     fun `closing the polling interval dialog changes nothing`() {
         render()
 
-        compose.onNodeWithText("Every 15 min").performClick()
+        compose.onNodeWithText("Every 15\u00A0min").performClick()
         compose.onNodeWithText("Close").assertDoesNotExist()
         compose.onNodeWithContentDescription("Close dialog").performClick()
 
         assertTrue(pollingIntervals.isEmpty())
-        compose.onNodeWithText("30 min").assertDoesNotExist()
+        compose.onNodeWithText("30\u00A0min").assertDoesNotExist()
     }
 
     @Test

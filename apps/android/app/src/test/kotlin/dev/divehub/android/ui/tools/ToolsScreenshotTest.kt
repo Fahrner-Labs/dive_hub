@@ -87,13 +87,13 @@ class ToolsScreenshotTest {
         compose.onNodeWithText("Bottom time").assertIsDisplayed()
         compose.onNodeWithText("The three limits").assertExists()
         compose.onNodeWithText("The mix").assertExists()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("MOD at 1.4 bar"))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("MOD at 1.4\u00A0bar"))
         compose.onNodeWithText("No-decompression").assertExists()
         val layouts = mutableListOf<TextLayoutResult>()
         compose.onNodeWithText("No-decompression", useUnmergedTree = true)
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
         assertEquals("the limit label broke inside its word", 1, layouts.single().lineCount)
-        compose.onNodeWithText("MOD at 1.4 bar").assertIsDisplayed()
+        compose.onNodeWithText("MOD at 1.4\u00A0bar").assertIsDisplayed()
         capture("tools_gas_default.png")
     }
 
@@ -108,8 +108,8 @@ class ToolsScreenshotTest {
         render(state(frameInputs(volume = "12"), sources))
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("GF high 80, from your latest recording."))
         compose.onNodeWithText("GF high 80, from your latest recording.").assertIsDisplayed()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("SAC 17.5 L/min, from your logbook (12 dives)."))
-        compose.onNodeWithText("SAC 17.5 L/min, from your logbook (12 dives).").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("SAC 17.5\u00A0L/min, from your logbook (12 dives)."))
+        compose.onNodeWithText("SAC 17.5\u00A0L/min, from your logbook (12 dives).").assertIsDisplayed()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Flying after diving: DAN’s guideline only. This page has no countdown."))
         compose.onNodeWithText("Flying after diving: DAN’s guideline only. This page has no countdown.").assertIsDisplayed()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Based on dives synced as of 18 Nov 2026, 09:00."))
@@ -130,10 +130,10 @@ class ToolsScreenshotTest {
     fun `outside limits show the reason and the MOD, never a number`() {
         render(state(frameInputs(depth = "40")))
         compose.onNode(hasScrollAction()).performScrollToNode(
-            hasText("The plan is beyond the MOD of 39.6 m at the contingency ppO2."),
+            hasText("The plan is beyond the MOD of 39.6\u00A0m at the contingency ppO2."),
         )
         compose.onNodeWithText("No bottom time.").assertIsDisplayed()
-        compose.onNodeWithText("The plan is beyond the MOD of 39.6 m at the contingency ppO2.").assertIsDisplayed()
+        compose.onNodeWithText("The plan is beyond the MOD of 39.6\u00A0m at the contingency ppO2.").assertIsDisplayed()
         compose.onNodeWithText("Limited by", substring = true).assertDoesNotExist()
         capture("tools_outside_limits.png")
     }
@@ -141,11 +141,11 @@ class ToolsScreenshotTest {
     @Test
     fun `outside limits for depth also show the MOD`() {
         render(state(frameInputs(o2 = "21", depth = "45")))
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("The plan is deeper than 40 m."))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("The plan is deeper than 40\u00A0m."))
         compose.onNodeWithText("No bottom time.").assertIsDisplayed()
-        compose.onNodeWithText("The plan is deeper than 40 m.").assertIsDisplayed()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("MOD 65.7 m"))
-        compose.onNodeWithText("MOD 65.7 m").assertIsDisplayed()
+        compose.onNodeWithText("The plan is deeper than 40\u00A0m.").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("MOD 65.7\u00A0m"))
+        compose.onNodeWithText("MOD 65.7\u00A0m").assertIsDisplayed()
         capture("tools_outside_depth.png")
     }
 
@@ -161,7 +161,7 @@ class ToolsScreenshotTest {
     fun `a hypoxic mix is a loud danger notice and no bottom time`() {
         render(state(frameInputs(o2 = "17")))
         compose.onNodeWithText("This mix is hypoxic.").assertIsDisplayed()
-        compose.onNodeWithText("Under 18 % oxygen at the surface. Do not breathe it at the surface.").assertIsDisplayed()
+        compose.onNodeWithText("Under 18\u00A0% oxygen at the surface. Do not breathe it at the surface.").assertIsDisplayed()
         compose.onNodeWithText("No bottom time.").assertDoesNotExist()
         capture("tools_gas_hypoxic.png")
     }
@@ -169,8 +169,8 @@ class ToolsScreenshotTest {
     @Test
     fun `ppO2 above the working limit warns and keeps the bottom time`() {
         render(state(frameInputs(depth = "38")))
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("ppO2 at depth is 1.55 bar, above the working limit."))
-        compose.onNodeWithText("ppO2 at depth is 1.55 bar, above the working limit.").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("ppO2 at depth is 1.55\u00A0bar, above the working limit."))
+        compose.onNodeWithText("ppO2 at depth is 1.55\u00A0bar, above the working limit.").assertIsDisplayed()
         compose.onNodeWithText(
             "The bottom time is still shown. The oxygen limit counts at the contingency ppO2.",
         ).assertIsDisplayed()
@@ -196,7 +196,7 @@ class ToolsScreenshotTest {
     @Test
     fun `oxygen under 16 is a field error and the answer stays empty`() {
         render(state(frameInputs(o2 = "14")))
-        compose.onNodeWithText("Under 16 % oxygen is not breathable.").assertIsDisplayed()
+        compose.onNodeWithText("Under 16\u00A0% oxygen is not breathable.").assertIsDisplayed()
         compose.onNodeWithText("Enter the mix’s oxygen to see its limits.").assertIsDisplayed()
         compose.onNodeWithText("Enter a depth and the mix’s oxygen to see the bottom time.").assertIsDisplayed()
         compose.onNodeWithText("No bottom time.").assertDoesNotExist()
@@ -248,7 +248,7 @@ class ToolsScreenshotTest {
         compose.onNodeWithText("Gaszahlen").assertIsDisplayed()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Nullzeit"))
         compose.onNodeWithText("Nullzeit").assertExists()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("MOD bei 1,4 bar"))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("MOD bei 1,4\u00A0bar"))
         capture("tools_gas_de.png")
     }
 
