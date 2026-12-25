@@ -8,14 +8,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalContentColor
@@ -70,7 +68,6 @@ private val PlacesLeadIcon = 22.dp
 private val PlacesSyncIcon = 16.dp
 private val PlacesSkeletonLead = 22.dp
 private val PlacesSkeletonSecondLine = 10.dp
-private val PlacesSkeletonFigure = 40.dp
 
 /** The Places destination's route: loads the cached Dive sites and Dive centres once and draws the selected list. */
 @Composable
@@ -543,9 +540,8 @@ private fun PlacesLoadingTile(segment: PlacesSegment) {
                     ) {
                         SkeletonBar(Modifier.fillMaxWidth(0.62f))
                         SkeletonBar(Modifier.fillMaxWidth(0.38f), height = PlacesSkeletonSecondLine)
+                        SkeletonBar(Modifier.fillMaxWidth(0.28f), height = PlacesSkeletonSecondLine)
                     }
-                    Spacer(Modifier.width(Spacing.s1))
-                    SkeletonBar(Modifier.width(PlacesSkeletonFigure))
                 }
             }
         }

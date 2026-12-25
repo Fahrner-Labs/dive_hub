@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +42,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -62,6 +64,7 @@ private val FocusStroke = 2.dp
 private val FocusOffset = 2.dp
 
 private val ChipLabel = DiveHubText.label.copy(fontSize = 13.sp, lineHeight = 16.sp)
+private val SegmentMinLabel = 9.sp
 
 /**
  * The kit's filter chip (components.md row 11): a 48 dp pill in `card` with a 1 px `border-strong`, 13 sp `muted`
@@ -190,7 +193,7 @@ private fun chipText(label: String, count: Int?, color: Color) = if (count == nu
  * The kit's segmented control (components.md row 11): a pill container on `card` with a 1 px `border-strong` and 3 dp
  * inner padding plus its 1 dp border; each option is a 48 dp pill with 14 dp side padding and a 13 sp label. The
  * selected option is solid `accent` with `on-accent` text; the others are `muted`. Focus shows the 2 dp ring around the
- * control.
+ * control. Labels stay on one line and shrink to fit at large text instead of splitting a word.
  */
 @Composable
 fun Segment(
@@ -281,7 +284,19 @@ fun Segment(
                     .padding(horizontal = SegmentOptionPadding),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, style = ChipLabel, color = textColor, textAlign = TextAlign.Center)
+                Text(
+                    label,
+                    style = ChipLabel,
+                    color = textColor,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = SegmentMinLabel,
+                        maxFontSize = ChipLabel.fontSize,
+                        stepSize = 0.5.sp,
+                    ),
+                )
             }
         }
     }

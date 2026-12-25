@@ -286,7 +286,7 @@ class FieldsTest {
 
     @Test
     @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
-    fun `a search placeholder wraps instead of truncating at large text`() {
+    fun `a search placeholder stays on one line and shrinks at large text`() {
         render(fontScale = 2f) {
             Box(Modifier.fillMaxSize().padding(24.dp)) {
                 SearchField(
@@ -300,7 +300,10 @@ class FieldsTest {
             }
         }
 
-        compose.onNode(hasSetTextAction()).assertHeightIsAtLeast(80.dp)
+        val field = compose.onNode(hasSetTextAction()).getUnclippedBoundsInRoot()
+        assertTrue("the search field stays on one line", field.bottom - field.top <= 64.dp)
+        val placeholder = compose.onNodeWithText("Taucher suchen", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("the placeholder stays on one line", placeholder.bottom - placeholder.top <= 64.dp)
     }
 
     private fun render(

@@ -79,7 +79,8 @@ cached line with the segment's sync time, first-sync progress ("Syncing sites ·
 `places_default_light`, `places_default_dark`, `places_centres`, `places_search`, `places_search_empty`,
 `places_loading`, `places_empty`, `places_centres_empty`, `places_never`, `places_error`, `places_centres_error`,
 `places_offline`, `places_centres_offline`, `places_syncing`, `places_long`, `places_de_narrow_2x` and
-`places_centres_de_narrow_2x`.
+`places_centres_de_narrow_2x`. At 320 dp 2.0× in German the `Segment` labels and search hint stay on one line by
+shrinking, and the loading rows carry three bars matching the title, meta and count (FAH-942 critique).
 
 **Implemented in K4 (FAH-755).** `DiveHubTopBar` fills row 3 in code and its states are captured in the goldens
 `top_bar_default.png`, `top_bar_default_dark.png`, `top_bar_focus.png`, `top_bar_pressed.png`,
