@@ -29,6 +29,20 @@ class StringUnitSpacingTest {
     }
 
     @Test
+    fun `no user-visible string writes ppO2 without the subscript`() {
+        val failures = LOCALES.flatMap { locale ->
+            entries(locale)
+                .filter { (_, text) -> text.contains("ppO2") }
+                .map { (name, _) -> "$locale/strings.xml $name" }
+        }
+
+        assertTrue(
+            "ppO2 is written with the subscript (ppO₂, U+2082):\n${failures.joinToString("\n")}",
+            failures.isEmpty(),
+        )
+    }
+
+    @Test
     fun `no number placeholder and its unit placeholder are separated by a plain space`() {
         val failures = LOCALES.flatMap { locale ->
             val byName = entries(locale).toMap()
