@@ -227,8 +227,14 @@
     <string name="dive_edit_offset_decrease">UTC-Versatz um 15 Minuten verringern</string>
     <string name="dive_edit_offset_increase">UTC-Versatz um 15 Minuten erhöhen</string>
     <string name="dive_edit_date_pattern">d. MMM yyyy</string>
+    <string name="dive_edit_date_headline_pattern">EEE, d. MMM yyyy</string>
     <string name="dive_edit_time_pattern">HH:mm</string>
     <string name="dive_edit_time">Uhrzeit</string>
+    <string name="dive_edit_hour">Stunde</string>
+    <string name="dive_edit_minute">Minute</string>
+    <string name="dive_edit_time_note">24-Stunden-Uhr, wie auf deinem Telefon eingestellt.</string>
+    <string name="dive_edit_minute_error">Gib eine Minute von 00 bis 59 ein.</string>
+    <string name="dive_edit_hour_error">Gib eine Stunde von 00 bis 23 ein.</string>
     <string name="dive_edit_set">Übernehmen</string>
     <string name="dive_edit_cancel">Abbrechen</string>
     <string name="dive_edit_save">Speichern</string>

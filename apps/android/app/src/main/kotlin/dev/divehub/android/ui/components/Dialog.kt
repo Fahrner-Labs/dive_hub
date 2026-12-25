@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +40,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.tooling.preview.Preview
@@ -54,7 +56,6 @@ import dev.divehub.android.ui.Spacing
 
 private val DialogMargin = 14.dp
 private val DialogNoticeIconSize = 20.dp
-private val DialogQuietStackShift = 12.dp
 private val DialogCloseTarget = 48.dp
 private val DialogCloseIcon = 24.dp
 
@@ -219,35 +220,69 @@ private fun DialogActions(
     confirmEnabled: Boolean,
     confirmPending: Boolean,
 ) {
+    val measurer = rememberTextMeasurer()
     SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
         val gap = Spacing.s2.roundToPx()
+        val rowWidth = (dismissText?.let { buttonNaturalWidth(measurer, this, it, ButtonVariant.Quiet) } ?: 0) +
+            (if (dismissText != null) gap else 0) +
+            buttonNaturalWidth(measurer, this, confirmText, confirmVariant, confirmPending)
+        val stacked = rowWidth > constraints.maxWidth
         val itemConstraints = constraints.copy(minWidth = 0)
+        val stackConstraints = constraints.copy(minWidth = constraints.maxWidth)
         val dismiss = if (dismissText != null) {
-            subcompose("dismiss") {
-                Button(
-                    text = dismissText,
-                    onClick = onDismiss,
-                    variant = ButtonVariant.Quiet,
-                    enabled = dismissEnabled,
-                )
-            }.first().measure(itemConstraints)
+            subcompose(if (stacked) "dismiss-stacked" else "dismiss") {
+                if (stacked) {
+                    CompositionLocalProvider(
+                        LocalButtonStartEdge provides false,
+                        LocalQuietActionAlignment provides Alignment.Center,
+                    ) {
+                        Button(
+                            text = dismissText,
+                            onClick = onDismiss,
+                            variant = ButtonVariant.Quiet,
+                            enabled = dismissEnabled,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                } else {
+                    Button(
+                        text = dismissText,
+                        onClick = onDismiss,
+                        variant = ButtonVariant.Quiet,
+                        enabled = dismissEnabled,
+                    )
+                }
+            }.first().measure(if (stacked) stackConstraints else itemConstraints)
         } else {
             null
         }
-        val confirm = subcompose("confirm") {
-            Button(
-                text = confirmText,
-                onClick = onConfirm,
-                variant = confirmVariant,
-                enabled = confirmEnabled,
-                pending = confirmPending,
-            )
-        }.first().measure(itemConstraints)
-        val rowWidth = (dismiss?.width ?: 0) + (if (dismiss != null) gap else 0) + confirm.width
-        if (rowWidth <= constraints.maxWidth) {
+        val confirm = subcompose(if (stacked) "confirm-stacked" else "confirm") {
+            if (stacked) {
+                CompositionLocalProvider(LocalButtonStartEdge provides false) {
+                    Button(
+                        text = confirmText,
+                        onClick = onConfirm,
+                        variant = confirmVariant,
+                        enabled = confirmEnabled,
+                        pending = confirmPending,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            } else {
+                Button(
+                    text = confirmText,
+                    onClick = onConfirm,
+                    variant = confirmVariant,
+                    enabled = confirmEnabled,
+                    pending = confirmPending,
+                )
+            }
+        }.first().measure(if (stacked) stackConstraints else itemConstraints)
+        if (!stacked) {
             val height = maxOf(dismiss?.height ?: 0, confirm.height)
+            val measuredWidth = (dismiss?.width ?: 0) + (if (dismiss != null) gap else 0) + confirm.width
             layout(constraints.maxWidth, height) {
-                var x = constraints.maxWidth - rowWidth
+                var x = (constraints.maxWidth - measuredWidth).coerceAtLeast(0)
                 if (dismiss != null) {
                     dismiss.placeRelative(x, (height - dismiss.height) / 2)
                     x += dismiss.width + gap
@@ -257,13 +292,12 @@ private fun DialogActions(
         } else {
             val dismissHeight = dismiss?.height ?: 0
             val stackedHeight = dismissHeight + (if (dismiss != null) gap else 0) + confirm.height
-            val shift = DialogQuietStackShift.roundToPx()
             layout(constraints.maxWidth, stackedHeight) {
                 if (dismiss != null) {
-                    dismiss.placeRelative(constraints.maxWidth - dismiss.width + shift, 0)
-                    confirm.placeRelative(constraints.maxWidth - confirm.width, dismissHeight + gap)
+                    dismiss.placeRelative(0, 0)
+                    confirm.placeRelative(0, dismissHeight + gap)
                 } else {
-                    confirm.placeRelative(constraints.maxWidth - confirm.width, 0)
+                    confirm.placeRelative(0, 0)
                 }
             }
         }

@@ -25,7 +25,7 @@ only where the spec says disabled content stays readable (today `DisabledContent
 | 5 | Tile | mockup; K6a: `Tile` (`ui/components/Tile.kt`) 20 dp radius, 16 dp inset, soft lift | exists: tile that opens a detail is one target (row), ripple | new: focus ring outside the tile (K6a) | n/a | new: skeleton bars inside the tile (`ListRowSkeleton`, K6a) | n/a |
 | 6 | SummaryCard | mockup (ok, near = warning loud, over = danger loud) | n/a: display only | n/a | n/a | **new**: labels real text, values grey blocks, **no placeholder digits, no "all clear" while loading** (brief rule) | new: loud warning notice under the figures for near and loud danger notice under them for over; within limits is a calm status figure |
 | 7 | Fields | label above, 48 dp input, 1.5 dp `border-strong`, radius 12 dp (K8) | n/a | 2 dp `focus` ring and `focus` border | `dis-bg` / `dis-fg` plus reason as help text (Q7) | search shows its spinner and status line; number suffix; password eye (K8) | `danger` border + icon + text below, `error` semantics (`aria-invalid` equivalent); S6a removed the onboarding `ErrorText` and uses the field error |
-| 8 | Dialog | radius 16 dp, padding 24 dp, scrim, title 18 sp / 500 with a named close button, end-aligned quiet cancel + danger or primary confirm, stacked when they do not fit with the quiet label aligned to the confirm edge; long body scrolls while title, error and actions stay visible (K8) | n/a | focus kept inside the dialog | n/a | confirm pending: spinner, label kept, close, cancel and scrim inert (K8) | error stays in the dialog as a live danger notice (K8) |
+| 8 | Dialog | radius 16 dp, padding 24 dp, scrim, title 18 sp / 500 with a named close button, end-aligned quiet cancel + danger or primary confirm, stacked full width with centred labels when they do not fit; long body scrolls while title, error and actions stay visible (K8) | n/a | focus kept inside the dialog | n/a | confirm pending: spinner, label kept, close, cancel and scrim inert (K8) | error stays in the dialog as a live danger notice (K8) |
 | 9 | BottomSheet | 16 dp top corners, drag handle, 48 dp rows, padding 24 dp, scrim (K8) | n/a | focus kept in the row or field | n/a | two skeleton rows with a hidden busy label; 150 ms delay and 400 ms minimum display once shown, like `Skeleton` (K8) | search sheet shows a status line and the way on (`BottomSheetRow`) (K8) |
 | 10 | Notice | mockup (4 levels; K7 builds info, good, warning, danger with icon shape and loud fill) | n/a | n/a | n/a | n/a | this *is* the error/warning/danger carrier; exists: `ui/components/Notice.kt` with four levels and live region only with `announce` |
 | 11 | Chip, segment | mockup (off/on); K6b: chip selected = `accent` border/text/check, segment solid `accent` + `on-accent`; 48 dp targets | new: chip press overlay; segment option press overlay (K6b) | spec: 2 dp ring, 2 dp offset; segment ring around the control (K6b) | new: count 0 not offered unless pressed (spec); chip disabled `dis-bg` / `dis-fg` (K6b) | n/a | n/a |
@@ -189,9 +189,14 @@ as danger `Notice`s above the Save bar; row 7 fields with the error icon under t
 oxygen plus helium over 100 %, measured by twice), the inline `edited · recording` hint with its quiet small button, and
 the loading skeleton (real group headings and labels, grey value blocks in the field looks, no Save bar); row 16 loading
 through `Skeleton` (150 ms delay, 400 ms minimum); empty sections for no participants, no cylinders, no site and no lead
-with their Add actions; the not-found `Tile` with `Try again`. The form's sheets and dialogs (A-14a to A-14e) still use
-the old Material components and follow in S4b. Offline for the form itself is unreachable (local-first). Status stays
-`old` until the design critique on a running-app capture with the approved frame side by side.
+with their Add actions; the not-found `Tile` with `Try again`. S4b (FAH-782) completes rows 8 and 9 for Dive edit: the
+add-participant sheet's role chips, search hint, searching status with skeleton rows (150 ms delay), offline info notice,
+failed warning notice, no-match/no-other-divers notes and privacy footer; the role sheet and site picker's radio rows
+(22 dp ring, 10 dp dot, 48 dp row, press and focus) that apply and close, the site no-match "Clear the search"; the date
+dialog's Material calendar inside kit chrome; the time dialog's two 96 × 72 dp fields with minute/hour error as Set's
+disabled reason text and the 24-hour note when valid; the leave dialog with quiet "Keep editing" and danger "Discard",
+stacked full width with centred labels at 2.0×. New text is only the date/time dialog labels, note and errors. Offline for the form itself is unreachable (local-first).
+Status stays `old` until the design critique on a running-app capture with the approved frame side by side.
 
 Dive edit ([FAH-767/mockup.html](FAH-767/mockup.html)): row 2 `Button` Save disabled with the reason as text ("No changes to save."), pending ("Saving"), and
 enabled; a failed save and cylinder errors as danger notices above the Save bar; row 7 fields with error (text plus icon below: end pressure above start,
