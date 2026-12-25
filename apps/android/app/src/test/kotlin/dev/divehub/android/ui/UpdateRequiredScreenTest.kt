@@ -27,9 +27,11 @@ class UpdateRequiredScreenTest {
     fun `an old app is told to update and is not offered sign-in`() {
         render()
 
+        compose.onNodeWithText("DiveHub").assertIsDisplayed()
         compose.onNodeWithText("Update DiveHub").assertIsDisplayed()
         compose.onNodeWithText("This server needs a newer version of the app. Update DiveHub to keep using it.").assertIsDisplayed()
         compose.onNodeWithText("Sign in").assertDoesNotExist()
+        compose.onNodeWithText("Open the releases page").assertDoesNotExist()
         capture("update_required.png")
     }
 
@@ -38,15 +40,26 @@ class UpdateRequiredScreenTest {
     fun `the update state is translated into German`() {
         render()
 
+        compose.onNodeWithText("DiveHub").assertIsDisplayed()
         compose.onNodeWithText("DiveHub aktualisieren").assertIsDisplayed()
         compose.onNodeWithText("Dieser Server braucht eine neuere Version der App. Aktualisiere DiveHub, um sie weiter zu nutzen.").assertIsDisplayed()
         compose.onNodeWithText("Anmelden").assertDoesNotExist()
         capture("update_required_de.png")
     }
 
-    private fun render() {
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    fun `the update state follows the dark scheme`() {
+        render(darkTheme = true)
+
+        compose.onNodeWithText("DiveHub").assertIsDisplayed()
+        compose.onNodeWithText("Update DiveHub").assertIsDisplayed()
+        capture("update_required_en_dark.png")
+    }
+
+    private fun render(darkTheme: Boolean = false) {
         compose.setContent {
-            DiveHubTheme(darkTheme = false) {
+            DiveHubTheme(darkTheme = darkTheme) {
                 UpdateRequiredScreen()
             }
         }

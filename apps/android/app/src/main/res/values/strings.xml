@@ -810,6 +810,7 @@
     <string name="pending_discard_sign_out">Discard and sign out</string>
     <string name="pending_discard_change_instance">Discard and change instance</string>
     <string name="pending_still_waiting">Some changes still wait. They may need a decision or another try.</string>
+    <string name="pending_syncing_wait">Syncing. The other buttons wait until it finishes.</string>
     <plurals name="pending_sign_in_title">
         <item quantity="one">%1$d change belongs to another account</item>
         <item quantity="other">%1$d changes belong to another account</item>
@@ -845,6 +846,7 @@
     <string name="queued_change_not_sent">Couldn’t be sent</string>
     <string name="conflict_use_server">Use the server’s for everything</string>
     <string name="conflict_resolve_failed">Your choice couldn’t be saved. Try again.</string>
+    <string name="conflict_saving">Saving your choice.</string>
     <string name="conflict_field_notes">Notes</string>
     <string name="conflict_field_site">Dive site</string>
     <string name="conflict_field_start">Start</string>
