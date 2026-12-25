@@ -9,15 +9,17 @@ import dev.divehub.android.AppContainer
 import dev.divehub.android.ui.followStoreWrites
 import dev.divehub.api.models.DiveView
 import dev.divehub.api.models.NeighboursView
+import dev.divehub.api.models.NeighboursViewNext
+import dev.divehub.api.models.NeighboursViewPrevious
 import dev.divehub.api.models.RecordingSamplesView
 import dev.divehub.shared.DiveHubException
 import dev.divehub.shared.NoAnswerException
 import dev.divehub.shared.dive.DiveRepository
 import dev.divehub.shared.dive.profileRecording
+import dev.divehub.shared.logbook.DiveLogbook
 import dev.divehub.shared.logbook.LogbookFilter
 import dev.divehub.shared.logbook.ProviderDirectory
 import dev.divehub.shared.logbook.StoredDive
-import dev.divehub.shared.logbook.StoreLogbook
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +56,11 @@ data class DiveDetailUiState(
     val previousDive: NeighbourDive? = null,
     /** The next Dive's page, read ahead so a swipe drags its content in instead of a blank page (FAH-421). */
     val nextDive: NeighbourDive? = null,
+    /**
+     * The new current Dive's adjacent pages are still being read after a neighbour step published it from memory;
+     * a swipe onto an empty page in that window is remembered and applied when the result lands (FAH-866).
+     */
+    val neighboursPending: Boolean = false,
     val samples: RecordingSamplesView? = null,
     /** A stored profile that no longer decodes leaves the rest of the page standing. */
     val samplesError: String? = null,
@@ -75,7 +82,7 @@ data class DiveDetailUiState(
  * checkpoint decide what the page says about staleness. Every query's maths lives in `shared/dive`.
  */
 class DiveDetailViewModel(
-    private val store: StoreLogbook,
+    private val store: DiveLogbook,
     private val api: DiveRepository,
     private val revision: StateFlow<Long>,
     private val offlineState: StateFlow<Boolean>,
@@ -103,10 +110,71 @@ class DiveDetailViewModel(
     }
 
     fun openNeighbour(diveId: String) {
-        // A neighbour move is the same screen changing content, not a new destination: keep the current Dive on
-        // screen until the next one is fully read, so the swap never flashes a blank page or a spinner (FAH-421).
+        // The page the swipe dragged in already holds this Dive and its profile: publish it at once, then read the
+        // new neighbours in the background, so the pager re-anchors within a frame or two (FAH-866). A neighbour
+        // whose page is not the list's previous/next (a store write moved the list, or a missing page) is read first
+        // as before.
+        val live = _state.value
+        val remembered = rememberedNeighbour(live, diveId)
+        if (remembered != null) {
+            publishFromMemory(live, remembered.first, remembered.second)
+            load(diveId, reset = false)
+            refresh(diveId)
+            return
+        }
         load(diveId, reset = false)
         refresh(diveId)
+    }
+
+    /** The remembered page for [diveId] only when the live list still says it is that Dive's previous or next (ADR 0042). */
+    private fun rememberedNeighbour(live: DiveDetailUiState, diveId: String): Pair<NeighbourDive, Boolean>? {
+        if (live.neighbours?.previous?.id == diveId && live.previousDive?.dive?.id == diveId) {
+            return live.previousDive to true
+        }
+        if (live.neighbours?.next?.id == diveId && live.nextDive?.dive?.id == diveId) {
+            return live.nextDive to false
+        }
+        return null
+    }
+
+    /**
+     * Publishes [target] as the current Dive from its swipe page: the Dive, its stored profile and the old current as
+     * the one known adjacent page, in one update. The other adjacent page is read next; the old list's pages are never
+     * carried over (a stale next would be the target itself). The profile stays cached, so it is not decoded again.
+     */
+    private fun publishFromMemory(live: DiveDetailUiState, target: NeighbourDive, fromPrevious: Boolean) {
+        val diveId = target.dive.id
+        val oldCurrent = live.dive?.let { dive ->
+            NeighbourDive(dive, live.syncedAt, ProfileRead(live.samples, live.samplesPending, live.samplesError))
+        }
+        val previousDive = if (fromPrevious) null else oldCurrent
+        val nextDive = if (fromPrevious) oldCurrent else null
+        val neighbours = live.neighbours?.takeIf { it.position != null }?.let { list ->
+            val oldId = live.dive?.id
+            NeighboursView(
+                previous = if (fromPrevious) null else oldId?.let { NeighboursViewPrevious(it) },
+                next = if (fromPrevious) oldId?.let { NeighboursViewNext(it) } else null,
+                position = list.position!! + if (fromPrevious) -1 else 1,
+                total = list.total,
+            )
+        }
+        trimProfiles(target.dive, previousDive?.dive, nextDive?.dive)
+        _state.value = live.copy(
+            diveId = diveId,
+            loading = false,
+            dive = target.dive,
+            samples = target.profile.samples,
+            samplesPending = target.profile.samplesPending,
+            samplesError = target.profile.samplesError,
+            syncedAt = target.syncedAt,
+            neighbours = neighbours,
+            previousDive = previousDive,
+            nextDive = nextDive,
+            neighboursPending = true,
+            offline = offlineState.value,
+            connected = connectedState.value,
+            error = null,
+        )
     }
 
     fun retry() {
@@ -177,6 +245,7 @@ class DiveDetailViewModel(
                     neighbours = null,
                     previousDive = null,
                     nextDive = null,
+                    neighboursPending = false,
                     samples = null,
                     samplesPending = false,
                     samplesError = null,
@@ -207,6 +276,7 @@ class DiveDetailViewModel(
                     neighbours = read.neighbours,
                     previousDive = read.previousDive,
                     nextDive = read.nextDive,
+                    neighboursPending = false,
                     syncedAt = stored.syncedAt,
                     offline = offlineState.value,
                     connected = connectedState.value,
@@ -237,10 +307,18 @@ class DiveDetailViewModel(
             }
             // The adjacent pages refresh once the list answers, without holding the page back on an API-backed filter.
             val read = readNeighbours(stored)
-            if (read != null && stillOpen(diveId)) {
+            if (!stillOpen(diveId)) return
+            if (read != null) {
                 _state.update {
-                    it.copy(neighbours = read.neighbours, previousDive = read.previousDive, nextDive = read.nextDive)
+                    it.copy(
+                        neighbours = read.neighbours,
+                        previousDive = read.previousDive,
+                        nextDive = read.nextDive,
+                        neighboursPending = false,
+                    )
                 }
+            } else {
+                _state.update { it.copy(neighboursPending = false) }
             }
         }
         if (!stillOpen(diveId)) return
@@ -335,7 +413,18 @@ class DiveDetailViewModel(
         if (observing != null) return
         observing = viewModelScope.launch {
             revision.followStoreWrites().collect {
-                _state.value.diveId?.let { id -> load(id, reset = false) }
+                _state.value.diveId?.let { id ->
+                    // A write during the memory-published gap invalidates the optimistic adjacent pages: the list may
+                    // have moved, so drop them until the reread answers instead of showing or opening a wrong Dive.
+                    _state.update {
+                        if (it.neighboursPending) {
+                            it.copy(neighbours = null, previousDive = null, nextDive = null)
+                        } else {
+                            it
+                        }
+                    }
+                    load(id, reset = false)
+                }
             }
         }
         offlineJob = viewModelScope.launch {

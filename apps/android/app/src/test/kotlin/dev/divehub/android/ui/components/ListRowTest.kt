@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -114,6 +115,81 @@ class ListRowTest {
         compose.onNodeWithText("Needs a connection.").assertIsDisplayed()
         compose.onNodeWithText("Export data").performTouchInput { click() }
         assertEquals(1, clicks)
+    }
+
+    @Test
+    fun `a settings row shows its status content and hides the chevron when asked`() {
+        var clicks = 0
+        render {
+            Tile {
+                SettingsRow(
+                    title = "Sync now",
+                    icon = R.drawable.ic_refresh_cw,
+                    showChevron = false,
+                    onClick = { clicks += 1 },
+                ) {
+                    Text("Syncing…")
+                }
+            }
+        }
+
+        compose.onNodeWithText("Syncing…").assertIsDisplayed()
+        compose.onNodeWithText("Sync now").assertHasClickAction().performClick()
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun `a settings row puts a trailing action beside its text`() {
+        var clicks = 0
+        render {
+            SettingsRow(
+                title = "Instance",
+                subtitle = "https://dive.example",
+                icon = R.drawable.ic_globe,
+                trailing = {
+                    Button(text = "Check again", onClick = { clicks += 1 }, variant = ButtonVariant.Quiet, small = true)
+                },
+            ) {
+                Text("Not reachable")
+            }
+        }
+
+        compose.onNodeWithText("Not reachable").assertIsDisplayed()
+        compose.onNodeWithText("Check again").assertHasClickAction().performClick()
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun `a grouped settings tile shows rows with a hairline and a status line`() {
+        var clicks = 0
+        render {
+            SettingsTile {
+                SettingsRow(
+                    title = "Instance",
+                    subtitle = "https://dive.example",
+                    icon = R.drawable.ic_globe,
+                    showChevron = true,
+                    onClick = { clicks += 1 },
+                ) {
+                    Text("Connected")
+                }
+                SettingsRow(
+                    title = "Sync now",
+                    icon = R.drawable.ic_refresh_cw,
+                    enabled = false,
+                    dimmed = true,
+                    disabledReason = "Needs a connection.",
+                    showTopDivider = true,
+                    onClick = { clicks += 10 },
+                )
+            }
+        }
+
+        compose.onNodeWithText("Connected").assertIsDisplayed()
+        compose.onNodeWithText("Needs a connection.").assertIsDisplayed()
+        compose.onNodeWithText("Instance").performClick()
+        assertEquals(1, clicks)
+        compose.onNodeWithText("Sync now").assertIsNotEnabled()
     }
 
     @Test

@@ -43,6 +43,7 @@ private val NoticeIcon = 20.dp
 private val NoticeIconMax = 28.dp
 private val NoticeVerticalPadding = 10.dp
 private val NoticeTitleGap = 2.dp
+private val NoticeFooterGap = 6.dp
 private val NoticeBodyStyle: TextStyle = DiveHubText.body.copy(
     lineBreak = LineBreak.Paragraph,
     hyphens = Hyphens.Auto,
@@ -60,7 +61,8 @@ private val NoticeBodyStyle: TextStyle = DiveHubText.body.copy(
  * notice that was already there when the page loaded. Danger is an assertive alert; the other levels are polite status
  * messages. [title] and [action] follow the approved frames:
  * a short tone-coloured lead line and a quiet action at the end of the row; the icon scales with the font scale up to
- * 28 dp so it stays beside a large first line.
+ * 28 dp so it stays beside a large first line. [footer] sits under the text inside the notice's filled column, for a
+ * quiet sentence or a small retry below the body (Home's Next step and refresh notices, F3).
  */
 @Composable
 fun Notice(
@@ -71,6 +73,7 @@ fun Notice(
     loud: Boolean = false,
     announce: Boolean = false,
     action: (@Composable () -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
 ) {
     val background = when (level) {
         NoticeLevel.Info -> DiveHubColors.infoBg
@@ -106,23 +109,27 @@ fun Notice(
             modifier = Modifier.size(iconSize),
             tint = tone,
         )
-        Column(
-            Modifier
-                .weight(1f)
-                .semantics(mergeDescendants = true) {
+        Column(Modifier.weight(1f)) {
+            Column(
+                Modifier.semantics(mergeDescendants = true) {
                     if (announce) setLiveRegion(level)
                 },
-        ) {
-            title?.let {
-                Text(it, style = DiveHubText.bodyStrong, color = tone)
-                Spacer(Modifier.height(NoticeTitleGap))
+            ) {
+                title?.let {
+                    Text(it, style = DiveHubText.bodyStrong, color = tone)
+                    Spacer(Modifier.height(NoticeTitleGap))
+                }
+                Text(
+                    text,
+                    style = NoticeBodyStyle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Start,
+                )
             }
-            Text(
-                text,
-                style = NoticeBodyStyle,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Start,
-            )
+            footer?.let {
+                Spacer(Modifier.height(NoticeFooterGap))
+                it()
+            }
         }
         action?.invoke()
     }

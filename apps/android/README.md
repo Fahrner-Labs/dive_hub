@@ -416,21 +416,23 @@ estimate beside a real zero (`loadings_missing_zero.png`).
 
 ## Settings and the bottom bar (T3)
 
-The signed-in shell has three bottom-bar places — Logbook, Tools and Settings (`ui/navigation/DiveHubBottomBar.kt`) —
-and a Dive is pushed above the place that opened it, never into the bar; the bar stays on that place selected. A switch uses `saveState`/`restoreState`, so
+The signed-in shell has two bottom-bar places — Logbook and Plan, the tools route (`ui/navigation/DiveHubBottomBar.kt`) — and Settings is a
+pushed page reached from the account menu in each top-level bar (FAH-776); a Dive is pushed above the place that opened it,
+never into the bar; the bar stays on that place selected. A switch uses `saveState`/`restoreState`, so
 the logbook comes back where the User left it: its saved scroll position, or the Dive's row when a server-answered
 filter still has pages to append (loaded up to that row, then scrolled to it). Back from the logbook (the `main`
 graph's start destination) leaves the app and never walks back through sign-in.
 
-The settings screen (`ui/settings/`) is a grouped M3 list: **Connection** shows the instance from
-`PreferencesInstanceUrlStore`, its live sync state (FAH-342), and "Sync now", which reuses the logbook's `SyncLine`
+The settings screen (`ui/settings/`) is a pushed page of grouped kit tiles (FAH-776): **Connection** shows the instance
+from `PreferencesInstanceUrlStore`, its live sync state (FAH-342), and "Sync now", which reuses the logbook's `SyncLine`
 source (`sync_state.lastFullSyncAt` and the refresher's offline flag) and runs the same guarded `refreshNow` path as the
-periodic worker; "Change instance" asks first, then signs out, wipes the local data and forgets the
+periodic worker; a change of instance asks in the kit `Dialog`, then signs out, wipes the local data and forgets the
 address so the app asks for an instance again ([settings/SettingsRepository.kt](shared/src/commonMain/kotlin/dev/divehub/shared/settings/SettingsRepository.kt)).
-**Account** shows the `/api/me` e-mail and owns sign-out, which used to sit on the logbook app bar; it wipes the
-session and the graph pops to sign-in.
-**About** shows `versionName (versionCode)` from `BuildConfig` (real values stamped by the release lane, ADR 0077) and
-opens the bundled Poppins OFL licence from `assets/licenses/`.
+**Logbook** shows the scanner entry when both the build and server allow it; **Account** shows the `/api/me` name and
+e-mail and owns sign-out in its confirm dialog; **About** shows `versionName (versionCode)` from `BuildConfig` (real
+values stamped by the release lane, ADR 0077) and opens the bundled licences from `assets/licenses/`. The top-level top
+bars open the account menu (kit `BottomSheet`: account header, Settings, Sign out). The Safety group and Dive limits row
+belong to FAH-800.
 
-EN and DE strings are in the app resources; the four light/dark frames and the three bottom-bar frames are Roborazzi
-records (`SettingsScreenshotTest`, `BottomBarScreenshotTest`).
+EN and DE strings are in the app resources; the Settings, account-menu and bottom-bar states are Roborazzi records
+(`SettingsScreenshotTest`, `AccountMenuScreenshotTest`, `BottomBarScreenshotTest`).

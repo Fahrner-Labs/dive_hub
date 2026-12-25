@@ -3,6 +3,7 @@ package dev.divehub.android.ui.settings
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -160,7 +161,7 @@ class SettingsScreenshotTest {
         render(darkTheme = false)
 
         compose.onNodeWithText("Every 15\u00A0min").performScrollTo().performClick()
-        compose.onNodeWithText("60\u00A0min").assertIsDisplayed()
+        compose.onNodeWithText("60\u00A0min").performScrollTo().assertIsDisplayed()
         capture("settings_polling_interval_narrow_2x.png")
     }
 
@@ -170,6 +171,66 @@ class SettingsScreenshotTest {
 
         compose.onNodeWithText("Offline · 18 Nov 2026, 13:00").assertIsDisplayed()
         capture("settings_offline_en_light.png")
+    }
+
+    @Test
+    fun `settings syncing shows the spinner and syncing text on the sync row`() {
+        render(darkTheme = false, syncing = true)
+
+        compose.onNodeWithText("Syncing…").assertIsDisplayed()
+        capture("settings_syncing_en_light.png")
+    }
+
+    @Test
+    fun `settings before the first sync says it is not synced yet`() {
+        render(darkTheme = false, connected = false, syncedAt = null)
+
+        compose.onNodeWithText("Offline. Not synced yet.").assertIsDisplayed()
+        compose.onNodeWithText("Needs a connection.").assertIsDisplayed()
+        capture("settings_never_en_light.png")
+    }
+
+    @Test
+    fun `long instance, name and email wrap in settings`() {
+        render(
+            darkTheme = false,
+            instance = "https://dive-hub.tauchclub-rotes-meer-hurghada.example.org",
+            name = "Mira Tester-Hartmann von Seefeld",
+            email = "mira.tester-hartmann@tauchclub-rotes-meer.example.org",
+        )
+
+        compose.onNodeWithText("Mira Tester-Hartmann von Seefeld · mira.tester-hartmann@tauchclub-rotes-meer.example.org")
+            .performScrollTo()
+            .assertIsDisplayed()
+        capture("settings_long_en_light.png")
+    }
+
+    @Test
+    fun `the change instance dialog uses the kit dialog`() {
+        render(darkTheme = false)
+
+        compose.onNodeWithText("Instance").performClick()
+        compose.onNodeWithText("Changing the instance signs you out and clears the local data on this device.")
+            .assertIsDisplayed()
+        compose.onNode(isDialog()).captureRoboImage("src/test/screenshots/settings_change_instance_en_light.png")
+    }
+
+    @Test
+    fun `the sign out dialog uses the kit dialog`() {
+        render(darkTheme = false)
+
+        compose.onNodeWithText("Sign out").performScrollTo().performClick()
+        compose.onNodeWithText("Signing out removes the session and the local data from this device.").assertIsDisplayed()
+        compose.onNode(isDialog()).captureRoboImage("src/test/screenshots/settings_sign_out_en_light.png")
+    }
+
+    @Test
+    fun `the licences dialog scrolls the long text`() {
+        render(darkTheme = false)
+
+        compose.onNodeWithText("Open-source licences").performScrollTo().performClick()
+        compose.onNodeWithText("SIL OPEN FONT LICENSE", substring = true).assertIsDisplayed()
+        compose.onNode(isDialog()).captureRoboImage("src/test/screenshots/settings_licenses_en_light.png")
     }
 
     @Test
@@ -292,18 +353,25 @@ class SettingsScreenshotTest {
         darkTheme: Boolean,
         connected: Boolean = true,
         offline: Boolean = false,
+        syncing: Boolean = false,
+        syncedAt: String? = "2026-11-18T12:00:00Z",
         showScan: Boolean = false,
+        instance: String = "https://dive.example",
+        name: String = "Elena",
+        email: String = "elena@example.com",
     ) {
         compose.setContent {
             DiveHubTheme(darkTheme = darkTheme) {
                 SettingsScreen(
                     state = SettingsUiState(
-                        instanceUrl = "https://dive.example",
-                        syncedAt = "2026-11-18T12:00:00Z",
+                        instanceUrl = instance,
+                        syncedAt = syncedAt,
                         connected = connected,
                         offline = offline,
+                        syncing = syncing,
                     ),
-                    email = "elena@example.com",
+                    email = email,
+                    name = name,
                     versionName = "0.1.0",
                     versionCode = 1001,
                     onChangeInstance = {},
@@ -313,6 +381,7 @@ class SettingsScreenshotTest {
                     showScan = showScan,
                     onOpenScan = {},
                     onSetPollingInterval = {},
+                    onBack = {},
                 )
             }
         }

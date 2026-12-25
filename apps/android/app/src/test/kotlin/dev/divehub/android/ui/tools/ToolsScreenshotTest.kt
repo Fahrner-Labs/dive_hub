@@ -1,17 +1,24 @@
 package dev.divehub.android.ui.tools
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.down
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.divehub.android.ui.AccountMenuModel
 import dev.divehub.android.ui.DiveHubTheme
+import dev.divehub.android.ui.LocalAccountMenu
 import dev.divehub.shared.planning.PlanningSacResult
 import dev.divehub.shared.planning.PlanningSacSource
 import dev.divehub.shared.tools.BottomTimeToolInput
@@ -114,13 +121,11 @@ class ToolsScreenshotTest {
     @Test
     fun `the index lists every tool and opens it`() {
         val opened = mutableListOf<ToolPage>()
-        compose.setContent {
-            DiveHubTheme(darkTheme = false) {
-                ToolsIndexScreen(onOpen = { opened += it })
-            }
-        }
+        renderIndex { opened += it }
 
-        compose.onNodeWithText("Gas numbers").assertIsDisplayed()
+        compose.onNodeWithText("Plan").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Account menu").assertIsDisplayed()
+        compose.onNodeWithText("Gas numbers").assertIsDisplayed().assertHeightIsAtLeast(64.dp)
         compose.onNodeWithText("MOD, best mix and bottom time.").assertIsDisplayed()
         compose.onNodeWithText("Gas plan").assertIsDisplayed()
         compose.onNodeWithText("Plan the gas for every level and Diver.").assertIsDisplayed()
@@ -139,20 +144,47 @@ class ToolsScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    fun `the index in dark`() {
+        renderIndex(darkTheme = true)
+
+        compose.onNodeWithText("Plan").assertIsDisplayed()
+        capture("tools_index_dark.png")
+    }
+
+    @Test
     @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
     fun `the index in German keeps every purpose on one line`() {
-        compose.setContent {
-            DiveHubTheme(darkTheme = false) {
-                ToolsIndexScreen(onOpen = {})
-            }
-        }
+        renderIndex()
 
+        compose.onNodeWithText("Planen").assertIsDisplayed()
         compose.onNodeWithText("Gaszahlen").assertIsDisplayed()
         compose.onNodeWithText("MOD, bestes Gemisch und Grundzeit.").assertIsDisplayed()
         compose.onNodeWithText("Plane Gas für jede Ebene und Taucher.").assertIsDisplayed()
         compose.onNodeWithText("Schätze das Blei, das du brauchst.").assertIsDisplayed()
         compose.onNodeWithText("Belastung deiner letzten Tauchgänge.").assertIsDisplayed()
         capture("tools_index_de.png")
+    }
+
+    @Test
+    fun `a pressed tool row shows the press overlay`() {
+        renderIndex()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Gas plan").performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(120)
+        capture("tools_index_pressed.png")
+    }
+
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `the index at 320 dp and 200 percent in German wraps without clipping`() {
+        renderIndex()
+
+        compose.onNodeWithText("Planen").assertIsDisplayed()
+        compose.onNodeWithText("Gasplanung").assertIsDisplayed()
+        compose.onNodeWithText("Belastung deiner letzten Tauchgänge.").assertIsDisplayed()
+        capture("tools_index_narrow_2x_de.png")
     }
 
     @Test
@@ -174,6 +206,21 @@ class ToolsScreenshotTest {
         compose.onNodeWithContentDescription("Back").assertIsDisplayed().performClick()
 
         assertEquals(1, backs)
+    }
+
+    private fun renderIndex(darkTheme: Boolean = false, onOpen: (ToolPage) -> Unit = {}) {
+        val account = AccountMenuModel(
+            name = "Mira Tester",
+            email = "mira@example.org",
+            instanceUrl = "https://dive.example",
+        )
+        compose.setContent {
+            DiveHubTheme(darkTheme = darkTheme) {
+                CompositionLocalProvider(LocalAccountMenu provides account) {
+                    ToolsIndexScreen(onOpen = onOpen)
+                }
+            }
+        }
     }
 
     private fun render(state: ToolsUiState) {

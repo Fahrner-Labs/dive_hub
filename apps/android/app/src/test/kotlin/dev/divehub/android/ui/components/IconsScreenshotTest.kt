@@ -127,6 +127,14 @@ class IconsScreenshotTest {
             "eye" to R.drawable.ic_eye,
             "eye-off" to R.drawable.ic_eye_off,
             "circle-alert" to R.drawable.ic_circle_alert,
+            "qr-code" to R.drawable.ic_qr_code,
+            "file-text" to R.drawable.ic_file_text,
+            "bug" to R.drawable.ic_bug,
+            "gauge" to R.drawable.ic_gauge,
+            "clipboard-list" to R.drawable.ic_clipboard_list,
+            "weight" to R.drawable.ic_weight,
+            "activity" to R.drawable.ic_activity,
+            "server" to R.drawable.ic_server,
         )
     }
 }

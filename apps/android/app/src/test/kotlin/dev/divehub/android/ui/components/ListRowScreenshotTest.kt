@@ -95,6 +95,12 @@ class ListRowScreenshotTest {
         capture("list_row_narrow_2x_de_light.png")
     }
 
+    @Test
+    fun `grouped settings tile with a status line and disabled row in light`() {
+        render(darkTheme = false) { SettingsTileSpecimen() }
+        capture("list_row_settings_tile_light.png")
+    }
+
     private fun emitStates(pressed: MutableInteractionSource, focused: MutableInteractionSource) {
         compose.runOnIdle {
             pressed.tryEmit(PressInteraction.Press(Offset.Zero))
@@ -166,6 +172,45 @@ class ListRowScreenshotTest {
                     icon = R.drawable.ic_download,
                     enabled = false,
                     disabledReason = "Needs a connection.",
+                    showTopDivider = true,
+                    onClick = {},
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun SettingsTileSpecimen() {
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Caption("Settings tile: status content, chevron, hairline and disabled reason")
+            SettingsTile {
+                SettingsRow(
+                    title = "Instance",
+                    subtitle = "https://dive.example",
+                    icon = R.drawable.ic_globe,
+                    showChevron = true,
+                    onClick = {},
+                ) {
+                    Text("Connected", style = DiveHubText.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                SettingsRow(
+                    title = "Sync now",
+                    icon = R.drawable.ic_refresh_cw,
+                    enabled = false,
+                    dimmed = true,
+                    disabledReason = "Needs a connection.",
+                    showChevron = false,
+                    showTopDivider = true,
+                    onClick = {},
+                )
+                SettingsRow(
+                    title = "Polling interval",
+                    subtitle = "Every 15 min",
+                    icon = R.drawable.ic_clock,
+                    showChevron = true,
                     showTopDivider = true,
                     onClick = {},
                 )

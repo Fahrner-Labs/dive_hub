@@ -71,12 +71,6 @@ class BottomBarScreenshotTest {
     }
 
     @Test
-    fun `settings selected`() {
-        render(AppTab.Settings)
-        capture("bottom_bar_settings.png")
-    }
-
-    @Test
     fun `five destination layout frame only, icons follow icons_md`() {
         compose.setContent {
             DiveHubTheme(darkTheme = false) {
@@ -107,12 +101,11 @@ class BottomBarScreenshotTest {
                             BottomBarItem(R.drawable.ic_book, "Logbook", selected = true, onClick = {}),
                             BottomBarItem(
                                 R.drawable.ic_wrench,
-                                "Tools",
+                                "Plan",
                                 selected = false,
                                 onClick = {},
                                 interactionSource = focusSource,
                             ),
-                            BottomBarItem(R.drawable.ic_settings, "Settings", selected = false, onClick = {}),
                         ),
                     )
                 }

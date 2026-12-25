@@ -90,6 +90,174 @@ class DiveDetailViewModelTest {
     }
 
     @Test
+    fun `a neighbour step publishes the neighbour from memory before its store read`() = runTest(dispatcher) {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val store = DiveStore.create(driver)
+        try {
+            store.upsertDive(dive(id = "d1", notes = "Newest", startsAt = "2026-11-01T12:00:00.000Z"))
+            store.upsertDive(dive(id = "d2", notes = "Middle", startsAt = "2026-11-01T11:00:00.000Z"))
+            store.upsertDive(dive(id = "d3", notes = "Oldest", startsAt = "2026-11-01T10:00:00.000Z"))
+            store.upsertRecording(recording(id = "rec-d2", diveId = "d2"))
+            store.upsertSeries(series(recordingId = "rec-d2"))
+            store.saveSyncState(store.syncState().copy(lastFullSyncAt = "2026-11-01T12:00:00.000Z"))
+            val revision = MutableStateFlow(0L)
+            val gate = GatedDispatcher(dispatcher)
+            val viewModel = viewModel(StoreLogbook(store), revision, ioDispatcher = gate)
+            val states = mutableListOf<DiveDetailUiState>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.state.collect { states += it }
+            }
+
+            viewModel.open("d1")
+            advanceUntilIdle()
+            assertEquals("d2", viewModel.state.value.nextDive?.dive?.id)
+            val held = viewModel.state.value.nextDive!!
+            val opened = states.size
+
+            gate.hold()
+            viewModel.openNeighbour("d2")
+            runCurrent()
+
+            // Published at once from the page the swipe dragged in, without waiting for the store.
+            assertEquals("d2", viewModel.state.value.diveId)
+            assertEquals("d2", viewModel.state.value.dive?.id)
+            assertEquals("Middle", viewModel.state.value.dive?.notes)
+            assertSame(held.profile.samples, viewModel.state.value.samples)
+            assertEquals("d1", viewModel.state.value.previousDive?.dive?.id)
+            assertNull(viewModel.state.value.nextDive)
+            val published = states.drop(opened)
+            assertTrue(published.isNotEmpty())
+            assertTrue(published.none { it.loading })
+            assertTrue(published.none { it.dive?.id == "d2" && it.nextDive?.dive?.id == "d2" })
+            assertTrue(published.filter { it.dive?.id == "d2" }.all { it.previousDive?.dive?.id == "d1" && it.nextDive == null })
+
+            gate.disarm()
+            gate.release()
+            advanceUntilIdle()
+            assertEquals("d3", viewModel.state.value.nextDive?.dive?.id)
+            assertEquals("d1", viewModel.state.value.previousDive?.dive?.id)
+            assertEquals("Oldest", viewModel.state.value.nextDive?.dive?.notes)
+            viewModel.forget()
+        } finally {
+            driver.close()
+        }
+    }
+
+    @Test
+    fun `a store write during the memory gap drops the optimistic neighbours and lands on the list's`() = runTest(dispatcher) {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val store = DiveStore.create(driver)
+        try {
+            store.upsertDive(dive(id = "d1", notes = "Newest", startsAt = "2026-11-01T12:00:00.000Z"))
+            store.upsertDive(dive(id = "d2", notes = "Middle", startsAt = "2026-11-01T11:00:00.000Z"))
+            store.upsertDive(dive(id = "d3", notes = "Oldest", startsAt = "2026-11-01T10:00:00.000Z"))
+            store.upsertRecording(recording(id = "rec-d2", diveId = "d2"))
+            store.upsertSeries(series(recordingId = "rec-d2"))
+            store.saveSyncState(store.syncState().copy(lastFullSyncAt = "2026-11-01T12:00:00.000Z"))
+            val revision = MutableStateFlow(0L)
+            val gate = GatedDispatcher(dispatcher)
+            val viewModel = viewModel(StoreLogbook(store), revision, ioDispatcher = gate)
+            val states = mutableListOf<DiveDetailUiState>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.state.collect { states += it }
+            }
+
+            viewModel.open("d1")
+            advanceUntilIdle()
+            assertEquals("d2", viewModel.state.value.nextDive?.dive?.id)
+
+            gate.hold()
+            viewModel.openNeighbour("d2")
+            runCurrent()
+            assertEquals("d2", viewModel.state.value.dive?.id)
+            assertEquals("d1", viewModel.state.value.previousDive?.dive?.id)
+            assertNull(viewModel.state.value.nextDive)
+            assertTrue(viewModel.state.value.neighboursPending)
+
+            // A sync lands during the gap: a newly stored Dive now sits between d1 and d2, so d1 is no longer d2's
+            // previous in the list. The optimistic page must not be shown or opened as d2's neighbour (ADR 0042).
+            store.upsertDive(dive(id = "dx", notes = "Inserted", startsAt = "2026-11-01T11:30:00.000Z"))
+            val written = states.size
+            revision.value = 1
+            advanceTimeBy(300)
+            runCurrent()
+
+            assertEquals("d2", viewModel.state.value.dive?.id)
+            assertNull(viewModel.state.value.previousDive)
+            assertNull(viewModel.state.value.nextDive)
+            assertNull(viewModel.state.value.neighbours)
+            assertTrue(viewModel.state.value.neighboursPending)
+            assertTrue(states.drop(written).none { it.previousDive?.dive?.id == "d1" || it.nextDive?.dive?.id == "d2" })
+
+            gate.disarm()
+            gate.release()
+            advanceUntilIdle()
+
+            assertEquals("dx", viewModel.state.value.previousDive?.dive?.id)
+            assertEquals("d3", viewModel.state.value.nextDive?.dive?.id)
+            assertEquals("dx", viewModel.state.value.neighbours?.previous?.id)
+            assertEquals("d3", viewModel.state.value.neighbours?.next?.id)
+            assertEquals(3, viewModel.state.value.neighbours?.position)
+            assertEquals(4, viewModel.state.value.neighbours?.total)
+            assertFalse(viewModel.state.value.neighboursPending)
+            viewModel.forget()
+        } finally {
+            driver.close()
+        }
+    }
+
+    @Test
+    fun `a store write during the gap makes the list's next Dive the new current's next`() = runTest(dispatcher) {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val store = DiveStore.create(driver)
+        try {
+            store.upsertDive(dive(id = "d1", notes = "Newest", startsAt = "2026-11-01T12:00:00.000Z"))
+            store.upsertDive(dive(id = "d2", notes = "Middle", startsAt = "2026-11-01T11:00:00.000Z"))
+            store.upsertDive(dive(id = "d3", notes = "Oldest", startsAt = "2026-11-01T10:00:00.000Z"))
+            store.upsertRecording(recording(id = "rec-d2", diveId = "d2"))
+            store.upsertSeries(series(recordingId = "rec-d2"))
+            store.saveSyncState(store.syncState().copy(lastFullSyncAt = "2026-11-01T12:00:00.000Z"))
+            val revision = MutableStateFlow(0L)
+            val gate = GatedDispatcher(dispatcher)
+            val viewModel = viewModel(StoreLogbook(store), revision, ioDispatcher = gate)
+            val states = mutableListOf<DiveDetailUiState>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.state.collect { states += it }
+            }
+
+            viewModel.open("d1")
+            advanceUntilIdle()
+            assertEquals("d2", viewModel.state.value.nextDive?.dive?.id)
+
+            gate.hold()
+            viewModel.openNeighbour("d2")
+            runCurrent()
+            assertEquals("d2", viewModel.state.value.dive?.id)
+            assertNull(viewModel.state.value.nextDive)
+
+            // A sync lands during the gap with a Dive between d2 and d3: d2's next in the list is now dx, not d3.
+            store.upsertDive(dive(id = "dx", notes = "Inserted", startsAt = "2026-11-01T10:30:00.000Z"))
+            val written = states.size
+            revision.value = 1
+            advanceTimeBy(300)
+            runCurrent()
+            assertNull(viewModel.state.value.nextDive)
+
+            gate.disarm()
+            gate.release()
+            advanceUntilIdle()
+
+            assertEquals("dx", viewModel.state.value.nextDive?.dive?.id)
+            assertEquals("dx", viewModel.state.value.neighbours?.next?.id)
+            assertEquals("d1", viewModel.state.value.previousDive?.dive?.id)
+            assertTrue(states.drop(written).none { it.dive?.id == "d2" && it.nextDive?.dive?.id == "d3" })
+            viewModel.forget()
+        } finally {
+            driver.close()
+        }
+    }
+
+    @Test
     fun `a neighbour step never blanks the page and reads the adjacent pages ahead`() = runTest(dispatcher) {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         val store = DiveStore.create(driver)
@@ -591,11 +759,15 @@ class DiveDetailViewModelTest {
         assertTrue(predicate())
     }
 
-    private fun dive(id: String = "dive-1", notes: String) = Dive(
+    private fun dive(
+        id: String = "dive-1",
+        notes: String,
+        startsAt: String = "2026-11-01T10:00:00.000Z",
+    ) = Dive(
         id = id,
         diverId = "diver-1",
         version = 1,
-        startsAt = "2026-11-01T10:00:00.000Z",
+        startsAt = startsAt,
         durationSeconds = 3_000,
         maxDepthM = 20.0,
         utcOffsetSeconds = 3_600,

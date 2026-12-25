@@ -48,6 +48,9 @@ internal interface AppScreens {
     fun signIn()
 
     @Composable
+    fun home(onOpenDive: (String) -> Unit, onShowAll: () -> Unit)
+
+    @Composable
     fun logbook(
         focusDiveId: String?,
         focusPosition: Int?,
@@ -65,7 +68,7 @@ internal interface AppScreens {
     fun tools(page: ToolPage, onPage: (ToolPage) -> Unit, onOpenDive: (String) -> Unit)
 
     @Composable
-    fun settings(onOpenDebug: () -> Unit, onOpenScan: () -> Unit)
+    fun settings(onBack: () -> Unit, onOpenDebug: () -> Unit, onOpenScan: () -> Unit)
 
     @Composable
     fun settingsDebug(owner: ViewModelStoreOwner, onBack: () -> Unit, onOpenQueue: () -> Unit)
@@ -78,10 +81,11 @@ internal interface AppScreens {
 }
 
 /**
- * The signed-in/out graph (ADR 0079): `instance` and `signin` at the root, the `main` nested graph with `logbook` as
- * its start destination, `dive/{id}` above it, `tools` and `settings` beside it, and `settings/debug` above settings.
- * The bottom bar exposes the three top-level signed-in places and saves each tab's state; a Dive is pushed above its
- * origin, not into the bar.
+ * The signed-in/out graph (ADR 0079): `instance` and `signin` at the root, the `main` nested graph with `home` as
+ * its start destination, `logbook` and `tools` as the two shipped bar places, `dive/{id}` above any of them and
+ * `settings` pushed from the account menu, with `settings/debug` above settings. Home stays out of the bar until T1
+ * (Q10), so the bar shows only on the shipped tab places; a Dive is pushed above its origin, not into the bar, and
+ * Settings hides the bar.
  */
 @Composable
 internal fun AppNavHost(
@@ -108,7 +112,15 @@ internal fun AppNavHost(
             composable<SignInRoute> {
                 if (requestedDestination.value == SignInRoute) currentScreens.value.signIn()
             }
-            navigation<MainRoute>(startDestination = LogbookRoute) {
+            navigation<MainRoute>(startDestination = HomeRoute) {
+                composable<HomeRoute> {
+                    MainShell(navController) {
+                        currentScreens.value.home(
+                            onOpenDive = { id -> navController.navigate(DiveRoute(id)) { launchSingleTop = true } },
+                            onShowAll = { navController.navigate(LogbookRoute) { launchSingleTop = true } },
+                        )
+                    }
+                }
                 composable<LogbookRoute> { entry ->
                     MainShell(navController) {
                         val focusDive by entry.savedStateHandle
@@ -195,6 +207,7 @@ internal fun AppNavHost(
                 composable<SettingsRoute> {
                     MainShell(navController) {
                         currentScreens.value.settings(
+                            onBack = { navController.popBackStack() },
                             onOpenDebug = {
                                 navController.navigate(SettingsDebugRoute) { launchSingleTop = true }
                             },
@@ -260,12 +273,15 @@ private fun MainShell(
     content: @Composable () -> Unit,
 ) {
     val backStack by navController.currentBackStack.collectAsState()
+    val activeTabIndex = backStack.indexOfLast { tabOf(it.destination) != null }
+    val settingsIndex = backStack.indexOfFirst { it.destination.hasRoute(SettingsRoute::class) }
+    val settingsPushed = settingsIndex >= 0 && settingsIndex > activeTabIndex
     val selectedTab = backStack.asReversed().firstNotNullOfOrNull { tabOf(it.destination) }
     Scaffold(
         // The screens draw their own insets; the scaffold only makes room for the bar it draws.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (selectedTab != null) {
+            if (!settingsPushed && selectedTab != null) {
                 DiveHubBottomBar(
                     selected = selectedTab,
                     onSelect = { tab -> navController.navigateToTab(tab, onLeaveDive) },
@@ -277,12 +293,10 @@ private fun MainShell(
     }
 }
 
-/** The bottom bar's place for [destination], or null outside the three top-level signed-in screens. */
+/** The bottom bar's place for [destination], or null outside the top-level signed-in screens. */
 private fun tabOf(destination: NavDestination): AppTab? = when {
     destination.hasRoute(LogbookRoute::class) -> AppTab.Logbook
     destination.hasRoute(ToolsRoute::class) -> AppTab.Tools
-    destination.hasRoute(SettingsRoute::class) -> AppTab.Settings
-    destination.hasRoute(SettingsDebugRoute::class) -> AppTab.Settings
     else -> null
 }
 
@@ -300,8 +314,9 @@ private fun NavController.leaveDiveForLogbook(diveId: String?, position: Int?) {
 }
 
 /**
- * A bottom-bar switch keeps the logbook as the main graph's start destination and saves the tab being left, so a
- * return restores its scroll position and back from the start destination leaves the app instead of showing sign-in.
+ * A bottom-bar switch keeps the Logbook root in the stack and saves the tab being left, so a return restores its
+ * scroll position and back from the Logbook root returns to Home (the start destination; ADR 0079 amendment
+ * 2026-12-23) and back from Home leaves the app instead of showing sign-in.
  */
 private fun NavHostController.navigateToTab(tab: AppTab, onLeaveDive: () -> Unit = {}) {
     val active = currentBackStack.value.asReversed().firstNotNullOfOrNull { tabOf(it.destination) }
@@ -315,7 +330,6 @@ private fun NavHostController.navigateToTab(tab: AppTab, onLeaveDive: () -> Unit
                 popBackStack(LogbookRoute, inclusive = false)
             }
             AppTab.Tools -> popBackStack(ToolsRoute(), inclusive = false)
-            AppTab.Settings -> popBackStack(SettingsRoute, inclusive = false)
         }
         return
     }
@@ -327,7 +341,6 @@ private fun NavHostController.navigateToTab(tab: AppTab, onLeaveDive: () -> Unit
     when (tab) {
         AppTab.Logbook -> navigate(LogbookRoute, options)
         AppTab.Tools -> navigate(ToolsRoute(), options)
-        AppTab.Settings -> navigate(SettingsRoute, options)
     }
 }
 

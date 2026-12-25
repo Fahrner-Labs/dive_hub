@@ -93,6 +93,35 @@ class LogbookViewModelTest {
     }
 
     @Test
+    fun `starting for home drops a filter left from an earlier logbook visit`() = runTest(dispatcher) {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val store = DiveStore.create(driver)
+        try {
+            store.upsertDive(dive("dive-1", "2026-11-01T10:00:00.000Z").copy(findingsCount = 1))
+            store.upsertDive(dive("dive-2", "2026-11-02T10:00:00.000Z"))
+            val viewModel = viewModel(StoreLogbook(store))
+            viewModel.start("diver-1")
+            advanceUntilIdle()
+            assertEquals(2, viewModel.state.value.data?.total)
+
+            viewModel.toggle(LogbookFilter.WITH_FINDINGS)
+            advanceUntilIdle()
+            assertEquals(setOf(LogbookFilter.WITH_FINDINGS), viewModel.state.value.filters)
+            assertEquals(1, viewModel.state.value.data?.total)
+
+            viewModel.startForHome("diver-1")
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.filters.isEmpty())
+            assertEquals(2, viewModel.state.value.data?.total)
+            assertEquals(2, viewModel.state.value.data?.dives?.size)
+            viewModel.forget()
+        } finally {
+            driver.close()
+        }
+    }
+
+    @Test
     fun `a server-answered filter appends the next page`() = runTest(dispatcher) {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         val store = DiveStore.create(driver)
