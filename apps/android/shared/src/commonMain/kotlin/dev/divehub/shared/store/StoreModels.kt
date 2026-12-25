@@ -124,6 +124,16 @@ data class BodyWeight(
     val kg: Double,
 )
 
+/** One row of `equipment_item`: identity columns plus the API's EquipmentItem JSON (schedules and due inside). */
+data class EquipmentItemRow(
+    val id: String,
+    val diverId: String,
+    val version: Long,
+    val category: String,
+    val equipmentStatus: String,
+    val payloadJson: String = "{}",
+)
+
 /** Resume state of one sync phase (entity + phase), advanced inside the phase's write transaction. */
 data class SyncCheckpoint(
     val entity: String,

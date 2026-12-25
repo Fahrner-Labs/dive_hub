@@ -70,6 +70,24 @@ fun EmptyState(
 
 @Composable
 fun EmptyTile(title: String, message: String, action: @Composable () -> Unit) {
+    EmptyTileBody(title, message) {
+        CompositionLocalProvider(
+            LocalButtonStartEdge provides true,
+            LocalQuietActionAlignment provides Alignment.CenterStart,
+        ) {
+            action()
+        }
+    }
+}
+
+/** The compact empty block when the next action happens elsewhere (Gear: add gear on the web, F8): no button. */
+@Composable
+fun EmptyTile(title: String, message: String) {
+    EmptyTileBody(title, message, action = null)
+}
+
+@Composable
+private fun EmptyTileBody(title: String, message: String, action: (@Composable () -> Unit)?) {
     Tile {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
             Text(
@@ -82,12 +100,7 @@ fun EmptyTile(title: String, message: String, action: @Composable () -> Unit) {
                 style = DiveHubText.body,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            CompositionLocalProvider(
-                LocalButtonStartEdge provides true,
-                LocalQuietActionAlignment provides Alignment.CenterStart,
-            ) {
-                action()
-            }
+            action?.invoke()
         }
     }
 }

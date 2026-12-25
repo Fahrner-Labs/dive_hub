@@ -240,6 +240,7 @@ private fun refreshRoutes(path: String): RefreshReply = when {
     path.startsWith("/api/sync/changes") -> refreshFeedPage(path)
     path == "/api/divers" -> refreshJson("[${RefreshData.divers.joinToString(",")}]")
     path.startsWith("/api/divers/") && path.endsWith("/body-weights") -> refreshJson(refreshWeightsJson())
+    path.startsWith("/api/divers/") && path.endsWith("/equipment") -> refreshJson("[]")
     path.startsWith("/api/dive-sites?") -> {
         val offset = refreshQuery(path, "offset")?.toInt() ?: 0
         val limit = refreshQuery(path, "limit")?.toInt() ?: 200
@@ -1197,14 +1198,34 @@ class SyncRefreshTest {
         val harness = seededWithFeed()
         RefreshData.feedEntries += FeedEntry("device", "device-1")
         RefreshData.feedEntries += FeedEntry("dive_centre", "centre-1")
+
+        assertEquals(SyncResult.Complete, harness.engine.refresh())
+
+        assertEquals("c2", store.syncState().feedCursor)
+        // Only the feed and the paged body-weight gap (ADR 0083): no entity refetch and no list page.
+        assertEquals(
+            listOf(
+                "/api/sync/changes?cursor=c0&limit=200",
+                "/api/divers/diver-1/body-weights",
+            ),
+            harness.paths,
+        )
+    }
+
+    @Test
+    fun `an equipment hint refreshes the equipment snapshot`() = runTest {
+        val harness = seededWithFeed()
         RefreshData.feedEntries += FeedEntry("equipment_item", "item-1")
 
         assertEquals(SyncResult.Complete, harness.engine.refresh())
 
-        assertEquals("c3", store.syncState().feedCursor)
-        // Only the feed and the paged body-weight gap (ADR 0083): no entity refetch and no list page.
+        assertEquals("c1", store.syncState().feedCursor)
         assertEquals(
-            listOf("/api/sync/changes?cursor=c0&limit=200", "/api/divers/diver-1/body-weights"),
+            listOf(
+                "/api/sync/changes?cursor=c0&limit=200",
+                "/api/divers/diver-1/equipment",
+                "/api/divers/diver-1/body-weights",
+            ),
             harness.paths,
         )
     }

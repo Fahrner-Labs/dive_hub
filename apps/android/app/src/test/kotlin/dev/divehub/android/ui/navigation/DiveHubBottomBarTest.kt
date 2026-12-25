@@ -73,7 +73,7 @@ class DiveHubBottomBarTest {
     }
 
     @Test
-    fun `the bar ships home logbook and plan and no empty destination`() {
+    fun `the bar ships home logbook plan and gear and no empty destination`() {
         compose.setContent {
             DiveHubTheme(darkTheme = false) {
                 DiveHubBottomBar(selected = AppTab.Home, onSelect = {})
@@ -84,7 +84,7 @@ class DiveHubBottomBarTest {
         compose.onNodeWithText("Logbook").assertIsDisplayed()
         compose.onNodeWithText("Plan").assertIsDisplayed()
         compose.onNodeWithText("Places").assertDoesNotExist()
-        compose.onNodeWithText("Gear").assertDoesNotExist()
+        compose.onNodeWithText("Gear").assertIsDisplayed()
     }
 
     @Test

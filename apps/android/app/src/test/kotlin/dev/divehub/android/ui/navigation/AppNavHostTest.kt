@@ -49,6 +49,7 @@ class AppNavHostTest {
         compose.onNodeWithText("Home").assertIsSelected()
         compose.onNodeWithText("Logbook").assertIsDisplayed()
         compose.onNodeWithText("Plan").assertIsDisplayed()
+        compose.onNodeWithText("Gear").assertIsDisplayed()
 
         compose.runOnIdle { screens.homeShowAll!!.invoke() }
         assertRoute<LogbookRoute>()
@@ -69,11 +70,16 @@ class AppNavHostTest {
         compose.onNodeWithText("Logbook").assertIsDisplayed()
         compose.onNodeWithText("Plan").assertIsDisplayed()
         compose.onNodeWithText("Places").assertDoesNotExist()
-        compose.onNodeWithText("Gear").assertDoesNotExist()
+        compose.onNodeWithText("Gear").assertIsDisplayed()
 
         compose.onNodeWithText("Plan").performClick()
         assertRoute<ToolsRoute>()
         compose.onNodeWithText("Plan").assertIsSelected()
+
+        compose.onNodeWithText("Gear").performClick()
+        assertRoute<GearRoute>()
+        compose.onNodeWithText("Gear").assertIsSelected()
+        assertTrue(screens.gearShown)
 
         compose.onNodeWithText("Home").performClick()
         assertRoute<HomeRoute>()
@@ -723,6 +729,7 @@ class AppNavHostTest {
         var diveEditSaved: (() -> Unit)? = null
         var toolsOnPage: ((ToolPage) -> Unit)? = null
         var toolsOpenDive: ((String) -> Unit)? = null
+        var gearShown = false
         var settingsShown = false
         var settingsBack: (() -> Unit)? = null
         var settingsOpenDebug: (() -> Unit)? = null
@@ -797,6 +804,12 @@ class AppNavHostTest {
             toolsOnPage = onPage
             toolsOpenDive = onOpenDive
             Text("tools:${page.name}")
+        }
+
+        @Composable
+        override fun gear() {
+            gearShown = true
+            Text("gear")
         }
 
         @Composable

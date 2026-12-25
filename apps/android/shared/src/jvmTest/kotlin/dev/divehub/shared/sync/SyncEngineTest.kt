@@ -160,16 +160,25 @@ private fun diveDetailsPage(ids: List<Pair<String, String>>, total: Int): String
 private class RouteData(
     val divers: List<String> = listOf(diverJson()),
     val weights: (String) -> Reply = { json(weightsJson()) },
+    val equipment: (String) -> Reply = { json("[]") },
     val sites: List<String> = listOf(siteJson()),
     val dives: List<String> = listOf(diveListItem()),
     val detail: (String, String) -> Reply = { id, startsAt -> json(detailJson(id, startsAt)) },
 )
+
+private fun equipmentJson(id: String = "item-1", diverId: String = "diver-1"): String =
+    """[{"id":"$id","diverId":"$diverId","category":"regulator","name":"Scubapro MK25 EVO","maker":null,
+    "model":null,"serial":"8841","purchaseDate":null,"notes":null,"equipmentStatus":"in_use","onEveryDive":false,
+    "inUseFrom":"2026-01-01","inUseUntil":null,"version":1,"createdAt":"2026-01-01T00:00:00Z",
+    "updatedAt":"2026-01-01T00:00:00Z","deviceId":null,"schedules":[]}]"""
 
 private fun routes(data: RouteData = RouteData()): (String) -> Reply = { path ->
     when {
         path == "/api/divers" -> json("[${data.divers.joinToString(",")}]")
         path.startsWith("/api/divers/") && path.endsWith("/body-weights") ->
             data.weights(path.removePrefix("/api/divers/").removeSuffix("/body-weights"))
+        path.startsWith("/api/divers/") && path.endsWith("/equipment") ->
+            data.equipment(path.removePrefix("/api/divers/").removeSuffix("/equipment"))
         path.startsWith("/api/dive-sites?") -> {
             val offset = query(path, "offset")?.toInt() ?: 0
             val limit = query(path, "limit")?.toInt() ?: 200
@@ -185,6 +194,8 @@ private fun routes(data: RouteData = RouteData()): (String) -> Reply = { path ->
                 json(divePage(data.dives.drop(offset).take(limit), data.dives.size))
             }
         }
+        path.startsWith("/api/dives/deleted?") ->
+            json("""{"dives":[],"total":0,"nextCursor":null,"stillAt":[]}""")
         path.startsWith("/api/dives/") -> {
             val id = path.removePrefix("/api/dives/")
             val startsAt = data.dives.firstOrNull { it.contains("\"id\":\"$id\"") }
@@ -607,6 +618,24 @@ class SyncEngineTest {
 
         assertEquals(1, harness.paths.count { it == "/api/divers" })
         assertEquals(emptyList(), harness.delays)
+    }
+
+    @Test
+    fun `phase one stores the Divers' equipment and refresh replaces the snapshot`() = runTest {
+        var items = equipmentJson()
+        val data = RouteData(equipment = { diverId -> if (diverId == "diver-1") json(items) else json("[]") })
+        val harness = Harness(store, routes(data))
+
+        assertEquals(SyncResult.Complete, harness.engine.sync())
+        val stored = store.equipmentItems().single()
+        assertEquals("item-1", stored.id)
+        assertEquals("regulator", stored.category)
+        assertEquals("in_use", stored.equipmentStatus)
+        assertTrue(stored.payloadJson.contains("Scubapro MK25 EVO"))
+
+        items = equipmentJson(id = "item-2")
+        assertEquals(SyncResult.Complete, harness.engine.refresh())
+        assertEquals(listOf("item-2"), store.equipmentItems().map { it.id })
     }
 
     @Test
