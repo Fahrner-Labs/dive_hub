@@ -175,8 +175,9 @@ jobs:
       # (android-debug.yml, android-release.yml), which never resolve the unit-test dependencies. On 2026-12-23 the
       # debug APK run saved the shared key first (716 MB, without the test dependencies) and this lane's save lost the
       # race; every later Android run restored that incomplete cache and re-downloaded the test dependencies from
-      # Maven Central (429s, FAH-929). `actions/cache` saves only when the job succeeds; `restore-keys` seeds the first
-      # run from the old shared cache, and the new key is saved complete once this lane passes.
+      # Maven Central (429s, FAH-929). `actions/cache` saves only when the job succeeds; `restore-keys` restore the
+      # previous complete lane cache on a dependency change, or seed the first run from the old shared cache; the new
+      # key is saved complete once this lane passes.
       - name: Gradle cache
         uses: actions/cache@v4
         with:
@@ -185,6 +186,7 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-check-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/*.versions.toml', '**/gradle.properties', '**/gradle-wrapper.properties') }}
           restore-keys: |
+            gradle-check-${{ runner.os }}-
             setup-java-Linux-x64-gradle-
       # The runner image already carries an Android SDK with `ANDROID_HOME`; install the platform AGP 9.5 and
       # Compose 1.12 need. (android-actions/setup-android@v3 fails on the runner's SDK because it asks for the
