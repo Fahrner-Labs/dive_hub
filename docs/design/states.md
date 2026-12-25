@@ -183,6 +183,16 @@ Row 10 `Notice` carries every result level of the four Tools pages: info (not-ad
 
 ## Drawn in the F4 frames (FAH-767)
 
+**Implemented in S4a (FAH-781).** The Dive edit form uses the kit states above: row 2 `Button` Save disabled with the
+reason as text ("No changes to save."), pending with the "Saving" label, and enabled; failed save and cylinder errors
+as danger `Notice`s above the Save bar; row 7 fields with the error icon under the field (end pressure above start,
+oxygen plus helium over 100 %, measured by twice), the inline `edited · recording` hint with its quiet small button, and
+the loading skeleton (real group headings and labels, grey value blocks in the field looks, no Save bar); row 16 loading
+through `Skeleton` (150 ms delay, 400 ms minimum); empty sections for no participants, no cylinders, no site and no lead
+with their Add actions; the not-found `Tile` with `Try again`. The form's sheets and dialogs (A-14a to A-14e) still use
+the old Material components and follow in S4b. Offline for the form itself is unreachable (local-first). Status stays
+`old` until the design critique on a running-app capture with the approved frame side by side.
+
 Dive edit ([FAH-767/mockup.html](FAH-767/mockup.html)): row 2 `Button` Save disabled with the reason as text ("No changes to save."), pending ("Saving"), and
 enabled; a failed save and cylinder errors as danger notices above the Save bar; row 7 fields with error (text plus icon below: end pressure above start,
 oxygen plus helium over 100 %, an invalid minute); `edited · recording` hint; row 16 loading with real labels and no Save bar; empty sections

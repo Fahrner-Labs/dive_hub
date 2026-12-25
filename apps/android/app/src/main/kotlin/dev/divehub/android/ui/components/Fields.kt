@@ -1,8 +1,10 @@
 package dev.divehub.android.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -21,16 +24,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -49,6 +57,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.divehub.android.R
@@ -62,10 +71,13 @@ private val FieldHPadding = 14.dp
 private val FieldTrailingPadding = 4.dp
 private val FieldRingWidth = 2.dp
 private val FieldRingOffset = 2.dp
-private val FieldBorderWidth = 1.5.dp
+internal val FieldBorderWidth = 1.5.dp
 private val FieldMessageGap = 6.dp
+internal val FieldLabelGap = FieldMessageGap
 private val FieldIconSize = 20.dp
 private val FieldErrorIconSize = 18.dp
+private val FieldSkeletonHeight = 14.dp
+private val DefaultSkeletonWidth = 72.dp
 
 private val FieldLabelStyle: TextStyle = DiveHubText.label.copy(fontSize = 13.sp, lineHeight = 17.sp)
 private val FieldSuffixStyle: TextStyle = DiveHubText.body.copy(fontSize = 14.sp, lineHeight = 20.sp)
@@ -93,6 +105,10 @@ fun TextField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    loading: Boolean = false,
+    showLabel: Boolean = true,
+    minHeight: Dp = FieldMinHeight,
+    skeletonWidth: Dp = DefaultSkeletonWidth,
 ) {
     KitField(
         value = value,
@@ -109,6 +125,10 @@ fun TextField(
         keyboardActions = keyboardActions,
         visualTransformation = visualTransformation,
         interactionSource = interactionSource,
+        loading = loading,
+        showLabel = showLabel,
+        minHeight = minHeight,
+        skeletonWidth = skeletonWidth,
     )
 }
 
@@ -125,6 +145,8 @@ fun NumberField(
     enabled: Boolean = true,
     disabledReason: String? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    loading: Boolean = false,
+    skeletonWidth: Dp = DefaultSkeletonWidth,
 ) {
     val unitColor = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else DiveHubColors.disabledFg
     KitField(
@@ -138,6 +160,8 @@ fun NumberField(
         disabledReason = disabledReason,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         interactionSource = interactionSource,
+        loading = loading,
+        skeletonWidth = skeletonWidth,
         trailing = if (unit.isNotEmpty()) {
             { Text(unit, style = FieldSuffixStyle, color = unitColor) }
         } else {
@@ -204,6 +228,101 @@ fun PasswordField(
         },
         trailingIsButton = true,
     )
+}
+
+/**
+ * The kit picker field (F4, row 7): a read-only field that looks like [TextField] and opens a dialog or sheet. The
+ * whole control is one button target with the field's focus ring and press overlay; a trailing 20 dp icon names what
+ * it opens. A hidden or absent [label] still names the control through [contentDescription], with the shown value
+ * read after it. Loading draws the same field with a skeleton bar in place of the value.
+ */
+@Composable
+fun PickerField(
+    value: String,
+    onClick: () -> Unit,
+    contentDescription: String,
+    @DrawableRes trailingIcon: Int,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    placeholder: String? = null,
+    onClickLabel: String? = null,
+    loading: Boolean = false,
+    skeletonWidth: Dp = DefaultSkeletonWidth,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+) {
+    val colors = MaterialTheme.colorScheme
+    val outline = colors.outline
+    val muted = colors.onSurfaceVariant
+    val focusColor = DiveHubColors.focus
+    val pressColor = DiveHubColors.press
+    val danger = DiveHubColors.danger
+    val disabledBg = DiveHubColors.disabledBg
+    val pressed by interactionSource.collectIsPressedAsState()
+    val sourceFocused by interactionSource.collectIsFocusedAsState()
+    var nativeFocused by remember { mutableStateOf(false) }
+    val focused = !loading && (sourceFocused || nativeFocused)
+    val display = value.ifEmpty { placeholder.orEmpty() }
+    val description = if (display.isEmpty()) contentDescription else "$contentDescription. $display"
+    Column(modifier) {
+        if (label != null) {
+            Text(label, style = FieldLabelStyle, color = colors.onSurface)
+            Spacer(Modifier.height(FieldMessageGap))
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = FieldMinHeight)
+                .onFocusChanged { nativeFocused = it.isFocused }
+                .then(
+                    if (loading) {
+                        Modifier
+                    } else {
+                        Modifier.clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = Role.Button,
+                            onClickLabel = onClickLabel,
+                            onClick = onClick,
+                        )
+                    },
+                )
+                .semantics(mergeDescendants = true) { this.contentDescription = description }
+                .drawBehind {
+                    drawFieldFrame(
+                        focused = focused,
+                        error = false,
+                        enabled = true,
+                        outline = outline,
+                        focusColor = focusColor,
+                        danger = danger,
+                        disabledBg = disabledBg,
+                        pressed = pressed && !loading,
+                        pressColor = pressColor,
+                    )
+                }
+                .padding(horizontal = FieldHPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
+        ) {
+            Box(Modifier.weight(1f)) {
+                if (loading) {
+                    SkeletonBar(Modifier.width(skeletonWidth), height = FieldSkeletonHeight)
+                } else {
+                    Text(
+                        display,
+                        style = DiveHubText.body,
+                        color = if (value.isEmpty()) muted else colors.onSurface,
+                    )
+                }
+            }
+            DiveHubIcon(
+                icon = trailingIcon,
+                contentDescription = null,
+                tint = muted,
+                modifier = Modifier.size(FieldIconSize),
+            )
+        }
+    }
 }
 
 /** The kit search field: a leading search icon, a clear button in the field, and a spinner with a status line while searching. */
@@ -281,6 +400,52 @@ fun SearchField(
     )
 }
 
+/** The shared field look: outline or disabled fill, optional press overlay, error/focus border and the focus ring. */
+private fun DrawScope.drawFieldFrame(
+    focused: Boolean,
+    error: Boolean,
+    enabled: Boolean,
+    outline: Color,
+    focusColor: Color,
+    danger: Color,
+    disabledBg: Color,
+    pressed: Boolean = false,
+    pressColor: Color = Color.Transparent,
+) {
+    val corner = Radius.control.toPx()
+    if (!enabled) {
+        drawRoundRect(color = disabledBg, cornerRadius = CornerRadius(corner, corner))
+    } else {
+        if (pressed) {
+            drawRoundRect(color = pressColor, cornerRadius = CornerRadius(corner, corner))
+        }
+        val border = FieldBorderWidth.toPx()
+        val borderColor = when {
+            error -> danger
+            focused -> focusColor
+            else -> outline
+        }
+        drawRoundRect(
+            color = borderColor,
+            topLeft = Offset(border / 2f, border / 2f),
+            size = Size(size.width - border, size.height - border),
+            cornerRadius = CornerRadius(corner - border / 2f, corner - border / 2f),
+            style = Stroke(width = border),
+        )
+    }
+    if (focused && enabled) {
+        val ring = FieldRingWidth.toPx()
+        val expand = FieldRingOffset.toPx() + ring
+        drawRoundRect(
+            color = focusColor,
+            topLeft = Offset(-expand, -expand),
+            size = Size(size.width + expand * 2, size.height + expand * 2),
+            cornerRadius = CornerRadius(corner + expand, corner + expand),
+            style = Stroke(width = ring),
+        )
+    }
+}
+
 @Composable
 private fun KitField(
     value: String,
@@ -302,6 +467,10 @@ private fun KitField(
     trailing: (@Composable () -> Unit)? = null,
     trailingIsButton: Boolean = false,
     helpLiveRegion: Boolean = false,
+    loading: Boolean = false,
+    showLabel: Boolean = true,
+    minHeight: Dp = FieldMinHeight,
+    skeletonWidth: Dp = DefaultSkeletonWidth,
 ) {
     val colors = MaterialTheme.colorScheme
     val accent = colors.primary
@@ -320,8 +489,47 @@ private fun KitField(
     val fontScale = LocalDensity.current.fontScale
 
     Column(modifier) {
-        Text(label, style = FieldLabelStyle, color = colors.onSurface)
-        Spacer(Modifier.height(FieldMessageGap))
+        if (showLabel && label.isNotEmpty()) {
+            Text(label, style = FieldLabelStyle, color = colors.onSurface)
+            Spacer(Modifier.height(FieldMessageGap))
+        }
+        if (loading) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = minHeight)
+                    .drawBehind {
+                        drawFieldFrame(
+                            focused = false,
+                            error = false,
+                            enabled = true,
+                            outline = outline,
+                            focusColor = focusColor,
+                            danger = danger,
+                            disabledBg = disabledBg,
+                        )
+                    }
+                    .padding(
+                        start = FieldHPadding,
+                        end = if (trailingIsButton) FieldTrailingPadding else FieldHPadding,
+                    ),
+                verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
+            ) {
+                leading?.invoke()
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .padding(vertical = if (singleLine) 0.dp else Spacing.s3),
+                ) {
+                    SkeletonBar(
+                        if (singleLine) Modifier.width(skeletonWidth) else Modifier.fillMaxWidth(0.9f),
+                        height = FieldSkeletonHeight,
+                    )
+                }
+                trailing?.invoke()
+            }
+        } else {
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
@@ -343,46 +551,23 @@ private fun KitField(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(min = FieldMinHeight)
+                        .heightIn(min = minHeight)
                         .drawBehind {
-                            val corner = Radius.control.toPx()
-                            if (!enabled) {
-                                drawRoundRect(
-                                    color = disabledBg,
-                                    cornerRadius = CornerRadius(corner, corner),
-                                )
-                            } else {
-                                val border = FieldBorderWidth.toPx()
-                                val borderColor = when {
-                                    error != null -> danger
-                                    focused -> focusColor
-                                    else -> outline
-                                }
-                                drawRoundRect(
-                                    color = borderColor,
-                                    topLeft = Offset(border / 2f, border / 2f),
-                                    size = Size(size.width - border, size.height - border),
-                                    cornerRadius = CornerRadius(corner - border / 2f, corner - border / 2f),
-                                    style = Stroke(width = border),
-                                )
-                            }
-                            if (focused && enabled) {
-                                val ring = FieldRingWidth.toPx()
-                                val expand = FieldRingOffset.toPx() + ring
-                                drawRoundRect(
-                                    color = focusColor,
-                                    topLeft = Offset(-expand, -expand),
-                                    size = Size(size.width + expand * 2, size.height + expand * 2),
-                                    cornerRadius = CornerRadius(corner + expand, corner + expand),
-                                    style = Stroke(width = ring),
-                                )
-                            }
+                            drawFieldFrame(
+                                focused = focused,
+                                error = error != null,
+                                enabled = enabled,
+                                outline = outline,
+                                focusColor = focusColor,
+                                danger = danger,
+                                disabledBg = disabledBg,
+                            )
                         }
                         .padding(
                             start = FieldHPadding,
                             end = if (trailingIsButton) FieldTrailingPadding else FieldHPadding,
                         ),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
                 ) {
                     leading?.invoke()
@@ -406,6 +591,7 @@ private fun KitField(
                 }
             },
         )
+        }
         val message = error ?: supporting
         if (message != null) {
             Spacer(Modifier.height(FieldMessageGap))

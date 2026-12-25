@@ -54,6 +54,17 @@ class ChipTest {
     }
 
     @Test
+    fun `a single-select chip announces itself as a radio button`() {
+        render {
+            FilterChip("Buddy", selected = true, onClick = {}, role = Role.RadioButton)
+        }
+
+        compose.onNodeWithText("Buddy")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+            .assertIsSelected()
+    }
+
+    @Test
     fun `a chip carries its count in the same label`() {
         var clicks = 0
         render {
