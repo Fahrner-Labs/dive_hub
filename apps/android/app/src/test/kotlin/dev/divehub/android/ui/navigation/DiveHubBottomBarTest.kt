@@ -73,6 +73,21 @@ class DiveHubBottomBarTest {
     }
 
     @Test
+    fun `the bar ships home logbook and plan and no empty destination`() {
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                DiveHubBottomBar(selected = AppTab.Home, onSelect = {})
+            }
+        }
+
+        compose.onNodeWithText("Home").assertIsDisplayed().assertIsSelected()
+        compose.onNodeWithText("Logbook").assertIsDisplayed()
+        compose.onNodeWithText("Plan").assertIsDisplayed()
+        compose.onNodeWithText("Places").assertDoesNotExist()
+        compose.onNodeWithText("Gear").assertDoesNotExist()
+    }
+
+    @Test
     fun `the current destination is a selected tab and tapping another moves the mark`() {
         var selected by mutableStateOf(AppTab.Logbook)
         compose.setContent {
@@ -88,7 +103,7 @@ class DiveHubBottomBarTest {
 
         compose.onNodeWithText("Plan").performClick()
 
-        compose.runOnIdle { assertEquals(AppTab.Tools, selected) }
+        compose.runOnIdle { assertEquals(AppTab.Plan, selected) }
         compose.onNodeWithText("Plan").assertIsSelected()
         compose.onNodeWithText("Logbook").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
     }
@@ -122,7 +137,7 @@ class DiveHubBottomBarTest {
     @Test
     @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
     fun `a long destination name truncates visually but stays whole for TalkBack`() {
-        val labels = listOf("Start", "Logbuch", "Plan", "Orte", "Einstellungen")
+        val labels = listOf("One", "Two", "Three", "Four", "Einstellungen")
         compose.setContent {
             DiveHubTheme(darkTheme = false) {
                 val density = LocalDensity.current

@@ -130,10 +130,10 @@ class ToolsScreenshotTest {
     fun `outside limits show the reason and the MOD, never a number`() {
         render(state(frameInputs(depth = "40")))
         compose.onNode(hasScrollAction()).performScrollToNode(
-            hasText("The plan is beyond the MOD of 39.6\u00A0m at the contingency ppO2."),
+            hasText("The plan is beyond the MOD of 39.6\u00A0m at the contingency ppO₂."),
         )
         compose.onNodeWithText("No bottom time.").assertIsDisplayed()
-        compose.onNodeWithText("The plan is beyond the MOD of 39.6\u00A0m at the contingency ppO2.").assertIsDisplayed()
+        compose.onNodeWithText("The plan is beyond the MOD of 39.6\u00A0m at the contingency ppO₂.").assertIsDisplayed()
         compose.onNodeWithText("Limited by", substring = true).assertDoesNotExist()
         capture("tools_outside_limits.png")
     }
@@ -147,6 +147,23 @@ class ToolsScreenshotTest {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("MOD 65.7\u00A0m"))
         compose.onNodeWithText("MOD 65.7\u00A0m").assertIsDisplayed()
         capture("tools_outside_depth.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `the refused depth stays with its unit on one line at narrow two hundred percent`() {
+        render(state(frameInputs(depth = "40")))
+        val refusal = "Der Plan liegt jenseits des MOD von 39,6\u00A0m beim Notfall-ppO₂."
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(refusal))
+        compose.onNodeWithText(refusal).assertIsDisplayed()
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(refusal, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        val depthStart = refusal.indexOf("39,6\u00A0m")
+        val depthEnd = depthStart + "39,6\u00A0m".length - 1
+        assertEquals(layout.getLineForOffset(depthStart), layout.getLineForOffset(depthEnd))
+        capture("tools_outside_limits_narrow_2x_de.png")
     }
 
     @Test
@@ -169,10 +186,10 @@ class ToolsScreenshotTest {
     @Test
     fun `ppO2 above the working limit warns and keeps the bottom time`() {
         render(state(frameInputs(depth = "38")))
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("ppO2 at depth is 1.55\u00A0bar, above the working limit."))
-        compose.onNodeWithText("ppO2 at depth is 1.55\u00A0bar, above the working limit.").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("ppO₂ at depth is 1.55\u00A0bar, above the working limit."))
+        compose.onNodeWithText("ppO₂ at depth is 1.55\u00A0bar, above the working limit.").assertIsDisplayed()
         compose.onNodeWithText(
-            "The bottom time is still shown. The oxygen limit counts at the contingency ppO2.",
+            "The bottom time is still shown. The oxygen limit counts at the contingency ppO₂.",
         ).assertIsDisplayed()
         compose.onNodeWithText("Bottom time").assertIsDisplayed()
         capture("tools_gas_above.png")

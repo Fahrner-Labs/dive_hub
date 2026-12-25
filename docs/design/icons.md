@@ -76,10 +76,10 @@ and `different` meant same meaning, visibly different drawing. The **K2 verdict*
 | qr | Scan a code (Settings) | `qr-code` | none | `ic_qr_code.xml` (built in S2, FAH-776) | not in K2 | new in F2; drawn on the F2 sheet ([FAH-765/mockup.html](FAH-765/mockup.html)), not compared with a mockup symbol |
 | file | Open-source licences | `file-text` | none | `ic_file_text.xml` (built in S2, FAH-776) | not in K2 | new in F2; drawn on the F2 sheet |
 | bug | Debug | `bug` | none | `ic_bug.xml` (built in S2, FAH-776) | not in K2 | new in F2; drawn on the F2 sheet |
-| list | Sync queue (Debug) | `list-checks` | none | `ic_list_checks.xml` (S7) | not in K2 | new in F7; drawn on the F7 sheet ([FAH-770/mockup.html](FAH-770/mockup.html)), not compared |
-| bell | Push (Debug) | `bell`, `bell-off` | none | `ic_bell.xml`, `ic_bell_off.xml` (S7) | not in K2 | new in F7; `bell-off` is the push-off row's shape |
-| flag | Report a problem | `flag` | none | `ic_flag.xml` (S7) | not in K2 | new in F7 |
-| share | Share local logs | `share-2` | none | `ic_share_2.xml` (S7) | not in K2 | new in F7 |
+| list | Sync queue (Debug) | `list-checks` | none | `ic_list_checks.xml` (built in S7b, FAH-791) | not in K2 | new in F7; drawn on the F7 sheet ([FAH-770/mockup.html](FAH-770/mockup.html)); built from Lucide 1.51.0 at stroke 2 in S7b and added to `icons_light/dark` |
+| bell | Push (Debug) | `bell`, `bell-off` | none | `ic_bell.xml` (K2), `ic_bell_off.xml` (built in S7b, FAH-791) | not in K2 | new in F7; `bell-off` is the push-off row's shape; built from Lucide 1.51.0 at stroke 2 in S7b and added to `icons_light/dark` |
+| flag | Report a problem | `flag` | none | `ic_flag.xml` (built in S7b, FAH-791) | not in K2 | new in F7; built from Lucide 1.51.0 at stroke 2 in S7b and added to `icons_light/dark` |
+| share | Share local logs | `share-2` | none | `ic_share_2.xml` (built in S7b, FAH-791) | not in K2 | new in F7; built from Lucide 1.51.0 at stroke 2 in S7b and added to `icons_light/dark` |
 | arrow | A scanned change, from to to | `arrow-right` | none (text `↓` / `→`) | `ic_arrow_right.xml` (built in S7a, FAH-790) | not in K2 | new in F7; replaces the text arrow so it scales and is hidden from TalkBack; drawn on the F7 sheet, in the `icons_light`/`icons_dark` goldens |
 | refresh | Sync now, Try again | `refresh-cw` | none | `ic_refresh_cw.xml` (built with S1a) | not in K2 | drawn on the F1 Logbook and F2 frames; added in S1a (FAH-772) |
 | cloud-off | Offline status | `cloud-off` | none | `ic_cloud_off.xml` (built with S1a) | not in K2 | drawn on the F1 Logbook and F2 frames; added in S1a (FAH-772) |

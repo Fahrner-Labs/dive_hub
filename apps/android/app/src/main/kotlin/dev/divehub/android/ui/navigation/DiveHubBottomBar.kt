@@ -79,8 +79,9 @@ internal enum class AppTab(
     @param:StringRes val title: Int,
     @param:DrawableRes val icon: Int,
 ) {
+    Home(R.string.home_title, R.drawable.ic_house),
     Logbook(R.string.logbook_title, R.drawable.ic_book),
-    Tools(R.string.tools_title, R.drawable.ic_wrench),
+    Plan(R.string.tools_title, R.drawable.ic_wrench),
 }
 
 /** One destination in [DiveHubBottomBar]; the bar is built for five and ships only the places that exist (Q10). */

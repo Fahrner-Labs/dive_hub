@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,8 @@ import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.components.Button
 import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.DiveHubIcon
+import dev.divehub.android.ui.components.LocalButtonEndEdge
+import dev.divehub.android.ui.components.LocalButtonStartEdge
 import dev.divehub.android.ui.components.NumberField
 import dev.divehub.android.ui.components.QuietActionTarget
 import dev.divehub.shared.dive.CylinderProblem
@@ -106,13 +109,18 @@ internal fun CylindersFields(
             }
         }
         if (cylinders.size < MAX_CYLINDERS) {
-            Button(
-                stringResource(R.string.dive_edit_add_cylinder),
-                onClick = { onEdit { it.setCylinders(it.cylinders + DiveEditCylinder()) } },
-                modifier = Modifier.fillMaxWidth(),
-                variant = ButtonVariant.Secondary,
-                icon = R.drawable.ic_plus,
-            )
+            CompositionLocalProvider(
+                LocalButtonStartEdge provides true,
+                LocalButtonEndEdge provides true,
+            ) {
+                Button(
+                    stringResource(R.string.dive_edit_add_cylinder),
+                    onClick = { onEdit { it.setCylinders(it.cylinders + DiveEditCylinder()) } },
+                    modifier = Modifier.fillMaxWidth(),
+                    variant = ButtonVariant.Secondary,
+                    icon = R.drawable.ic_plus,
+                )
+            }
         } else {
             Text(
                 stringResource(R.string.dive_edit_cylinders_max, MAX_CYLINDERS),
@@ -348,13 +356,18 @@ internal fun LeadFields(
             }
         }
         if (lead.size < MAX_LEAD) {
-            Button(
-                stringResource(R.string.dive_edit_add_lead),
-                onClick = onAdd,
-                modifier = Modifier.fillMaxWidth(),
-                variant = ButtonVariant.Secondary,
-                icon = R.drawable.ic_plus,
-            )
+            CompositionLocalProvider(
+                LocalButtonStartEdge provides true,
+                LocalButtonEndEdge provides true,
+            ) {
+                Button(
+                    stringResource(R.string.dive_edit_add_lead),
+                    onClick = onAdd,
+                    modifier = Modifier.fillMaxWidth(),
+                    variant = ButtonVariant.Secondary,
+                    icon = R.drawable.ic_plus,
+                )
+            }
         } else {
             Text(
                 stringResource(R.string.dive_edit_lead_max, MAX_LEAD),

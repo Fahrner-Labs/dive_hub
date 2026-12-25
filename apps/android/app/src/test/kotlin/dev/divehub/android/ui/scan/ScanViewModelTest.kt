@@ -12,6 +12,7 @@ import dev.divehub.shared.write.ReadCodes
 import dev.divehub.shared.write.WriteQueue
 import dev.divehub.shared.write.WriteReplayer
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -20,7 +21,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -211,7 +211,8 @@ class ScanViewModelTest {
 
         viewModel.start()
         viewModel.scan("SSI;buddy;ada")
-        awaitState { viewModel.state.value.error == ErrorCodes.NO_ANSWER }
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.error == ErrorCodes.NO_ANSWER)
         assertEquals(1, viewModel.state.value.pending)
 
         // The last sync got an answer, but the drain has not yet read the scan: the notice still tells the truth.
@@ -266,7 +267,8 @@ class ScanViewModelTest {
 
         viewModel.start()
         viewModel.scan("SSI;buddy;ada")
-        awaitState { viewModel.state.value.error == ErrorCodes.NO_ANSWER }
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.error == ErrorCodes.NO_ANSWER)
 
         // The queue no longer waits, but the last sync still got no answer: the notice keeps telling the truth.
         store.transaction { deletePendingWrite(pendingWrites().single().id) }
@@ -286,7 +288,8 @@ class ScanViewModelTest {
 
         viewModel.start()
         viewModel.scan("SSI;buddy;ada")
-        awaitState { viewModel.state.value.error == ErrorCodes.SERVER_ERROR }
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.error == ErrorCodes.SERVER_ERROR)
         assertEquals(1, viewModel.state.value.pending)
 
         // The same notice's other code: the screen words a 5xx as "no connection" too, so a later drain retires it.
@@ -306,17 +309,6 @@ class ScanViewModelTest {
         const val CENTRE_ID = "01930000-0000-7000-8000-000000000001"
     }
 
-    /** The API runs off the test dispatcher; poll real time while pumping the test scheduler. */
-    private fun TestScope.awaitState(predicate: () -> Boolean) {
-        repeat(200) {
-            advanceUntilIdle()
-            if (predicate()) return
-            Thread.sleep(10)
-        }
-        advanceUntilIdle()
-        assertTrue(predicate())
-    }
-
     private fun viewModel(
         store: DiveStore,
         offline: Boolean,
@@ -324,11 +316,16 @@ class ScanViewModelTest {
         revision: MutableStateFlow<Long> = MutableStateFlow(0L),
         syncOffline: MutableStateFlow<Boolean> = MutableStateFlow(false),
     ): ScanViewModel {
-        val engine = MockEngine {
-            if (offline) throw IOException("offline")
-            val status = if (serverError) HttpStatusCode.InternalServerError else HttpStatusCode.OK
-            respond("{}", status, headersOf(HttpHeaders.ContentType, "application/json"))
-        }
+        val engine = MockEngine(
+            MockEngineConfig().apply {
+                dispatcher = this@ScanViewModelTest.dispatcher
+                addHandler {
+                    if (offline) throw IOException("offline")
+                    val status = if (serverError) HttpStatusCode.InternalServerError else HttpStatusCode.OK
+                    respond("{}", status, headersOf(HttpHeaders.ContentType, "application/json"))
+                }
+            },
+        )
         val api = ApiClient(
             engine = engine,
             versionName = "0.1.0-dev",

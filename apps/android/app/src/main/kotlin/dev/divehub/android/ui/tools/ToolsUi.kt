@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -18,6 +19,8 @@ import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.components.Button
 import dev.divehub.android.ui.components.ButtonVariant
+import dev.divehub.android.ui.components.LocalButtonEndEdge
+import dev.divehub.android.ui.components.LocalButtonStartEdge
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
 
@@ -51,12 +54,17 @@ internal fun StoreErrorBlock(onRetry: () -> Unit) {
             title = stringResource(R.string.tools_store_error_title),
             announce = true,
         )
-        Button(
-            text = stringResource(R.string.logbook_retry),
-            onClick = onRetry,
-            variant = ButtonVariant.Secondary,
-            icon = R.drawable.ic_refresh_cw,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        CompositionLocalProvider(
+            LocalButtonStartEdge provides true,
+            LocalButtonEndEdge provides true,
+        ) {
+            Button(
+                text = stringResource(R.string.logbook_retry),
+                onClick = onRetry,
+                variant = ButtonVariant.Secondary,
+                icon = R.drawable.ic_refresh_cw,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }

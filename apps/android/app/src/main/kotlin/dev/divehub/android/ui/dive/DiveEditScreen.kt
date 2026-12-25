@@ -89,6 +89,7 @@ import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.FieldBorderWidth
 import dev.divehub.android.ui.components.FieldError
 import dev.divehub.android.ui.components.FilterChip
+import dev.divehub.android.ui.components.LocalButtonEndEdge
 import dev.divehub.android.ui.components.LocalButtonStartEdge
 import dev.divehub.android.ui.components.LocalQuietActionAlignment
 import dev.divehub.android.ui.components.Notice
@@ -414,6 +415,7 @@ private fun EditorSkeleton(imperial: Boolean) {
             SkeletonActionButton(
                 text = stringResource(R.string.dive_edit_add_participant),
                 icon = R.drawable.ic_user_plus,
+                tag = "dive_edit_skeleton_add_participant",
             )
         }
         FormGroup(stringResource(R.string.dive_notes)) {
@@ -437,6 +439,7 @@ private fun EditorSkeleton(imperial: Boolean) {
             SkeletonActionButton(
                 text = stringResource(R.string.dive_edit_add_cylinder),
                 icon = R.drawable.ic_plus,
+                tag = "dive_edit_skeleton_add_cylinder",
             )
         }
         FormGroup(stringResource(R.string.dive_weighting)) {
@@ -510,12 +513,15 @@ private fun SkeletonStepper() {
 }
 
 @Composable
-private fun SkeletonActionButton(text: String, @DrawableRes icon: Int) {
-    Box(Modifier.clearAndSetSemantics {}) {
+private fun SkeletonActionButton(text: String, @DrawableRes icon: Int, tag: String) {
+    CompositionLocalProvider(
+        LocalButtonStartEdge provides true,
+        LocalButtonEndEdge provides true,
+    ) {
         Button(
             text = text,
             onClick = {},
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag(tag).clearAndSetSemantics {},
             variant = ButtonVariant.Secondary,
             icon = icon,
         )
@@ -893,13 +899,18 @@ private fun ParticipantsFields(
                 }
             }
         }
-        Button(
-            text = stringResource(R.string.dive_edit_add_participant),
-            onClick = onAdd,
-            modifier = Modifier.fillMaxWidth(),
-            variant = ButtonVariant.Secondary,
-            icon = R.drawable.ic_user_plus,
-        )
+        CompositionLocalProvider(
+            LocalButtonStartEdge provides true,
+            LocalButtonEndEdge provides true,
+        ) {
+            Button(
+                text = stringResource(R.string.dive_edit_add_participant),
+                onClick = onAdd,
+                modifier = Modifier.fillMaxWidth(),
+                variant = ButtonVariant.Secondary,
+                icon = R.drawable.ic_user_plus,
+            )
+        }
         if (draft.participants.isNotEmpty()) {
             // ADR 0082: the union runs on the server and arrives through the feed; a removal stays on this Dive.
             Text(
@@ -1308,7 +1319,6 @@ private val PARTICIPANT_ROLES = listOf("buddy", "guide", "instructor")
 private fun roleLabel(role: String): String = Formats.role(LocalContext.current, role)
 
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun StartField(
     start: DiveEditStart,
@@ -1375,120 +1385,144 @@ private fun StartField(
     }
 
     if (showDate) {
-        val picker = rememberDatePickerState(
-            initialSelectedDateMillis = local.toInstant(TimeZone.UTC).toEpochMilliseconds(),
+        DateDialog(
+            local = local,
+            onDismiss = { showDate = false },
+            onSet = { value -> onChange(start.copy(local = value)) },
         )
-        val selectedMillis = picker.selectedDateMillis ?: local.toInstant(TimeZone.UTC).toEpochMilliseconds()
-        Dialog(
-            title = stringResource(R.string.dive_edit_date),
-            onDismissRequest = { showDate = false },
-            dismissText = stringResource(R.string.dive_edit_cancel),
-            confirmText = stringResource(R.string.dive_edit_set),
-            onConfirm = {
-                picker.selectedDateMillis?.let { millis ->
-                    val picked = kotlin.time.Instant.fromEpochMilliseconds(millis)
-                        .toLocalDateTime(TimeZone.UTC)
-                    onChange(
-                        start.copy(
-                            local = LocalDateTime(
-                                picked.year,
-                                picked.monthNumber,
-                                picked.dayOfMonth,
-                                local.hour,
-                                local.minute,
-                            ),
-                        ),
-                    )
-                }
-                showDate = false
-            },
-        ) {
-            DatePicker(
-                state = picker,
-                modifier = Modifier.fillMaxWidth(),
-                colors = kitDatePickerColors(),
-                title = null,
-                headline = {
-                    Text(
-                        dateHeadline(selectedMillis, context),
-                        style = SheetTitleStyle,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                },
-                showModeToggle = false,
-            )
-        }
     }
     if (showTime) {
-        var hourText by remember { mutableStateOf(local.hour.toString().padStart(2, '0')) }
-        var minuteText by remember { mutableStateOf(local.minute.toString().padStart(2, '0')) }
-        val hour = hourText.toIntOrNull()
-        val minute = minuteText.toIntOrNull()
-        val hourError = hour == null || hour !in 0..23
-        val minuteError = minute == null || minute !in 0..59
-        val valid = !hourError && !minuteError
-        val hourErrorMessage = if (hourError) stringResource(R.string.dive_edit_hour_error) else null
-        val minuteErrorMessage = if (minuteError) stringResource(R.string.dive_edit_minute_error) else null
-        Dialog(
-            title = stringResource(R.string.dive_edit_time),
-            onDismissRequest = { showTime = false },
-            dismissText = stringResource(R.string.dive_edit_cancel),
-            confirmText = stringResource(R.string.dive_edit_set),
-            confirmEnabled = valid,
-            onConfirm = {
-                if (hour != null && minute != null && valid) {
-                    onChange(
-                        start.copy(
-                            local = LocalDateTime(
-                                local.year,
-                                local.monthNumber,
-                                local.dayOfMonth,
-                                hour,
-                                minute,
-                            ),
-                        ),
-                    )
-                    showTime = false
-                }
+        TimeDialog(
+            local = local,
+            onDismiss = { showTime = false },
+            onSet = { value -> onChange(start.copy(local = value)) },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DateDialog(
+    local: LocalDateTime,
+    onDismiss: () -> Unit,
+    onSet: (LocalDateTime) -> Unit,
+) {
+    val context = LocalContext.current
+    val picker = rememberDatePickerState(
+        initialSelectedDateMillis = local.toInstant(TimeZone.UTC).toEpochMilliseconds(),
+    )
+    val selectedMillis = picker.selectedDateMillis ?: local.toInstant(TimeZone.UTC).toEpochMilliseconds()
+    Dialog(
+        title = stringResource(R.string.dive_edit_date),
+        onDismissRequest = onDismiss,
+        dismissText = stringResource(R.string.dive_edit_cancel),
+        confirmText = stringResource(R.string.dive_edit_set),
+        onConfirm = {
+            picker.selectedDateMillis?.let { millis ->
+                val picked = kotlin.time.Instant.fromEpochMilliseconds(millis)
+                    .toLocalDateTime(TimeZone.UTC)
+                onSet(
+                    LocalDateTime(
+                        picked.year,
+                        picked.monthNumber,
+                        picked.dayOfMonth,
+                        local.hour,
+                        local.minute,
+                    ),
+                )
+            }
+            onDismiss()
+        },
+    ) {
+        DatePicker(
+            state = picker,
+            modifier = Modifier.fillMaxWidth(),
+            colors = kitDatePickerColors(),
+            title = null,
+            headline = {
+                Text(
+                    dateHeadline(selectedMillis, context),
+                    style = SheetTitleStyle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             },
-        ) {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    TimeFieldColumn(
-                        value = hourText,
-                        onValueChange = { input ->
-                            hourText = input.filter { it.isDigit() }.take(2)
-                        },
-                        label = stringResource(R.string.dive_edit_hour),
-                        error = hourErrorMessage,
-                    )
-                    Text(
-                        ":",
-                        style = TimeColonStyle,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    TimeFieldColumn(
-                        value = minuteText,
-                        onValueChange = { input ->
-                            minuteText = input.filter { it.isDigit() }.take(2)
-                        },
-                        label = stringResource(R.string.dive_edit_minute),
-                        error = minuteErrorMessage,
-                    )
-                }
-                when {
-                    hourErrorMessage != null -> FieldError(hourErrorMessage)
-                    minuteErrorMessage != null -> FieldError(minuteErrorMessage)
-                    else -> Text(
-                        stringResource(R.string.dive_edit_time_note),
-                        style = DiveHubText.meta,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            showModeToggle = false,
+        )
+    }
+}
+
+@Composable
+private fun TimeDialog(
+    local: LocalDateTime,
+    onDismiss: () -> Unit,
+    onSet: (LocalDateTime) -> Unit,
+) {
+    var hourText by remember { mutableStateOf(local.hour.toString().padStart(2, '0')) }
+    var minuteText by remember { mutableStateOf(local.minute.toString().padStart(2, '0')) }
+    val hour = hourText.toIntOrNull()
+    val minute = minuteText.toIntOrNull()
+    val hourError = hour == null || hour !in 0..23
+    val minuteError = minute == null || minute !in 0..59
+    val valid = !hourError && !minuteError
+    val hourErrorMessage = if (hourError) stringResource(R.string.dive_edit_hour_error) else null
+    val minuteErrorMessage = if (minuteError) stringResource(R.string.dive_edit_minute_error) else null
+    Dialog(
+        title = stringResource(R.string.dive_edit_time),
+        onDismissRequest = onDismiss,
+        dismissText = stringResource(R.string.dive_edit_cancel),
+        confirmText = stringResource(R.string.dive_edit_set),
+        confirmEnabled = valid,
+        onConfirm = {
+            if (hour != null && minute != null && valid) {
+                onSet(
+                    LocalDateTime(
+                        local.year,
+                        local.monthNumber,
+                        local.dayOfMonth,
+                        hour,
+                        minute,
+                    ),
+                )
+                onDismiss()
+            }
+        },
+    ) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
+                verticalAlignment = Alignment.Top,
+            ) {
+                TimeFieldColumn(
+                    value = hourText,
+                    onValueChange = { input ->
+                        hourText = input.filter { it.isDigit() }.take(2)
+                    },
+                    label = stringResource(R.string.dive_edit_hour),
+                    error = hourErrorMessage,
+                )
+                Text(
+                    ":",
+                    style = TimeColonStyle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                TimeFieldColumn(
+                    value = minuteText,
+                    onValueChange = { input ->
+                        minuteText = input.filter { it.isDigit() }.take(2)
+                    },
+                    label = stringResource(R.string.dive_edit_minute),
+                    error = minuteErrorMessage,
+                )
+            }
+            when {
+                hourErrorMessage != null -> FieldError(hourErrorMessage)
+                minuteErrorMessage != null -> FieldError(minuteErrorMessage)
+                else -> Text(
+                    stringResource(R.string.dive_edit_time_note),
+                    style = DiveHubText.meta,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
@@ -1623,17 +1657,19 @@ private fun EditedHint(
         ?: stringResource(R.string.dive_edit_edited)
     FlowRow(
         Modifier.fillMaxWidth().padding(top = TightGap),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.s1),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, style = DiveHubText.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (recordedText != null) {
-            Button(
-                stringResource(R.string.dive_edit_use_recording),
-                onReset,
-                variant = ButtonVariant.Quiet,
-                small = true,
-            )
+            CompositionLocalProvider(LocalButtonStartEdge provides true) {
+                Button(
+                    stringResource(R.string.dive_edit_use_recording),
+                    onReset,
+                    variant = ButtonVariant.Quiet,
+                    small = true,
+                )
+            }
         }
     }
 }

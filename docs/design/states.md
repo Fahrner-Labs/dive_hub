@@ -57,11 +57,18 @@ FAH-830 followed up: the pending spinner stands still with reduced motion, wrapp
 disabled reason uses the row's width (at most two lines) with the quiet reason on the label edge.
 
 **Implemented in K5 (FAH-756).** `DiveHubBottomBar` fills row 4 in code and its states are captured in the goldens
-`bottom_bar_logbook.png`, `bottom_bar_logbook_dark.png`, `bottom_bar_tools.png`, `bottom_bar_settings.png`,
-`bottom_bar_five.png`, `bottom_bar_focus.png`, `bottom_bar_narrow_2x_de.png`, `bottom_bar_scrolled_1x.png` and
-`bottom_bar_scrolled_2x.png`. Ripple press and the navigation-bar inset stay for the D1 device pass. FAH-830 gave the
-focus ring a 3 dp vertical inset so it clears the icon; the grey tile behind it is the ripple state layer, not a
-selected pill.
+`bottom_bar_logbook.png`, `bottom_bar_logbook_dark.png`, `bottom_bar_focus.png`, `bottom_bar_five.png`,
+`bottom_bar_narrow_2x_de.png`, `bottom_bar_scrolled_1x.png` and `bottom_bar_scrolled_2x.png`. Ripple press and the
+navigation-bar inset stay for the D1 device pass. FAH-830 gave the focus ring a 3 dp vertical inset so it clears the
+icon; the grey tile behind it is the ripple state layer, not a selected pill.
+
+**Implemented in T1 (FAH-793).** The bottom bar ships the three destinations that exist (Home, Logbook, Plan) on the
+five-item-capable component; Places and Gear join with S8 (Q10, no empty destination). Home is the start destination
+and shows the bar, and every shipped bar destination is reachable directly from it. Goldens `bottom_bar_home.png`,
+`bottom_bar_home_dark.png`, `bottom_bar_logbook.png`, `bottom_bar_logbook_dark.png`, `bottom_bar_plan.png`,
+`bottom_bar_focus.png`, `bottom_bar_five.png` (five-item-capable layout), `bottom_bar_narrow_2x_de.png` (the shipped
+bar at 320 dp 2.0× in German, using the string resources), `bottom_bar_scrolled_1x.png` and
+`bottom_bar_scrolled_2x.png`.
 
 **Implemented in K4 (FAH-755).** `DiveHubTopBar` fills row 3 in code and its states are captured in the goldens
 `top_bar_default.png`, `top_bar_default_dark.png`, `top_bar_focus.png`, `top_bar_pressed.png`,
@@ -158,8 +165,8 @@ blocks, real labels, no number, Save disabled with the reason. All are in [FAH-7
 
 **Implemented in S2 (FAH-776).** Settings and the account menu use the kit states above: row 2 `Button` in the dialog actions
 (quiet Cancel, Danger Change instance and Sign out; the informational polling picker and licences close through the named close button) and the pending/error states provided by `Dialog`; row 3 top bar
-with the back target on Settings and the account avatar on top-level bars; row 4 bottom bar on the two shipped destinations
-(Logbook, Plan) and hidden on the pushed Settings and Debug screens; rows 5, 12, 14 and 16 in the Settings grouped tiles
+with the back target on Settings and the account avatar on top-level bars; row 4 bottom bar on the shipped destinations
+(then Logbook and Plan; now Home, Logbook and Plan after T1) and hidden on the pushed Settings and Debug screens; rows 5, 12, 14 and 16 in the Settings grouped tiles
 and account sheet; row 8 `Dialog` for A-22a to A-22d; row 9 `BottomSheet` for A-09. The account menu records the closed, open,
 pressed-row, pending-changes, long-account and 320 dp 2.0× German states in `account_menu_*`; Settings records the default,
 syncing, offline, never-synced, long-account and polling states plus the dialogs in `settings_*`. The kit Dialog already covers
@@ -167,21 +174,36 @@ the pending and error states (`dialog_pending_light`, `dialog_error_light/dark/n
 failure path today, so the screen shows the default dialog. Goldens are in `apps/android/app/src/test/screenshots/`.
 
 
-**Implemented in S3b (FAH-779).** Plan (A-15) uses kit states above: row 3 top bar with the account avatar; row 4 bottom bar on the two
-shipped destinations (Logbook, Plan); row 5 tile with the F3 frame's 4 dp vertical inset; rows 12 `SettingsRow`s with the press overlay
+**Implemented in S3b (FAH-779).** Plan (A-15) uses kit states above: row 3 top bar with the account avatar; row 4 bottom bar on the three
+shipped destinations (Home, Logbook, Plan); row 5 tile with the F3 frame's 4 dp vertical inset; rows 12 `SettingsRow`s with the press overlay
 captured in `tools_index_pressed` and the focus ring from the kit row (`list_row_states_*`; whole row target, min 64 dp); row 14 `Avatar`
 for the account target. Goldens `tools_index`, `tools_index_dark`, `tools_index_de`, `tools_index_pressed`, `tools_index_narrow_2x_de`.
 The frame's loading, empty, error and offline states are unreachable: the index reads no data and the four tools are fixed.
 
 **Implemented in S3a (FAH-778).** Home (A-10) uses the kit states above: row 2 `Button` (quiet Show all dives, small quiet Try again, secondary Refresh, primary Try again); row 3 top bar with the account avatar; row 5 `Tile`; row 6 `SummaryCard` loading with real labels and grey bars; row 10 `Notice` Warning for due / due soon and the partial and refresh warnings, Danger for overdue, each with the reason as text and an optional `footer` under the body; row 12 `DiveRow` press overlay; row 14 `Avatar`; row 16 `Skeleton` with the 150 ms delay and 400 ms minimum for loading and the first sync; row 17 compact empty block for empty, offline-empty and error. Goldens `home_default_light`, `home_default_dark`, `home_nothing_due`, `home_overdue`, `home_more_due`, `home_next_error`, `home_loading`, `home_syncing`, `home_empty`, `home_little_data`, `home_offline_cached`, `home_offline_empty`, `home_error`, `home_refresh_error`, `home_long`, `home_pressed`, `home_de_narrow_2x`.
 
-**Implemented in S5b (FAH-785).** The gas numbers / bottom time screen (A-16) and Current loadings (A-19) use the kit states above: row 10 `Notice` info (not advice, no dives synced), warning (ppO2 above the working limit, a recent dive within 48 hours, the no-fly time) and loud danger (outside limits, hypoxic mix); row 7 `NumberField` error under Oxygen for under 16 % oxygen; row 12 `FactRow` with the binding `Badge` (check icon) on each binding limit; row 16 `Skeleton` on the answer tile (the gas answer heading kept as text; the loadings loading state is a skeleton tile, as the F5 frame draws it), 150 ms delay and 400 ms minimum display; row 17 compact empty block for "Nothing to estimate yet."; row 14 `Badge` for binding; row 11 `FilterChip` for water and gas rule with the check mark; row 13 checkbox variant for oxygen-counts-as-narcotic; row 2 secondary `Button` with `refresh-cw` for Try again. The answer tile repeats the short estimate line with every answer, and an `outside_limits` refusal by depth shows the MOD under the danger notice. Missing loadings stay quiet info lines, a returned zero stays a real zero, and a passed no-fly time is a quiet status line; the sources are `external-link` rows with a 48 dp target. Goldens `tools_gas_default`, `tools_gas_empty`, `tools_gas_hypoxic`, `tools_gas_above`, `tools_gas_recent`, `tools_gas_invalid`, `tools_offline_empty`, `tools_gas_loading`, `tools_gas_store_error`, `tools_assumptions`, `tools_binding`, `tools_outside_limits`, `tools_outside_depth`, `tools_estimate`, `tools_gas_dark`, `tools_gas_narrow_2x_de`, `loadings_default`, `loadings`, `loadings_missing_zero`, `loadings_nothing`, `loadings_no_store`, `loadings_fly_past`, `loadings_loading`, `loadings_store_error`, `loadings_dark`, `loadings_narrow_2x_de`.
+**Implemented in S5b (FAH-785).** The gas numbers / bottom time screen (A-16) and Current loadings (A-19) use the kit states above: row 10 `Notice` info (not advice, no dives synced), warning (ppO₂ above the working limit, a recent dive within 48 hours, the no-fly time) and loud danger (outside limits, hypoxic mix); row 7 `NumberField` error under Oxygen for under 16 % oxygen; row 12 `FactRow` with the binding `Badge` (check icon) on each binding limit; row 16 `Skeleton` on the answer tile (the gas answer heading kept as text; the loadings loading state is a skeleton tile, as the F5 frame draws it), 150 ms delay and 400 ms minimum display; row 17 compact empty block for "Nothing to estimate yet.", with no button; row 14 `Badge` for binding; row 11 `FilterChip` for water and gas rule with the check mark; row 13 checkbox variant for oxygen-counts-as-narcotic; row 2 secondary `Button` with `refresh-cw` for Try again. The answer tile repeats the short estimate line with every answer, and an `outside_limits` refusal by depth shows the MOD under the danger notice. Missing loadings stay quiet info lines, a returned zero stays a real zero, and a passed no-fly time is a quiet status line; the sources are `external-link` rows with a 48 dp target. Goldens `tools_gas_default`, `tools_gas_empty`, `tools_gas_hypoxic`, `tools_gas_above`, `tools_gas_recent`, `tools_gas_invalid`, `tools_offline_empty`, `tools_gas_loading`, `tools_gas_store_error`, `tools_assumptions`, `tools_binding`, `tools_outside_limits`, `tools_outside_depth`, `tools_estimate`, `tools_gas_dark`, `tools_gas_narrow_2x_de`, `tools_outside_limits_narrow_2x_de`, `loadings_default`, `loadings`, `loadings_missing_zero`, `loadings_nothing`, `loadings_no_store`, `loadings_fly_past`, `loadings_loading`, `loadings_store_error`, `loadings_dark`, `loadings_narrow_2x_de`.
 
 ## Drawn in the F5 frames (FAH-768)
 
-Row 10 `Notice` carries every result level of the four Tools pages: info (not-advice note, no dives synced, still syncing), warning (a dive within 48 hours, ppO2 above the working limit, the rule leaves less than rock bottom, the no-fly time), danger loud (does not fit, outside limits, hypoxic mix); the safe result (the plan fits) is a calm `circle-check` line, never a loud notice. Row 7 `NumberField`: error under the field with text and icon (oxygen under 16 %). Row 16 `Skeleton` on the answer tile only (labels stay real text, no placeholder digits, nothing reads good while loading); the pages read the local store, so the skeleton appears only after 150 ms. Row 17 `EmptyState`: nothing to estimate, no Divers synced, nothing chosen yet. Row 12 `FactRow`: a negative margin draws an `octagon-alert` with the red value. All in [FAH-768/mockup.html](FAH-768/mockup.html).
+Row 10 `Notice` carries every result level of the four Tools pages: info (not-advice note, no dives synced, still syncing), warning (a dive within 48 hours, ppO₂ above the working limit, the rule leaves less than rock bottom, the no-fly time), danger loud (does not fit, outside limits, hypoxic mix); the safe result (the plan fits) is a calm `circle-check` line, never a loud notice. Row 7 `NumberField`: error under the field with text and icon (oxygen under 16 %). Row 16 `Skeleton` on the answer tile only (labels stay real text, no placeholder digits, nothing reads good while loading); the pages read the local store, so the skeleton appears only after 150 ms. Row 17 `EmptyState`: nothing to estimate, no Divers synced, nothing chosen yet. Row 12 `FactRow`: a negative margin draws an `octagon-alert` with the red value. All in [FAH-768/mockup.html](FAH-768/mockup.html).
 
 **Implemented in S5a (FAH-784).** The Gas plan (A-17) and Lead estimate (A-18) use the states above: row 2 `Button` Secondary with `plus` and Quiet small with `trash` + "Remove"; row 3 top bar with back; row 5 `Tile`; row 7 `NumberField` / `TextField` labels above with suffix units and help (the plan error is a danger notice in "The answer"); row 10 `Notice` title-only and with body, loud danger for does-not-fit and outside limits, warning for below rock bottom / a Dive within 48 hours / missing material, info for the not-advice note, no-decompression note, no Divers, syncing and no number (the syncing notice uses `refresh-cw`), and the calm `circle-check` line for a plan that fits; row 11 `FilterChip` selection chips with the check mark; row 12 `FactRow` with the negative margin as `octagon-alert` in danger; row 14 `Badge` "Controls the plan"; row 16 `Skeleton` on the answer tile after 150 ms and at least 400 ms, with the static title as real text and no placeholder digits. The lead shows the weight check in every non-loading state, including no number and empty, as the client contract asks. Goldens `gas_plan_empty`, `gas_plan_fits`, `gas_plan_fits_dark`, `gas_plan_fits_narrow_2x_de`, `gas_plan_does_not_fit`, `gas_plan_below_rock_bottom`, `gas_plan_outside`, `gas_plan_turn`, `gas_plan_loading`, `gas_plan_store_error`, `lead_estimate`, `lead_estimate_dark`, `lead_estimate_narrow_2x_de`, `lead_empty`, `lead_no_number`, `lead_no_number_syncing`, `lead_rule_only_syncing`, `lead_missing` and `lead_store_error`; `icons_light` / `icons_dark` gain `trash`. Status stays `old` until the running-app critique (D5).
+
+**Implemented in S7b (FAH-791).** Debug (A-24) uses the kit states above: row 3 top bar with back; row 5
+`SettingsTile`; row 12 `SettingsRow`s with the 48 dp whole-row target, press overlay and focus ring from the kit
+(plain rows for Diagnostics and Push, the Sync queue as a button row with chevron; Report a problem dimmed to `dis-fg`
+with its reason as text while diagnostics is off, empty or reporting; Share local logs enabled in every state),
+status lines with a 16 dp Lucide shape (`circle-check` good, `info` / `bell-off` / `clock` info, `triangle-alert`
+warning; polite live region) including the queue warning when failed or conflicted entries need a look; row 16
+`Skeleton` for the checking status line (150 ms delay, 400 ms minimum); row 10 `Notice` for the report result (good
+sent, warning limited, info offline with `cloud-off`, danger failed/disabled, `announce`); row 2 quiet `Button`
+"Allow notifications" under the push row when permission is missing; an in-tile entries block for the latest captured
+entries, whose texts are the raw stored diagnostic log lines (English and unlocalised, only the heading is translated).
+Goldens `settings_debug_*` (21) record the frame's states: default (light and dark, English and German),
+checking, off, no entries, reporting, sent, limited, report offline, report failed, push off / permission / failed /
+unknown, queue attention, long German, narrow 2x and bottom spacing. Status stays `old` until the running-app
+critique (D7).
 
 ## Drawn in the F4 frames (FAH-767)
 

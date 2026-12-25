@@ -74,7 +74,7 @@ class SettingsRouteTest {
         compose.setContent {
             DiveHubTheme(darkTheme = false) {
                 if (entered) {
-                    SettingsDebugRoute(viewModel = viewModel, onBack = {}, onOpenQueue = {})
+                    SettingsDebugRoute(viewModel = viewModel, onBack = {}, onOpenQueue = {}, onAllowNotifications = {})
                 } else {
                     Text("elsewhere")
                 }

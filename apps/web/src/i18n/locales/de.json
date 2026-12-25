@@ -3220,7 +3220,7 @@
       "assumedModel": "Modell: ein Stopp von 3 min auf 5 m; Rock Bottom bei doppeltem gemeinsamem Gasverbrauch für 1 Minute, Aufstieg nicht schneller als 9 m/min und 10 bar; Luft und Nitrox 21 bis 40 % bis 40 m; reales Gas in der Flasche.",
       "outsideReason": {
         "depth": "Eine Ebene ({{depth}}) liegt tiefer als 40 m.",
-        "mod": "Eine Ebene ({{depth}}) liegt jenseits der MOD dieses Gemischs beim Notfall-ppO2.",
+        "mod": "Eine Ebene ({{depth}}) liegt jenseits der MOD dieses Gemischs beim Notfall-ppO₂.",
         "gas": "Hier werden nur Luft und Nitrox 21 bis 40 % geplant."
       },
       "depth": "Tiefe",
