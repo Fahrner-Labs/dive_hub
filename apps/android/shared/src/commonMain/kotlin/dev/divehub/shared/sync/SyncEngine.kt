@@ -349,7 +349,7 @@ class SyncEngine(
     private suspend fun syncMeta(now: String) {
         syncDivers(now)
         syncBodyWeights(now)
-        syncEquipment(now)
+        refreshEquipment(now, skipIfDone = true)
         syncDiveSites(now)
         syncDives(now)
     }
@@ -386,18 +386,6 @@ class SyncEngine(
                     checkpoint(ENTITY_BODY_WEIGHTS, PHASE_META, diver.id, next.toLong(), next >= divers.size, now),
                 )
             }
-        }
-    }
-
-    /** Every managed Diver's equipment items, so the Gear screen reads them from the store online or offline. */
-    private suspend fun syncEquipment(now: String) {
-        if (store.checkpoint(ENTITY_EQUIPMENT, PHASE_META)?.done == true) return
-        val items = store.divers().flatMap { diver ->
-            fetchJson<List<EquipmentItem>>("/api/divers/${diver.id.encodeURLParameter()}/equipment")
-        }
-        store.transaction {
-            store.replaceEquipment(items.map { it.toStore() })
-            store.saveCheckpoint(checkpoint(ENTITY_EQUIPMENT, PHASE_META, cursor = null, pageOffset = null, done = true, now = now))
         }
     }
 
@@ -637,8 +625,11 @@ class SyncEngine(
             cursor = page.cursor
             if (page.events.size < FEED_PAGE_SIZE) break
         }
-        // Body weights have no feed events in v1 (ADR 0083, known gap); the paged read keeps them current.
+        // Body weights have no feed events in v1 (ADR 0083, known gap); the paged read keeps them current. Equipment
+        // is refreshed on every drain too: its due state is derived from dives, hours and service records, which do
+        // not emit an equipment_item revision.
         refreshBodyWeights(now)
+        refreshEquipment(now)
         // A Dive's list row carries what its detail does not (findings, the profile sketch, Waiting pushes), so refresh
         // page one once per drain that touched a Dive — the freshness the hint path had, for one request.
         if (diveEvents) refreshDiveListPageOne(now)
@@ -654,7 +645,6 @@ class SyncEngine(
         for (event in events) latest["${event.entityType}/${event.entityId}"] = event
         var diveEvents = false
         var refreshDivers = false
-        var equipmentEvents = false
         for (event in latest.values) {
             when (event.entityType) {
                 "dive" -> {
@@ -681,14 +671,12 @@ class SyncEngine(
                 "recording" -> store.recordingIncludingDeleted(event.entityId)?.let {
                     fetchAndStoreDetail(it.diveId, now, recordingRevised = true)
                 }
-                // Equipment items are refetched per Diver by the whole equipment read; device and centre rows are
-                // not part of this store in v1, so their hints are ignored.
-                "equipment_item" -> equipmentEvents = true
+                // Equipment items are refetched per Diver on every drain, so their hints add nothing; device and
+                // centre rows are not part of this store in v1 and their hints are ignored too.
                 else -> Unit
             }
         }
         if (refreshDivers) refreshDivers(now)
-        if (equipmentEvents) refreshEquipment(now)
         return diveEvents
     }
 
@@ -755,7 +743,14 @@ class SyncEngine(
         }
     }
 
-    private suspend fun refreshEquipment(now: String) {
+    /**
+     * Every managed Diver's equipment items, so the Gear screen reads them from the store online or offline. The
+     * server computes due state from dives, hours and service records, none of which write an `equipment_item`
+     * feed event, so the drain refreshes the whole snapshot every time and [skipIfDone] only serves the paged
+     * bootstrap phase.
+     */
+    private suspend fun refreshEquipment(now: String, skipIfDone: Boolean = false) {
+        if (skipIfDone && store.checkpoint(ENTITY_EQUIPMENT, PHASE_META)?.done == true) return
         val items = store.divers().flatMap { diver ->
             fetchJson<List<EquipmentItem>>("/api/divers/${diver.id.encodeURLParameter()}/equipment")
         }
