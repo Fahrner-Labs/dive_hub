@@ -588,7 +588,7 @@
         <item quantity="one">%1$s: gas use %2$s&#160;L/min (%3$s, %4$d dive)</item>
         <item quantity="other">%1$s: gas use %2$s&#160;L/min (%3$s, %4$d dives)</item>
     </plurals>
-    <string name="tools_plan_assumed_rates">Descent %1$s %2$s (%3$s), ascent %4$s %5$s (%6$s).</string>
+    <string name="tools_plan_assumed_rates">Descent %1$s&#160;%2$s (%3$s), ascent %4$s&#160;%5$s (%6$s).</string>
     <string name="tools_plan_assumed_model">Model: a 3&#160;min stop at 5&#160;m; rock bottom at twice the combined gas use for 1 minute, an ascent no faster than 9&#160;m/min and 10&#160;bar; air and nitrox 21 to 40&#160;% to 40&#160;m; real gas in the cylinder.</string>
     <string name="tools_plan_rule_halves">Halves</string>
     <string name="tools_plan_rule_thirds">Thirds</string>
