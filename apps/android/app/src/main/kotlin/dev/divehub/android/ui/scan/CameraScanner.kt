@@ -89,8 +89,6 @@ internal fun torchState(hasFlashUnit: Boolean): TorchState = TorchState(availabl
 
 /** A contained target beside the close glyph; the guide's white stroke and the dark under-stroke that keeps it visible. */
 private val CloseTarget = 48.dp
-private val CameraIconSize = 24.dp
-private val TorchStateRadius = 8.dp
 private val GuideStroke = 3.dp
 private val GuideUnderStroke = 7.dp
 
@@ -319,7 +317,7 @@ internal fun CameraScannerFrame(
                     ),
                     modifier = Modifier
                         .padding(start = Spacing.s4, top = Spacing.s3)
-                        .clip(RoundedCornerShape(TorchStateRadius))
+                        .clip(RoundedCornerShape(Spacing.s2))
                         .background(CameraChrome.HintScrim)
                         .padding(horizontal = Spacing.s2, vertical = Spacing.s1)
                         .semantics { liveRegion = LiveRegionMode.Polite },
@@ -416,7 +414,6 @@ private fun CameraCircleButton(
             icon = icon,
             contentDescription = null,
             tint = CameraChrome.Ink,
-            modifier = Modifier.size(CameraIconSize),
         )
     }
 }

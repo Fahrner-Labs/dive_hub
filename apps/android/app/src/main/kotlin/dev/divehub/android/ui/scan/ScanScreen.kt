@@ -61,7 +61,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -80,6 +79,7 @@ import dev.divehub.android.ui.components.LocalQuietActionAlignment
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.android.ui.components.PressFocusStyle
+import dev.divehub.android.ui.components.QuietActionTarget
 import dev.divehub.android.ui.components.TextField
 import dev.divehub.android.ui.components.Tile
 import dev.divehub.android.ui.components.TileSurface
@@ -95,43 +95,49 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The frame's page gutter, 14 dp on a phone (F7 scan). */
-private val ScanGutter = 14.dp
-
-/** The frame's 14 dp gap between the top bar and the page content. */
-private val ScanPageTop = 14.dp
+/** The frame's page gutter and top gap, 14 dp on a phone (F7 scan). */
+private val ScanGutter = Spacing.s4 - Spacing.s1 / 2
 
 /** The frame's 20 dp gap above a group heading. */
-private val ScanHeadingTop = 20.dp
+private val ScanHeadingTop = Spacing.s4 + Spacing.s1
 
 /** The results tile's compact top and bottom inset; each result block carries its own 14 dp padding. */
-private val ScanResultsInset = 2.dp
+private val ScanResultsInset = Spacing.s1 / 2
 
 /** One result block's vertical padding, and the gap between its children. */
-private val ScanResultVerticalPadding = 14.dp
-private val ScanResultGap = 6.dp
+private val ScanResultVerticalPadding = Spacing.s4 - Spacing.s1 / 2
+private val ScanResultGap = Spacing.s3 / 2
 
-/** One 1 dp hairline between two result blocks and between two changes. */
-private val ScanHairlineHeight = 1.dp
+/** One hairline between two result blocks and between two changes. */
+private val ScanHairlineHeight = Spacing.s1 / 4
 
-/** A scanned change: its 16 dp arrow and the gap around it. */
-private val ScanChangeIcon = 16.dp
-private val ScanChangeGap = 8.dp
-private val ScanChangeVerticalGap = 2.dp
-private val ScanChangeVerticalPadding = 6.dp
+/** A scanned change: its arrow and the gap around it. */
+private val ScanChangeIcon = Spacing.s4
+private val ScanChangeGap = Spacing.s2
+private val ScanChangeVerticalGap = Spacing.s1 / 2
+private val ScanChangeVerticalPadding = Spacing.s3 / 2
 
 /** An outcome line's level shape and its gap to the text. */
-private val ScanOutcomeIcon = 20.dp
-private val ScanOutcomeGap = 10.dp
+private val ScanOutcomeIcon = Spacing.s4 + Spacing.s1
+private val ScanOutcomeGap = Spacing.s3 - Spacing.s1 / 2
 
-/** The candidate radio's ring, dot and target. */
-private val ScanRadioSize = 22.dp
-private val ScanRadioDot = 10.dp
-private val ScanRadioStroke = 2.dp
-private val ScanRadioTarget = 48.dp
+/** The candidate radio's ring, dot and target from the kit sheet. */
+private val ScanRadioSize = Spacing.s5 - Spacing.s1 / 2
+private val ScanRadioDot = Spacing.s3 - Spacing.s1 / 2
+private val ScanRadioStroke = Spacing.s1 / 2
+private val ScanRadioTarget = QuietActionTarget
 
-/** The paste field's frame height and the waiting line's spinner steps. */
-private val ScanPasteMinHeight = 96.dp
+/** The paste field's frame height. */
+private val ScanPasteMinHeight = Spacing.s7 * 2
+
+private val ScanOfflineErrorCodes = setOf(ErrorCodes.NO_ANSWER, ErrorCodes.SERVER_ERROR)
+private val ScanWarningErrorCodes = setOf(
+    ScanErrors.CAMERA_MISSING,
+    ScanErrors.CAMERA_DENIED,
+    ScanErrors.CAMERA_BLOCKED,
+    ScanErrors.CAMERA_BUSY,
+    ScanErrors.NO_CODE_IN_PICTURE,
+)
 
 private val ScanGroupHeadingStyle: TextStyle = DiveHubText.meta.copy(
     fontSize = 13.sp,
@@ -238,7 +244,7 @@ fun ScanRoute(viewModel: ScanViewModel, onBack: () -> Unit) {
                 data = Uri.fromParts("package", context.packageName, null)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            runCatching { context.startActivity(intent) }
+            context.startActivity(intent)
         },
     )
 }
@@ -283,7 +289,7 @@ fun ScanScreen(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(rememberScrollState())
-                .padding(start = ScanGutter, end = ScanGutter, top = ScanPageTop, bottom = Spacing.s5)
+                .padding(start = ScanGutter, end = ScanGutter, top = ScanGutter, bottom = Spacing.s5)
                 .testTag("scan_scroll"),
         ) {
             if (state.error != null) {
@@ -349,12 +355,10 @@ private fun ScanSectionHeading(title: String) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ScanErrorNotice(code: String, onClose: () -> Unit, onOpenSettings: () -> Unit) {
-    val offline = code == ErrorCodes.NO_ANSWER || code == ErrorCodes.SERVER_ERROR
-    val level = when (code) {
-        ErrorCodes.NO_ANSWER, ErrorCodes.SERVER_ERROR,
-        ScanErrors.CAMERA_MISSING, ScanErrors.CAMERA_DENIED, ScanErrors.CAMERA_BLOCKED, ScanErrors.CAMERA_BUSY,
-        ScanErrors.NO_CODE_IN_PICTURE,
-        -> if (offline) NoticeLevel.Info else NoticeLevel.Warning
+    val offline = code in ScanOfflineErrorCodes
+    val level = when {
+        offline -> NoticeLevel.Info
+        code in ScanWarningErrorCodes -> NoticeLevel.Warning
         else -> NoticeLevel.Danger
     }
     Notice(
