@@ -489,10 +489,12 @@ private fun ScansTile(
                 ScanWaitBlock(pending = state.pending, busy = state.busy, onSync = onSync)
             }
         }
+        val loudId = scanLoudResultId(state.results)
         state.results.forEachIndexed { index, result ->
             ScanResultBlock(
                 result = result,
                 showTopDivider = index > 0 || hasStatus,
+                loudAction = result.id == loudId,
                 onTake = onTake,
                 onCreateCentre = onCreateCentre,
                 onDismiss = onDismiss,
@@ -559,6 +561,7 @@ private fun ScanWaitBlock(pending: Int, busy: Boolean, onSync: () -> Unit) {
 private fun ScanResultBlock(
     result: ScanResult,
     showTopDivider: Boolean,
+    loudAction: Boolean,
     onTake: (ScanResult, String?, Boolean) -> Unit,
     onCreateCentre: (ScanResult, ReadCode) -> Unit,
     onDismiss: (ScanResult) -> Unit,
@@ -581,7 +584,14 @@ private fun ScanResultBlock(
             val read = ReadCodes.parse(result)
             when (result.status) {
                 ScanStatus.Read -> if (read != null) {
-                    ReadResult(result, read, onTake = onTake, onCreateCentre = onCreateCentre, onDismiss = onDismiss)
+                    ReadResult(
+                        result,
+                        read,
+                        loudAction = loudAction,
+                        onTake = onTake,
+                        onCreateCentre = onCreateCentre,
+                        onDismiss = onDismiss,
+                    )
                 } else {
                     OutcomeLine(NoticeLevel.Danger, R.drawable.ic_octagon_alert, stringResource(R.string.scan_error_generic).replaceFirstChar { it.titlecase() })
                     Dismiss(result, onDismiss)
@@ -625,10 +635,12 @@ private fun ScanResultBlock(
 private fun ReadResult(
     result: ScanResult,
     read: ReadCode,
+    loudAction: Boolean,
     onTake: (ScanResult, String?, Boolean) -> Unit,
     onCreateCentre: (ScanResult, ReadCode) -> Unit,
     onDismiss: (ScanResult) -> Unit,
 ) {
+    val actionVariant = if (loudAction) ButtonVariant.Primary else ButtonVariant.Secondary
     if (read.isCentre) {
         ResultLabel(stringResource(R.string.scan_centre_result))
         ResultName(read.name.orEmpty())
@@ -637,7 +649,11 @@ private fun ReadResult(
         if (existing != null) {
             ResultText(stringResource(R.string.scan_centre_here, existing.name))
         } else {
-            Button(stringResource(R.string.scan_add_centre), onClick = { onCreateCentre(result, read) })
+            Button(
+                text = stringResource(R.string.scan_add_centre),
+                onClick = { onCreateCentre(result, read) },
+                variant = actionVariant,
+            )
         }
         Dismiss(result, onDismiss)
         return
@@ -660,6 +676,7 @@ private fun ReadResult(
                 Button(
                     text = stringResource(R.string.scan_update_diver, existing.name),
                     onClick = { onTake(result, existing.id, false) },
+                    variant = actionVariant,
                 )
             } else {
                 ResultMeta(stringResource(R.string.scan_not_yours, existing.name))
@@ -692,6 +709,7 @@ private fun ReadResult(
     Button(
         text = if (choice == null) stringResource(R.string.scan_add_diver) else stringResource(R.string.scan_add),
         onClick = { onTake(result, choice, choice == null) },
+        variant = actionVariant,
     )
     Dismiss(result, onDismiss)
 }
@@ -868,13 +886,19 @@ private fun changeField(field: String): String = when (field) {
     else -> field
 }
 
-/** Whether any stored read still waits for the User to choose an action; then that action is the screen's loud one. */
+/** Whether a stored read still waits for the User to choose an action. */
 internal fun scanNeedsDecision(result: ScanResult): Boolean {
     val read = ReadCodes.parse(result) ?: return false
     if (read.isCentre) return read.existing == null
     val existing = read.existing ?: return true
     return existing.canEdit && existing.changes.isNotEmpty()
 }
+
+/**
+ * The one result whose action is the screen's loud button: the first result still waiting for a decision (one loud
+ * button per screen). Later pending results keep their action but quieter.
+ */
+internal fun scanLoudResultId(results: List<ScanResult>): Long? = results.firstOrNull(::scanNeedsDecision)?.id
 
 internal fun scanHasPendingDecision(results: List<ScanResult>): Boolean = results.any(::scanNeedsDecision)
 

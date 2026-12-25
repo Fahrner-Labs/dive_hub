@@ -256,7 +256,7 @@ payload decoded with its model, the country column winning), localized in the sc
 cover them. Register rows stay `old`. **Open difference (A-14c):** the F4 frame shows a site's place and region; the store today carries the
 country code and water body, so the row meta shows the localized country name and water body (`Egypt · Red Sea`).
 
-## Used by the F7 frames (FAH-770, approved)
+## Used by the F7 frames (FAH-770, pending approval)
 
 [FAH-770/mockup.html](FAH-770/mockup.html) draws rows 2, 3, 7, 10, 12, 16 in the Scan page (A-26) and the Debug page (A-24). No kit value changed (`kitChanges` empty).
 Uses, not new components: `SettingsRow` without chevron for actions (Report a problem, Share local logs), with chevron for the Sync queue; a status line under a row with a Lucide level shape (replaces the push dot);
@@ -266,8 +266,9 @@ The F7 proposals: a quiet "Open Android settings" action in the blocked-camera n
 
 ## Used by S7a (FAH-790)
 
-The Scan page (A-26) uses kit rows 2, 3, 5, 7 and 10: the kit `Button` (one loud camera or result action, secondary
-picture, quiet paste/read/sync/dismiss and the quiet Close/Open Android settings actions), `DiveHubTopBar`, the read area
+The Scan page (A-26) uses kit rows 2, 3, 5, 7 and 10: the kit `Button` (one loud camera or first pending result
+action, secondary picture and later pending results, quiet paste/read/sync/dismiss and the quiet Close/Open Android
+settings actions), `DiveHubTopBar`, the read area
 and Scans as `Tile`s (the Scans tile uses the 2 dp vertical inset for the frame's result blocks with hairlines),
 `TextField` for the pasted code (label above, 96 dp multiline box, disabled Read with its reason as text), and `Notice`
 at warning, info (`cloud-off`) and danger levels for camera failures and failed reads. Candidates use the F2/F4 kit sheet
@@ -275,9 +276,10 @@ radio row (22 dp ring, 10 dp dot, 48 dp selectable target with press and focus) 
 candidates drops the radio group. Outcomes are quiet status lines with a Lucide level shape (`circle-check`, `info`,
 `triangle-alert`, `octagon-alert`), not filled notices. The camera remains the fixed dark `CameraChrome` scene with 48 dp
 torch and close targets on 50 % black, the `Torch: On` status line and the 15 sp hint. No kit component changed
-(`kitChanges` empty). `ic_arrow_right.xml` is the new F7 icon for a scanned change. Goldens `scan_*` (19): the four F7
+(`kitChanges` empty). `ic_arrow_right.xml` is the new F7 icon for a scanned change. Goldens `scan_*` (20): the four F7
 additions are `scan_paste_en_light`, `scan_blocked_en_light`, `scan_offline_en_light` and `scan_buddy_new_en_light`;
-the existing 15 are re-recorded. Register row A-26 stays `old` until the design critique on a running-app capture.
+`scan_two_pending_en_light` covers two undecided results with only the first action loud; the existing 15 are
+re-recorded. Register row A-26 stays `old` until the design critique on a running-app capture.
 
 ## Raw platform components the gate would flag
 

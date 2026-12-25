@@ -243,6 +243,17 @@ class ScanScreenTest {
     }
 
     @Test
+    fun `only the first pending result is the screen's loud action`() {
+        val failed = ScanResult(3, "2026-11-23T10:00:00Z", ScanStatus.Failed, errorCode = "code_not_recognised")
+        val centre = centreRead()
+        val newDiver = buddyRead(existing = false).copy(id = 9)
+
+        assertEquals(centre.id, scanLoudResultId(listOf(failed, centre, newDiver)))
+        assertEquals(newDiver.id, scanLoudResultId(listOf(failed, newDiver)))
+        assertNull(scanLoudResultId(listOf(failed)))
+    }
+
+    @Test
     fun `a refusal is a state on the scan, not a toast`() {
         val failed = ScanResult(3, "2026-11-23T10:00:00Z", ScanStatus.Failed, errorCode = "code_not_recognised")
         render(ScanUiState(results = listOf(failed)))

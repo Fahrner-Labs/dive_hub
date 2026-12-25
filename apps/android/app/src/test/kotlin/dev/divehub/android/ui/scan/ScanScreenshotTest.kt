@@ -183,6 +183,36 @@ class ScanScreenshotTest {
     }
 
     @Test
+    fun `two pending results keep only the first one's action loud`() {
+        render(
+            ScanUiState(
+                results = listOf(
+                    ScanResult(
+                        id = 1,
+                        at = "2026-11-23T10:00:00Z",
+                        status = ScanStatus.Read,
+                        kind = "centre",
+                        entityId = "01930000-0000-7000-8000-000000000001",
+                        detailJson = """{"kind":"centre","centreNumber":"12345","name":"Reef Diving, Sharm","existing":null}""",
+                    ),
+                    ScanResult(
+                        id = 2,
+                        at = "2026-11-23T10:00:00Z",
+                        status = ScanStatus.Read,
+                        kind = "buddy",
+                        entityId = null,
+                        detailJson = """{"kind":"buddy","accountId":"ssi-1","firstName":"Ada","lastName":"Lovelace","email":"ada@example.com","existing":null,"candidates":[]}""",
+                    ),
+                ),
+            ),
+        )
+
+        compose.onNodeWithText("Add Dive centre").assertIsDisplayed()
+        compose.onNodeWithText("Add Diver").assertIsDisplayed()
+        capture("scan_two_pending_en_light.png")
+    }
+
+    @Test
     fun `a buddy code with no candidates drops its single radio`() {
         render(
             ScanUiState(
