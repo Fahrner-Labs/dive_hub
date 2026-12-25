@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -36,7 +37,10 @@ import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubColors
 import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.DiveHubTheme
+import dev.divehub.android.ui.Formats
 import dev.divehub.android.ui.Spacing
+import dev.divehub.api.models.DiveListView
+import java.util.Locale
 
 /** One figure on a [SummaryCard]; a null [unit] leaves the value alone. */
 data class SummaryFigure(val label: String, val value: String, val unit: String? = null)
@@ -241,6 +245,33 @@ private fun SummaryNotice(
             }
         }
     }
+}
+
+@Composable
+fun summaryFigures(data: DiveListView?, locale: Locale, imperial: Boolean): List<SummaryFigure> {
+    val context = LocalContext.current
+    val divesLabel = stringResource(R.string.logbook_figure_dives)
+    val waterLabel = stringResource(R.string.logbook_figure_water)
+    val deepestLabel = stringResource(R.string.logbook_figure_deepest)
+    val lastLabel = stringResource(R.string.logbook_figure_last)
+    if (data == null) {
+        return listOf(
+            SummaryFigure(divesLabel, ""),
+            SummaryFigure(waterLabel, ""),
+            SummaryFigure(deepestLabel, ""),
+            SummaryFigure(lastLabel, ""),
+        )
+    }
+    val totals = data.totals
+    val water = KitText.waterFigure(context, totals.durationSeconds, locale)
+    val deepest = totals.deepestM?.let { KitText.depthFigure(context, it, locale, imperial) }
+        ?: ("–" to null)
+    return listOf(
+        SummaryFigure(divesLabel, Formats.number(locale, totals.dives)),
+        SummaryFigure(waterLabel, water.first, water.second),
+        SummaryFigure(deepestLabel, deepest.first, deepest.second),
+        SummaryFigure(lastLabel, KitText.lastDive(context, totals.lastDiveAt, locale)),
+    )
 }
 
 @Preview(showBackground = true)

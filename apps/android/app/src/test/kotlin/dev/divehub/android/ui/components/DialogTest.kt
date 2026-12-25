@@ -181,6 +181,45 @@ class DialogTest {
     }
 
     @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `stacked actions fill the dialog width, centre their labels and line up with the body`() {
+        render {
+            Dialog(
+                title = "Diesen Tauchgang löschen?",
+                body = "Der Tauchgang und sein Profil werden von diesem Gerät und aus deinem Konto entfernt. Das lässt sich nicht rückgängig machen.",
+                onDismissRequest = {},
+                dismissText = "Abbrechen",
+                confirmText = "Erneut versuchen",
+                onConfirm = {},
+                confirmVariant = ButtonVariant.Danger,
+            )
+        }
+
+        val body = compose.onNodeWithText(
+            "Der Tauchgang und sein Profil werden von diesem Gerät und aus deinem Konto entfernt. Das lässt sich nicht rückgängig machen.",
+        ).getUnclippedBoundsInRoot()
+        val cancel = compose.onNodeWithText("Abbrechen").getUnclippedBoundsInRoot()
+        val confirm = compose.onNodeWithText("Erneut versuchen").getUnclippedBoundsInRoot()
+        assertEquals(body.left.value, cancel.left.value, 0.5f)
+        assertEquals(body.right.value, cancel.right.value, 0.5f)
+        assertEquals(body.left.value, confirm.left.value, 0.5f)
+        assertEquals(body.right.value, confirm.right.value, 0.5f)
+        assertTrue("cancel sits above the confirm", cancel.bottom <= confirm.top)
+        val cancelLabel = compose.onNodeWithText("Abbrechen", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(
+            (cancel.left.value + cancel.right.value) / 2f,
+            (cancelLabel.left.value + cancelLabel.right.value) / 2f,
+            1f,
+        )
+        val confirmLabel = compose.onNodeWithText("Erneut versuchen", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(
+            (confirm.left.value + confirm.right.value) / 2f,
+            (confirmLabel.left.value + confirmLabel.right.value) / 2f,
+            1f,
+        )
+    }
+
+    @Test
     fun `an error stays in the dialog as a live danger notice`() {
         render {
             Dialog(

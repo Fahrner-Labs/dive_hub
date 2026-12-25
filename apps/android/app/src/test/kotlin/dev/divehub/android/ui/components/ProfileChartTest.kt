@@ -43,9 +43,9 @@ class ProfileChartTest {
 
         compose.onNodeWithText("Depth profile").assertIsDisplayed()
         compose.onNodeWithText("Deepest point").assertIsDisplayed()
-        compose.onNodeWithText("30.0 m").assertIsDisplayed()
+        compose.onNodeWithText("30.0\u00A0m").assertIsDisplayed()
         compose.onNodeWithText("after").assertIsDisplayed()
-        compose.onNodeWithText("3 min").assertIsDisplayed()
+        compose.onNodeWithText("3\u00A0min").assertIsDisplayed()
         compose.onNodeWithText(SummaryText).assertIsDisplayed()
         compose.onNodeWithTag("dive_profile_chart")
             .assert(hasContentDescription(SummaryText, substring = true))
@@ -61,11 +61,11 @@ class ProfileChartTest {
         compose.onNodeWithText("Time").assertIsDisplayed()
         compose.onNodeWithText("3:20").assertIsDisplayed()
         compose.onNodeWithText("Depth").assertIsDisplayed()
-        compose.onNodeWithText("30.0 m").assertIsDisplayed()
+        compose.onNodeWithText("30.0\u00A0m").assertIsDisplayed()
         compose.onNodeWithText("Temperature").assertIsDisplayed()
-        compose.onNodeWithText("18 °C").assertIsDisplayed()
+        compose.onNodeWithText("18\u00A0°C").assertIsDisplayed()
         compose.onNodeWithText("EAN32, 12 L").assertIsDisplayed()
-        compose.onNodeWithText("150 bar").assertIsDisplayed()
+        compose.onNodeWithText("150\u00A0bar").assertIsDisplayed()
         compose.onNodeWithText("Deepest point").assertDoesNotExist()
     }
 

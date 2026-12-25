@@ -43,22 +43,21 @@ import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.components.Button
 import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.DiveHubIcon
+import dev.divehub.android.ui.components.DiveListRow
+import dev.divehub.android.ui.components.EmptyTile
 import dev.divehub.android.ui.components.LocalButtonStartEdge
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
+import dev.divehub.android.ui.components.ProgressBar
 import dev.divehub.android.ui.components.Skeleton
+import dev.divehub.android.ui.components.SkeletonDiveRow
 import dev.divehub.android.ui.components.SummaryCard
 import dev.divehub.android.ui.components.Tile
 import dev.divehub.android.ui.components.TileSurface
+import dev.divehub.android.ui.components.summaryFigures
 import dev.divehub.android.ui.formatSyncTime
-import dev.divehub.android.ui.logbook.EmptyTile
-import dev.divehub.android.ui.logbook.LogbookDiveRow
-import dev.divehub.android.ui.logbook.LogbookText
 import dev.divehub.android.ui.logbook.LogbookUiState
 import dev.divehub.android.ui.logbook.LogbookViewModel
-import dev.divehub.android.ui.logbook.SkeletonDiveRow
-import dev.divehub.android.ui.logbook.SyncProgressBar
-import dev.divehub.android.ui.logbook.summaryFigures
 import dev.divehub.api.models.DiveListView
 import dev.divehub.api.models.DiveListViewDivesItem
 import dev.divehub.api.models.EquipmentDue
@@ -207,7 +206,7 @@ private fun HomeBody(
 ) {
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
-    val imperial = LogbookText.imperial(units, locale)
+    val imperial = Formats.imperial(units, locale)
     if (data.total == 0) {
         EmptyPage(
             title = stringResource(R.string.logbook_empty_title),
@@ -289,7 +288,7 @@ private fun RecentTile(
         verticalArrangement = Arrangement.Top,
     ) {
         data.dives.take(RecentDives).forEachIndexed { index, dive ->
-            LogbookDiveRow(
+            DiveListRow(
                 dive = dive,
                 scaleM = scaleM,
                 providerName = logbook.providers::nameOf,
@@ -457,7 +456,7 @@ private fun OfflineLine(syncedAt: String?) {
 private fun LoadingBody() {
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
-    val imperial = LogbookText.imperial(null, locale)
+    val imperial = Formats.imperial(null, locale)
     Column(
         Modifier
             .fillMaxSize()
@@ -502,7 +501,7 @@ private fun SyncingBody(progress: SyncProgress?) {
         Tile {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
                 Text(exactText, style = SectionHeadingStyle)
-                SyncProgressBar(
+                ProgressBar(
                     done = if (countable) done else 0,
                     total = if (countable) total else 0,
                     announcedDone = announcedDone,

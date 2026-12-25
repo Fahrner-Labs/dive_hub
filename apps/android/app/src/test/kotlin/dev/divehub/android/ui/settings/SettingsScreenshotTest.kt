@@ -140,8 +140,8 @@ class SettingsScreenshotTest {
     fun `the polling interval dialog offers the supported cadences`() {
         render(darkTheme = false)
 
-        compose.onNodeWithText("Every 15 min").performClick()
-        compose.onNodeWithText("60 min").assertIsDisplayed()
+        compose.onNodeWithText("Every 15\u00A0min").performClick()
+        compose.onNodeWithText("60\u00A0min").assertIsDisplayed()
         capture("settings_polling_interval_en_light.png")
     }
 
@@ -150,8 +150,8 @@ class SettingsScreenshotTest {
     fun `the polling interval dialog in German and light`() {
         render(darkTheme = false)
 
-        compose.onNodeWithText("Alle 15 Min.").performClick()
-        compose.onNodeWithText("60 Min.").assertIsDisplayed()
+        compose.onNodeWithText("Alle 15\u00A0Min.").performClick()
+        compose.onNodeWithText("60\u00A0Min.").assertIsDisplayed()
         capture("settings_polling_interval_de_light.png")
     }
 
@@ -160,8 +160,8 @@ class SettingsScreenshotTest {
     fun `the polling interval dialog at 320 dp and 200 percent`() {
         render(darkTheme = false)
 
-        compose.onNodeWithText("Every 15 min").performScrollTo().performClick()
-        compose.onNodeWithText("60 min").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Every 15\u00A0min").performScrollTo().performClick()
+        compose.onNodeWithText("60\u00A0min").performScrollTo().assertIsDisplayed()
         capture("settings_polling_interval_narrow_2x.png")
     }
 

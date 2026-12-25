@@ -24,6 +24,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Which action of the Conflicts screen is in flight, so only the pressed button shows the pending spinner. */
+sealed interface PendingAction {
+    sealed interface Resolution : PendingAction {
+        val entryId: Long
+        val serverVersion: Long
+    }
+
+    data class Keep(override val entryId: Long, override val serverVersion: Long) : Resolution
+    data class UseServer(override val entryId: Long, override val serverVersion: Long) : Resolution
+    data object Retry : PendingAction
+}
+
 /**
  * The offline queue as the Android surface shows it (ADR 0084 D4): how many writes wait, which entries need the
  * User's decision, and whether this instance can take writes at all. [visible] stays true while the capability is
@@ -41,6 +53,8 @@ data class WritesUiState(
     /** Entries a replay had to drop because the thing they edit is gone; named, never a silent loss. */
     val notices: List<WriteNotice> = emptyList(),
     val busy: Boolean = false,
+    /** The action in flight, so only its button shows the pending spinner; null when idle or unmatched. */
+    val inFlight: PendingAction? = null,
     /** The last decision or retry could not be saved; the screen says so instead of pretending it landed. */
     val actionFailed: Boolean = false,
 ) {
@@ -100,7 +114,7 @@ class WritesViewModel(
     /** Retry entries that failed with a server refusal: they rejoin the queue and one replay attempt runs. */
     fun retryFailed() {
         if (_state.value.busy) return
-        _state.update { it.copy(busy = true, actionFailed = false) }
+        _state.update { it.copy(busy = true, inFlight = PendingAction.Retry, actionFailed = false) }
         viewModelScope.launch {
             try {
                 retryQueue()
@@ -110,7 +124,7 @@ class WritesViewModel(
                 _state.update { it.copy(actionFailed = true) }
             }
             read()
-            _state.update { it.copy(busy = false) }
+            _state.update { it.copy(busy = false, inFlight = null) }
         }
     }
 
@@ -119,19 +133,19 @@ class WritesViewModel(
      * preselected "this phone" side. The kept values re-enter the queue against the fresh version and one drain
      * follows, so the decision is sent as soon as the connection allows.
      */
-    fun resolve(entryId: Long, choices: Map<String, ConflictSide>) {
+    fun resolve(action: PendingAction.Resolution, choices: Map<String, ConflictSide>) {
         if (_state.value.busy) return
-        _state.update { it.copy(busy = true, actionFailed = false) }
+        _state.update { it.copy(busy = true, inFlight = action, actionFailed = false) }
         viewModelScope.launch {
             val resolution = try {
-                withContext(io) { resolveConflict(entryId, choices) }
+                withContext(io) { resolveConflict(action.entryId, choices) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 null
             }
             if (resolution == null) {
-                _state.update { it.copy(busy = false, actionFailed = true) }
+                _state.update { it.copy(busy = false, inFlight = null, actionFailed = true) }
                 return@launch
             }
             try {
@@ -142,7 +156,7 @@ class WritesViewModel(
                 // Re-queued and waiting is a healthy state; the next sync trigger tries again.
             }
             read()
-            _state.update { it.copy(busy = false) }
+            _state.update { it.copy(busy = false, inFlight = null) }
         }
     }
 

@@ -11,11 +11,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.isDialog
@@ -90,6 +92,15 @@ class AccountMenuScreenshotTest {
         compose.onNodeWithText("Einstellungen").assertExists()
         compose.onNodeWithText("Abmelden").assertExists()
         captureSheet("account_menu_narrow_2x_de_light.png")
+    }
+
+    @Test
+    fun `focused settings row`() {
+        renderHost()
+        openMenu()
+        compose.onNodeWithText("Settings").performSemanticsAction(SemanticsActions.RequestFocus)
+        compose.waitForIdle()
+        captureSheet("account_menu_focus_en_light.png")
     }
 
     @Test

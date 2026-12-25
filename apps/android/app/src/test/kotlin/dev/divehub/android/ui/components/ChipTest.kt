@@ -10,6 +10,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -18,11 +22,15 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import dev.divehub.android.ui.DarkPalette
 import dev.divehub.android.ui.DiveHubTheme
+import dev.divehub.android.ui.LightPalette
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -51,6 +59,17 @@ class ChipTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
             .performClick()
         compose.onNodeWithText("Night dives").assertIsSelected()
+    }
+
+    @Test
+    fun `a single-select chip announces itself as a radio button`() {
+        render {
+            FilterChip("Buddy", selected = true, onClick = {}, role = Role.RadioButton)
+        }
+
+        compose.onNodeWithText("Buddy")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+            .assertIsSelected()
     }
 
     @Test
@@ -113,9 +132,46 @@ class ChipTest {
         compose.onNodeWithText("Buddies").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
     }
 
-    private fun render(content: @Composable () -> Unit) {
+    @Test
+    fun `unselected chip and segment use the control border in the light scheme`() {
+        render(darkTheme = false) { UnselectedSpecimen() }
+
+        assertTopBorder("chip", LightPalette.borderStrong)
+        assertTopBorder("segment", LightPalette.borderStrong)
+    }
+
+    @Test
+    fun `unselected chip and segment use the control border in the dark scheme`() {
+        render(darkTheme = true) { UnselectedSpecimen() }
+
+        assertTopBorder("chip", DarkPalette.borderStrong)
+        assertTopBorder("segment", DarkPalette.borderStrong)
+    }
+
+    @Composable
+    private fun UnselectedSpecimen() {
+        Column {
+            Box(Modifier.testTag("chip")) {
+                FilterChip("Night dives", selected = false, onClick = {})
+            }
+            Box(Modifier.testTag("segment")) {
+                Segment(options = listOf("Mine", "Buddies"), selectedIndex = 0, onSelect = {})
+            }
+        }
+    }
+
+    private fun assertTopBorder(tag: String, expected: Color) {
+        val image = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+        assertEquals(
+            "top border of $tag should be the control-border token",
+            expected.toArgb(),
+            image.getPixel(image.width / 2, 1),
+        )
+    }
+
+    private fun render(darkTheme: Boolean = false, content: @Composable () -> Unit) {
         compose.setContent {
-            DiveHubTheme(darkTheme = false) {
+            DiveHubTheme(darkTheme = darkTheme) {
                 Surface(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize()) { content() }
                 }

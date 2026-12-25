@@ -60,6 +60,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.divehub.android.R
@@ -118,6 +120,30 @@ private fun ButtonSpinner(color: Color, contentDescription: String) {
 
 /** The target's 48 dp includes the 2 dp offset plus 2 dp focus ring around the 40 dp look. */
 internal val ButtonRingSpace = 4.dp
+
+/**
+ * The natural width a dialog action button takes before its label has to wrap: its label, the leading spinner when
+ * pending, the ring space and the variant's horizontal padding, never below the 48 dp target. [Dialog] uses the same
+ * measure as [Button] to decide when its two actions no longer fit on one line.
+ */
+internal fun buttonNaturalWidth(
+    measurer: TextMeasurer,
+    density: Density,
+    text: String,
+    variant: ButtonVariant,
+    pending: Boolean = false,
+): Int = with(density) {
+    val textWidth = measurer.measure(
+        text = text,
+        style = DiveHubText.label,
+        maxLines = 1,
+        softWrap = false,
+    ).size.width
+    val horizontal = if (variant == ButtonVariant.Quiet) QuietHorizontalPadding else ButtonHorizontalPadding
+    val leading = if (pending) ButtonSpinnerSize.roundToPx() + Spacing.s2.roundToPx() else 0
+    val padded = textWidth + leading + 2 * (ButtonRingSpace + horizontal).roundToPx()
+    maxOf(QuietActionTarget.roundToPx(), padded)
+}
 
 private val ButtonHorizontalPadding = 18.dp
 private val QuietHorizontalPadding = Spacing.s3
@@ -383,7 +409,11 @@ private fun ButtonBox(
                 loadingLabel = loadingLabel,
                 labelStyle = labelStyle,
                 arrangement = arrangement,
-                textAlign = if (variant == ButtonVariant.Quiet) TextAlign.Start else TextAlign.Center,
+                textAlign = if (variant == ButtonVariant.Quiet && arrangement != Arrangement.Center) {
+                    TextAlign.Start
+                } else {
+                    TextAlign.Center
+                },
             )
         }
     }

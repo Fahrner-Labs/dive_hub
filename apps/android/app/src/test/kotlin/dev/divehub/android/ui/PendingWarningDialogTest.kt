@@ -1,10 +1,14 @@
 package dev.divehub.android.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,6 +46,33 @@ class PendingWarningDialogTest {
     }
 
     @Test
+    fun `the sign-out actions stack primary, secondary and quiet`() {
+        render(PendingChangeWarning.SignOut(count = 2, changeInstance = false))
+
+        val sync = compose.onNodeWithText("Sync now").getUnclippedBoundsInRoot()
+        val discard = compose.onNodeWithText("Discard and sign out").getUnclippedBoundsInRoot()
+        val cancel = compose.onNodeWithText("Cancel").getUnclippedBoundsInRoot()
+        assertTrue("sync sits above discard", sync.bottom <= discard.top)
+        assertTrue("discard sits above cancel", discard.bottom <= cancel.top)
+    }
+
+    @Test
+    fun `syncing keeps the primary pending and locks the other actions with a reason`() {
+        render(PendingChangeWarning.SignOut(count = 2, changeInstance = false, syncing = true))
+
+        compose.onNodeWithText("Syncing…").assertIsDisplayed()
+        compose.onNodeWithText("Discard and sign out").assertIsNotEnabled()
+        compose.onNodeWithText("Cancel").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Close dialog").assertIsNotEnabled()
+        compose.onNodeWithText("Syncing. The other buttons wait until it finishes.").assertIsDisplayed()
+        compose.onNodeWithText("Discard and sign out").performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithContentDescription("Close dialog").performClick()
+        assertEquals(0, discards)
+        assertEquals(0, cancels)
+    }
+
+    @Test
     fun `a queue that still waits says so`() {
         render(PendingChangeWarning.SignOut(count = 2, changeInstance = false, stillWaiting = true))
 
@@ -67,6 +98,14 @@ class PendingWarningDialogTest {
 
         compose.onNodeWithText("Discard and sign in").performClick()
         assertEquals(1, discards)
+    }
+
+    @Test
+    fun `the sign-in warning is the kit dialog with a named close`() {
+        render(PendingChangeWarning.SignIn(count = 1, email = "other@example.com"))
+
+        compose.onNodeWithContentDescription("Close dialog").assertIsDisplayed().performClick()
+        assertEquals(1, cancels)
     }
 
     private fun render(warning: PendingChangeWarning) {

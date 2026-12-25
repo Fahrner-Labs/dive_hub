@@ -273,6 +273,12 @@ jobs:
         if: always()
         run: node scripts/check-log.mjs --flaky >> "$GITHUB_STEP_SUMMARY"
 
+      # Where this shard's browser time goes (FAH-634): the 10 slowest spec files and 20 slowest tests, on a green
+      # run too, so a passing run still shows the per-spec and per-test times.
+      - name: Slowest browser specs and tests
+        if: always()
+        run: node scripts/check-log.mjs --slowest --shard "${{ matrix.shard }}/4" >> "$GITHUB_STEP_SUMMARY"
+
       # Names what failed in the job summary, for the log of check escapes (docs/agents/check-escapes.md).
       - name: Failed browser tests
         if: failure()
@@ -284,6 +290,17 @@ jobs:
         with:
           name: test-results-shard-${{ matrix.shard }}
           path: apps/web/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      # Each shard's JSON report on every full-tier run (FAH-634), so the numbers can be aggregated across shards
+      # afterwards. A pull-request run needs no report.
+      - name: Browser test report
+        if: ${{ always() && inputs.mode == 'full' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report-shard-${{ matrix.shard }}
+          path: apps/web/test-results/report.json
           retention-days: 7
           if-no-files-found: ignore
 

@@ -1,14 +1,4 @@
 {
-  "apps/android/app/src/main/kotlin/dev/divehub/android/ui/PendingWarningDialog.kt": {
-    "material-text-button": {
-      "count": 5
-    }
-  },
-  "apps/android/app/src/main/kotlin/dev/divehub/android/ui/dive/DiveEditScreen.kt": {
-    "material-text-button": {
-      "count": 5
-    }
-  },
   "apps/android/app/src/main/kotlin/dev/divehub/android/ui/tools/GasPlanScreen.kt": {
     "material-text-button": {
       "count": 5
@@ -17,16 +7,6 @@
   "apps/android/app/src/main/kotlin/dev/divehub/android/ui/tools/LeadEstimateScreen.kt": {
     "material-text-button": {
       "count": 4
-    }
-  },
-  "apps/android/app/src/main/kotlin/dev/divehub/android/ui/tools/LoadingsScreen.kt": {
-    "material-text-button": {
-      "count": 1
-    }
-  },
-  "apps/android/app/src/main/kotlin/dev/divehub/android/ui/tools/ToolsScreen.kt": {
-    "material-text-button": {
-      "count": 1
     }
   }
 }

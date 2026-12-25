@@ -1,11 +1,15 @@
 package dev.divehub.android.ui.dive
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
@@ -15,12 +19,16 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import org.junit.Assert.assertEquals
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.divehub.android.ui.DiveHubTheme
@@ -36,8 +44,11 @@ import dev.divehub.api.models.DiveViewRecordingsItem
 import dev.divehub.api.models.DiveViewRecordingsItemDevice
 import dev.divehub.api.models.DiveViewRecordingsItemSummary
 import dev.divehub.api.models.DiveViewSite
+import dev.divehub.api.models.DiveViewSuit
 import dev.divehub.api.models.DiveViewValues
 import dev.divehub.api.models.DiveViewValuesStartsAt
+import dev.divehub.api.models.DiveViewWeightingFeedback
+import kotlinx.serialization.json.JsonPrimitive
 import dev.divehub.shared.dive.DiveEditDraft
 import dev.divehub.shared.dive.pressureSeriesOptions
 import dev.divehub.shared.store.DiveSite
@@ -76,7 +87,7 @@ class DiveEditScreenshotTest {
     fun `an edited value says what the recording had and offers its value back`() {
         render(state(draft = DiveEditDraft.of(dive(overrides = listOf("maxDepthM")))))
 
-        compose.onNodeWithText("edited · recording: 20.0 m").assertExists()
+        compose.onNodeWithText("edited · recording: 20.0\u00A0m").assertExists()
         compose.onNodeWithText("Use the recording’s value").assertExists()
         capture("dive_edit_edited.png")
     }
@@ -85,10 +96,14 @@ class DiveEditScreenshotTest {
     fun `the site picker lists the cached sites and the current one`() {
         render(state(draft = DiveEditDraft.of(dive())))
 
-        compose.onNodeWithText("Choose a dive site").performClick()
+        openSitePicker()
 
         compose.onNodeWithText("Blue Hole").assertExists()
-        compose.onNode(hasText("Lighthouse Reef") and hasClickAction()).assertIsSelected()
+        compose.onAllNodesWithText("Egypt · Red Sea").assertCountEquals(2)
+        compose.onNode(
+            hasText("Lighthouse Reef") and hasClickAction() and
+                SemanticsMatcher.expectValue(SemanticsProperties.Selected, true),
+        ).assertIsSelected()
         capture("dive_edit_site_picker.png")
     }
 
@@ -96,11 +111,14 @@ class DiveEditScreenshotTest {
     fun `the site picker's no-match state hides the no-site row`() {
         render(state(draft = DiveEditDraft.of(dive())))
 
-        compose.onNodeWithText("Choose a dive site").performClick()
-        compose.onNode(hasSetTextAction() and hasText("Find a dive site")).performTextInput("xyz")
+        openSitePicker()
+        compose.onNode(hasSetTextAction() and hasContentDescription("Find a dive site")).performTextInput("xyz")
 
         compose.onNodeWithText("No dive sites match").assertExists()
         compose.onNodeWithText("No dive site").assertDoesNotExist()
+        compose.onNodeWithText("Clear the search").assertExists().performClick()
+        compose.onNodeWithText("Blue Hole").assertExists()
+        compose.onNode(hasSetTextAction() and hasContentDescription("Find a dive site")).performTextInput("xyz")
         capture("dive_edit_site_picker_no_match.png")
     }
 
@@ -109,8 +127,11 @@ class DiveEditScreenshotTest {
     fun `the site picker follows the dark theme`() {
         render(state(draft = DiveEditDraft.of(dive())), darkTheme = true)
 
-        compose.onNodeWithText("Choose a dive site").performClick()
-        compose.onNode(hasText("Lighthouse Reef") and hasClickAction()).assertIsSelected()
+        openSitePicker()
+        compose.onNode(
+            hasText("Lighthouse Reef") and hasClickAction() and
+                SemanticsMatcher.expectValue(SemanticsProperties.Selected, true),
+        ).assertIsSelected()
         capture("dive_edit_site_picker_dark.png")
     }
 
@@ -156,7 +177,7 @@ class DiveEditScreenshotTest {
         render(state(draft = DiveEditDraft.of(dive())), fontScale = 2f)
 
         compose.onNodeWithTag("dive_edit_scroll")
-            .performScrollToNode(hasText("Mittlere Tiefe (m)"))
+            .performScrollToNode(hasText("Mittlere Tiefe"))
         capture("dive_edit_de_narrow_2x_values.png")
     }
 
@@ -166,7 +187,7 @@ class DiveEditScreenshotTest {
         render(state(draft = DiveEditDraft.of(dive())), fontScale = 2f)
 
         compose.onNodeWithTag("dive_edit_scroll")
-            .performScrollToNode(hasText("Was ist bei diesem Tauchgang passiert?"))
+            .performScrollToNode(hasContentDescription("Notizen"))
         capture("dive_edit_de_narrow_2x_notes.png")
     }
 
@@ -176,7 +197,10 @@ class DiveEditScreenshotTest {
         render(state(draft = DiveEditDraft.of(dive())), fontScale = 2f)
 
         compose.onNodeWithTag("dive_edit_scroll")
-            .performScrollToNode(hasText("Als Fortsetzung anhängen"))
+            .performScrollToNode(hasText("Weitere Aktionen"))
+        compose.onNodeWithText(
+            "Löschen, Zusammenführen, Verschieben und Anhängen sind auf diesem Gerät noch nicht verfügbar.",
+        ).assertExists()
         capture("dive_edit_de_narrow_2x_foot.png")
     }
 
@@ -197,8 +221,8 @@ class DiveEditScreenshotTest {
         val dive = dive(withGear = true)
         render(state(draft = DiveEditDraft.of(dive), seriesOptions = pressureSeriesOptions(dive.recordings)))
 
-        compose.onNodeWithTag("dive_edit_scroll").performScrollToNode(hasText("Total 5.0 kg"))
-        compose.onNodeWithText("Total 5.0 kg").assertExists()
+        compose.onNodeWithTag("dive_edit_scroll").performScrollToNode(hasText("Total 5 kg"))
+        compose.onNodeWithText("Total 5 kg").assertExists()
         capture("dive_edit_lead.png")
     }
 
@@ -237,7 +261,7 @@ class DiveEditScreenshotTest {
             fontScale = 2f,
         )
 
-        compose.onNodeWithTag("dive_edit_scroll").performScrollToNode(hasText("Blei 1 entfernen"))
+        compose.onNodeWithTag("dive_edit_scroll").performScrollToNode(hasContentDescription("Blei 1 entfernen"))
         capture("dive_edit_de_narrow_2x_lead.png")
     }
 
@@ -306,8 +330,8 @@ class DiveEditScreenshotTest {
         val dive = dive(withGear = true)
         render(state(draft = DiveEditDraft.of(dive), seriesOptions = pressureSeriesOptions(dive.recordings)))
 
-        compose.onNodeWithTag("dive_edit_scroll").performScrollToNode(hasText("Remove cylinder 2"))
-        compose.onNodeWithText("Remove cylinder 2").assertExists()
+        compose.onNodeWithTag("dive_edit_scroll").performScrollToNode(hasContentDescription("Remove cylinder 2"))
+        compose.onNodeWithContentDescription("Remove cylinder 2").assertExists()
         capture("dive_edit_cylinders_remove.png")
     }
 
@@ -331,6 +355,8 @@ class DiveEditScreenshotTest {
         compose.onNodeWithText("Anna").assertExists()
         compose.onNodeWithText("Ben").assertExists()
         compose.onNodeWithText(jointNote).assertExists()
+        compose.onNodeWithContentDescription("Change the role for Anna").assertExists()
+        compose.onNodeWithContentDescription("Remove Anna").assertExists()
         capture("dive_edit_participants.png")
     }
 
@@ -368,7 +394,7 @@ class DiveEditScreenshotTest {
         compose.onNodeWithText(
             "Type a name to search every diver. To add someone new, use the web.",
         ).assertExists()
-        compose.onNodeWithTag("dive_edit_participant_search").assertExists()
+        compose.onNode(hasSetTextAction() and hasContentDescription("Find a diver")).assertExists()
         capture("dive_edit_participant_add_no_cached.png")
     }
 
@@ -383,7 +409,7 @@ class DiveEditScreenshotTest {
         compose.onNodeWithText(
             "No other divers on this device. Connect to search every diver; to add someone new, use the web.",
         ).assertExists()
-        compose.onNodeWithTag("dive_edit_participant_search").assertDoesNotExist()
+        compose.onNode(hasSetTextAction() and hasContentDescription("Find a diver")).assertDoesNotExist()
         capture("dive_edit_participant_add_offline_no_cached.png")
     }
 
@@ -417,7 +443,7 @@ class DiveEditScreenshotTest {
         )
 
         openAddParticipant()
-        compose.onNodeWithTag("dive_edit_participant_search").performTextInput("a")
+        compose.onNode(hasSetTextAction() and hasContentDescription("Find a diver")).performTextInput("a")
 
         compose.onNodeWithText("You manage this diver").assertExists()
         compose.onNodeWithText("Another user’s diver").assertExists()
@@ -435,7 +461,7 @@ class DiveEditScreenshotTest {
         )
 
         openAddParticipant()
-        compose.onNodeWithTag("dive_edit_participant_search").performTextInput("Zed")
+        compose.onNode(hasSetTextAction() and hasContentDescription("Find a diver")).performTextInput("Zed")
 
         compose.onNodeWithText("No divers match").assertExists()
         compose.onNodeWithText("To add someone new, use the web.").assertExists()
@@ -452,13 +478,42 @@ class DiveEditScreenshotTest {
         )
 
         openAddParticipant()
-        compose.onNodeWithTag("dive_edit_participant_search").performTextInput("Zed")
+        compose.onNode(hasSetTextAction() and hasContentDescription("Find a diver")).performTextInput("Zed")
 
         compose.onNodeWithText(
             "Couldn’t search every diver. Showing the divers on this device.",
         ).assertExists()
         compose.onNodeWithText("No divers match").assertDoesNotExist()
         capture("dive_edit_participant_add_failed.png")
+    }
+
+    @Test
+    fun `the searching skeleton stays for its minimum after a fast answer`() {
+        val ui = mutableStateOf(
+            state(
+                draft = DiveEditDraft.of(dive(participants = people())),
+                participantSearch = DiverSearchState.Searching("Zed"),
+            ),
+        )
+        renderState(ui)
+
+        openAddParticipant()
+        compose.onNode(hasSetTextAction() and hasContentDescription("Find a diver")).performTextInput("Zed")
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(151)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Loading…").assertExists()
+
+        ui.value = ui.value.copy(participantSearch = DiverSearchState.Found("Zed", emptyList()))
+        compose.mainClock.advanceTimeBy(50)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Loading…").assertExists()
+        compose.onNodeWithText("No divers match").assertDoesNotExist()
+
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Loading…").assertDoesNotExist()
+        compose.onNodeWithText("No divers match").assertExists()
     }
 
     @Test
@@ -471,9 +526,12 @@ class DiveEditScreenshotTest {
         )
 
         openAddParticipant()
-        compose.onNodeWithTag("dive_edit_participant_search").performTextInput("Zed")
+        compose.onNode(hasSetTextAction() and hasContentDescription("Find a diver")).performTextInput("Zed")
 
         compose.onNodeWithText("Searching every diver…").assertExists()
+        compose.mainClock.advanceTimeBy(151)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Loading…").assertExists()
         capture("dive_edit_participant_add_searching.png")
     }
 
@@ -544,13 +602,14 @@ class DiveEditScreenshotTest {
         openAddParticipant(label = "Teilnehmende hinzufügen")
 
         compose.onNodeWithText("Taucher suchen").assertExists()
-        compose.onNodeWithTag("dive_edit_participant_search").assertExists()
+        compose.onNode(hasSetTextAction() and hasContentDescription("Taucher suchen")).assertExists()
         compose.onNode(hasText("Tauchlehrer") and hasClickAction())
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
         capture("dive_edit_de_narrow_2x_participant_add.png")
         // The sheet is one scroll, so the list stays reachable when the header fills a 200 % viewport.
-        compose.onNodeWithTag("dive_edit_participant_add_scroll").performScrollToNode(hasText("Cleo"))
-        compose.onNodeWithText("Cleo").assertExists()
+        compose.onNodeWithText("Cleo").performScrollTo().assertExists()
+        compose.onNode(hasText("Sonst nichts über sie.", substring = true)).performScrollTo().assertIsDisplayed()
+        capture("dive_edit_de_narrow_2x_participant_add_end.png")
     }
 
     @Test
@@ -558,11 +617,216 @@ class DiveEditScreenshotTest {
     fun `the role choice at two hundred percent in german`() {
         render(state(draft = DiveEditDraft.of(dive(participants = people()))), fontScale = 2f)
 
-        openRoleSheet()
+        openRoleSheet(changeLabel = "Rolle für Anna ändern")
 
         compose.onNodeWithText("Rolle für Anna").assertExists()
         compose.onNodeWithText("Tauchlehrer").assertExists()
         capture("dive_edit_de_narrow_2x_participant_role.png")
+    }
+
+    @Test
+    fun `loading keeps the group headings and labels and hides the save bar`() {
+        render(state(draft = null, loading = true))
+        compose.mainClock.advanceTimeBy(250)
+
+        compose.onNodeWithText("Values").assertExists()
+        compose.onNodeWithText("Dive number").assertExists()
+        compose.onNodeWithText("Start").assertExists()
+        compose.onNodeWithText("Duration").assertExists()
+        compose.onNodeWithText("Dive site").assertExists()
+        compose.onNodeWithText("Participants").assertExists()
+        compose.onNodeWithText("Cylinders").assertExists()
+        compose.onNodeWithText("Weighting").assertExists()
+        compose.onNodeWithText("Save").assertDoesNotExist()
+        capture("dive_edit_loading.png")
+    }
+
+    @Test
+    fun `a dive with little data shows the empty sections and their actions`() {
+        render(state(draft = DiveEditDraft.of(dive(bare = true))))
+
+        compose.onNodeWithTag("dive_edit_scroll").performScrollToNode(hasText("No dive site"))
+        compose.onNodeWithText("No dive site").assertExists()
+        compose.onNodeWithTag("dive_edit_scroll").performScrollToNode(hasText("No one else listed yet."))
+        compose.onNodeWithText("No one else listed yet.").assertExists()
+        capture("dive_edit_bare.png")
+        compose.onNodeWithTag("dive_edit_scroll").performScrollToNode(hasText("No cylinders yet."))
+        compose.onNodeWithText("No cylinders yet.").assertExists()
+        compose.onNodeWithTag("dive_edit_scroll").performScrollToNode(hasText("Add lead"))
+        compose.onNodeWithText("Add lead").assertExists()
+        compose.onNode(hasText("Add lead") and hasClickAction()).performClick()
+        compose.onNodeWithTag("dive_edit_scroll").performScrollToNode(hasText("Where"))
+        compose.onNodeWithText("Lead 1").assertExists()
+        compose.onNodeWithText("Where").assertExists()
+    }
+
+    @Test
+    fun `a dive that is not here shows the not found tile`() {
+        render(state(draft = null, missing = true))
+
+        compose.onNodeWithText("Dive not found").assertExists()
+        compose.onNodeWithText("This dive doesn’t exist or isn’t yours.").assertExists()
+        compose.onNodeWithText("Try again").assertExists()
+        compose.onNodeWithText("Save").assertDoesNotExist()
+        capture("dive_edit_missing.png")
+    }
+
+    @Test
+    fun `an edit enables save and removes the reason`() {
+        render(state(draft = DiveEditDraft.of(dive()).setNotes("Two barracuda, one turtle.")))
+
+        compose.onNodeWithText("Save").assertIsEnabled()
+        compose.onNodeWithText("No changes to save.").assertDoesNotExist()
+        capture("dive_edit_dirty.png")
+    }
+
+    @Test
+    fun `saving keeps the bar and shows the saving label`() {
+        render(state(draft = DiveEditDraft.of(dive()).setNotes("Two barracuda, one turtle."), saving = true))
+
+        compose.onNodeWithText("Saving").assertExists()
+        capture("dive_edit_saving.png")
+    }
+
+    @Test
+    fun `a failed save says so above the save bar`() {
+        render(
+            state(
+                draft = DiveEditDraft.of(dive()).setNotes("Two barracuda, one turtle."),
+                failed = true,
+            ),
+        )
+
+        compose.onNodeWithText("The change couldn’t be saved on this device. Try again.").assertExists()
+        capture("dive_edit_save_failed.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
+    fun `the long german form shows the longer place, notes and participant`() {
+        val longPeople = listOf(
+            DiveViewParticipantsItem(
+                diverId = "clara",
+                name = "Alexandra Katharina von Hohenzollern-Sigmaringen",
+                role = "instructor",
+            ),
+            DiveViewParticipantsItem(diverId = "ben", name = "Ben", role = "guide"),
+        )
+        val longSite = "Ras Mohammed National Park, Shark and Yolanda Reef, Eastern Wall"
+        render(
+            state(
+                draft = DiveEditDraft.of(dive(long = true, participants = longPeople)),
+                sites = listOf(DiveSite(id = "site-1", name = longSite)),
+            ),
+        )
+
+        compose.onNodeWithTag("dive_edit_scroll").performScrollToNode(hasText(longSite))
+        compose.onNodeWithText(
+            "Ras Mohammed National Park, Shark and Yolanda Reef, Eastern Wall",
+        ).assertExists()
+        capture("dive_edit_long_de.png")
+    }
+
+    @Test
+    fun `the date picker opens in the kit dialog`() {
+        render(state(draft = DiveEditDraft.of(dive())))
+
+        openDatePicker()
+
+        compose.onNodeWithText("Date").assertExists()
+        compose.onNodeWithText("Set").assertExists()
+        capture("dive_edit_date_dialog.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `the date dialog in german at two hundred percent`() {
+        render(state(draft = DiveEditDraft.of(dive())), fontScale = 2f)
+
+        openDatePicker(label = "Datum")
+
+        compose.onNodeWithText("Datum").assertExists()
+        compose.onNodeWithText("Übernehmen").assertExists()
+        capture("dive_edit_date_de_narrow_2x.png")
+    }
+
+    @Test
+    fun `the time dialog opens in the kit dialog`() {
+        render(state(draft = DiveEditDraft.of(dive())))
+
+        openTimePicker()
+
+        compose.onNodeWithText("Time").assertExists()
+        compose.onNodeWithText("Hour").assertExists()
+        compose.onNodeWithText("Minute").assertExists()
+        compose.onNodeWithText("24-hour clock, as your phone is set.").assertExists()
+        compose.onNodeWithText("Set").assertIsEnabled()
+        capture("dive_edit_time_dialog.png")
+    }
+
+    @Test
+    fun `an invalid minute explains the error and disables set`() {
+        render(state(draft = DiveEditDraft.of(dive())))
+
+        openTimePicker()
+        compose.onNode(hasSetTextAction() and hasContentDescription("Minute")).performTextReplacement("75")
+
+        compose.onNodeWithText("Enter a minute from 00 to 59.").assertExists()
+        compose.onNodeWithText("Enter a valid time.").assertDoesNotExist()
+        compose.onNodeWithText("Set").assertIsNotEnabled()
+        capture("dive_edit_time_error.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `the time dialog in german at two hundred percent`() {
+        render(state(draft = DiveEditDraft.of(dive())), fontScale = 2f)
+
+        openTimePicker(label = "Uhrzeit")
+
+        compose.onNodeWithText("Uhrzeit").assertExists()
+        compose.onNodeWithText("Stunde").assertExists()
+        compose.onNodeWithText("Minute").assertExists()
+        compose.onNodeWithText("Übernehmen").assertExists()
+        capture("dive_edit_time_de_narrow_2x.png")
+    }
+
+    @Test
+    fun `leaving a dirty dive asks before discarding`() {
+        var backs = 0
+        render(
+            state(draft = DiveEditDraft.of(dive()).setNotes("Two barracuda, one turtle.")),
+            onBack = { backs++ },
+        )
+
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Discard changes?").assertExists()
+        compose.onNodeWithText("Keep editing").assertExists()
+        compose.onNodeWithText("Discard").assertExists()
+        capture("dive_edit_leave_dialog.png")
+
+        compose.onNodeWithText("Keep editing").performClick()
+        compose.onNodeWithText("Discard changes?").assertDoesNotExist()
+        assertEquals(0, backs)
+
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Discard").performClick()
+        assertEquals(1, backs)
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `the leave dialog in german at two hundred percent stacks its actions`() {
+        render(
+            state(draft = DiveEditDraft.of(dive()).setNotes("Zwei Barrakudas, eine Schildkröte.")),
+            fontScale = 2f,
+        )
+
+        compose.onNodeWithContentDescription("Zurück").performClick()
+        compose.onNodeWithText("Änderungen verwerfen?").assertExists()
+        compose.onNodeWithText("Weiter bearbeiten").assertExists()
+        compose.onNodeWithText("Verwerfen").assertExists()
+        capture("dive_edit_leave_de_narrow_2x.png")
     }
 
     private fun people() = listOf(
@@ -581,9 +845,27 @@ class DiveEditScreenshotTest {
         compose.onNode(hasText(label) and hasClickAction()).performClick()
     }
 
-    private fun openRoleSheet(role: String = "Buddy") {
-        compose.onNodeWithTag("dive_edit_scroll").performScrollToNode(hasText(role))
-        compose.onNode(hasText(role) and hasClickAction()).performClick()
+    private fun openSitePicker() {
+        compose.onNodeWithTag("dive_edit_scroll")
+            .performScrollToNode(hasContentDescription("Current site. Lighthouse Reef"))
+        compose.onNodeWithContentDescription("Current site. Lighthouse Reef").performClick()
+    }
+
+    private fun openDatePicker(label: String = "Date") {
+        compose.onNode(hasContentDescription(label, substring = true) and hasClickAction())
+            .performScrollTo()
+            .performClick()
+    }
+
+    private fun openTimePicker(label: String = "Time") {
+        compose.onNode(hasContentDescription(label, substring = true) and hasClickAction())
+            .performScrollTo()
+            .performClick()
+    }
+
+    private fun openRoleSheet(changeLabel: String = "Change the role for Anna") {
+        compose.onNodeWithTag("dive_edit_scroll").performScrollToNode(hasContentDescription(changeLabel))
+        compose.onNodeWithContentDescription(changeLabel).performClick()
     }
 
     private val jointNote =
@@ -608,6 +890,7 @@ class DiveEditScreenshotTest {
         darkTheme: Boolean = false,
         fontScale: Float? = null,
         units: String = "metric",
+        onBack: () -> Unit = {},
     ) {
         compose.setContent {
             DiveHubTheme(darkTheme = darkTheme) {
@@ -617,6 +900,33 @@ class DiveEditScreenshotTest {
                 ) {
                     DiveEditScreen(
                         state = state,
+                        units = units,
+                        onBack = onBack,
+                        onEdit = {},
+                        onSave = {},
+                        onRetry = {},
+                        onSearchParticipants = {},
+                        onResetParticipantSearch = {},
+                    )
+                }
+            }
+        }
+    }
+
+    private fun renderState(
+        state: State<DiveEditUiState>,
+        darkTheme: Boolean = false,
+        fontScale: Float? = null,
+        units: String = "metric",
+    ) {
+        compose.setContent {
+            DiveHubTheme(darkTheme = darkTheme) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density.density, fontScale ?: density.fontScale),
+                ) {
+                    DiveEditScreen(
+                        state = state.value,
                         units = units,
                         onBack = {},
                         onEdit = {},
@@ -631,19 +941,37 @@ class DiveEditScreenshotTest {
     }
 
     private fun state(
-        draft: DiveEditDraft,
+        draft: DiveEditDraft?,
+        loading: Boolean = false,
+        missing: Boolean = false,
+        saving: Boolean = false,
+        failed: Boolean = false,
         online: Boolean = true,
         divers: List<Diver> = listOf(diver("diver-2", "Bea"), diver("diver-3", "Cleo")),
         participantSearch: DiverSearchState = DiverSearchState.Idle,
         seriesOptions: List<dev.divehub.shared.dive.DiveEditSeriesOption> = emptyList(),
+        sites: List<DiveSite> = listOf(
+            DiveSite(
+                id = "site-1",
+                name = "Lighthouse Reef",
+                countryCode = "EG",
+                payloadJson = """{"id":"site-1","name":"Lighthouse Reef","position":null,"country":"EG","waterBody":"Red Sea","description":null,"maxDepthM":null,"waterType":null,"externalIds":[],"version":1,"diveCount":0,"inUse":false,"canDelete":true,"mergedInto":null}""",
+            ),
+            DiveSite(
+                id = "site-2",
+                name = "Blue Hole",
+                countryCode = "EG",
+                payloadJson = """{"id":"site-2","name":"Blue Hole","position":null,"country":"EG","waterBody":"Red Sea","description":null,"maxDepthM":null,"waterType":null,"externalIds":[],"version":1,"diveCount":0,"inUse":false,"canDelete":true,"mergedInto":null}""",
+            ),
+        ),
     ) = DiveEditUiState(
-        loading = false,
+        loading = loading,
+        missing = missing,
+        saving = saving,
+        failed = failed,
         draft = draft,
         originalSiteName = "Lighthouse Reef",
-        sites = listOf(
-            DiveSite(id = "site-1", name = "Lighthouse Reef"),
-            DiveSite(id = "site-2", name = "Blue Hole"),
-        ),
+        sites = sites,
         divers = divers,
         ownerDiverId = "diver",
         participantSearch = participantSearch,
@@ -655,6 +983,8 @@ class DiveEditScreenshotTest {
         overrides: List<String> = emptyList(),
         withGear: Boolean = false,
         participants: List<DiveViewParticipantsItem> = emptyList(),
+        bare: Boolean = false,
+        long: Boolean = false,
     ) = DiveView(
         id = "d1",
         diverId = "diver",
@@ -677,8 +1007,21 @@ class DiveEditScreenshotTest {
             avgDepthM = 12.0,
             waterTemperatureC = 18.0,
         ),
-        notes = "Two barracuda on the wreck.",
-        site = DiveViewSite("site-1", "Lighthouse Reef"),
+        notes = when {
+            bare -> null
+            long -> "Strong current at the arch, so we turned early and stayed above 25 m for the whole second " +
+                "half. Visibility about 30 m, thermocline at 18 m. Two eagle rays on the way up, one turtle during " +
+                "the safety stop. Buddy had a cold start; sorted at 5 m. Note for next time: bring the longer hose."
+            else -> "Two barracuda on the wreck."
+        },
+        site = when {
+            bare -> null
+            long -> DiveViewSite(
+                "site-1",
+                "Ras Mohammed National Park, Shark and Yolanda Reef, Eastern Wall",
+            )
+            else -> DiveViewSite("site-1", "Lighthouse Reef")
+        },
         waterType = "salt",
         waterMismatch = null,
         position = null,
@@ -726,13 +1069,24 @@ class DiveEditScreenshotTest {
         } else {
             emptyList()
         },
-        lead = if (withGear) listOf(DiveViewLeadItem(amountKg = 4.0, placement = "belt"), DiveViewLeadItem(amountKg = 1.0, placement = "trim")) else emptyList(),
-        leadTotalKg = if (withGear) 5.0 else null,
-        weightingFeedback = null,
-        suit = null,
+        lead = when {
+            bare -> emptyList()
+            withGear -> listOf(
+                DiveViewLeadItem(amountKg = 4.0, placement = "belt"),
+                DiveViewLeadItem(amountKg = 1.0, placement = "trim"),
+            )
+            else -> listOf(DiveViewLeadItem(amountKg = 4.0, placement = "belt"))
+        },
+        leadTotalKg = when {
+            bare -> null
+            withGear -> 5.0
+            else -> 4.0
+        },
+        weightingFeedback = if (bare) null else DiveViewWeightingFeedback(felt = "right", amountKg = null),
+        suit = if (bare) null else DiveViewSuit("wetsuit", 5.0, JsonPrimitive(true), null),
         sac = null,
         sacMissing = null,
-        participants = participants,
+        participants = if (bare) emptyList() else participants,
         verificationCodes = emptyList(),
     )
 

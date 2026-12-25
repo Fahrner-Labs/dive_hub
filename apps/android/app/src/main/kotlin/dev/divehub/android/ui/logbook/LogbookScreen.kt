@@ -2,11 +2,6 @@ package dev.divehub.android.ui.logbook
 
 import android.content.Context
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -22,14 +17,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -69,13 +62,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -88,40 +79,39 @@ import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubColors
 import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.DiveHubTopBar
+import dev.divehub.android.ui.Formats
 import dev.divehub.android.ui.Spacing
-import dev.divehub.android.ui.components.AvatarStack
 import dev.divehub.android.ui.components.Button
 import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.BottomSheet
 import dev.divehub.android.ui.components.ContentRevealMs
 import dev.divehub.android.ui.components.DiveHubIcon
-import dev.divehub.android.ui.components.DiveRow
+import dev.divehub.android.ui.components.DiveListRow
+import dev.divehub.android.ui.components.EmptyTile
 import dev.divehub.android.ui.components.FilterChip
 import dev.divehub.android.ui.components.KitSpinner
 import dev.divehub.android.ui.components.LocalButtonStartEdge
 import dev.divehub.android.ui.components.LocalQuietActionAlignment
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
+import dev.divehub.android.ui.components.ProgressBar
 import dev.divehub.android.ui.components.Radius
 import dev.divehub.android.ui.components.Skeleton
 import dev.divehub.android.ui.components.SkeletonBar
+import dev.divehub.android.ui.components.SkeletonDiveRow
 import dev.divehub.android.ui.components.SummaryCard
-import dev.divehub.android.ui.components.SummaryFigure
 import dev.divehub.android.ui.components.Tile
 import dev.divehub.android.ui.components.rememberReducedMotion
+import dev.divehub.android.ui.components.summaryFigures
 import dev.divehub.android.ui.formatSyncTime
 import dev.divehub.android.ui.writes.WriteQueueLine
 import dev.divehub.api.models.DiveListView
 import dev.divehub.api.models.DiveListViewDivesItem
-import dev.divehub.api.models.DiveListViewDivesItemParticipantsItem
 import dev.divehub.shared.ErrorCodes
 import dev.divehub.shared.logbook.FilterChip as FilterChipState
 import dev.divehub.shared.logbook.LogbookFilter
 import dev.divehub.shared.logbook.LogbookMonth
-import dev.divehub.shared.logbook.SAME_DAY_SECONDS
 import dev.divehub.shared.logbook.filterChips
-import dev.divehub.shared.logbook.initials
-import dev.divehub.shared.logbook.mixName
 import dev.divehub.shared.logbook.monthGroups
 import dev.divehub.shared.logbook.sketchScale
 import java.util.Locale
@@ -130,9 +120,6 @@ private val LogbookGutter = 14.dp
 private val ListItemGap = 10.dp
 private val BodyGap = 14.dp
 private val BodyBottom = 20.dp
-
-/** The dive-number column from the F1 frame: 2ch at 12 sp, growing with the font scale. */
-private val NumberColumn = 16.dp
 
 /** The fixed filter target and its count bubble (F1 `.ib` and `.bdg`). */
 private val FilterTarget = 48.dp
@@ -143,31 +130,18 @@ private val BadgeHorizontalPadding = 5.dp
 private const val BadgeMaxFontScale = 1.3f
 private val FilterBadgeShape = RoundedCornerShape(9.dp)
 
-/** The sync line's icon, the progress bar and the skeleton row marks from the F1 frame. */
+/** The sync line's icon and the month skeleton bar's height from the F1 frame. */
 private val SyncIconSize = 16.dp
-private val ProgressBarHeight = 6.dp
-private val ProgressBarRadius = 3.dp
-private val SkeletonNumberHeight = 12.dp
 private val SkeletonTitleHeight = 16.dp
-private val SkeletonLineHeight = 13.dp
-private val SkeletonRowGap = 6.dp
-private val SkeletonNumberWidth = 16.dp
-private val SkeletonFigureWidth = 36.dp
 private val MonthSkeletonWidth = 60.dp
 private val FocusReveal = 32.dp
 private val LoadingRowInset = 26.dp
 
-/** The pre-count sync bar: a short ink segment that slides across the track (static at the start with reduced motion). */
-private const val SyncIndeterminateSegment = 0.18f
-private const val SyncIndeterminateMs = 1_200
-
 /** Handles for the arrival tests; the skeleton's bars stay decorative for TalkBack. */
 internal const val LogbookLoadingSkeletonTag = "logbook_loading_skeleton"
 internal const val LogbookSyncingSkeletonTag = "logbook_syncing_skeleton"
-internal const val LogbookSyncProgressTag = "logbook_sync_progress"
 
 private val SectionTitleStyle: TextStyle = DiveHubText.bodyStrong.copy(fontSize = 15.sp, lineHeight = 20.sp)
-private val NumberStyle: TextStyle = DiveHubText.meta.copy(lineHeight = 19.sp)
 private val SheetTitleStyle: TextStyle = DiveHubText.bodyStrong.copy(
     fontSize = 18.sp,
     lineHeight = 23.sp,
@@ -484,7 +458,7 @@ private fun FilterSheet(
 private fun LoadingSkeleton() {
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
-    val imperial = LogbookText.imperial(null, locale)
+    val imperial = Formats.imperial(null, locale)
     val scale = LocalDensity.current.fontScale
     Column(
         Modifier
@@ -544,7 +518,7 @@ private fun SyncingSkeleton(done: Int, total: Int) {
                     exactText,
                     style = SectionTitleStyle,
                 )
-                SyncProgressBar(
+                ProgressBar(
                     done = if (countable) done else 0,
                     total = if (countable) total else 0,
                     announcedDone = announcedDone,
@@ -561,105 +535,6 @@ private fun SyncingSkeleton(done: Int, total: Int) {
         LogbookRowsTile {
             repeat(3) { index -> SkeletonDiveRow(index) }
         }
-    }
-}
-
-@Composable
-internal fun SyncProgressBar(done: Int, total: Int, announcedDone: Int, announcedText: String) {
-    val fraction = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(ProgressBarHeight)
-            .clip(RoundedCornerShape(ProgressBarRadius))
-            .background(DiveHubColors.border)
-            .testTag(LogbookSyncProgressTag)
-            .semantics {
-                liveRegion = LiveRegionMode.Polite
-                contentDescription = announcedText
-                progressBarRangeInfo = if (total > 0) {
-                    ProgressBarRangeInfo(announcedDone.toFloat(), 0f..total.toFloat())
-                } else {
-                    ProgressBarRangeInfo.Indeterminate
-                }
-            },
-    ) {
-        if (total > 0) {
-            Box(
-                Modifier
-                    .fillMaxWidth(fraction)
-                    .fillMaxHeight()
-                    .background(DiveHubColors.ink),
-            )
-        } else {
-            val offset = rememberSyncSegmentOffset()
-            val segmentColor = DiveHubColors.ink
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .drawBehind {
-                        val width = size.width * SyncIndeterminateSegment
-                        val x = (size.width - width) * offset
-                        drawRoundRect(
-                            color = segmentColor,
-                            topLeft = Offset(x, 0f),
-                            size = Size(width, size.height),
-                            cornerRadius = CornerRadius(ProgressBarRadius.toPx()),
-                        )
-                    },
-            )
-        }
-    }
-}
-
-@Composable
-private fun rememberSyncSegmentOffset(): Float {
-    if (rememberReducedMotion()) return 0f
-    return rememberInfiniteTransition(label = "sync progress").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(SyncIndeterminateMs, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "sync segment offset",
-    ).value
-}
-
-@Composable
-internal fun SkeletonDiveRow(index: Int) {
-    val scale = LocalDensity.current.fontScale
-    val titleFraction = when (index % 3) {
-        0 -> 0.55f
-        1 -> 0.45f
-        else -> 0.60f
-    }
-    val lineFraction = when (index % 3) {
-        0 -> 0.70f
-        1 -> 0.80f
-        else -> 0.65f
-    }
-    val line = DiveHubColors.border
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .drawBehind {
-                if (index > 0) {
-                    val y = 0.5.dp.toPx()
-                    drawLine(line, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
-                }
-            }
-            .padding(vertical = Spacing.s3),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
-        verticalAlignment = Alignment.Top,
-    ) {
-        SkeletonBar(Modifier.width(SkeletonNumberWidth * scale), height = SkeletonNumberHeight)
-        Column(Modifier.weight(1f)) {
-            SkeletonBar(Modifier.fillMaxWidth(titleFraction), height = SkeletonTitleHeight)
-            Spacer(Modifier.height(SkeletonRowGap))
-            SkeletonBar(Modifier.fillMaxWidth(lineFraction), height = SkeletonLineHeight)
-        }
-        SkeletonBar(Modifier.width(SkeletonFigureWidth * scale), height = SkeletonTitleHeight)
     }
 }
 
@@ -712,30 +587,6 @@ private fun EmptyPage(title: String, message: String, action: @Composable () -> 
     }
 }
 
-@Composable
-internal fun EmptyTile(title: String, message: String, action: @Composable () -> Unit) {
-    Tile {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
-            Text(
-                title,
-                modifier = Modifier.semantics { heading() },
-                style = DiveHubText.bodyStrong,
-            )
-            Text(
-                message,
-                style = DiveHubText.body,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            CompositionLocalProvider(
-                LocalButtonStartEdge provides true,
-                LocalQuietActionAlignment provides Alignment.CenterStart,
-            ) {
-                action()
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun LogbookList(
@@ -755,7 +606,7 @@ private fun LogbookList(
 ) {
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
-    val imperial = LogbookText.imperial(units, locale)
+    val imperial = Formats.imperial(units, locale)
     val data = state.data ?: return
     val scaleM = sketchScale(data.totals.deepestM)
     val filtersEmpty = state.filters.isEmpty()
@@ -833,7 +684,7 @@ private fun LogbookList(
                 item(key = "tile-${month ?: "all"}-$index") {
                     LogbookRowsTile {
                         group.dives.forEachIndexed { rowIndex, dive ->
-                            LogbookDiveRow(
+                            DiveListRow(
                                 dive = dive,
                                 scaleM = scaleM,
                                 providerName = state.providers::nameOf,
@@ -988,33 +839,6 @@ private fun ResultLine(data: DiveListView) {
     )
 }
 
-@Composable
-internal fun summaryFigures(data: DiveListView?, locale: Locale, imperial: Boolean): List<SummaryFigure> {
-    val context = LocalContext.current
-    val divesLabel = stringResource(R.string.logbook_figure_dives)
-    val waterLabel = stringResource(R.string.logbook_figure_water)
-    val deepestLabel = stringResource(R.string.logbook_figure_deepest)
-    val lastLabel = stringResource(R.string.logbook_figure_last)
-    if (data == null) {
-        return listOf(
-            SummaryFigure(divesLabel, ""),
-            SummaryFigure(waterLabel, ""),
-            SummaryFigure(deepestLabel, ""),
-            SummaryFigure(lastLabel, ""),
-        )
-    }
-    val totals = data.totals
-    val water = LogbookText.waterFigure(context, totals.durationSeconds, locale)
-    val deepest = totals.deepestM?.let { LogbookText.depthFigure(context, it, locale, imperial) }
-        ?: ("–" to null)
-    return listOf(
-        SummaryFigure(divesLabel, LogbookText.number(locale, totals.dives)),
-        SummaryFigure(waterLabel, water.first, water.second),
-        SummaryFigure(deepestLabel, deepest.first, deepest.second),
-        SummaryFigure(lastLabel, LogbookText.lastDive(context, totals.lastDiveAt, locale)),
-    )
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MonthHead(context: Context, month: String, dives: Int?, durationSeconds: Double?, locale: Locale) {
@@ -1038,93 +862,12 @@ private fun MonthHead(context: Context, month: String, dives: Int?, durationSeco
                     R.plurals.logbook_month_figures,
                     dives,
                     dives,
-                    LogbookText.duration(context, durationSeconds),
+                    Formats.duration(context, durationSeconds),
                 ),
                 style = DiveHubText.meta,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    }
-}
-
-@Composable
-internal fun LogbookDiveRow(
-    dive: DiveListViewDivesItem,
-    scaleM: Double,
-    providerName: (String) -> String,
-    profilePending: Boolean,
-    locale: Locale,
-    imperial: Boolean,
-    showTopDivider: Boolean,
-    modifier: Modifier = Modifier,
-    onOpen: () -> Unit,
-) {
-    val context = LocalContext.current
-    val numberWidth = NumberColumn * LocalDensity.current.fontScale
-    val day = LogbookText.diveDay(context, dive.startsAt, dive.utcOffsetSeconds, dive.utcOffsetSource, locale)
-    val noSite = stringResource(R.string.logbook_no_site)
-    val air = stringResource(R.string.dive_air)
-    val noRecording = stringResource(R.string.logbook_no_recording)
-    val profileSyncing = stringResource(R.string.logbook_profile_pending)
-    val fromProvider = dive.fromProvider?.let { stringResource(R.string.logbook_from_provider, providerName(it)) }
-    val surfaceInterval = dive.surfaceIntervalSeconds?.takeIf { it < SAME_DAY_SECONDS }?.let {
-        stringResource(R.string.logbook_surface_interval, LogbookText.duration(context, it))
-    }
-    val facts = buildList {
-        add(if (dive.site != null) day else noSite)
-        dive.gases.forEach { gas -> add(mixName(gas.o2, gas.he, air)) }
-        if (dive.recordings == 0) {
-            add(noRecording)
-            fromProvider?.let { add(it) }
-        }
-        surfaceInterval?.let { add(it) }
-        if (profilePending && dive.recordings > 0) {
-            add(profileSyncing)
-        }
-    }
-    val depth = dive.maxDepthM?.let { LogbookText.depthFigure(context, it, locale, imperial) }
-    DiveRow(
-        title = dive.site?.name ?: day,
-        depth = depth?.first ?: "–",
-        depthUnit = depth?.second?.takeIf { it.isNotEmpty() },
-        duration = LogbookText.duration(context, dive.durationSeconds),
-        modifier = modifier,
-        leading = {
-            Text(
-                dive.number?.toString() ?: "–",
-                modifier = Modifier.widthIn(min = numberWidth),
-                style = NumberStyle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.End,
-            )
-        },
-        facts = facts,
-        avatars = if (dive.participants.isEmpty()) {
-            null
-        } else {
-            { Participants(dive.participants) }
-        },
-        footer = {
-            ProfileSketch(
-                profile = if (profilePending) null else dive.profile,
-                hasRecording = dive.recordings > 0 && !profilePending,
-                scaleM = scaleM,
-            )
-        },
-        showTopDivider = showTopDivider,
-        onClick = onOpen,
-    )
-}
-
-@Composable
-private fun Participants(people: List<DiveListViewDivesItemParticipantsItem>) {
-    val context = LocalContext.current
-    val description = context.getString(
-        R.string.logbook_with,
-        people.joinToString(", ") { "${it.name} (${LogbookText.role(context, it.role)})" },
-    )
-    Box(Modifier.semantics(mergeDescendants = true) { contentDescription = description }) {
-        AvatarStack(people.map { initials(it.name) })
     }
 }
 
