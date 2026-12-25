@@ -97,7 +97,7 @@ apps/server/src/dives/cylinders.ts:9 iface ProviderCylinder
 apps/server/src/dives/matching.ts:83 const MAX_OFFSET_MS
 apps/server/src/dives/weighting.ts:17 fn leadOf
 apps/server/src/dives/provider-port.ts:55 iface DiveWaitingPushes
-apps/server/src/dives/logbook-service.ts:308 type LogbookService
+apps/server/src/dives/logbook-service.ts:326 type LogbookService
 apps/server/src/dives/waiting-push-view.ts:20 const WaitingPushView
 apps/server/src/dives/weighting.ts:106 const suitOf
 apps/server/src/dives/dive-values.ts:6 iface DiveValues
@@ -123,8 +123,8 @@ apps/server/src/equipment/due.ts:86 const round
 apps/server/src/http/schemas.ts:10 const Nullable
 apps/server/src/http/schemas.ts:5 const DateTime
 apps/server/src/http/schemas.ts:4 const IdParams
-apps/server/src/http/problems.ts:212 const Problem
-apps/server/src/http/problems.ts:215 const problem
+apps/server/src/http/problems.ts:215 const Problem
+apps/server/src/http/problems.ts:218 const problem
 … 34 more symbols in this module
 
 ### server/imports
