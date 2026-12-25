@@ -7,9 +7,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
 import dev.divehub.shared.ErrorCodes
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -149,6 +152,15 @@ class OnboardingScreenTest {
 
         compose.onNodeWithText("Checking…").assertIsDisplayed()
         compose.onNodeWithContentDescription("Checking…").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the checking status uses the 16 dp row spinner`() {
+        renderSignIn(Reachability.Checking)
+
+        compose.onNodeWithContentDescription("Checking…", useUnmergedTree = true)
+            .assertWidthIsEqualTo(16.dp)
+            .assertHeightIsEqualTo(16.dp)
     }
 
     @Test

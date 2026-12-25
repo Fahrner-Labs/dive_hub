@@ -9,7 +9,7 @@
     <string name="instance_label">Adresse der Instanz</string>
     <string name="instance_hint">https://tauchen.beispiel</string>
     <string name="instance_continue">Weiter</string>
-    <string name="instance_self_hosted">Mit einer selbst gehosteten Instanz verbinden</string>
+    <string name="instance_self_hosted">Selbst gehostete Instanz verbinden</string>
     <string name="instance_back">Zurück</string>
     <string name="instance_change">Instanz ändern</string>
     <string name="instance_checking">Wird geprüft…</string>
