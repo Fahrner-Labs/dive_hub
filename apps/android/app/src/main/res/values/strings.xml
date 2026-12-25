@@ -710,7 +710,10 @@
     <string name="tools_loadings_no_fly_missing">No no-fly time: no logged dive to run it from.</string>
     <string name="tools_loadings_no_fly_past">The time has passed: %1$s. DAN’s guideline only; this page has no countdown.</string>
     <string name="tools_loadings_basis_title">What the numbers rest on</string>
-    <string name="tools_loadings_basis">From %1$d logged dives in the last %2$d hours; the last ended %3$s.</string>
+    <plurals name="tools_loadings_basis">
+        <item quantity="one">From %1$d logged dive in the last %2$d hours; the last ended %3$s.</item>
+        <item quantity="other">From %1$d logged dives in the last %2$d hours; the last ended %3$s.</item>
+    </plurals>
     <string name="tools_loadings_basis_none">No logged dive in the last %1$d hours could be replayed; the last ended %2$s.</string>
     <string name="tools_loadings_basis_no_dive">No logged dive yet.</string>
     <plurals name="tools_loadings_skipped">

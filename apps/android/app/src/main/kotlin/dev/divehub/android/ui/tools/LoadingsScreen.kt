@@ -273,7 +273,13 @@ private fun LoadingsAnswer(answer: ApiDiversIdLoadingsGet200Response) {
                 when {
                     last == null -> stringResource(R.string.tools_loadings_basis_no_dive)
                     basis.divesUsed == 0 -> stringResource(R.string.tools_loadings_basis_none, basis.windowHours, last)
-                    else -> stringResource(R.string.tools_loadings_basis, basis.divesUsed, basis.windowHours, last)
+                    else -> context.resources.getQuantityString(
+                        R.plurals.tools_loadings_basis,
+                        basis.divesUsed,
+                        basis.divesUsed,
+                        basis.windowHours,
+                        last,
+                    )
                 },
             )
             if (basis.divesSkippedNoProfile > 0) {

@@ -709,7 +709,10 @@
     <string name="tools_loadings_no_fly_missing">Keine Flugsperre: kein geloggter Tauchgang als Grundlage.</string>
     <string name="tools_loadings_no_fly_past">Die Zeit ist vorbei: %1$s. Nur die Richtlinie von DAN; diese Seite hat keinen Countdown.</string>
     <string name="tools_loadings_basis_title">Worauf die Zahlen beruhen</string>
-    <string name="tools_loadings_basis">Aus %1$d geloggten Tauchgängen der letzten %2$d Stunden; der letzte endete %3$s.</string>
+    <plurals name="tools_loadings_basis">
+        <item quantity="one">Aus %1$d geloggten Tauchgang der letzten %2$d Stunden; der letzte endete %3$s.</item>
+        <item quantity="other">Aus %1$d geloggten Tauchgängen der letzten %2$d Stunden; der letzte endete %3$s.</item>
+    </plurals>
     <string name="tools_loadings_basis_none">Kein geloggter Tauchgang der letzten %1$d Stunden konnte nachgerechnet werden; der letzte endete %2$s.</string>
     <string name="tools_loadings_basis_no_dive">Noch kein geloggter Tauchgang.</string>
     <plurals name="tools_loadings_skipped">
