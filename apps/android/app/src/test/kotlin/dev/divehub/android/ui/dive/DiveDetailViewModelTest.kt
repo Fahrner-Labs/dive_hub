@@ -9,6 +9,7 @@ import dev.divehub.shared.store.DiveStore
 import dev.divehub.shared.store.Recording
 import dev.divehub.shared.store.RecordingSeries
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -20,7 +21,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -273,13 +273,15 @@ class DiveDetailViewModelTest {
             }
 
             viewModel.open("dive-1")
-            awaitState { viewModel.state.value.previousDive?.dive?.id == "dive-2" }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.previousDive?.dive?.id == "dive-2")
             assertEquals("First", viewModel.state.value.dive?.notes)
             assertEquals("2026-11-01T12:00:00.000Z", viewModel.state.value.previousDive?.syncedAt)
             val opened = states.size
 
             viewModel.openNeighbour("dive-2")
-            awaitState { viewModel.state.value.nextDive?.dive?.id == "dive-1" }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.nextDive?.dive?.id == "dive-1")
 
             assertEquals("dive-2", viewModel.state.value.diveId)
             assertEquals("Second", viewModel.state.value.dive?.notes)
@@ -312,10 +314,11 @@ class DiveDetailViewModelTest {
             val viewModel = viewModel(StoreLogbook(store), MutableStateFlow(0L))
 
             viewModel.open("dive-2")
-            awaitState {
+            advanceUntilIdle()
+            assertTrue(
                 viewModel.state.value.previousDive?.dive?.id == "dive-3" &&
-                    viewModel.state.value.nextDive?.dive?.id == "dive-1"
-            }
+                    viewModel.state.value.nextDive?.dive?.id == "dive-1",
+            )
 
             val previous = viewModel.state.value.previousDive?.profile
             assertNotNull(previous?.samples)
@@ -348,18 +351,20 @@ class DiveDetailViewModelTest {
             }
 
             viewModel.open("dive-1")
-            awaitState {
+            advanceUntilIdle()
+            assertTrue(
                 viewModel.state.value.previousDive?.dive?.id == "dive-2" &&
-                    viewModel.state.value.previousDive?.profile?.samples != null
-            }
+                    viewModel.state.value.previousDive?.profile?.samples != null,
+            )
             val held = viewModel.state.value.previousDive!!.profile
             val opened = states.size
 
             viewModel.openNeighbour("dive-2")
-            awaitState {
+            advanceUntilIdle()
+            assertTrue(
                 viewModel.state.value.dive?.id == "dive-2" &&
-                    viewModel.state.value.nextDive?.dive?.id == "dive-1"
-            }
+                    viewModel.state.value.nextDive?.dive?.id == "dive-1",
+            )
 
             // The open reuses the samples already read for the swipe page; it never decodes them a second time.
             assertSame(held.samples, viewModel.state.value.samples)
@@ -385,15 +390,17 @@ class DiveDetailViewModelTest {
             val viewModel = viewModel(StoreLogbook(store), MutableStateFlow(0L))
 
             viewModel.open("dive-1")
-            awaitState {
+            advanceUntilIdle()
+            assertTrue(
                 viewModel.state.value.previousDive?.dive?.id == "dive-2" &&
-                    viewModel.state.value.previousDive?.profile?.samplesPending == true
-            }
+                    viewModel.state.value.previousDive?.profile?.samplesPending == true,
+            )
 
             // The profile lands in the store before the swipe page is refreshed; opening it must read the samples.
             store.upsertSeries(series(recordingId = "rec-2"))
             viewModel.openNeighbour("dive-2")
-            awaitState { viewModel.state.value.dive?.id == "dive-2" && viewModel.state.value.samples != null }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.dive?.id == "dive-2" && viewModel.state.value.samples != null)
 
             assertFalse(viewModel.state.value.samplesPending)
             assertNull(viewModel.state.value.samplesError)
@@ -420,13 +427,14 @@ class DiveDetailViewModelTest {
             val viewModel = viewModel(StoreLogbook(store), revision)
 
             viewModel.open("dive-2")
-            awaitState {
+            advanceUntilIdle()
+            assertTrue(
                 viewModel.state.value.previousDive?.dive?.id == "dive-3" &&
                     viewModel.state.value.previousDive?.profile?.samples != null &&
                     viewModel.state.value.nextDive?.dive?.id == "dive-1" &&
                     viewModel.state.value.nextDive?.profile?.samples != null &&
-                    viewModel.state.value.samples != null
-            }
+                    viewModel.state.value.samples != null,
+            )
             val previous = viewModel.state.value.previousDive?.profile?.samples
             val next = viewModel.state.value.nextDive?.profile?.samples
 
@@ -438,7 +446,7 @@ class DiveDetailViewModelTest {
             revision.value = 1
             advanceTimeBy(300)
             advanceUntilIdle()
-            awaitState { viewModel.state.value.previousDive?.dive?.notes == "Previous updated" }
+            assertTrue(viewModel.state.value.previousDive?.dive?.notes == "Previous updated")
 
             assertSame(previous, viewModel.state.value.previousDive?.profile?.samples)
             assertSame(next, viewModel.state.value.nextDive?.profile?.samples)
@@ -467,11 +475,12 @@ class DiveDetailViewModelTest {
             val viewModel = viewModel(StoreLogbook(store), revision)
 
             viewModel.open("dive-2")
-            awaitState {
+            advanceUntilIdle()
+            assertTrue(
                 viewModel.state.value.previousDive?.dive?.id == "dive-3" &&
                     viewModel.state.value.previousDive?.profile?.samples != null &&
-                    viewModel.state.value.samples != null
-            }
+                    viewModel.state.value.samples != null,
+            )
             val initialCurrent = viewModel.state.value.samples
             val initialPrevious = viewModel.state.value.previousDive?.profile?.samples
             assertNotNull(initialCurrent)
@@ -482,11 +491,11 @@ class DiveDetailViewModelTest {
             revision.value = 1
             advanceTimeBy(300)
             advanceUntilIdle()
-            awaitState {
+            assertTrue(
                 viewModel.state.value.previousDive?.profile?.samples?.series?.firstOrNull()
                     ?.values?.firstOrNull() == 3.0 &&
-                    viewModel.state.value.samples?.series?.firstOrNull()?.values?.firstOrNull() == 5.0
-            }
+                    viewModel.state.value.samples?.series?.firstOrNull()?.values?.firstOrNull() == 5.0,
+            )
 
             val updatedCurrent = viewModel.state.value.samples
             val updatedPrevious = viewModel.state.value.previousDive?.profile?.samples
@@ -516,16 +525,17 @@ class DiveDetailViewModelTest {
             val viewModel = viewModel(StoreLogbook(store), revision)
 
             viewModel.open("dive-2")
-            awaitState {
+            advanceUntilIdle()
+            assertTrue(
                 viewModel.state.value.previousDive?.dive?.id == "dive-3" &&
-                    viewModel.state.value.previousDive?.profile?.samplesPending == true
-            }
+                    viewModel.state.value.previousDive?.profile?.samplesPending == true,
+            )
 
             store.upsertSeries(series(recordingId = "rec-3"))
             revision.value = 1
             advanceTimeBy(300)
             advanceUntilIdle()
-            awaitState { viewModel.state.value.previousDive?.profile?.samples != null }
+            assertTrue(viewModel.state.value.previousDive?.profile?.samples != null)
 
             val profile = viewModel.state.value.previousDive?.profile
             assertFalse(profile?.samplesPending ?: true)
@@ -560,36 +570,40 @@ class DiveDetailViewModelTest {
             val viewModel = viewModel(StoreLogbook(store), MutableStateFlow(0L))
 
             viewModel.open("dive-4")
-            awaitState { viewModel.state.value.nextDive?.dive?.id == "dive-3" && viewModel.state.value.nextDive?.profile?.samples != null }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.nextDive?.dive?.id == "dive-3" && viewModel.state.value.nextDive?.profile?.samples != null)
             val firstDive4 = viewModel.state.value.samples
             val firstDive3 = viewModel.state.value.nextDive?.profile?.samples
 
             viewModel.openNeighbour("dive-3")
-            awaitState {
+            advanceUntilIdle()
+            assertTrue(
                 viewModel.state.value.dive?.id == "dive-3" &&
                     viewModel.state.value.previousDive?.profile?.samples != null &&
-                    viewModel.state.value.nextDive?.profile?.samples != null
-            }
+                    viewModel.state.value.nextDive?.profile?.samples != null,
+            )
             assertSame(firstDive3, viewModel.state.value.samples)
 
             viewModel.openNeighbour("dive-2")
-            awaitState {
+            advanceUntilIdle()
+            assertTrue(
                 viewModel.state.value.dive?.id == "dive-2" &&
                     viewModel.state.value.previousDive?.dive?.id == "dive-3" &&
                     viewModel.state.value.nextDive?.dive?.id == "dive-1" &&
                     viewModel.state.value.previousDive?.profile?.samples != null &&
-                    viewModel.state.value.nextDive?.profile?.samples != null
-            }
+                    viewModel.state.value.nextDive?.profile?.samples != null,
+            )
             val dive2 = viewModel.state.value.samples
 
             viewModel.openNeighbour("dive-3")
-            awaitState {
+            advanceUntilIdle()
+            assertTrue(
                 viewModel.state.value.dive?.id == "dive-3" &&
                     viewModel.state.value.previousDive?.dive?.id == "dive-4" &&
                     viewModel.state.value.nextDive?.dive?.id == "dive-2" &&
                     viewModel.state.value.previousDive?.profile?.samples != null &&
-                    viewModel.state.value.nextDive?.profile?.samples != null
-            }
+                    viewModel.state.value.nextDive?.profile?.samples != null,
+            )
             assertSame(firstDive3, viewModel.state.value.samples)
             assertNotSame(firstDive4, viewModel.state.value.previousDive?.profile?.samples)
             assertSame(dive2, viewModel.state.value.nextDive?.profile?.samples)
@@ -651,12 +665,14 @@ class DiveDetailViewModelTest {
             val viewModel = viewModel(StoreLogbook(store), revision)
 
             viewModel.open("dive-1")
-            awaitState { viewModel.state.value.samples != null }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.samples != null)
 
             store.deleteRecording("rec-1")
             revision.value = 1
             advanceTimeBy(300)
-            awaitState { viewModel.state.value.samples == null }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.samples == null)
 
             assertFalse(viewModel.state.value.samplesPending)
             assertNull(viewModel.state.value.samplesError)
@@ -737,26 +753,20 @@ class DiveDetailViewModelTest {
 
     private fun api(): ApiClient {
         val headers = headersOf(HttpHeaders.ContentType, "application/json")
-        val engine = MockEngine { request ->
-            when (request.url.encodedPath) {
-                "/api/providers", "/api/connections" -> respond("[]", HttpStatusCode.OK, headers)
-                else -> respond("{}", HttpStatusCode.OK, headers)
-            }
-        }
+        val engine = MockEngine(
+            MockEngineConfig().apply {
+                dispatcher = this@DiveDetailViewModelTest.dispatcher
+                addHandler { request ->
+                    when (request.url.encodedPath) {
+                        "/api/providers", "/api/connections" -> respond("[]", HttpStatusCode.OK, headers)
+                        else -> respond("{}", HttpStatusCode.OK, headers)
+                    }
+                }
+            },
+        )
         return ApiClient(engine, "test", { null }, {}, Json { ignoreUnknownKeys = true }).also {
             it.baseUrl = "http://test"
         }
-    }
-
-    /** The API runs off the test dispatcher; poll real time while pumping the test scheduler. */
-    private fun TestScope.awaitState(predicate: () -> Boolean) {
-        repeat(200) {
-            advanceUntilIdle()
-            if (predicate()) return
-            Thread.sleep(10)
-        }
-        advanceUntilIdle()
-        assertTrue(predicate())
     }
 
     private fun dive(

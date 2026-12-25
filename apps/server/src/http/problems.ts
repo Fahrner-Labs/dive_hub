@@ -184,6 +184,9 @@ export const ProblemSchema = Type.Object({
     description: 'Stable, machine-readable reason; clients translate it',
   }),
   error: Type.String({ description: 'English description, for logs and scripts' }),
+  mergedInto: Type.Optional(Type.String({
+    description: 'With dive_not_found: the Dive it was merged into (ADR 0038), when it is still there; clients say so and link it',
+  })),
   provider: Type.Optional(Type.String({ description: 'The Provider a provider_* code is about (ADR 0027)' })),
   providerName: Type.Optional(Type.String({ description: 'Its name, to put into the translated text' })),
   diver: Type.Optional(Type.Object({
@@ -243,16 +246,16 @@ export interface StalePrecondition {
 export const answers = <E extends Error & { code: ProblemCode }>(
   type: abstract new (...args: never[]) => E,
   status: Record<E['code'], number>,
-  extras: (error: E) => object | undefined = () => undefined,
+  extras: (error: E, request: FastifyRequest) => object | undefined | Promise<object | undefined> = () => undefined,
   stale?: StalePrecondition,
 ): ErrorAnswer => async (error, request, reply) => {
   if (!(error instanceof type)) return undefined;
   const code: number = status[error.code as E['code']];
   if (stale && code === 409 && stale.codes.includes(error.code) && usesIfMatch(request)) {
     const current = await stale.current(request).catch(() => undefined);
-    return reply.code(412).send({ ...problem(error.code), ...extras(error), ...current });
+    return reply.code(412).send({ ...problem(error.code), ...(await extras(error, request)), ...current });
   }
-  return reply.code(code).send({ ...problem(error.code), ...extras(error) });
+  return reply.code(code).send({ ...problem(error.code), ...(await extras(error, request)) });
 };
 
 /** A route plugin's error handler: the first answer that knows the error replies; any other error goes on to useProblemErrors. */
