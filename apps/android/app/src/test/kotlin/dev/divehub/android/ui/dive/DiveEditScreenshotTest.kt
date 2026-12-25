@@ -14,7 +14,10 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.assertCountEquals
@@ -29,9 +32,13 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpRect
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.divehub.android.ui.DiveHubTheme
+import dev.divehub.android.ui.Spacing
+import dev.divehub.android.ui.components.ButtonRingSpace
 import dev.divehub.api.models.DiveView
 import dev.divehub.api.models.DiveViewCylindersItem
 import dev.divehub.api.models.DiveViewCylindersItemGas
@@ -90,6 +97,69 @@ class DiveEditScreenshotTest {
         compose.onNodeWithText("edited · recording: 20.0\u00A0m").assertExists()
         compose.onNodeWithText("Use the recording’s value").assertExists()
         capture("dive_edit_edited.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w600dp-h891dp-xxhdpi")
+    fun `the recording value action starts s2 after the hint`() {
+        render(state(draft = DiveEditDraft.of(dive(overrides = listOf("maxDepthM")))))
+
+        val hint = compose.onNodeWithText("edited · recording: 20.0\u00A0m").getUnclippedBoundsInRoot()
+        val action = compose.onNodeWithText("Use the recording’s value", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertTrue("the action shares the hint's line: hint=$hint action=$action", action.top < hint.bottom)
+        assertEquals(hint.right.value + Spacing.s2.value, action.left.value, 1f)
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the recording value action wraps to the field edge in german at two hundred percent`() {
+        render(
+            state(draft = DiveEditDraft.of(dive(overrides = listOf("maxDepthM")))),
+            fontScale = 2f,
+        )
+
+        compose.onNodeWithTag("dive_edit_scroll")
+            .performScrollToNode(hasText("bearbeitet", substring = true))
+        val hint = compose.onNodeWithText("bearbeitet", substring = true).getUnclippedBoundsInRoot()
+        val action = compose.onNodeWithText("Wert der Aufzeichnung verwenden", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertTrue("the action wraps below the hint: hint=$hint action=$action", action.top.value >= hint.bottom.value - 0.5f)
+        assertEquals(hint.left.value, action.left.value, 1f)
+    }
+
+    @Test
+    fun `the add actions span the field edges`() {
+        val dive = dive(withGear = true)
+        render(state(draft = DiveEditDraft.of(dive), seriesOptions = pressureSeriesOptions(dive.recordings)))
+
+        listOf("Add a participant", "Add a cylinder", "Add lead").forEach { label ->
+            compose.onNodeWithTag("dive_edit_scroll").performScrollToNode(hasText(label))
+            assertAddButtonSpansFields(
+                compose.onNode(hasText(label) and hasClickAction()).getUnclippedBoundsInRoot(),
+                label,
+            )
+        }
+    }
+
+    @Test
+    fun `the loading add actions span the field edges`() {
+        render(state(draft = null, loading = true))
+        compose.mainClock.advanceTimeBy(250)
+
+        listOf("dive_edit_skeleton_add_participant", "dive_edit_skeleton_add_cylinder").forEach { tag ->
+            compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag(tag))
+            assertAddButtonSpansFields(compose.onNodeWithTag(tag).getUnclippedBoundsInRoot(), tag)
+        }
+    }
+
+    private fun assertAddButtonSpansFields(button: DpRect, name: String) {
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
+        val contentLeft = root.left + EditGutter + Spacing.s4
+        val contentRight = root.right - EditGutter - Spacing.s4
+        assertEquals("$name left edge", (contentLeft - ButtonRingSpace).value, button.left.value, 1f)
+        assertEquals("$name right edge", (contentRight + ButtonRingSpace).value, button.right.value, 1f)
+        assertTrue("$name keeps a 48 dp target: $button", button.bottom.value - button.top.value >= 48f)
     }
 
     @Test
