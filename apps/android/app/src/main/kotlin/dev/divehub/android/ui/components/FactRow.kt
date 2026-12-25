@@ -28,6 +28,7 @@ import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.android.ui.LargeTextFontScale
 import dev.divehub.android.ui.Spacing
+import dev.divehub.android.ui.spokenPpo2
 
 private val FactLabelStyle = DiveHubText.label.copy(fontWeight = FontWeight.Normal, lineHeight = 19.sp)
 private val FactLabelMinShare = 0.4f
@@ -66,7 +67,7 @@ fun FactRow(
         if (LocalDensity.current.fontScale >= LargeTextFontScale) {
             Column {
                 Text(
-                    label,
+                    spokenPpo2(label),
                     style = FactLabelStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -99,7 +100,7 @@ fun FactRow(
                     verticalAlignment = Alignment.Top,
                 ) {
                     Text(
-                        label,
+                        spokenPpo2(label),
                         modifier = Modifier.width(labelWidth),
                         style = FactLabelStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

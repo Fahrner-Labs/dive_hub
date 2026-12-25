@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.res.stringResource
@@ -166,6 +167,13 @@ internal val LocalQuietActionAlignment = staticCompositionLocalOf<Alignment> { A
 internal val LocalButtonStartEdge = staticCompositionLocalOf { false }
 
 /**
+ * Whether a full-width button's visible outline should span its parent's start and end edges instead of sitting
+ * [ButtonRingSpace] inside each edge. A store error asks for this so its Try again outline lines up with the notice
+ * above (FAH-913); the 48 dp target and focus ring extend into the gutter, like [LocalButtonStartEdge] does on one edge.
+ */
+internal val LocalButtonEdgeToEdge = staticCompositionLocalOf { false }
+
+/**
  * The kit's button (components.md row 2): a 12 dp rectangle with [ButtonVariant.Primary], [ButtonVariant.Secondary],
  * [ButtonVariant.Quiet] or [ButtonVariant.Danger], a 48 dp target and a 40 dp look. The primary is ink; the quiet
  * action is text-like; the danger button confirms a destructive action.
@@ -192,12 +200,35 @@ fun Button(
     disabledReason: String? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
+    val edgeToEdge = LocalButtonEdgeToEdge.current
     val edgeInset = when {
+        edgeToEdge -> 0.dp
         !LocalButtonStartEdge.current -> 0.dp
         variant == ButtonVariant.Quiet -> ButtonRingSpace + QuietHorizontalPadding
         else -> ButtonRingSpace
     }
-    val alignedModifier = modifier.offset(x = -edgeInset)
+    val alignedModifier = if (edgeToEdge) {
+        modifier.layout { measurable, constraints ->
+            if (!constraints.hasBoundedWidth) {
+                val placeable = measurable.measure(constraints)
+                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+            } else {
+                val ring = ButtonRingSpace.roundToPx()
+                val bleed = constraints.maxWidth + ring * 2
+                val placeable = measurable.measure(
+                    constraints.copy(
+                        minWidth = if (constraints.minWidth == constraints.maxWidth) bleed else constraints.minWidth,
+                        maxWidth = bleed,
+                    ),
+                )
+                layout(constraints.maxWidth, placeable.height) {
+                    placeable.place(-ring, 0)
+                }
+            }
+        }
+    } else {
+        modifier.offset(x = -edgeInset)
+    }
     val reason = disabledReason?.takeIf { !enabled && !pending }
     if (reason == null) {
         ButtonBox(

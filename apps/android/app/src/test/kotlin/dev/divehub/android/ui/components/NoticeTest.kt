@@ -9,8 +9,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.VerbatimTtsAnnotation
 import dev.divehub.android.ui.DiveHubTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -106,6 +108,20 @@ class NoticeTest {
         compose.onNodeWithText("The plan does not fit.").assertIsDisplayed()
         compose.onNodeWithText("View").performClick()
         assertEquals(1, clicked)
+    }
+
+    @Test
+    fun `a notice with ppO2 gives TalkBack a plain spoken form`() {
+        render {
+            Notice(text = "The plan is beyond the MOD of 39.6\u00A0m at the contingency ppO₂.", level = NoticeLevel.Danger)
+        }
+
+        val node = compose.onNodeWithText(
+            "The plan is beyond the MOD of 39.6\u00A0m at the contingency ppO₂.",
+        ).fetchSemanticsNode()
+        val text = node.config[SemanticsProperties.Text].single()
+        assertEquals("The plan is beyond the MOD of 39.6\u00A0m at the contingency ppO₂.", text.text)
+        assertTrue(text.getTtsAnnotations(0, text.length).any { it.item == VerbatimTtsAnnotation("ppO2") })
     }
 
     private fun render(content: @androidx.compose.runtime.Composable () -> Unit) {

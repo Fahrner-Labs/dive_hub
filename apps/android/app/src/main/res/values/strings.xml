@@ -425,8 +425,8 @@
     <string name="tools_rule_bar_ascent">Bar where the ascent starts</string>
     <string name="tools_sac">SAC</string>
     <string name="tools_gf_high">GF high</string>
-    <string name="tools_ppo2_working">Working ppO2</string>
-    <string name="tools_ppo2_contingency">Contingency ppO2</string>
+    <string name="tools_ppo2_working">Working ppO₂</string>
+    <string name="tools_ppo2_contingency">Contingency ppO₂</string>
     <string name="tools_oxygen_narcotic">Oxygen counts as narcotic for END</string>
     <string name="tools_unit_percent">%</string>
     <string name="tools_unit_depth_metric">m</string>
@@ -441,7 +441,7 @@
     <string name="tools_gas_mix_title">The mix</string>
     <string name="tools_gas_mod_working">MOD at %1$s&#160;bar</string>
     <string name="tools_gas_mod_contingency">MOD at %1$s&#160;bar</string>
-    <string name="tools_gas_ppo2">ppO2 at %1$s</string>
+    <string name="tools_gas_ppo2">ppO₂ at %1$s</string>
     <string name="tools_gas_best_mix">Best mix at %1$s</string>
     <string name="tools_gas_ead">Equivalent air depth</string>
     <string name="tools_gas_end">Equivalent narcotic depth</string>
@@ -470,11 +470,11 @@
     <string name="tools_limit_no_cylinder">No cylinder</string>
     <string name="tools_bottom_ascent">The gas limit ends at %1$s, where you start up.</string>
     <string name="tools_bottom_otu">OTU %1$d</string>
-    <string name="tools_bottom_above_working">ppO2 at depth is %1$s&#160;bar, above the working limit.</string>
-    <string name="tools_bottom_above_body">The bottom time is still shown. The oxygen limit counts at the contingency ppO2.</string>
+    <string name="tools_bottom_above_working">ppO₂ at depth is %1$s&#160;bar, above the working limit.</string>
+    <string name="tools_bottom_above_body">The bottom time is still shown. The oxygen limit counts at the contingency ppO₂.</string>
     <string name="tools_bottom_outside">No bottom time.</string>
     <string name="tools_bottom_reason_depth">The plan is deeper than 40&#160;m.</string>
-    <string name="tools_bottom_reason_mod">The plan is beyond the MOD of %1$s at the contingency ppO2.</string>
+    <string name="tools_bottom_reason_mod">The plan is beyond the MOD of %1$s at the contingency ppO₂.</string>
     <string name="tools_bottom_reason_gas">The mix is not air or nitrox 21–40&#160;%.</string>
     <string name="tools_bottom_recent_title">A dive ended %1$s, within 48 hours.</string>
     <string name="tools_bottom_recent_body">This limit starts from clean tissues, so the real one is likely shorter.</string>
@@ -579,7 +579,7 @@
     <string name="tools_plan_rock_bottom_levels">Rock bottom at each level, for the Diver who controls the plan: %1$s.</string>
     <string name="tools_plan_no_plan">No plan.</string>
     <string name="tools_plan_outside_depth">A level (%1$s) is deeper than 40&#160;m.</string>
-    <string name="tools_plan_outside_mod">A level (%1$s) is beyond the MOD of this mix at the contingency ppO2.</string>
+    <string name="tools_plan_outside_mod">A level (%1$s) is beyond the MOD of this mix at the contingency ppO₂.</string>
     <string name="tools_plan_outside_gas">Only air and nitrox 21 to 40&#160;%% are planned here.</string>
     <string name="tools_plan_segments_title">The way between the levels</string>
     <string name="tools_plan_segment_descent">Descent</string>
