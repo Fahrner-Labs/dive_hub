@@ -236,7 +236,6 @@
     <string name="dive_edit_time_note">24-hour clock, as your phone is set.</string>
     <string name="dive_edit_minute_error">Enter a minute from 00 to 59.</string>
     <string name="dive_edit_hour_error">Enter an hour from 00 to 23.</string>
-    <string name="dive_edit_time_invalid">Enter a valid time.</string>
     <string name="dive_edit_set">Set</string>
     <string name="dive_edit_cancel">Cancel</string>
     <string name="dive_edit_save">Save</string>

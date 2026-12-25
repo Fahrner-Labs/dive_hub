@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -607,6 +608,8 @@ class DiveEditScreenshotTest {
         capture("dive_edit_de_narrow_2x_participant_add.png")
         // The sheet is one scroll, so the list stays reachable when the header fills a 200 % viewport.
         compose.onNodeWithText("Cleo").performScrollTo().assertExists()
+        compose.onNode(hasText("Sonst nichts über sie.", substring = true)).performScrollTo().assertIsDisplayed()
+        capture("dive_edit_de_narrow_2x_participant_add_end.png")
     }
 
     @Test
@@ -769,7 +772,7 @@ class DiveEditScreenshotTest {
         compose.onNode(hasSetTextAction() and hasContentDescription("Minute")).performTextReplacement("75")
 
         compose.onNodeWithText("Enter a minute from 00 to 59.").assertExists()
-        compose.onNodeWithText("Enter a valid time.").assertExists()
+        compose.onNodeWithText("Enter a valid time.").assertDoesNotExist()
         compose.onNodeWithText("Set").assertIsNotEnabled()
         capture("dive_edit_time_error.png")
     }

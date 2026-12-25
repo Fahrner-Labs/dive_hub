@@ -1489,15 +1489,6 @@ private fun StartField(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (!valid) {
-                    Text(
-                        stringResource(R.string.dive_edit_time_invalid),
-                        modifier = Modifier.fillMaxWidth(),
-                        style = DiveHubText.meta,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.End,
-                    )
-                }
             }
         }
     }

@@ -73,6 +73,7 @@ private val FieldHPadding = 14.dp
 private val FieldTrailingPadding = 4.dp
 private val FieldRingWidth = 2.dp
 private val FieldRingOffset = 2.dp
+internal val FieldRingSpace = FieldRingWidth + FieldRingOffset
 internal val FieldBorderWidth = 1.5.dp
 private val FieldMessageGap = 6.dp
 internal val FieldLabelGap = FieldMessageGap
@@ -429,7 +430,7 @@ fun TimeField(
         value = value,
         onValueChange = { input -> onValueChange(input.filter { it.isDigit() }.take(2)) },
         label = label,
-        modifier = modifier.size(TimeFieldWidth, TimeFieldHeight),
+        modifier = modifier.padding(FieldRingSpace).size(TimeFieldWidth, TimeFieldHeight),
         error = error,
         enabled = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -649,11 +650,16 @@ private fun KitField(
                             .padding(vertical = if (singleLine) 0.dp else Spacing.s3),
                     ) {
                         if (value.isEmpty() && placeholder != null) {
+                            val placeholderLines = when {
+                                !singleLine -> Int.MAX_VALUE
+                                showLabel -> 1
+                                else -> 2
+                            }
                             Text(
                                 placeholder,
                                 style = DiveHubText.body,
                                 color = placeholderColor,
-                                maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+                                maxLines = placeholderLines,
                                 overflow = if (singleLine) TextOverflow.Ellipsis else TextOverflow.Clip,
                             )
                         }
