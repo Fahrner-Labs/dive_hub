@@ -16,7 +16,7 @@ internal data object SignInRoute
 @Serializable
 internal data object MainRoute
 
-/** Home, the signed-in start screen (F3, FAH-778); it joins the bottom bar at T1. */
+/** Home, the signed-in start screen (F3, FAH-778) and a bottom-bar destination (T1). */
 @Serializable
 internal data object HomeRoute
 
@@ -29,6 +29,7 @@ internal data class DiveRoute(val id: String)
 @Serializable
 internal data class DiveEditRoute(val id: String)
 
+/** The Plan destination's tools route (A-15; the index is its root, every tool is pushed above it). */
 @Serializable
 internal data class ToolsRoute(val page: ToolPage = ToolPage.Index)
 

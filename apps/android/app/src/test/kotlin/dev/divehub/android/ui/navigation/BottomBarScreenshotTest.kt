@@ -52,6 +52,19 @@ class BottomBarScreenshotTest {
     val compose = createComposeRule()
 
     @Test
+    fun `home selected`() {
+        render(AppTab.Home)
+        capture("bottom_bar_home.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    fun `home selected in dark`() {
+        render(AppTab.Home, darkTheme = true)
+        capture("bottom_bar_home_dark.png")
+    }
+
+    @Test
     fun `logbook selected`() {
         render(AppTab.Logbook)
         capture("bottom_bar_logbook.png")
@@ -65,9 +78,9 @@ class BottomBarScreenshotTest {
     }
 
     @Test
-    fun `tools selected`() {
-        render(AppTab.Tools)
-        capture("bottom_bar_tools.png")
+    fun `plan selected`() {
+        render(AppTab.Plan)
+        capture("bottom_bar_plan.png")
     }
 
     @Test
@@ -118,21 +131,13 @@ class BottomBarScreenshotTest {
 
     @Test
     @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
-    fun `five destinations at 320 dp and 200 percent in German ellipsize the long label`() {
+    fun `the shipped three-item bar at 320 dp and 200 percent in German`() {
         compose.setContent {
             DiveHubTheme(darkTheme = false) {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
                     Surface(Modifier.fillMaxWidth().testTag("bar")) {
-                        DiveHubBottomBar(
-                            items = listOf(
-                                BottomBarItem(R.drawable.ic_house, "Start", selected = false, onClick = {}),
-                                BottomBarItem(R.drawable.ic_book, "Logbuch", selected = false, onClick = {}),
-                                BottomBarItem(R.drawable.ic_wrench, "Plan", selected = false, onClick = {}),
-                                BottomBarItem(R.drawable.ic_map_pin, "Orte", selected = false, onClick = {}),
-                                BottomBarItem(R.drawable.ic_settings, "Einstellungen", selected = true, onClick = {}),
-                            ),
-                        )
+                        DiveHubBottomBar(selected = AppTab.Home, onSelect = {})
                     }
                 }
             }
