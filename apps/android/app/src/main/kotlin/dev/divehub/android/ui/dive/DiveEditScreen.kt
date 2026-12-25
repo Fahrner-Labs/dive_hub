@@ -1,18 +1,17 @@
 package dev.divehub.android.ui.dive
 
-import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,31 +26,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerColors
 import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -63,7 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -75,13 +64,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -96,22 +81,32 @@ import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.TopBarActionButton
 import dev.divehub.android.ui.components.Avatar
 import dev.divehub.android.ui.components.Badge
+import dev.divehub.android.ui.components.BottomSheet
 import dev.divehub.android.ui.components.Button
 import dev.divehub.android.ui.components.ButtonVariant
+import dev.divehub.android.ui.components.Dialog
 import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.FieldBorderWidth
+import dev.divehub.android.ui.components.FieldError
+import dev.divehub.android.ui.components.FilterChip
 import dev.divehub.android.ui.components.LocalButtonStartEdge
 import dev.divehub.android.ui.components.LocalQuietActionAlignment
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.android.ui.components.NumberField
 import dev.divehub.android.ui.components.PickerField
+import dev.divehub.android.ui.components.PressFocusStyle
 import dev.divehub.android.ui.components.QuietActionTarget
 import dev.divehub.android.ui.components.Radius
+import dev.divehub.android.ui.components.SearchField
+import dev.divehub.android.ui.components.SheetSearchSkeleton
 import dev.divehub.android.ui.components.Skeleton
 import dev.divehub.android.ui.components.SkeletonBar
 import dev.divehub.android.ui.components.TextField
+import dev.divehub.android.ui.components.TimeField
 import dev.divehub.android.ui.components.Tile
+import dev.divehub.android.ui.components.rememberPressFocus
+import dev.divehub.android.ui.components.rememberSkeletonVisible
 import dev.divehub.shared.dive.DiveEditDraft
 import dev.divehub.shared.dive.DiveEditLead
 import dev.divehub.shared.dive.DiveEditParticipant
@@ -123,6 +118,7 @@ import dev.divehub.shared.dive.RecordedValue
 import dev.divehub.shared.dive.timeZoneNote
 import dev.divehub.shared.dive.utcOffsetText
 import dev.divehub.shared.logbook.initials
+import dev.divehub.shared.store.place
 import dev.divehub.shared.tools.depthFromDisplay
 import dev.divehub.shared.tools.depthIn
 import dev.divehub.shared.tools.massFromDisplay
@@ -139,10 +135,29 @@ import java.util.Locale
 private const val OFFSET_STEP = 900
 private const val MIN_OFFSET_SECONDS = -12 * 3600
 private const val MAX_OFFSET_SECONDS = 14 * 3600
-private const val SHEET_MAX_HEIGHT_DP = 520
 
-/** The check in a role chip; a fixed icon size, not a spacing step. */
-private val RoleChoiceIcon = 18.dp
+private val RadioMarkSize = 22.dp
+private val RadioDotSize = 10.dp
+private val RadioMarkStroke = 2.dp
+private val SheetStatusIcon = Spacing.s4
+
+private val SheetTitleStyle: TextStyle = DiveHubText.bodyStrong.copy(
+    fontSize = 18.sp,
+    lineHeight = 24.sp,
+    fontWeight = FontWeight.Medium,
+)
+private val SheetRowTitleStyle: TextStyle = DiveHubText.body.copy(
+    fontSize = 15.sp,
+    lineHeight = 20.sp,
+    fontWeight = FontWeight.Medium,
+)
+private val SheetRowTitleRegularStyle: TextStyle = DiveHubText.body.copy(fontSize = 15.sp, lineHeight = 20.sp)
+private val SheetFieldLabelStyle: TextStyle = DiveHubText.label.copy(fontSize = 13.sp, lineHeight = 17.sp)
+private val TimeColonStyle: TextStyle = DiveHubText.body.copy(
+    fontSize = 36.sp,
+    lineHeight = 72.sp,
+    fontWeight = FontWeight.Medium,
+)
 
 /** The F4 group pacing: 14 dp between groups, 16 dp between fields inside a tile. */
 private val GroupGap = EditGutter
@@ -268,27 +283,17 @@ fun DiveEditScreen(
     }
 
     if (confirmLeave) {
-        AlertDialog(
+        Dialog(
+            title = stringResource(R.string.dive_edit_leave_title),
+            body = stringResource(R.string.dive_edit_leave_body),
             onDismissRequest = { confirmLeave = false },
-            shape = RoundedCornerShape(Radius.sheet),
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text(stringResource(R.string.dive_edit_leave_title)) },
-            text = { Text(stringResource(R.string.dive_edit_leave_body)) },
-            confirmButton = {
-                Button(
-                    stringResource(R.string.dive_edit_discard),
-                    onClick = {
-                        confirmLeave = false
-                        onBack()
-                    },
-                    variant = ButtonVariant.Danger,
-                )
+            dismissText = stringResource(R.string.dive_edit_keep_editing),
+            confirmText = stringResource(R.string.dive_edit_discard),
+            onConfirm = {
+                confirmLeave = false
+                onBack()
             },
-            dismissButton = {
-                TextButton(onClick = { confirmLeave = false }) {
-                    Text(stringResource(R.string.dive_edit_keep_editing))
-                }
-            },
+            confirmVariant = ButtonVariant.Danger,
         )
     }
 }
@@ -937,7 +942,7 @@ private fun ParticipantRow(
 }
 
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AddParticipantSheet(
     divers: List<dev.divehub.shared.store.Diver>,
@@ -949,7 +954,6 @@ private fun AddParticipantSheet(
     onDismiss: () -> Unit,
     onPick: (DiverChoice, String) -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var query by remember { mutableStateOf("") }
     var role by remember { mutableStateOf("buddy") }
     // A re-open starts from the cached Divers; an answer for an earlier sheet must never look like this sheet's.
@@ -981,201 +985,175 @@ private fun AddParticipantSheet(
         else -> localMatches
     }
     val showSearch = online || cached.isNotEmpty()
-    val largeText = LocalDensity.current.fontScale >= LargeTextFontScale
+    val skeletonVisible = rememberSkeletonVisible(searching)
     val asLabel = stringResource(R.string.dive_edit_as_role)
-    ModalBottomSheet(
-        onDismissRequest = close,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet),
-        containerColor = MaterialTheme.colorScheme.surface,
-    ) {
-        // One scroll: the role, the field and the list move together, so the sheet never runs past a 200 % viewport.
-        LazyColumn(
-            Modifier.fillMaxWidth().testTag("dive_edit_participant_add_scroll"),
-            contentPadding = PaddingValues(Spacing.s5),
-        ) {
-            item {
-                Text(
-                    stringResource(R.string.dive_edit_add_participant),
-                    modifier = Modifier.semantics { heading() },
-                    style = DiveHubText.section,
-                )
-            }
+    BottomSheet(onDismissRequest = close) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+            Text(
+                stringResource(R.string.dive_edit_add_participant),
+                modifier = Modifier.semantics { heading() },
+                style = SheetTitleStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
             if (!showSearch) {
-                item {
-                    Spacer(Modifier.height(Spacing.s2))
-                    Text(
-                        stringResource(R.string.dive_edit_no_other_divers),
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        style = DiveHubText.meta,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                SheetNote(
+                    text = stringResource(R.string.dive_edit_no_other_divers),
+                    live = true,
+                )
             } else {
-                item {
-                    Spacer(Modifier.height(Spacing.s3))
+                Column(Modifier.fillMaxWidth()) {
                     Text(
                         asLabel,
-                        style = DiveHubText.label,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = SheetFieldLabelStyle,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(Modifier.height(Spacing.s1))
                     FlowRow(
-                        Modifier.selectableGroup().semantics { contentDescription = asLabel },
+                        Modifier
+                            .fillMaxWidth()
+                            .selectableGroup()
+                            .semantics { contentDescription = asLabel },
                         horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
                         verticalArrangement = Arrangement.spacedBy(Spacing.s2),
                     ) {
                         PARTICIPANT_ROLES.forEach { choice ->
-                            RoleChoiceChip(
+                            FilterChip(
                                 label = roleLabel(choice),
                                 selected = role == choice,
                                 onClick = { role = choice },
+                                role = Role.RadioButton,
                             )
                         }
                     }
                 }
-                item {
-                    Spacer(Modifier.height(Spacing.s4))
-                    if (largeText) {
-                        Text(
-                            stringResource(R.string.dive_edit_find_diver),
-                            style = DiveHubText.label,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(Spacing.s1))
+                SearchField(
+                    value = query,
+                    onValueChange = { value ->
+                        query = value
+                        onSearch(value)
+                    },
+                    label = stringResource(R.string.dive_edit_find_diver),
+                    placeholder = stringResource(R.string.dive_edit_find_diver),
+                    showLabel = false,
+                    clearContentDescription = stringResource(R.string.dive_edit_clear_search),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (searching || skeletonVisible) {
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.s3),
+                    ) {
+                        if (searching) {
+                            SheetStatusLine(
+                                icon = R.drawable.ic_refresh_cw,
+                                text = stringResource(R.string.dive_edit_searching),
+                                live = true,
+                            )
+                        }
+                        if (skeletonVisible) SheetSearchSkeleton()
                     }
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { value ->
-                            query = value
-                            onSearch(value)
-                        },
-                        modifier = Modifier.fillMaxWidth().testTag("dive_edit_participant_search"),
-                        label = if (largeText) {
-                            null
-                        } else {
-                            { Text(stringResource(R.string.dive_edit_find_diver)) }
-                        },
-                        shape = RoundedCornerShape(Radius.control),
-                        singleLine = true,
-                        trailingIcon = if (query.isNotBlank()) {
-                            {
-                                IconButton(
-                                    onClick = {
-                                        query = ""
-                                        onSearch("")
-                                    },
-                                ) {
-                                    DiveHubIcon(
-                                        R.drawable.ic_x,
-                                        contentDescription = stringResource(R.string.dive_edit_clear_search),
-                                    )
+                } else {
+                    if (!online) {
+                        Notice(
+                            text = stringResource(R.string.dive_edit_search_offline),
+                            level = NoticeLevel.Info,
+                            announce = true,
+                        )
+                    } else if (failed) {
+                        Notice(
+                            text = stringResource(R.string.dive_edit_search_failed),
+                            level = NoticeLevel.Warning,
+                            announce = true,
+                        )
+                    }
+                    when {
+                        online && typed.isEmpty() && cached.isEmpty() -> SheetStatusLine(
+                            icon = R.drawable.ic_info,
+                            text = stringResource(R.string.dive_edit_search_hint),
+                        )
+                        typed.isNotEmpty() && !failed && results.isEmpty() -> {
+                            SheetNote(
+                                text = stringResource(R.string.dive_edit_no_diver_match),
+                                live = true,
+                            )
+                            if (online) SheetNote(text = stringResource(R.string.dive_edit_add_new_web))
+                        }
+                        else -> {
+                            if (results.isNotEmpty()) {
+                                Column(Modifier.fillMaxWidth()) {
+                                    results.forEachIndexed { index, diver ->
+                                        SheetDiverRow(
+                                            name = diver.name,
+                                            detail = diverDetail(diver),
+                                            showTopDivider = index > 0,
+                                            onClick = {
+                                                onResetSearch()
+                                                onPick(diver, role)
+                                            },
+                                        )
+                                    }
                                 }
                             }
-                        } else {
-                            null
-                        },
-                    )
-                    Spacer(Modifier.height(Spacing.s1))
-                    Text(
-                        stringResource(R.string.dive_edit_divers_shared),
-                        style = DiveHubText.meta,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (online && typed.isEmpty() && cached.isEmpty()) {
-                    item {
-                        AddSheetNote(stringResource(R.string.dive_edit_search_hint))
-                    }
-                }
-                if (!online) {
-                    item {
-                        AddSheetNote(stringResource(R.string.dive_edit_search_offline))
-                    }
-                }
-                if (searching) {
-                    item {
-                        AddSheetNote(stringResource(R.string.dive_edit_searching))
-                    }
-                }
-                if (failed) {
-                    item {
-                        AddSheetNote(stringResource(R.string.dive_edit_search_failed))
-                    }
-                }
-                // A failed search falls back to the cached matches, so it must not also claim that none matched.
-                if (failed && typed.isNotEmpty() && results.isEmpty()) {
-                    item {
-                        AddSheetNote(stringResource(R.string.dive_edit_add_new_web))
-                    }
-                }
-                if (typed.isNotEmpty() && !searching && !failed && results.isEmpty()) {
-                    item {
-                        AddSheetNote(stringResource(R.string.dive_edit_no_diver_match))
-                    }
-                    if (online) {
-                        item {
-                            AddSheetNote(stringResource(R.string.dive_edit_add_new_web))
+                            if (results.isNotEmpty() || failed) {
+                                SheetNote(text = stringResource(R.string.dive_edit_add_new_web))
+                            }
                         }
                     }
                 }
-                itemsIndexed(results, key = { _, diver -> diver.id }) { index, diver ->
-                    DiverRow(
-                        name = diver.name,
-                        detail = diverDetail(diver),
-                        query = typed,
-                        showDivider = index < results.lastIndex,
-                        onClick = {
-                            onResetSearch()
-                            onPick(diver, role)
-                        },
-                    )
-                }
             }
+            FormDivider(Modifier.padding(top = Spacing.s2))
+            Text(
+                stringResource(R.string.dive_edit_divers_shared),
+                modifier = Modifier.padding(top = Spacing.s3),
+                style = DiveHubText.meta,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
 
-/** A short line under the search field; live so TalkBack hears "searching" and its outcome when they arrive. */
+/** A status line inside a sheet (F4): a 16 dp icon and one muted line; live when it changes with the search. */
 @Composable
-private fun AddSheetNote(text: String) {
-    Spacer(Modifier.height(Spacing.s2))
+private fun SheetStatusLine(
+    @DrawableRes icon: Int,
+    text: String,
+    live: Boolean = false,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                if (live) liveRegion = LiveRegionMode.Polite
+            },
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
+        verticalAlignment = Alignment.Top,
+    ) {
+        DiveHubIcon(
+            icon = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(SheetStatusIcon),
+        )
+        Text(
+            text,
+            style = DiveHubText.meta,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun SheetNote(text: String, live: Boolean = false) {
     Text(
         text,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        style = DiveHubText.meta,
+        modifier = if (live) {
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+        } else {
+            Modifier
+        },
+        style = SectionNoteStyle,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-}
-
-/** The role chip: one choice of a radio group, pressed with a check mark and `selected`, never colour alone. */
-@Composable
-private fun RoleChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(Radius.control)
-    val fill = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-    Box(Modifier.heightIn(min = QuietActionTarget), contentAlignment = Alignment.CenterStart) {
-        Row(
-            Modifier
-                .clip(shape)
-                .background(fill)
-                .border(1.dp, if (selected) fill else MaterialTheme.colorScheme.outline, shape)
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-                .semantics(mergeDescendants = true) {}
-                .padding(horizontal = Spacing.s3, vertical = Spacing.s2),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (selected) {
-                DiveHubIcon(
-                    R.drawable.ic_check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(RoleChoiceIcon),
-                )
-                Spacer(Modifier.width(Spacing.s1))
-            }
-            Text(label, style = DiveHubText.label)
-        }
-    }
 }
 
 /** What the roster says about a Diver beside the name: whose logbook it is in, as the web's add list does. */
@@ -1187,69 +1165,71 @@ private fun diverDetail(diver: DiverChoice): String? = when {
 }
 
 @Composable
-private fun DiverRow(
+private fun SheetDiverRow(
     name: String,
     detail: String?,
-    query: String,
-    showDivider: Boolean,
+    showTopDivider: Boolean,
     onClick: () -> Unit,
 ) {
+    val interactions = remember { MutableInteractionSource() }
+    val pressFocus = rememberPressFocus(interactions, style = PressFocusStyle.Row)
     Column(Modifier.fillMaxWidth()) {
+        if (showTopDivider) FormDivider()
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(Radius.control))
-                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = ParticipantRowMinHeight)
+                .then(pressFocus.focus)
+                .clickable(
+                    interactionSource = interactions,
+                    indication = ripple(),
+                    role = Role.Button,
+                    onClick = onClick,
+                )
                 .semantics(mergeDescendants = true) {}
-                .padding(vertical = Spacing.s3)
-                .heightIn(min = QuietActionTarget),
+                .then(pressFocus.draw)
+                .padding(vertical = Spacing.s2),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Avatar(initials = initials(name))
             Column(Modifier.weight(1f)) {
-                Text(markedName(name, query), style = DiveHubText.body)
+                Text(name, style = SheetRowTitleStyle, color = MaterialTheme.colorScheme.onSurface)
                 detail?.let {
+                    Spacer(Modifier.height(TightGap))
                     Text(it, style = DiveHubText.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
-        if (showDivider) {
-            HorizontalDivider(color = DiveHubColors.border)
-        }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RoleSheet(
     person: DiveEditParticipant,
     onDismiss: () -> Unit,
     onPick: (String) -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet),
-        containerColor = MaterialTheme.colorScheme.surface,
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(Spacing.s5),
-        ) {
+    val title = stringResource(R.string.dive_edit_role_title, person.name)
+    BottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
             Text(
-                stringResource(R.string.dive_edit_role_title, person.name),
+                title,
                 modifier = Modifier.semantics { heading() },
-                style = DiveHubText.section,
+                style = SheetTitleStyle,
+                color = MaterialTheme.colorScheme.onSurface,
             )
-            Spacer(Modifier.height(Spacing.s2))
-            HorizontalDivider(color = DiveHubColors.border)
-            Column(Modifier.selectableGroup()) {
-                PARTICIPANT_ROLES.forEach { role ->
-                    RoleRow(
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .selectableGroup()
+                    .semantics { contentDescription = title },
+            ) {
+                PARTICIPANT_ROLES.forEachIndexed { index, role ->
+                    SheetRadioRow(
                         label = roleLabel(role),
                         selected = person.role == role,
+                        showTopDivider = index > 0,
                         onClick = { onPick(role) },
                     )
                 }
@@ -1258,27 +1238,66 @@ private fun RoleSheet(
     }
 }
 
-/** One role in the picker: the whole 48 dp row is the target, the fill and the check mark the current role. */
+/** One radio row of a sheet (F4): a 22 dp ring with a 10 dp dot, the whole 48 dp row the target, with press and focus. */
 @Composable
-private fun RoleRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(Radius.control))
-            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .semantics(mergeDescendants = true) {}
-            .padding(vertical = Spacing.s3)
-            .heightIn(min = QuietActionTarget),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-            if (selected) {
-                DiveHubIcon(R.drawable.ic_check, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+private fun SheetRadioRow(
+    label: String,
+    selected: Boolean,
+    showTopDivider: Boolean,
+    onClick: () -> Unit,
+    meta: String? = null,
+) {
+    val interactions = remember { MutableInteractionSource() }
+    val pressFocus = rememberPressFocus(interactions, style = PressFocusStyle.Row)
+    Column(Modifier.fillMaxWidth()) {
+        if (showTopDivider) FormDivider()
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = QuietActionTarget)
+                .then(pressFocus.focus)
+                .selectable(
+                    selected = selected,
+                    interactionSource = interactions,
+                    indication = ripple(),
+                    role = Role.RadioButton,
+                    onClick = onClick,
+                )
+                .semantics(mergeDescendants = true) {}
+                .then(pressFocus.draw)
+                .padding(vertical = Spacing.s2),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RadioMark(selected = selected)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    label,
+                    style = if (selected) SheetRowTitleStyle else SheetRowTitleRegularStyle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                meta?.takeIf { it.isNotBlank() }?.let {
+                    Spacer(Modifier.height(TightGap))
+                    Text(it, style = DiveHubText.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
-        Spacer(Modifier.width(Spacing.s2))
-        Text(label, style = DiveHubText.body)
+    }
+}
+
+@Composable
+private fun RadioMark(selected: Boolean) {
+    val accent = MaterialTheme.colorScheme.primary
+    val ring = if (selected) accent else MaterialTheme.colorScheme.outline
+    Box(
+        Modifier
+            .size(RadioMarkSize)
+            .border(RadioMarkStroke, ring, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) {
+            Box(Modifier.size(RadioDotSize).background(accent, CircleShape))
+        }
     }
 }
 
@@ -1359,80 +1378,189 @@ private fun StartField(
         val picker = rememberDatePickerState(
             initialSelectedDateMillis = local.toInstant(TimeZone.UTC).toEpochMilliseconds(),
         )
-        DatePickerDialog(
+        val selectedMillis = picker.selectedDateMillis ?: local.toInstant(TimeZone.UTC).toEpochMilliseconds()
+        Dialog(
+            title = stringResource(R.string.dive_edit_date),
             onDismissRequest = { showDate = false },
-            shape = RoundedCornerShape(Radius.sheet),
-            colors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-            confirmButton = {
-                TextButton(onClick = {
-                    picker.selectedDateMillis?.let { millis ->
-                        val date = kotlin.time.Instant.fromEpochMilliseconds(millis)
-                            .toLocalDateTime(TimeZone.UTC)
-                        onChange(
-                            start.copy(
-                                local = LocalDateTime(
-                                    date.year,
-                                    date.monthNumber,
-                                    date.dayOfMonth,
-                                    local.hour,
-                                    local.minute,
-                                ),
+            dismissText = stringResource(R.string.dive_edit_cancel),
+            confirmText = stringResource(R.string.dive_edit_set),
+            onConfirm = {
+                picker.selectedDateMillis?.let { millis ->
+                    val picked = kotlin.time.Instant.fromEpochMilliseconds(millis)
+                        .toLocalDateTime(TimeZone.UTC)
+                    onChange(
+                        start.copy(
+                            local = LocalDateTime(
+                                picked.year,
+                                picked.monthNumber,
+                                picked.dayOfMonth,
+                                local.hour,
+                                local.minute,
                             ),
-                        )
-                    }
-                    showDate = false
-                }) { Text(stringResource(R.string.dive_edit_set)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDate = false }) {
-                    Text(stringResource(R.string.dive_edit_cancel))
+                        ),
+                    )
                 }
+                showDate = false
             },
         ) {
             DatePicker(
                 state = picker,
-                colors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier.fillMaxWidth(),
+                colors = kitDatePickerColors(),
+                title = null,
+                headline = {
+                    Text(
+                        dateHeadline(selectedMillis, context),
+                        style = SheetTitleStyle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                },
+                showModeToggle = false,
             )
         }
     }
     if (showTime) {
-        val picker = rememberTimePickerState(
-            initialHour = local.hour,
-            initialMinute = local.minute,
-            is24Hour = DateFormat.is24HourFormat(context),
-        )
-        AlertDialog(
+        var hourText by remember { mutableStateOf(local.hour.toString().padStart(2, '0')) }
+        var minuteText by remember { mutableStateOf(local.minute.toString().padStart(2, '0')) }
+        val hour = hourText.toIntOrNull()
+        val minute = minuteText.toIntOrNull()
+        val hourError = hour == null || hour !in 0..23
+        val minuteError = minute == null || minute !in 0..59
+        val valid = !hourError && !minuteError
+        val hourErrorMessage = if (hourError) stringResource(R.string.dive_edit_hour_error) else null
+        val minuteErrorMessage = if (minuteError) stringResource(R.string.dive_edit_minute_error) else null
+        Dialog(
+            title = stringResource(R.string.dive_edit_time),
             onDismissRequest = { showTime = false },
-            shape = RoundedCornerShape(Radius.sheet),
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text(stringResource(R.string.dive_edit_time)) },
-            text = {
-                TimePicker(
-                    state = picker,
-                    colors = TimePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
+            dismissText = stringResource(R.string.dive_edit_cancel),
+            confirmText = stringResource(R.string.dive_edit_set),
+            confirmEnabled = valid,
+            onConfirm = {
+                if (hour != null && minute != null && valid) {
                     onChange(
                         start.copy(
                             local = LocalDateTime(
                                 local.year,
                                 local.monthNumber,
                                 local.dayOfMonth,
-                                picker.hour,
-                                picker.minute,
+                                hour,
+                                minute,
                             ),
                         ),
                     )
                     showTime = false
-                }) { Text(stringResource(R.string.dive_edit_set)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showTime = false }) {
-                    Text(stringResource(R.string.dive_edit_cancel))
                 }
             },
+        ) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    TimeFieldColumn(
+                        value = hourText,
+                        onValueChange = { input ->
+                            hourText = input.filter { it.isDigit() }.take(2)
+                        },
+                        label = stringResource(R.string.dive_edit_hour),
+                        error = hourErrorMessage,
+                    )
+                    Text(
+                        ":",
+                        style = TimeColonStyle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    TimeFieldColumn(
+                        value = minuteText,
+                        onValueChange = { input ->
+                            minuteText = input.filter { it.isDigit() }.take(2)
+                        },
+                        label = stringResource(R.string.dive_edit_minute),
+                        error = minuteErrorMessage,
+                    )
+                }
+                when {
+                    hourErrorMessage != null -> FieldError(hourErrorMessage)
+                    minuteErrorMessage != null -> FieldError(minuteErrorMessage)
+                    else -> Text(
+                        stringResource(R.string.dive_edit_time_note),
+                        style = DiveHubText.meta,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (!valid) {
+                    Text(
+                        stringResource(R.string.dive_edit_time_invalid),
+                        modifier = Modifier.fillMaxWidth(),
+                        style = DiveHubText.meta,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.End,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun kitDatePickerColors(): DatePickerColors {
+    val colors = MaterialTheme.colorScheme
+    return DatePickerDefaults.colors(
+        containerColor = colors.surface,
+        titleContentColor = colors.onSurface,
+        headlineContentColor = colors.onSurface,
+        weekdayContentColor = colors.onSurfaceVariant,
+        subheadContentColor = colors.onSurfaceVariant,
+        navigationContentColor = colors.onSurface,
+        yearContentColor = colors.onSurface,
+        disabledYearContentColor = DiveHubColors.disabledFg,
+        currentYearContentColor = colors.primary,
+        selectedYearContentColor = colors.onPrimary,
+        disabledSelectedYearContentColor = DiveHubColors.disabledFg,
+        selectedYearContainerColor = colors.primary,
+        disabledSelectedYearContainerColor = DiveHubColors.disabledBg,
+        dayContentColor = colors.onSurface,
+        disabledDayContentColor = DiveHubColors.disabledFg,
+        selectedDayContentColor = colors.onPrimary,
+        disabledSelectedDayContentColor = DiveHubColors.disabledFg,
+        selectedDayContainerColor = colors.primary,
+        disabledSelectedDayContainerColor = DiveHubColors.disabledBg,
+        todayContentColor = colors.primary,
+        todayDateBorderColor = colors.primary,
+        dayInSelectionRangeContainerColor = colors.primaryContainer,
+        dayInSelectionRangeContentColor = colors.onPrimaryContainer,
+        dividerColor = DiveHubColors.border,
+    )
+}
+
+private fun dateHeadline(millis: Long, context: android.content.Context): String {
+    val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+    val pattern = context.getString(R.string.dive_edit_date_headline_pattern)
+    val date = kotlin.time.Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC)
+    return java.time.LocalDateTime.of(date.year, date.monthNumber, date.dayOfMonth, 0, 0)
+        .format(DateTimeFormatter.ofPattern(pattern, locale))
+}
+
+@Composable
+private fun TimeFieldColumn(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    error: String?,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        TimeField(
+            value = value,
+            onValueChange = onValueChange,
+            label = label,
+            error = error,
+        )
+        Spacer(Modifier.height(FormLabelGap))
+        Text(
+            label,
+            style = DiveHubText.meta,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -1740,7 +1868,6 @@ private fun MoreActionsNote() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SitePickerSheet(
     sites: List<dev.divehub.shared.store.DiveSite>,
@@ -1748,8 +1875,8 @@ private fun SitePickerSheet(
     onDismiss: () -> Unit,
     onPick: (String?) -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var query by remember { mutableStateOf("") }
+    val locale = LocalContext.current.resources.configuration.locales[0] ?: Locale.getDefault()
     val matching = remember(query, sites) {
         if (query.isBlank()) {
             sites
@@ -1757,124 +1884,79 @@ private fun SitePickerSheet(
             sites.filter { it.name.contains(query.trim(), ignoreCase = true) }
         }
     }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet),
-        containerColor = MaterialTheme.colorScheme.surface,
-    ) {
-        Column(Modifier.fillMaxWidth().padding(Spacing.s5)) {
+    val title = stringResource(R.string.dive_edit_site_title)
+    BottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
             Text(
-                stringResource(R.string.dive_edit_site_title),
+                title,
                 modifier = Modifier.semantics { heading() },
-                style = DiveHubText.section,
+                style = SheetTitleStyle,
+                color = MaterialTheme.colorScheme.onSurface,
             )
-            Spacer(Modifier.height(Spacing.s3))
-            OutlinedTextField(
+            SearchField(
                 value = query,
                 onValueChange = { query = it },
+                label = stringResource(R.string.dive_edit_find_site),
+                placeholder = stringResource(R.string.dive_edit_find_site),
+                showLabel = false,
+                clearContentDescription = stringResource(R.string.dive_edit_clear_search),
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.dive_edit_find_site)) },
-                shape = RoundedCornerShape(Radius.control),
-                singleLine = true,
-                trailingIcon = if (query.isNotBlank()) {
-                    {
-                        IconButton(onClick = { query = "" }) {
-                            DiveHubIcon(
-                                R.drawable.ic_x,
-                                contentDescription = stringResource(R.string.dive_edit_clear_search),
-                            )
-                        }
-                    }
-                } else {
-                    null
-                },
             )
             if (query.isNotBlank() && matching.isEmpty()) {
-                Spacer(Modifier.height(Spacing.s2))
-                Text(
-                    stringResource(R.string.dive_edit_no_match),
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    style = DiveHubText.meta,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                SheetNote(
+                    text = stringResource(R.string.dive_edit_no_match),
+                    live = true,
                 )
-            }
-            Spacer(Modifier.height(Spacing.s2))
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max = SHEET_MAX_HEIGHT_DP.dp)) {
-                if (query.isBlank()) {
-                    item {
-                        SiteRow(
-                            name = stringResource(R.string.dive_edit_no_site),
-                            query = "",
+                Button(
+                    text = stringResource(R.string.dive_edit_clear_search),
+                    onClick = { query = "" },
+                    variant = ButtonVariant.Quiet,
+                )
+            } else {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .selectableGroup()
+                        .semantics { contentDescription = title },
+                ) {
+                    if (query.isBlank()) {
+                        SheetRadioRow(
+                            label = stringResource(R.string.dive_edit_no_site),
                             selected = selected == null,
-                            showDivider = matching.isNotEmpty(),
+                            showTopDivider = false,
                             onClick = { onPick(null) },
                         )
                     }
-                }
-                itemsIndexed(matching, key = { _, site -> site.id }) { index, site ->
-                    SiteRow(
-                        name = site.name,
-                        query = query.trim(),
-                        selected = selected == site.id,
-                        showDivider = index < matching.lastIndex,
-                        onClick = { onPick(site.id) },
-                    )
+                    matching.forEachIndexed { index, site ->
+                        SheetRadioRow(
+                            label = site.name,
+                            meta = siteMeta(site, locale),
+                            selected = selected == site.id,
+                            showTopDivider = query.isBlank() || index > 0,
+                            onClick = { onPick(site.id) },
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-/** A site the User can pick: the whole 48 dp row is the target, the check is an icon and `selected` is on the row. */
-@Composable
-private fun SiteRow(
-    name: String,
-    query: String,
-    selected: Boolean,
-    showDivider: Boolean,
-    onClick: () -> Unit,
-) {
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(Radius.control))
-                .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-                .selectable(selected = selected, role = Role.Button, onClick = onClick)
-                .semantics(mergeDescendants = true) {}
-                .padding(horizontal = Spacing.s2, vertical = Spacing.s3)
-                .heightIn(min = QuietActionTarget),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                if (selected) {
-                    DiveHubIcon(
-                        R.drawable.ic_check,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-            Spacer(Modifier.width(Spacing.s2))
-            Text(markedName(name, query), style = DiveHubText.body)
-        }
-        if (showDivider) {
-            HorizontalDivider(color = DiveHubColors.border)
-        }
-    }
+/** A site's place line in the picker: the store's country and water body, when it carries them. */
+private fun siteMeta(site: dev.divehub.shared.store.DiveSite, locale: Locale): String? {
+    val place = site.place()
+    return listOfNotNull(countryName(place?.country, locale), place?.waterBody)
+        .joinToString(" · ")
+        .ifEmpty { null }
 }
 
-private fun markedName(name: String, query: String): AnnotatedString {
-    val start = name.indexOf(query, ignoreCase = true)
-    if (query.isEmpty() || start < 0) return AnnotatedString(name)
-    return buildAnnotatedString {
-        append(name.substring(0, start))
-        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) {
-            append(name.substring(start, start + query.length))
-        }
-        append(name.substring(start + query.length))
-    }
+private fun countryName(code: String?, locale: Locale): String? {
+    val value = code?.takeIf { it.isNotBlank() } ?: return null
+    if (value.length != 2) return value
+    val display = runCatching {
+        Locale.Builder().setRegion(value.uppercase(Locale.ROOT)).build().getDisplayCountry(locale)
+    }.getOrNull()
+    return display?.takeIf { it.isNotBlank() } ?: value
 }
 
 private enum class SuitType(

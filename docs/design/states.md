@@ -187,9 +187,14 @@ as danger `Notice`s above the Save bar; row 7 fields with the error icon under t
 oxygen plus helium over 100 %, measured by twice), the inline `edited · recording` hint with its quiet small button, and
 the loading skeleton (real group headings and labels, grey value blocks in the field looks, no Save bar); row 16 loading
 through `Skeleton` (150 ms delay, 400 ms minimum); empty sections for no participants, no cylinders, no site and no lead
-with their Add actions; the not-found `Tile` with `Try again`. The form's sheets and dialogs (A-14a to A-14e) still use
-the old Material components and follow in S4b. Offline for the form itself is unreachable (local-first). Status stays
-`old` until the design critique on a running-app capture with the approved frame side by side.
+with their Add actions; the not-found `Tile` with `Try again`. S4b (FAH-782) completes rows 8 and 9 for Dive edit: the
+add-participant sheet's role chips, search hint, searching status with skeleton rows (150 ms delay), offline info notice,
+failed warning notice, no-match/no-other-divers notes and privacy footer; the role sheet and site picker's radio rows
+(22 dp ring, 10 dp dot, 48 dp row, press and focus) that apply and close, the site no-match "Clear the search"; the date
+dialog's Material calendar inside kit chrome; the time dialog's two 96 × 72 dp fields with minute/hour error and Set
+disabled with its reason; the leave dialog with quiet "Keep editing" and danger "Discard", stacked at 2.0×. New text is
+only the date/time dialog labels, note, errors and reason. Offline for the form itself is unreachable (local-first).
+Status stays `old` until the design critique on a running-app capture with the approved frame side by side.
 
 Dive edit ([FAH-767/mockup.html](FAH-767/mockup.html)): row 2 `Button` Save disabled with the reason as text ("No changes to save."), pending ("Saving"), and
 enabled; a failed save and cylinder errors as danger notices above the Save bar; row 7 fields with error (text plus icon below: end pressure above start,
