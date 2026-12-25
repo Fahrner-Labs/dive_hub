@@ -16,7 +16,11 @@ import dev.divehub.shared.store.SyncCheckpoint
 import dev.divehub.shared.store.SyncState
 import dev.divehub.shared.sync.SyncProgress
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockEngineConfig
+import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
@@ -28,7 +32,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -129,7 +132,7 @@ class LogbookViewModelTest {
             store.upsertDive(dive("dive-1", "2026-11-01T10:00:00.000Z"))
             val queries = mutableListOf<String?>()
             val headers = headersOf(HttpHeaders.ContentType, "application/json")
-            val engine = MockEngine { request ->
+            val engine = mockEngine { request ->
                 when (request.url.encodedPath) {
                     "/api/providers", "/api/connections" -> respond("[]", HttpStatusCode.OK, headers)
                     "/api/dives" -> {
@@ -149,7 +152,8 @@ class LogbookViewModelTest {
             assertFalse(viewModel.state.value.paged)
 
             viewModel.toggle(LogbookFilter.CHANGED_SINCE_SENT)
-            awaitState { viewModel.state.value.data?.dives?.size == 25 }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.data?.dives?.size == 25)
 
             assertTrue(viewModel.state.value.paged)
             assertTrue(viewModel.state.value.hasMore)
@@ -158,7 +162,8 @@ class LogbookViewModelTest {
             assertTrue(queries.last().orEmpty().contains("offset=0"))
 
             viewModel.loadMore()
-            awaitState { viewModel.state.value.data?.dives?.size == 50 }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.data?.dives?.size == 50)
 
             assertTrue(queries.last().orEmpty().contains("offset=25"))
             val data = viewModel.state.value.data!!
@@ -167,7 +172,8 @@ class LogbookViewModelTest {
             assertTrue(viewModel.state.value.hasMore)
 
             viewModel.loadMore()
-            awaitState { viewModel.state.value.data?.dives?.size == 60 }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.data?.dives?.size == 60)
             assertTrue(queries.last().orEmpty().contains("offset=50"))
             assertFalse(viewModel.state.value.hasMore)
             viewModel.forget()
@@ -185,7 +191,7 @@ class LogbookViewModelTest {
             val queries = mutableListOf<String?>()
             var shifted = false
             val headers = headersOf(HttpHeaders.ContentType, "application/json")
-            val engine = MockEngine { request ->
+            val engine = mockEngine { request ->
                 when (request.url.encodedPath) {
                     "/api/providers", "/api/connections" -> respond("[]", HttpStatusCode.OK, headers)
                     "/api/dives" -> {
@@ -209,10 +215,12 @@ class LogbookViewModelTest {
             viewModel.start("diver-1")
             advanceUntilIdle()
             viewModel.toggle(LogbookFilter.CHANGED_SINCE_SENT)
-            awaitState { viewModel.state.value.data?.dives?.size == 25 }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.data?.dives?.size == 25)
 
             viewModel.loadMore()
-            awaitState { viewModel.state.value.data?.dives?.size == 49 }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.data?.dives?.size == 49)
 
             val shiftedData = viewModel.state.value.data!!
             assertEquals(49, shiftedData.dives.size)
@@ -223,7 +231,8 @@ class LogbookViewModelTest {
             assertTrue(queries.last().orEmpty().contains("offset=25"))
 
             viewModel.loadMore()
-            awaitState { !viewModel.state.value.hasMore }
+            advanceUntilIdle()
+            assertFalse(viewModel.state.value.hasMore)
 
             val last = viewModel.state.value.data!!
             assertTrue(queries.last().orEmpty().contains("offset=50"))
@@ -245,7 +254,7 @@ class LogbookViewModelTest {
             val revision = MutableStateFlow(0L)
             val queries = mutableListOf<String?>()
             val headers = headersOf(HttpHeaders.ContentType, "application/json")
-            val engine = MockEngine { request ->
+            val engine = mockEngine { request ->
                 when (request.url.encodedPath) {
                     "/api/providers", "/api/connections" -> respond("[]", HttpStatusCode.OK, headers)
                     "/api/dives" -> {
@@ -264,14 +273,17 @@ class LogbookViewModelTest {
             viewModel.start("diver-1")
             advanceUntilIdle()
             viewModel.toggle(LogbookFilter.CHANGED_SINCE_SENT)
-            awaitState { viewModel.state.value.data?.dives?.size == 25 }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.data?.dives?.size == 25)
 
             viewModel.loadMore()
-            awaitState { viewModel.state.value.data?.dives?.size == 50 }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.data?.dives?.size == 50)
 
             store.upsertDive(dive("dive-2", "2026-10-01T10:00:00.000Z"))
             revision.value = 1
-            awaitState { viewModel.state.value.data?.dives?.lastOrNull()?.id == "follow-49" }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.data?.dives?.lastOrNull()?.id == "follow-49")
 
             val data = viewModel.state.value.data!!
             assertEquals(50, data.dives.size)
@@ -292,7 +304,7 @@ class LogbookViewModelTest {
             val queries = mutableListOf<String?>()
             var failed = false
             val headers = headersOf(HttpHeaders.ContentType, "application/json")
-            val engine = MockEngine { request ->
+            val engine = mockEngine { request ->
                 when (request.url.encodedPath) {
                     "/api/providers", "/api/connections" -> respond("[]", HttpStatusCode.OK, headers)
                     "/api/dives" -> {
@@ -315,10 +327,12 @@ class LogbookViewModelTest {
             viewModel.start("diver-1")
             advanceUntilIdle()
             viewModel.toggle(LogbookFilter.CHANGED_SINCE_SENT)
-            awaitState { viewModel.state.value.data?.dives?.size == 25 }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.data?.dives?.size == 25)
 
             viewModel.loadMore()
-            awaitState { viewModel.state.value.pageError }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.pageError)
 
             assertFalse(viewModel.state.value.loadingPage)
             assertNotNull(viewModel.state.value.data)
@@ -327,7 +341,8 @@ class LogbookViewModelTest {
             assertTrue(queries.last().orEmpty().contains("offset=25"))
 
             viewModel.loadMore()
-            awaitState { viewModel.state.value.data?.dives?.size == 50 }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.data?.dives?.size == 50)
 
             assertFalse(viewModel.state.value.pageError)
             assertFalse(viewModel.state.value.loadingPage)
@@ -413,14 +428,16 @@ class LogbookViewModelTest {
             }
 
             viewModel.toggle(LogbookFilter.CHANGED_SINCE_SENT)
-            awaitState { viewModel.state.value.error != null }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.error != null)
             advanceUntilIdle()
             assertEquals("server_error", viewModel.state.value.error)
             assertNull(viewModel.state.value.data)
 
             revision.value = 1
             advanceTimeBy(300)
-            awaitState { calls >= 2 }
+            advanceUntilIdle()
+            assertTrue(calls >= 2)
             advanceUntilIdle()
 
             assertEquals("server_error", viewModel.state.value.error)
@@ -440,7 +457,7 @@ class LogbookViewModelTest {
             val gate = CompletableDeferred<Unit>()
             var calls = 0
             val headers = headersOf(HttpHeaders.ContentType, "application/json")
-            val engine = MockEngine { request ->
+            val engine = mockEngine { request ->
                 when (request.url.encodedPath) {
                     "/api/providers", "/api/connections" -> respond("[]", HttpStatusCode.OK, headers)
                     "/api/dives" -> {
@@ -464,14 +481,17 @@ class LogbookViewModelTest {
             advanceUntilIdle()
 
             viewModel.toggle(LogbookFilter.CHANGED_SINCE_SENT)
-            awaitState { calls == 1 }
+            advanceUntilIdle()
+            assertTrue(calls == 1)
 
             revision.value = 1
             advanceTimeBy(300)
-            awaitState { viewModel.state.value.data?.dives?.firstOrNull()?.id == "fresh" }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.data?.dives?.firstOrNull()?.id == "fresh")
 
             gate.complete(Unit)
-            awaitState { calls == 2 }
+            advanceUntilIdle()
+            assertTrue(calls == 2)
             advanceUntilIdle()
 
             assertEquals("fresh", viewModel.state.value.data?.dives?.firstOrNull()?.id)
@@ -500,7 +520,8 @@ class LogbookViewModelTest {
             )
             viewModel.start("diver-1")
             advanceUntilIdle()
-            awaitState { viewModel.state.value.providers.names.isNotEmpty() }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.providers.names.isNotEmpty())
             counting.reset()
 
             viewModel.refresh()
@@ -606,7 +627,7 @@ class LogbookViewModelTest {
             val gate = CompletableDeferred<Unit>()
             var started = false
             val headers = headersOf(HttpHeaders.ContentType, "application/json")
-            val engine = MockEngine { request ->
+            val engine = mockEngine { request ->
                 when (request.url.encodedPath) {
                     "/api/providers", "/api/connections" -> respond("[]", HttpStatusCode.OK, headers)
                     "/api/dives" -> {
@@ -627,13 +648,15 @@ class LogbookViewModelTest {
             assertEquals(counts, viewModel.state.value.lastCounts)
 
             viewModel.toggle(LogbookFilter.CHANGED_SINCE_SENT)
-            awaitState { started }
+            advanceUntilIdle()
+            assertTrue(started)
 
             assertNull(viewModel.state.value.data)
             assertEquals(counts, viewModel.state.value.lastCounts)
 
             gate.complete(Unit)
-            awaitState { viewModel.state.value.filterUnavailable }
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.filterUnavailable)
 
             assertTrue(viewModel.state.value.offline)
             assertNotNull(viewModel.state.value.data)
@@ -900,7 +923,7 @@ class LogbookViewModelTest {
 
     private fun api(): ApiClient {
         val headers = headersOf(HttpHeaders.ContentType, "application/json")
-        val engine = MockEngine { request ->
+        val engine = mockEngine { request ->
             when (request.url.encodedPath) {
                 "/api/providers", "/api/connections" -> respond("[]", HttpStatusCode.OK, headers)
                 else -> respond("{}", HttpStatusCode.OK, headers)
@@ -921,7 +944,7 @@ class LogbookViewModelTest {
              "notices":[],
              "limits":{"pauseMs":0,"run":null,"fetchEveryMinutes":null}}
         """.trimIndent()
-        val engine = MockEngine { request ->
+        val engine = mockEngine { request ->
             when (request.url.encodedPath) {
                 "/api/providers" -> respond("[$provider]", HttpStatusCode.OK, headers)
                 "/api/connections" -> respond("[]", HttpStatusCode.OK, headers)
@@ -935,7 +958,7 @@ class LogbookViewModelTest {
 
     private fun failingApi(onCall: () -> Unit = {}): ApiClient {
         val headers = headersOf(HttpHeaders.ContentType, "application/json")
-        val engine = MockEngine { request ->
+        val engine = mockEngine { request ->
             when (request.url.encodedPath) {
                 "/api/providers", "/api/connections" -> respond("[]", HttpStatusCode.OK, headers)
                 else -> {
@@ -953,16 +976,14 @@ class LogbookViewModelTest {
         }
     }
 
-    /** The API runs off the test dispatcher; poll real time while pumping the test scheduler. */
-    private fun TestScope.awaitState(predicate: () -> Boolean) {
-        repeat(200) {
-            advanceUntilIdle()
-            if (predicate()) return
-            Thread.sleep(10)
-        }
-        advanceUntilIdle()
-        assertTrue(predicate())
-    }
+    private fun mockEngine(
+        handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
+    ): MockEngine = MockEngine(
+        MockEngineConfig().apply {
+            dispatcher = this@LogbookViewModelTest.dispatcher
+            addHandler(handler)
+        },
+    )
 
     private fun recording(id: String, diveId: String) = Recording(
         id = id,
