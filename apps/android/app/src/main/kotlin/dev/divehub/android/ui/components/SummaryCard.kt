@@ -37,8 +37,8 @@ import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubColors
 import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.DiveHubTheme
+import dev.divehub.android.ui.Formats
 import dev.divehub.android.ui.Spacing
-import dev.divehub.android.ui.logbook.LogbookText
 import dev.divehub.api.models.DiveListView
 import java.util.Locale
 
@@ -263,14 +263,14 @@ fun summaryFigures(data: DiveListView?, locale: Locale, imperial: Boolean): List
         )
     }
     val totals = data.totals
-    val water = LogbookText.waterFigure(context, totals.durationSeconds, locale)
-    val deepest = totals.deepestM?.let { LogbookText.depthFigure(context, it, locale, imperial) }
+    val water = KitText.waterFigure(context, totals.durationSeconds, locale)
+    val deepest = totals.deepestM?.let { KitText.depthFigure(context, it, locale, imperial) }
         ?: ("–" to null)
     return listOf(
-        SummaryFigure(divesLabel, LogbookText.number(locale, totals.dives)),
+        SummaryFigure(divesLabel, Formats.number(locale, totals.dives)),
         SummaryFigure(waterLabel, water.first, water.second),
         SummaryFigure(deepestLabel, deepest.first, deepest.second),
-        SummaryFigure(lastLabel, LogbookText.lastDive(context, totals.lastDiveAt, locale)),
+        SummaryFigure(lastLabel, KitText.lastDive(context, totals.lastDiveAt, locale)),
     )
 }
 

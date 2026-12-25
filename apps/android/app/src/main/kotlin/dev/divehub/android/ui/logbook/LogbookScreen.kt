@@ -79,6 +79,7 @@ import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubColors
 import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.DiveHubTopBar
+import dev.divehub.android.ui.Formats
 import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.components.Button
 import dev.divehub.android.ui.components.ButtonVariant
@@ -457,7 +458,7 @@ private fun FilterSheet(
 private fun LoadingSkeleton() {
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
-    val imperial = LogbookText.imperial(null, locale)
+    val imperial = Formats.imperial(null, locale)
     val scale = LocalDensity.current.fontScale
     Column(
         Modifier
@@ -605,7 +606,7 @@ private fun LogbookList(
 ) {
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
-    val imperial = LogbookText.imperial(units, locale)
+    val imperial = Formats.imperial(units, locale)
     val data = state.data ?: return
     val scaleM = sketchScale(data.totals.deepestM)
     val filtersEmpty = state.filters.isEmpty()
@@ -861,7 +862,7 @@ private fun MonthHead(context: Context, month: String, dives: Int?, durationSeco
                     R.plurals.logbook_month_figures,
                     dives,
                     dives,
-                    LogbookText.duration(context, durationSeconds),
+                    Formats.duration(context, durationSeconds),
                 ),
                 style = DiveHubText.meta,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
