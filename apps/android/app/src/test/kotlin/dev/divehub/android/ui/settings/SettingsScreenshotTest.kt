@@ -367,10 +367,10 @@ class SettingsScreenshotTest {
         renderDebug(
             darkTheme = false,
             enabled = true,
-            push = PushStatus(PushState.TokenFailed, reason = "SERVICE_NOT_AVAILABLE"),
+            push = PushStatus(PushState.TokenFailed, reason = "FirebaseMessaging"),
         )
 
-        compose.onNodeWithText("Not registered — no FCM token: SERVICE_NOT_AVAILABLE")
+        compose.onNodeWithText("Not registered — no FCM token: Firebase failed")
             .performScrollTo()
             .assertIsDisplayed()
         capture("settings_debug_push_failed_en_light.png")
@@ -385,7 +385,7 @@ class SettingsScreenshotTest {
             push = PushStatus(PushState.RegisterFailed, reason = "FirebaseMessagingException"),
         )
 
-        compose.onNodeWithText("Nicht registriert – Registrierung fehlgeschlagen: FirebaseMessagingException")
+        compose.onNodeWithText("Nicht registriert – Registrierung fehlgeschlagen: Firebase ist fehlgeschlagen")
             .performScrollTo()
             .assertIsDisplayed()
         capture("settings_debug_push_failed_de_2x.png")
@@ -444,7 +444,7 @@ class SettingsScreenshotTest {
             ),
         )
 
-        compose.onNodeWithText("Nicht registriert – Registrierung fehlgeschlagen:", substring = true)
+        compose.onNodeWithText("Nicht registriert – Registrierung fehlgeschlagen: unbekannter Fehler")
             .performScrollTo()
             .assertIsDisplayed()
         capture("settings_debug_long_de_light.png")

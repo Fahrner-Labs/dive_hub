@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import dev.divehub.shared.push.PushDiagnostics
 import dev.divehub.shared.push.PushState
 import dev.divehub.shared.push.PushStatus
 import dev.divehub.android.ui.DiveHubTheme
@@ -140,7 +141,81 @@ class SettingsDebugScreenTest {
     fun `the push row names a failed registration step`() {
         render(push = PushStatus(PushState.RegisterFailed, reason = "http_500"))
 
-        compose.onNodeWithText("Not registered — registration failed: http_500")
+        compose.onNodeWithText("Not registered — registration failed: the server reported an error")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `a failed registration offline says the server did not answer`() {
+        render(push = PushStatus(PushState.RegisterFailed, reason = ErrorCodes.NO_ANSWER))
+
+        compose.onNodeWithText("Not registered — registration failed: no answer from the server")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `a failed config request names a server error in plain language`() {
+        render(push = PushStatus(PushState.ConfigFailed, reason = ErrorCodes.SERVER_ERROR))
+
+        compose.onNodeWithText("Not registered — push configuration request failed: the server reported an error")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `a failed token request names Firebase not available`() {
+        render(push = PushStatus(PushState.TokenFailed, reason = PushDiagnostics.FIREBASE_NOT_READY))
+
+        compose.onNodeWithText("Not registered — no FCM token: Firebase is not available")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `a failed token request names a Firebase exception in plain language`() {
+        render(push = PushStatus(PushState.TokenFailed, reason = "FirebaseMessagingException"))
+
+        compose.onNodeWithText("Not registered — no FCM token: Firebase failed")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `a bare FirebaseMessaging reason still reads as Firebase failed`() {
+        render(push = PushStatus(PushState.TokenFailed, reason = "FirebaseMessaging"))
+
+        compose.onNodeWithText("Not registered — no FCM token: Firebase failed")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `an unknown exception class falls back to the unknown reason text`() {
+        render(push = PushStatus(PushState.RegisterFailed, reason = "SocketTimeoutException"))
+
+        compose.onNodeWithText("Not registered — registration failed: unknown error")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
+    fun `a failed push state reads in plain German`() {
+        render(push = PushStatus(PushState.TokenFailed, reason = "FirebaseMessagingException"))
+
+        compose.onNodeWithText("Nicht registriert – kein FCM-Token: Firebase ist fehlgeschlagen")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
+    fun `a server error reads in plain German`() {
+        render(push = PushStatus(PushState.RegisterFailed, reason = "http_500"))
+
+        compose.onNodeWithText("Nicht registriert – Registrierung fehlgeschlagen: der Server meldet einen Fehler")
             .performScrollTo()
             .assertIsDisplayed()
     }
@@ -217,7 +292,7 @@ class SettingsDebugScreenTest {
     fun `the renamed ServiceFailed state keeps the Firebase setup wording`() {
         render(push = PushStatus(PushState.ServiceFailed, reason = "IllegalArgumentException"))
 
-        compose.onNodeWithText("Not registered — Firebase setup failed: IllegalArgumentException")
+        compose.onNodeWithText("Not registered — Firebase setup failed: unknown error")
             .performScrollTo()
             .assertIsDisplayed()
     }
