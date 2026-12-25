@@ -82,10 +82,10 @@ internal interface AppScreens {
 
 /**
  * The signed-in/out graph (ADR 0079): `instance` and `signin` at the root, the `main` nested graph with `home` as
- * its start destination, `logbook` and `tools` as the two shipped bar places, `dive/{id}` above any of them and
- * `settings` pushed from the account menu, with `settings/debug` above settings. Home stays out of the bar until T1
- * (Q10), so the bar shows only on the shipped tab places; a Dive is pushed above its origin, not into the bar, and
- * Settings hides the bar.
+ * its start destination, `home`, `logbook` and `tools` as the three shipped bar places on the five-capable bar
+ * (Places and Gear join with S8, Q10), `dive/{id}` above any of them and `settings` pushed from the account menu,
+ * with `settings/debug` above settings. Every shipped tab is reachable directly from Home; a Dive is pushed above its
+ * origin, not into the bar, and Settings hides the bar.
  */
 @Composable
 internal fun AppNavHost(
@@ -295,8 +295,9 @@ private fun MainShell(
 
 /** The bottom bar's place for [destination], or null outside the top-level signed-in screens. */
 private fun tabOf(destination: NavDestination): AppTab? = when {
+    destination.hasRoute(HomeRoute::class) -> AppTab.Home
     destination.hasRoute(LogbookRoute::class) -> AppTab.Logbook
-    destination.hasRoute(ToolsRoute::class) -> AppTab.Tools
+    destination.hasRoute(ToolsRoute::class) -> AppTab.Plan
     else -> null
 }
 
@@ -314,9 +315,9 @@ private fun NavController.leaveDiveForLogbook(diveId: String?, position: Int?) {
 }
 
 /**
- * A bottom-bar switch keeps the Logbook root in the stack and saves the tab being left, so a return restores its
- * scroll position and back from the Logbook root returns to Home (the start destination; ADR 0079 amendment
- * 2026-12-23) and back from Home leaves the app instead of showing sign-in.
+ * A bottom-bar switch saves the tab being left and returns to the tab's root, so a return restores its scroll
+ * position and every tab sits above Home (the start destination; ADR 0079 amendment 2026-12-23): back from a tab
+ * returns to Home and back from Home leaves the app instead of showing sign-in.
  */
 private fun NavHostController.navigateToTab(tab: AppTab, onLeaveDive: () -> Unit = {}) {
     val active = currentBackStack.value.asReversed().firstNotNullOfOrNull { tabOf(it.destination) }
@@ -324,23 +325,25 @@ private fun NavHostController.navigateToTab(tab: AppTab, onLeaveDive: () -> Unit
         // Reselecting a place returns to its root: pop what sits above it (a Dive, a tool subpage or the Debug
         // subscreen), never the root itself, so the screen keeps its entry and does not replay its enter transition.
         when (tab) {
+            AppTab.Home -> popBackStack(HomeRoute, inclusive = false)
             AppTab.Logbook -> {
                 // A Dive's row must reach the list, as it does on the Dive's own back path (ADR 0042).
                 if (currentDestination?.hasRoute(DiveRoute::class) == true) onLeaveDive()
                 popBackStack(LogbookRoute, inclusive = false)
             }
-            AppTab.Tools -> popBackStack(ToolsRoute(), inclusive = false)
+            AppTab.Plan -> popBackStack(ToolsRoute(), inclusive = false)
         }
         return
     }
     val options: androidx.navigation.NavOptionsBuilder.() -> Unit = {
-        popUpTo<LogbookRoute> { saveState = true }
+        popUpTo<HomeRoute> { saveState = true }
         launchSingleTop = true
         restoreState = true
     }
     when (tab) {
+        AppTab.Home -> navigate(HomeRoute, options)
         AppTab.Logbook -> navigate(LogbookRoute, options)
-        AppTab.Tools -> navigate(ToolsRoute(), options)
+        AppTab.Plan -> navigate(ToolsRoute(), options)
     }
 }
 

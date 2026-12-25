@@ -317,7 +317,7 @@ _German_: bestimmender Taucher
 **Tools**:
 The page for planning aids such as the lead estimate; the later home of a dive planner that combines them around a planned dive.
 _Avoid_: Planner (until it plans a dive), utilities
-_German_: Werkzeuge
+_German_: Werkzeuge; the app destination is labelled Plan / Planen
 
 **Equipment item**:
 A piece of a Diver's gear, such as a regulator set, a BCD, a cylinder or a dive computer, with maker, model, serial and status (in use, retired, lost, sold). A Device has one. Either on every Dive of its Diver while in use (unless taken off a Dive) or only on the Dives it was put on ([ADR 0034](decisions/0034-equipment-items-and-service-schedules.md)).
