@@ -12,13 +12,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.onNodeWithContentDescription
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.divehub.shared.ErrorCodes
 import dev.divehub.shared.push.PushState
 import dev.divehub.shared.push.PushStatus
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.android.ui.Spacing
 import dev.divehub.shared.diagnostics.DiagnosticEntry
 import dev.divehub.shared.diagnostics.DiagnosticLevel
+import dev.divehub.shared.diagnostics.ReportProblemResult
 import java.util.TimeZone
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -239,6 +242,7 @@ class SettingsScreenshotTest {
 
         compose.onNodeWithText("This Dive Hub accepts diagnostics.").assertIsDisplayed()
         compose.onNodeWithText("Sync queue").assertIsDisplayed()
+        compose.onNodeWithText("Latest entries").assertIsDisplayed()
         capture("settings_debug_on_en_light.png")
     }
 
@@ -273,6 +277,83 @@ class SettingsScreenshotTest {
     }
 
     @Test
+    fun `debug screen while checking shows the skeleton status line`() {
+        renderDebug(darkTheme = false, enabled = null)
+        compose.mainClock.advanceTimeBy(250)
+
+        compose.onNodeWithContentDescription("Loading…").assertExists()
+        compose.onNodeWithText("Latest entries").assertDoesNotExist()
+        capture("settings_debug_checking_en_light.png")
+    }
+
+    @Test
+    fun `debug screen with no entries says report and share have nothing yet`() {
+        renderDebug(darkTheme = false, enabled = true, count = 0, previews = 0)
+
+        compose.onNodeWithText("No errors have been captured on this device yet.").assertIsDisplayed()
+        compose.onNodeWithText("There are no entries to share yet.").assertIsDisplayed()
+        capture("settings_debug_no_entries_en_light.png")
+    }
+
+    @Test
+    fun `debug screen while reporting shows the spinner`() {
+        renderDebug(darkTheme = false, enabled = true, reporting = true)
+
+        compose.onNodeWithText("Sending…").performScrollTo().assertIsDisplayed()
+        capture("settings_debug_reporting_en_light.png")
+    }
+
+    @Test
+    fun `debug screen after a sent report shows the good notice`() {
+        renderDebug(darkTheme = false, enabled = true, reportResult = ReportProblemResult.Sent)
+
+        compose.onNodeWithText("Diagnostics sent. Thank you.").performScrollTo().assertIsDisplayed()
+        capture("settings_debug_sent_en_light.png")
+    }
+
+    @Test
+    fun `debug screen after a limited report shows the warning notice`() {
+        renderDebug(
+            darkTheme = false,
+            enabled = true,
+            reportResult = ReportProblemResult.Failed(ErrorCodes.CLIENT_DIAGNOSTICS_LIMITED),
+        )
+
+        compose.onNodeWithText("Too many reports from this account. Try again later.")
+            .performScrollTo()
+            .assertIsDisplayed()
+        capture("settings_debug_limited_en_light.png")
+    }
+
+    @Test
+    fun `debug screen after an offline report shows the info notice`() {
+        renderDebug(
+            darkTheme = false,
+            enabled = true,
+            reportResult = ReportProblemResult.Failed(ErrorCodes.NO_ANSWER),
+        )
+
+        compose.onNodeWithText("No connection to this Dive Hub. Try again later.")
+            .performScrollTo()
+            .assertIsDisplayed()
+        capture("settings_debug_report_offline_en_light.png")
+    }
+
+    @Test
+    fun `debug screen after a failed report shows the danger notice`() {
+        renderDebug(
+            darkTheme = false,
+            enabled = true,
+            reportResult = ReportProblemResult.Failed("http_500"),
+        )
+
+        compose.onNodeWithText("Could not send diagnostics. Try again later.")
+            .performScrollTo()
+            .assertIsDisplayed()
+        capture("settings_debug_report_failed_en_light.png")
+    }
+
+    @Test
     @Config(qualifiers = "en-rUS-w320dp-h891dp-xxhdpi", fontScale = 2f)
     fun `the debug queue counts break between groups in English at 320 dp and 200 percent`() {
         renderDebug(darkTheme = false, enabled = true)
@@ -282,14 +363,14 @@ class SettingsScreenshotTest {
     }
 
     @Test
-    fun `the debug push row names a failed configuration step in English and light`() {
+    fun `the debug push row names a missing FCM token in English and light`() {
         renderDebug(
             darkTheme = false,
             enabled = true,
-            push = PushStatus(PushState.ConfigFailed, reason = "http_500"),
+            push = PushStatus(PushState.TokenFailed, reason = "SERVICE_NOT_AVAILABLE"),
         )
 
-        compose.onNodeWithText("Not registered — push configuration request failed: http_500")
+        compose.onNodeWithText("Not registered — no FCM token: SERVICE_NOT_AVAILABLE")
             .performScrollTo()
             .assertIsDisplayed()
         capture("settings_debug_push_failed_en_light.png")
@@ -308,6 +389,65 @@ class SettingsScreenshotTest {
             .performScrollTo()
             .assertIsDisplayed()
         capture("settings_debug_push_failed_de_2x.png")
+    }
+
+    @Test
+    fun `debug screen with push off in English and light`() {
+        renderDebug(darkTheme = false, enabled = true, push = PushStatus(PushState.Off))
+
+        compose.onNodeWithText("Not registered — push is switched off on this Dive Hub")
+            .performScrollTo()
+            .assertIsDisplayed()
+        capture("settings_debug_push_off_en_light.png")
+    }
+
+    @Test
+    fun `debug screen with missing notification permission offers allow notifications`() {
+        renderDebug(darkTheme = false, enabled = true, push = PushStatus(PushState.PermissionMissing))
+
+        compose.onNodeWithText("Allow notifications").performScrollTo().assertIsDisplayed()
+        capture("settings_debug_push_permission_en_light.png")
+    }
+
+    @Test
+    fun `debug screen with push not checked yet in English and light`() {
+        renderDebug(darkTheme = false, enabled = true, push = PushStatus(PushState.Unknown))
+
+        compose.onNodeWithText("Not registered — not checked yet").performScrollTo().assertIsDisplayed()
+        capture("settings_debug_push_unknown_en_light.png")
+    }
+
+    @Test
+    fun `debug screen with a queue needing attention in English and light`() {
+        renderDebug(
+            darkTheme = false,
+            enabled = true,
+            queue = SettingsQueueState(pending = 3, failed = 1, conflicted = 2),
+        )
+
+        compose.onNodeWithText("Waiting:\u00A03\u00A0· Failed:\u00A01\u00A0· To\u00A0decide:\u00A02")
+            .performScrollTo()
+            .assertIsDisplayed()
+        capture("settings_debug_attention_en_light.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
+    fun `debug screen with a long push failure in German and light`() {
+        renderDebug(
+            darkTheme = false,
+            enabled = true,
+            push = PushStatus(
+                PushState.RegisterFailed,
+                reason = "java.net.SocketTimeoutException: failed to connect to " +
+                    "dive-hub.tauchclub-rotes-meer-hurghada.example.org/203.0.113.7 (port 443) after 10000ms",
+            ),
+        )
+
+        compose.onNodeWithText("Nicht registriert – Registrierung fehlgeschlagen:", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+        capture("settings_debug_long_de_light.png")
     }
 
     @Test
@@ -389,37 +529,49 @@ class SettingsScreenshotTest {
 
     private fun renderDebug(
         darkTheme: Boolean,
-        enabled: Boolean,
-        previews: Int = 2,
+        enabled: Boolean?,
+        count: Int = 12,
+        previews: Int = 3,
+        reporting: Boolean = false,
+        reportResult: ReportProblemResult? = null,
+        queue: SettingsQueueState = SettingsQueueState(pending = 2, failed = 0, conflicted = 0),
         push: PushStatus = PushStatus(
             PushState.Registered,
-            deviceId = "3f2b9c1e-6a4d-4e8b-9c7a-1d2e3f4a5b6c",
-            lastSeenAt = "2026-11-28T10:00:00Z",
+            deviceId = "4f2a91",
+            lastSeenAt = "2026-12-19T13:02:00Z",
         ),
     ) {
+        val messages = listOf(
+            "Sync failed: no answer from server",
+            "Dive 3f9a could not be saved (conflict)",
+            "Push token refresh failed: timeout",
+        )
         val diagnostics = SettingsDiagnosticsState(
             enabled = enabled,
-            count = previews,
+            count = count,
             preview = List(previews) { index ->
-                val error = index % 2 == 0
+                val message = messages[index % messages.size]
                 DiagnosticEntry(
                     occurredAt = "2026-11-18T12:00:00Z",
-                    level = if (error) DiagnosticLevel.ERROR else DiagnosticLevel.WARN,
-                    code = if (error) "http_500" else "offline",
-                    message = if (error) "Server error on /api/dives" else "No answer while syncing",
+                    level = if (index % 2 == 0) DiagnosticLevel.ERROR else DiagnosticLevel.WARN,
+                    code = if (index % 2 == 0) "http_500" else "offline",
+                    message = message,
                 )
             },
+            reporting = reporting,
+            reportResult = reportResult,
         )
         compose.setContent {
             DiveHubTheme(darkTheme = darkTheme) {
                 SettingsDebugScreen(
                     diagnostics = diagnostics,
                     push = push,
-                    queue = SettingsQueueState(pending = 2, failed = 1, conflicted = 1),
+                    queue = queue,
                     onBack = {},
                     onReportProblem = {},
                     onShareLogs = {},
                     onOpenQueue = {},
+                    onAllowNotifications = {},
                 )
             }
         }
