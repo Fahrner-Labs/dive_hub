@@ -210,6 +210,24 @@ export function createLogbookService(db: Db) {
   /** A Dive's Participants with their names (ADR 0028). */
   const participantsOfDive = (diveId: string) => participantsOf(db, diveId);
 
+  /**
+   * The Dive a deleted Dive was merged into (ADR 0038), when the User manages its Diver and the kept Dive is still
+   * live; undefined otherwise (not merged, moved or appended, or the kept Dive is gone).
+   */
+  async function mergedIntoOf(userId: string, diveId: string) {
+    const [tombstone] = await db.select({ id: dive.id }).from(dive)
+      .innerJoin(diverManagement, managesDiveDiver(userId))
+      .where(and(eq(dive.id, diveId), isNotNull(dive.deletedAt)));
+    if (!tombstone) return undefined;
+    const [last] = await db.select({ changes: revision.changes }).from(revision)
+      .where(and(eq(revision.entityType, 'dive'), eq(revision.entityId, diveId)))
+      .orderBy(desc(revision.at), desc(revision.id)).limit(1);
+    const to = last?.changes.mergedInto?.to;
+    if (typeof to !== 'string') return undefined;
+    const [kept] = await db.select({ id: dive.id }).from(dive).where(and(eq(dive.id, to), isNull(dive.deletedAt)));
+    return kept?.id;
+  }
+
   /** The stored version of a Dive, whether it is deleted or not; null when there is no such Dive. */
   async function versionOf(id: string) {
     const [row] = await db.select({ version: dive.version }).from(dive).where(eq(dive.id, id));
@@ -302,7 +320,7 @@ export function createLogbookService(db: Db) {
       .orderBy(desc(revision.at), desc(revision.id)).limit(200);
   }
 
-  return { managedDivers, listDives, ownDiveId, neighbours, ownRecordingId, samplesOf, findManagedDive, recordingsAndSite, previousDive, partsOf, gearOf, participantsOfDive, versionOf, deletedDives, deletedDiveIds, revisionsOfDive };
+  return { managedDivers, listDives, ownDiveId, neighbours, ownRecordingId, samplesOf, findManagedDive, recordingsAndSite, previousDive, partsOf, gearOf, participantsOfDive, versionOf, mergedIntoOf, deletedDives, deletedDiveIds, revisionsOfDive };
 }
 
 export type LogbookService = ReturnType<typeof createLogbookService>;
