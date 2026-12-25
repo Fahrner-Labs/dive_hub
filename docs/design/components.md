@@ -253,8 +253,8 @@ only the date headline pattern and the date/time dialog labels, note and errors 
 payload decoded with its model, the country column winning), localized in the screen. Goldens `dive_edit_participant_*`,
 `dive_edit_site_picker*`, `dive_edit_participant_role*`, `dive_edit_date_*`, `dive_edit_time_*`, `dive_edit_leave_*`,
 `dive_edit_de_narrow_2x_participant_add_end` in light and dark, English and German, at 320 dp / 200 % where the tests
-cover them. Register rows stay `old`. **Open difference (A-14c):** the F4 frame shows a site's place and region; the store today carries the
-country code and water body, so the row meta shows the localized country name and water body (`Egypt · Red Sea`).
+cover them. Register rows stay `old`. **A-14c meta (owner decision 2026-12-25, [FAH-915](/FAH/issues/FAH-915)):** the row meta is the localized country name and
+water body (`Egypt · Red Sea`), not F4's place and region; it is no difference from F4.
 
 ## Used by the F7 frames (FAH-770, approved)
 
