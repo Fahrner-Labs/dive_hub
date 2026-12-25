@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -197,6 +198,7 @@ fun Segment(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    fullWidth: Boolean = false,
 ) {
     val accent = MaterialTheme.colorScheme.primary
     val onAccent = MaterialTheme.colorScheme.onPrimary
@@ -212,6 +214,7 @@ fun Segment(
     val shape = CircleShape
     Row(
         modifier = modifier
+            .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
             .selectableGroup()
             .drawBehind {
                 val radius = size.height / 2f
@@ -251,6 +254,7 @@ fun Segment(
             val textColor = if (selected) onAccent else muted
             Box(
                 modifier = Modifier
+                    .then(if (fullWidth) Modifier.weight(1f) else Modifier)
                     .onFocusChanged { state ->
                         nativeFocusedIndex = when {
                             state.isFocused -> index

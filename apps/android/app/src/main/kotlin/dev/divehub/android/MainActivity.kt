@@ -15,6 +15,7 @@ import dev.divehub.android.ui.MainViewModel
 import dev.divehub.android.ui.dive.DiveDetailViewModel
 import dev.divehub.android.ui.home.HomeViewModel
 import dev.divehub.android.ui.logbook.LogbookViewModel
+import dev.divehub.android.ui.places.PlacesViewModel
 import dev.divehub.android.ui.scan.ScanViewModel
 import dev.divehub.android.ui.tools.GasPlanViewModel
 import dev.divehub.android.ui.tools.LeadEstimateViewModel
@@ -44,12 +45,13 @@ class MainActivity : ComponentActivity() {
                 val home: HomeViewModel = viewModel(factory = HomeViewModel.factory(container))
                 val dive: DiveDetailViewModel = viewModel(factory = DiveDetailViewModel.factory(container))
                 val tools: ToolsViewModel = viewModel(factory = ToolsViewModel.factory(container))
+                val places: PlacesViewModel = viewModel(factory = PlacesViewModel.factory(container))
                 val gasPlan: GasPlanViewModel = viewModel(factory = GasPlanViewModel.factory(container))
                 val lead: LeadEstimateViewModel = viewModel(factory = LeadEstimateViewModel.factory(container))
                 val loadings: LoadingsViewModel = viewModel(factory = LoadingsViewModel.factory(container))
                 val writes: WritesViewModel = viewModel(factory = WritesViewModel.factory(container))
                 val scan: ScanViewModel = viewModel(factory = ScanViewModel.factory(container))
-                DiveHubApp(container, viewModel, logbook, home, dive, tools, gasPlan, lead, loadings, writes, scan)
+                DiveHubApp(container, viewModel, logbook, home, dive, tools, places, gasPlan, lead, loadings, writes, scan)
             }
         }
     }

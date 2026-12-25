@@ -33,6 +33,10 @@ internal data class DiveEditRoute(val id: String)
 @Serializable
 internal data class ToolsRoute(val page: ToolPage = ToolPage.Index)
 
+/** The Places destination (A-20, F8); read-only dive sites and dive centres with the account avatar. */
+@Serializable
+internal data object PlacesRoute
+
 @Serializable
 internal data object SettingsRoute
 

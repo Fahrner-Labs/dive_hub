@@ -68,6 +68,9 @@ internal interface AppScreens {
     fun tools(page: ToolPage, onPage: (ToolPage) -> Unit, onOpenDive: (String) -> Unit)
 
     @Composable
+    fun places()
+
+    @Composable
     fun settings(onBack: () -> Unit, onOpenDebug: () -> Unit, onOpenScan: () -> Unit)
 
     @Composable
@@ -82,8 +85,8 @@ internal interface AppScreens {
 
 /**
  * The signed-in/out graph (ADR 0079): `instance` and `signin` at the root, the `main` nested graph with `home` as
- * its start destination, `home`, `logbook` and `tools` as the three shipped bar places on the five-capable bar
- * (Places and Gear join with S8, Q10), `dive/{id}` above any of them and `settings` pushed from the account menu,
+ * its start destination, `home`, `logbook`, `tools` and `places` as the four shipped bar places on the five-capable
+ * bar (Gear joins with S8b, Q10), `dive/{id}` above any of them and `settings` pushed from the account menu,
  * with `settings/debug` above settings. Every shipped tab is reachable directly from Home; a Dive is pushed above its
  * origin, not into the bar, and Settings hides the bar.
  */
@@ -204,6 +207,9 @@ internal fun AppNavHost(
                         )
                     }
                 }
+                composable<PlacesRoute> {
+                    MainShell(navController) { currentScreens.value.places() }
+                }
                 composable<SettingsRoute> {
                     MainShell(navController) {
                         currentScreens.value.settings(
@@ -298,6 +304,7 @@ private fun tabOf(destination: NavDestination): AppTab? = when {
     destination.hasRoute(HomeRoute::class) -> AppTab.Home
     destination.hasRoute(LogbookRoute::class) -> AppTab.Logbook
     destination.hasRoute(ToolsRoute::class) -> AppTab.Plan
+    destination.hasRoute(PlacesRoute::class) -> AppTab.Places
     else -> null
 }
 
@@ -332,6 +339,7 @@ private fun NavHostController.navigateToTab(tab: AppTab, onLeaveDive: () -> Unit
                 popBackStack(LogbookRoute, inclusive = false)
             }
             AppTab.Plan -> popBackStack(ToolsRoute(), inclusive = false)
+            AppTab.Places -> popBackStack(PlacesRoute, inclusive = false)
         }
         return
     }
@@ -344,6 +352,7 @@ private fun NavHostController.navigateToTab(tab: AppTab, onLeaveDive: () -> Unit
         AppTab.Home -> navigate(HomeRoute, options)
         AppTab.Logbook -> navigate(LogbookRoute, options)
         AppTab.Plan -> navigate(ToolsRoute(), options)
+        AppTab.Places -> navigate(PlacesRoute, options)
     }
 }
 
@@ -358,6 +367,7 @@ private fun NavHostController.navigateToTab(tab: AppTab, onLeaveDive: () -> Unit
 internal fun NavHostController.clearSavedTabStates() {
     clearBackStack(LogbookRoute::class)
     clearBackStack(ToolsRoute::class)
+    clearBackStack(PlacesRoute::class)
     clearBackStack(SettingsRoute::class)
     clearBackStack(SettingsDebugRoute::class)
 }

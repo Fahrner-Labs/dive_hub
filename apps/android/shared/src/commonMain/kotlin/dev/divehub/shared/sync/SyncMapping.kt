@@ -1,6 +1,7 @@
 package dev.divehub.shared.sync
 
 import dev.divehub.api.models.ApiDiverBodyWeightsGet200ResponseItem
+import dev.divehub.api.models.CentreView
 import dev.divehub.api.models.DiveListViewDivesItem
 import dev.divehub.api.models.DiveListViewDivesItemGasesItem
 import dev.divehub.api.models.DiveListViewDivesItemParticipantsItem
@@ -13,6 +14,7 @@ import dev.divehub.api.models.SiteView
 import dev.divehub.shared.store.BodyWeight
 import dev.divehub.shared.store.Cylinder
 import dev.divehub.shared.store.Dive
+import dev.divehub.shared.store.DiveCentre
 import dev.divehub.shared.store.DiveSite
 import dev.divehub.shared.store.Diver
 import dev.divehub.shared.store.Recording
@@ -45,6 +47,15 @@ internal fun SiteView.toStore(): DiveSite = DiveSite(
     positionJson = position?.let { JSON.encodeToString(it) },
     countryCode = country,
     mergedInto = mergedInto,
+    deletedAt = null,
+    payloadJson = JSON.encodeToString(this),
+)
+
+internal fun CentreView.toStore(): DiveCentre = DiveCentre(
+    id = id,
+    version = version.toLong(),
+    name = name,
+    displayName = displayName,
     deletedAt = null,
     payloadJson = JSON.encodeToString(this),
 )

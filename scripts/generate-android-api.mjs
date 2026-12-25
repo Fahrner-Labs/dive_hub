@@ -58,6 +58,8 @@ export const OPERATIONS = [
   { name: 'DiverDetailsView', path: '/api/divers/from-code', method: 'post', kind: 'response', status: '200' },
   { name: 'ApiDiveCentresPostRequest', path: '/api/dive-centres', method: 'post', kind: 'request' },
   { name: 'CentreView', path: '/api/dive-centres', method: 'post', kind: 'response', status: '200' },
+  // The Places screen (A-20): the paged Dive centres the offline store caches beside the Dive sites.
+  { name: 'ApiDiveCentresGet200Response', path: '/api/dive-centres', method: 'get', kind: 'response', status: '200' },
   // Push (ADR 0085): the public Firebase client config and the session-scoped device registration.
   { name: 'ApiPushConfigGet200Response', path: '/api/push/config', method: 'get', kind: 'response', status: '200' },
   { name: 'ApiDevicesPostRequest', path: '/api/devices', method: 'post', kind: 'request' },

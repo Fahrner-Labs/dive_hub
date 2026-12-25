@@ -49,6 +49,7 @@ class AppNavHostTest {
         compose.onNodeWithText("Home").assertIsSelected()
         compose.onNodeWithText("Logbook").assertIsDisplayed()
         compose.onNodeWithText("Plan").assertIsDisplayed()
+        compose.onNodeWithText("Places").assertIsDisplayed()
 
         compose.runOnIdle { screens.homeShowAll!!.invoke() }
         assertRoute<LogbookRoute>()
@@ -68,7 +69,7 @@ class AppNavHostTest {
         compose.onNodeWithText("Home").assertIsSelected()
         compose.onNodeWithText("Logbook").assertIsDisplayed()
         compose.onNodeWithText("Plan").assertIsDisplayed()
-        compose.onNodeWithText("Places").assertDoesNotExist()
+        compose.onNodeWithText("Places").assertIsDisplayed()
         compose.onNodeWithText("Gear").assertDoesNotExist()
 
         compose.onNodeWithText("Plan").performClick()
@@ -81,6 +82,14 @@ class AppNavHostTest {
         compose.onNodeWithText("Logbook").performClick()
         assertRoute<LogbookRoute>()
         compose.onNodeWithText("Logbook").assertIsSelected()
+
+        compose.onNodeWithText("Home").performClick()
+        assertRoute<HomeRoute>()
+
+        compose.onNodeWithText("Places").performClick()
+        assertRoute<PlacesRoute>()
+        assertTrue(screens.placesShown)
+        compose.onNodeWithText("Places").assertIsSelected()
 
         compose.onNodeWithText("Home").performClick()
         assertRoute<HomeRoute>()
@@ -723,6 +732,7 @@ class AppNavHostTest {
         var diveEditSaved: (() -> Unit)? = null
         var toolsOnPage: ((ToolPage) -> Unit)? = null
         var toolsOpenDive: ((String) -> Unit)? = null
+        var placesShown = false
         var settingsShown = false
         var settingsBack: (() -> Unit)? = null
         var settingsOpenDebug: (() -> Unit)? = null
@@ -797,6 +807,12 @@ class AppNavHostTest {
             toolsOnPage = onPage
             toolsOpenDive = onOpenDive
             Text("tools:${page.name}")
+        }
+
+        @Composable
+        override fun places() {
+            placesShown = true
+            Text("places")
         }
 
         @Composable

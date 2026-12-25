@@ -1,7 +1,9 @@
 package dev.divehub.shared.sync
 
+import dev.divehub.api.models.ApiDiveCentresGet200Response
 import dev.divehub.api.models.ApiDiveSitesGet200Response
 import dev.divehub.api.models.ApiDiverBodyWeightsGet200ResponseItem
+import dev.divehub.api.models.CentreView
 import dev.divehub.api.models.DeletedDivesPage
 import dev.divehub.api.models.DiveDetailsListView
 import dev.divehub.api.models.DiveListView
@@ -62,6 +64,11 @@ data class SyncProgress(
     val divesAwaitingProfiles: Long,
     /** A sync run (initial phases, refresh, hint or profiles) is in progress. */
     val syncing: Boolean = false,
+    /** Live Dive centres in the store (A-20, Places). */
+    val storedDiveCentres: Long = 0,
+    /** The current paged sync's total for sites/centres, while that phase runs; null otherwise. */
+    val totalDiveSites: Long? = null,
+    val totalDiveCentres: Long? = null,
 ) {
     companion object {
         /** Nothing is in the store yet; the flow's value before the first phase writes anything. */
@@ -104,6 +111,8 @@ class SyncEngine(
 
     /** True while a public sync run holds [lock]; reported in [SyncProgress.syncing]. */
     private var syncing = false
+    private var sitesTotal: Long? = null
+    private var centresTotal: Long? = null
 
     /**
      * Called with the store's new counts after a phase advances, so the app can show determinate progress. The
@@ -117,6 +126,8 @@ class SyncEngine(
      */
     suspend fun sync(): SyncResult = lock.withLock {
         syncing = true
+        sitesTotal = null
+        centresTotal = null
         emitProgress()
         try {
             if (store.syncState().lastFullSyncAt != null) return@withLock backfillPayloadsIfMissing()
@@ -148,7 +159,8 @@ class SyncEngine(
      * refresh, so the D4 screens read exactly what the API sends; a normal store returns at once.
      */
     private suspend fun backfillPayloadsIfMissing(): SyncResult {
-        val missing = store.allDives().any {
+        val missingCentres = store.checkpoint(ENTITY_DIVE_CENTRES, PHASE_META)?.done != true
+        val missing = missingCentres || store.allDives().any {
             it.deletedAt == null && (it.listJson == null || it.detailJson == null)
         }
         if (!missing) return SyncResult.Complete
@@ -170,6 +182,8 @@ class SyncEngine(
      */
     suspend fun syncProfiles(): SyncResult = lock.withLock {
         syncing = true
+        sitesTotal = null
+        centresTotal = null
         emitProgress()
         try {
             try {
@@ -198,6 +212,8 @@ class SyncEngine(
      */
     suspend fun refresh(): SyncResult = lock.withLock {
         syncing = true
+        sitesTotal = null
+        centresTotal = null
         emitProgress()
         try {
             refreshLocked()
@@ -215,6 +231,8 @@ class SyncEngine(
     suspend fun applyHint(kind: String, id: String): SyncResult = lock.withLock {
         if (kind != "dive" && kind != "site") return@withLock SyncResult.Complete
         syncing = true
+        sitesTotal = null
+        centresTotal = null
         emitProgress()
         try {
             if (store.syncState().feedCursor != null) return@withLock refreshLocked()
@@ -250,6 +268,8 @@ class SyncEngine(
      */
     suspend fun applyDiveHint(id: String): SyncResult = lock.withLock {
         syncing = true
+        sitesTotal = null
+        centresTotal = null
         try {
             applyDiveHintLocked(id)
         } finally {
@@ -279,6 +299,8 @@ class SyncEngine(
     /** A `site` hint: refetch that one Dive site through the normal API. A site gone meanwhile leaves the cache as is. */
     suspend fun applySiteHint(id: String): SyncResult = lock.withLock {
         syncing = true
+        sitesTotal = null
+        centresTotal = null
         try {
             applySiteHintLocked(id)
         } finally {
@@ -337,6 +359,9 @@ class SyncEngine(
             detailedDives = detailed,
             divesAwaitingProfiles = awaiting,
             syncing = syncing,
+            storedDiveCentres = store.liveDiveCentreCount(),
+            totalDiveSites = if (syncing) sitesTotal else null,
+            totalDiveCentres = if (syncing) centresTotal else null,
         )
     }
 
@@ -349,6 +374,7 @@ class SyncEngine(
         syncDivers(now)
         syncBodyWeights(now)
         syncDiveSites(now)
+        syncDiveCentres(now)
         syncDives(now)
     }
 
@@ -395,10 +421,32 @@ class SyncEngine(
             val page = fetchJson<ApiDiveSitesGet200Response>("/api/dive-sites?limit=${DiveStore.DEFAULT_PAGE_SIZE}&offset=$offset")
             val next = offset + page.sites.size
             val done = page.sites.isEmpty() || next >= page.total
+            sitesTotal = page.total.toLong()
             store.transaction {
                 page.sites.forEach { store.upsertDiveSite(it.toStore()) }
                 store.saveCheckpoint(checkpoint(ENTITY_DIVE_SITES, PHASE_META, cursor = null, pageOffset = next, done = done, now = now))
             }
+            emitProgress()
+            if (done) return
+            offset = next
+        }
+    }
+
+    /** The Dive centres Places lists beside the sites (A-20, FAH-794): cached for offline reads like the sites. */
+    private suspend fun syncDiveCentres(now: String) {
+        val existing = store.checkpoint(ENTITY_DIVE_CENTRES, PHASE_META)
+        if (existing?.done == true) return
+        var offset = existing?.pageOffset ?: 0
+        while (true) {
+            val page = fetchJson<ApiDiveCentresGet200Response>("/api/dive-centres?limit=${DiveStore.DEFAULT_PAGE_SIZE}&offset=$offset")
+            val next = offset + page.centres.size
+            val done = page.centres.isEmpty() || next >= page.total
+            centresTotal = page.total.toLong()
+            store.transaction {
+                page.centres.forEach { store.upsertDiveCentre(it.toStore()) }
+                store.saveCheckpoint(checkpoint(ENTITY_DIVE_CENTRES, PHASE_META, cursor = null, pageOffset = next, done = done, now = now))
+            }
+            emitProgress()
             if (done) return
             offset = next
         }
@@ -554,6 +602,8 @@ class SyncEngine(
             fullPagedReload(now)
             return
         }
+        // A store upgraded from before S8a has a feed cursor but no Dive centres yet; fill that gap before draining.
+        if (store.checkpoint(ENTITY_DIVE_CENTRES, PHASE_META)?.done != true) refreshDiveCentres(now)
         drainFeed(now, allowResync = true)
     }
 
@@ -660,10 +710,11 @@ class SyncEngine(
                 } else {
                     refreshDivers = true
                 }
+                "dive_centre" -> applyCentreEvent(event, now)
                 // A Recording lives inside its Dive's detail; refetch the parent when the store already holds it. One
                 // it does not hold arrives with the Dive's own event. A revision may have rewritten its samples even
-                // when the Dive's detail is unchanged, so its profiles are stale either way. Device, centre and
-                // equipment rows are not part of this store in v1, so their hints are ignored.
+                // when the Dive's detail is unchanged, so its profiles are stale either way. Device and equipment rows
+                // are not part of this store in v1, so their hints are ignored.
                 "recording" -> store.recordingIncludingDeleted(event.entityId)?.let {
                     fetchAndStoreDetail(it.diveId, now, recordingRevised = true)
                 }
@@ -692,6 +743,24 @@ class SyncEngine(
         }
     }
 
+    /** One Dive centre hint: refetch it, and tombstone a 404/403 like a site. */
+    private suspend fun applyCentreEvent(event: ChangeFeedEvent, now: String) {
+        if (event.kind == CHANGE_DELETED) {
+            store.transaction { store.markDiveCentreDeleted(event.entityId, now) }
+            return
+        }
+        try {
+            val centre = fetchJson<CentreView>("/api/dive-centres/${event.entityId.encodeURLParameter()}")
+            store.transaction { store.upsertDiveCentre(centre.toStore()) }
+        } catch (error: DiveHubException) {
+            if (error.status == 404 || error.status == 403) {
+                store.transaction { store.markDiveCentreDeleted(event.entityId, now) }
+            } else {
+                throw error
+            }
+        }
+    }
+
     private fun saveFeedCursor(cursor: String?) {
         store.transaction {
             store.saveSyncState(store.syncState().copy(feedCursor = cursor))
@@ -702,6 +771,7 @@ class SyncEngine(
         refreshDivers(now)
         refreshBodyWeights(now)
         refreshDiveSites(now)
+        refreshDiveCentres(now)
         refreshDives(now)
         // Tombstones before the new details: a Dive deleted meanwhile must not be fetched as if it were new.
         try {
@@ -745,6 +815,21 @@ class SyncEngine(
             store.transaction {
                 page.sites.forEach { store.upsertDiveSite(it.toStore()) }
                 store.saveCheckpoint(checkpoint(ENTITY_DIVE_SITES, PHASE_META, cursor = null, pageOffset = next, done = done, now = now))
+            }
+            if (done) return
+            offset = next
+        }
+    }
+
+    private suspend fun refreshDiveCentres(now: String) {
+        var offset = 0L
+        while (true) {
+            val page = fetchJson<ApiDiveCentresGet200Response>("/api/dive-centres?limit=${DiveStore.DEFAULT_PAGE_SIZE}&offset=$offset")
+            val next = offset + page.centres.size
+            val done = page.centres.isEmpty() || next >= page.total
+            store.transaction {
+                page.centres.forEach { store.upsertDiveCentre(it.toStore()) }
+                store.saveCheckpoint(checkpoint(ENTITY_DIVE_CENTRES, PHASE_META, cursor = null, pageOffset = next, done = done, now = now))
             }
             if (done) return
             offset = next
@@ -935,6 +1020,7 @@ class SyncEngine(
         const val ENTITY_DIVERS = "divers"
         const val ENTITY_BODY_WEIGHTS = "body_weights"
         const val ENTITY_DIVE_SITES = "dive_sites"
+        const val ENTITY_DIVE_CENTRES = "dive_centres"
         const val ENTITY_DIVES = "dives"
         const val ENTITY_DIVE_DETAILS = "dive_details"
         const val ENTITY_DELETED_DIVES = "deleted_dives"

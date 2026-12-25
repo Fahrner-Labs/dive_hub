@@ -1,0 +1,10 @@
+-- v7 adds the Dive centres for the Places screen (A-20, FAH-794). Identity fields are columns; the API's CentreView
+-- JSON stays the payload, like the Dive sites it lists beside.
+CREATE TABLE dive_centre (
+    id TEXT NOT NULL PRIMARY KEY,
+    version INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    displayName TEXT NOT NULL,
+    deletedAt TEXT,
+    payloadJson TEXT NOT NULL DEFAULT '{}'
+);

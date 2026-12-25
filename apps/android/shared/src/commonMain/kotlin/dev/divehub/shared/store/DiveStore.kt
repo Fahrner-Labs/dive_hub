@@ -7,6 +7,7 @@ import dev.divehub.shared.store.db.Body_weight
 import dev.divehub.shared.store.db.Cylinder as CylinderRow
 import dev.divehub.shared.store.db.Dive as DiveRow
 import dev.divehub.shared.store.db.DiveHubDatabase
+import dev.divehub.shared.store.db.Dive_centre
 import dev.divehub.shared.store.db.Dive_site
 import dev.divehub.shared.store.db.Diver as DiverRow
 import dev.divehub.shared.store.db.Pending_write
@@ -198,6 +199,33 @@ class DiveStore internal constructor(private val database: DiveHubDatabase) : Us
         )
     }
 
+    fun diveCentre(id: String): DiveCentre? = queries.selectDiveCentreById(id).executeAsOneOrNull()?.toModel()
+
+    fun diveCentreIncludingDeleted(id: String): DiveCentre? =
+        queries.selectAnyDiveCentreById(id).executeAsOneOrNull()?.toModel()
+
+    fun diveCentres(): List<DiveCentre> = queries.selectLiveDiveCentres().executeAsList().map(Dive_centre::toModel)
+
+    fun allDiveCentres(): List<DiveCentre> = queries.selectAllDiveCentres().executeAsList().map(Dive_centre::toModel)
+
+    fun liveDiveCentreCount(): Long = queries.selectLiveDiveCentreCount().executeAsOne()
+
+    /** Hide a centre reported gone; the cache keeps a tombstone, never a hard delete. */
+    fun markDiveCentreDeleted(id: String, deletedAt: String) {
+        queries.markDiveCentreDeleted(deletedAt = deletedAt, id = id)
+    }
+
+    fun upsertDiveCentre(centre: DiveCentre) {
+        queries.upsertDiveCentre(
+            id = centre.id,
+            version = centre.version,
+            name = centre.name,
+            displayName = centre.displayName,
+            deletedAt = centre.deletedAt,
+            payloadJson = centre.payloadJson,
+        )
+    }
+
     fun diver(id: String): Diver? = queries.selectDiverById(id).executeAsOneOrNull()?.toModel()
 
     fun diverIncludingDeleted(id: String): Diver? =
@@ -375,6 +403,7 @@ class DiveStore internal constructor(private val database: DiveHubDatabase) : Us
             queries.deleteAllSeries()
             queries.deleteAllCylinders()
             queries.deleteAllDiveSites()
+            queries.deleteAllDiveCentres()
             queries.deleteAllDivers()
             queries.deleteAllBodyWeights()
             queries.deleteAllCheckpoints()
@@ -504,6 +533,15 @@ private fun Dive_site.toModel() = DiveSite(
     positionJson = positionJson,
     countryCode = countryCode,
     mergedInto = mergedInto,
+    deletedAt = deletedAt,
+    payloadJson = payloadJson,
+)
+
+private fun Dive_centre.toModel() = DiveCentre(
+    id = id,
+    version = version,
+    name = name,
+    displayName = displayName,
     deletedAt = deletedAt,
     payloadJson = payloadJson,
 )
