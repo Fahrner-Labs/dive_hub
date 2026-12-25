@@ -517,6 +517,8 @@
 
     <string name="tools_synced_at">Beruht auf Tauchgängen, synchronisiert bis %1$s.</string>
     <string name="tools_store_unreadable">Das lokale Logbuch konnte nicht gelesen werden. Versuche es erneut.</string>
+    <string name="tools_store_unreadable_title">Das lokale Logbuch konnte nicht gelesen werden.</string>
+    <string name="tools_store_unreadable_body">Versuche es erneut. Deine Eingaben bleiben erhalten.</string>
 
     <string name="tools_not_synced">Noch nicht synchronisiert; diese Antwort nutzt nur deine Eingaben.</string>
 
@@ -524,12 +526,13 @@
     <string name="tools_plan_inputs_title">Der Plan</string>
     <string name="tools_plan_lead">Plane das Gas für eine oder mehrere Tiefen, allein oder als Gruppe. Der Plan folgt der Person, der zuerst die Reserve ausgeht.</string>
     <string name="tools_plan_empty">Füge eine Tiefe und eine Person hinzu, um den Plan zu sehen.</string>
-    <string name="tools_plan_no_divers_synced">Auf diesem Gerät sind noch keine Personen synchronisiert. Füge einen Gast mit Flasche und AMV hinzu oder synchronisiere dein Logbuch.</string>
-    <string name="tools_plan_mix">Gemisch</string>
+    <string name="tools_plan_no_divers_title">Auf diesem Gerät sind noch keine Personen synchronisiert.</string>
+    <string name="tools_plan_no_divers_body">Füge einen Gast mit Flasche und AMV hinzu oder synchronisiere dein Logbuch.</string>
+    <string name="tools_plan_mix">Gemisch (O₂ %)</string>
     <string name="tools_plan_mix_hint">Sauerstoff in Prozent, Nitrox bis 40. Leer plant mit Luft.</string>
     <string name="tools_plan_levels">Tiefen</string>
     <string name="tools_plan_level_n">Tiefe %1$d</string>
-    <string name="tools_plan_time">Zeit</string>
+    <string name="tools_plan_time">Zeit (Min.)</string>
     <string name="tools_plan_time_hint">Ab der Ankunft; der Weg dorthin kommt dazu.</string>
     <string name="tools_plan_unit_minutes">Min.</string>
     <string name="tools_plan_add_level">Tiefe hinzufügen</string>
@@ -546,16 +549,18 @@
     <string name="tools_plan_sac_default">Zu wenige letzte Tauchgänge: Es gelten 20&#160;L/min, solange du kein AMV eingibst.</string>
     <string name="tools_plan_sac_no_dives">Es sind keine letzten Tauchgänge synchronisiert: Es gelten 20&#160;L/min, solange du kein AMV eingibst.</string>
     <string name="tools_plan_sac_other">Nur sie sehen ihr Logbuch: Gib ihr AMV ein oder plane mit 20&#160;L/min.</string>
+    <string name="tools_plan_gas_use">Gasverbrauch (L/min)</string>
     <string name="tools_plan_sac_guest">Ein Gast ist nur in diesem Plan. Gib das AMV ein oder plane mit 20&#160;L/min.</string>
-    <string name="tools_plan_descent_rate">Abstieg</string>
-    <string name="tools_plan_ascent_rate">Aufstieg</string>
+    <string name="tools_plan_descent_rate">Abstieg (%1$s)</string>
+    <string name="tools_plan_ascent_rate">Aufstieg (%1$s)</string>
     <string name="tools_plan_unit_rate_metric">m/min</string>
     <string name="tools_plan_unit_rate_imperial">ft/min</string>
     <string name="tools_plan_result_caption">Die Antwort</string>
     <string name="tools_plan_no_ndl">Dieser Plan prüft das Gas, den MOD und 40&#160;m. Er prüft nicht die Nullzeitgrenze über mehrere Tiefen: Das macht dein Tauchcomputer.</string>
     <string name="tools_plan_recent">Eine Person war innerhalb der letzten 48 Stunden tauchen; die echte Grenze ist kürzer als gezeigt.</string>
     <string name="tools_plan_fits_until">Der Plan passt. Die letzte Tiefe kann bis Minute %1$d des Tauchgangs dauern.</string>
-    <string name="tools_plan_leave_by">Der Plan passt nicht. Verlasse %1$s spätestens bei Minute %2$d oder nimm mehr Gas mit.</string>
+    <string name="tools_plan_does_not_fit">Der Plan passt nicht.</string>
+    <string name="tools_plan_leave_by">Verlasse %1$s spätestens bei Minute %2$d oder nimm mehr Gas mit.</string>
     <string name="tools_plan_briefing">Alle folgen %1$s: Wir steigen auf, sobald jemand seinen Aufstiegsdruck erreicht.</string>
     <string name="tools_plan_briefing_turn">Alle folgen %1$s: Wir drehen um, sobald jemand seinen Wendepunkt erreicht, und steigen auf, sobald jemand seinen Aufstiegsdruck erreicht.</string>
     <string name="tools_plan_controls">Gibt den Plan vor</string>
@@ -567,9 +572,11 @@
     <string name="tools_plan_col_ascend">Aufstieg bei</string>
     <string name="tools_plan_col_margin">Reserve</string>
     <string name="tools_plan_litres">%1$s&#160;L</string>
-    <string name="tools_plan_below_rock_bottom">Für mindestens eine Person lässt diese Regel weniger als Rock Bottom.</string>
+    <string name="tools_plan_below_rock_bottom_title">Diese Regel lässt weniger als Rock Bottom.</string>
+    <string name="tools_plan_below_rock_bottom">Für mindestens einen Taucher. Rock Bottom steht unten; der Plan folgt weiter der gewählten Regel.</string>
     <string name="tools_plan_below_rock_bottom_diver">Diese Regel lässt weniger als das Rock Bottom dieser Person.</string>
     <string name="tools_plan_rock_bottom_levels">Rock Bottom je Tiefe, für die Person, die den Plan vorgibt: %1$s.</string>
+    <string name="tools_plan_no_plan">Kein Plan.</string>
     <string name="tools_plan_outside_depth">Eine Tiefe (%1$s) ist tiefer als 40&#160;m.</string>
     <string name="tools_plan_outside_mod">Eine Tiefe (%1$s) liegt jenseits des MOD dieses Gemischs beim Notfall-ppO2.</string>
     <string name="tools_plan_outside_gas">Hier werden nur Luft und Nitrox 21 bis 40&#160;%% geplant.</string>
@@ -624,13 +631,14 @@
     <string name="tools_lead_answer">Die Schätzung</string>
     <string name="tools_lead_conditions">Geplante Bedingungen</string>
     <string name="tools_lead_suit">Anzug</string>
-    <string name="tools_lead_thickness">Dicke</string>
+    <string name="tools_lead_thickness">Dicke (mm)</string>
     <string name="tools_lead_hood">Kapuze</string>
     <string name="tools_lead_hood_yes">Ja</string>
     <string name="tools_lead_hood_no">Nein</string>
     <string name="tools_lead_not_said">Nicht gesagt</string>
     <string name="tools_lead_undergarment">Unterzieher</string>
     <string name="tools_lead_cylinders">Flaschen</string>
+    <string name="tools_lead_material">Material</string>
     <string name="tools_lead_cylinder_n">Flasche %1$d</string>
     <string name="tools_lead_volume">Volumen</string>
     <string name="tools_lead_remove_cylinder">Flasche %1$d entfernen</string>
