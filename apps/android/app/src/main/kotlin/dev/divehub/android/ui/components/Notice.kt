@@ -31,6 +31,7 @@ import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubColors
 import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.Spacing
+import dev.divehub.android.ui.spokenPpo2
 
 /** The four notice levels of DESIGN.md, "Status colours and notices". */
 enum class NoticeLevel {
@@ -118,12 +119,12 @@ fun Notice(
                 },
             ) {
                 title?.let {
-                    Text(it, style = DiveHubText.bodyStrong, color = tone)
+                    Text(spokenPpo2(it), style = DiveHubText.bodyStrong, color = tone)
                     if (text.isNotEmpty()) Spacer(Modifier.height(NoticeTitleGap))
                 }
                 if (text.isNotEmpty()) {
                     Text(
-                        text,
+                        spokenPpo2(text),
                         style = NoticeBodyStyle,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Start,

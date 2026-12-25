@@ -67,6 +67,8 @@ import dev.divehub.android.ui.DiveHubColors
 import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.android.ui.Spacing
+import dev.divehub.android.ui.spokenPpo2
+import dev.divehub.android.ui.spokenPpo2Plain
 
 private val FieldMinHeight = 48.dp
 private val FieldHPadding = 14.dp
@@ -557,13 +559,13 @@ private fun KitField(
     val focused by interactionSource.collectIsFocusedAsState()
     val errorColor = if (enabled) danger else disabledFg
     val supporting = if (!enabled && disabledReason != null) disabledReason else help
-    val fieldDescription = if (supporting != null) "$label. $supporting" else label
+    val fieldDescription = spokenPpo2Plain(if (supporting != null) "$label. $supporting" else label)
     val textColor = if (enabled) colors.onSurface else disabledFg
     val placeholderColor = if (enabled) muted else disabledFg
 
     Column(modifier) {
         if (showLabel && label.isNotEmpty()) {
-            Text(label, style = FieldLabelStyle, color = colors.onSurface)
+            Text(spokenPpo2(label), style = FieldLabelStyle, color = colors.onSurface)
             Spacer(Modifier.height(FieldMessageGap))
         }
         if (loading) {

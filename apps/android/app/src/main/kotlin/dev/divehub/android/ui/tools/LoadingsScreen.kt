@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +37,7 @@ import dev.divehub.android.ui.DiveHubTopBar
 import dev.divehub.android.ui.Formats
 import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.components.DiveHubIcon
+import dev.divehub.android.ui.components.EmptyTile
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.android.ui.components.Skeleton
@@ -80,8 +80,6 @@ private val LoadingsValueStyle: TextStyle = DiveHubText.body.copy(
     lineHeight = 25.sp,
     fontWeight = FontWeight.Medium,
 )
-private val EmptyTitleStyle: TextStyle = DiveHubText.bodyStrong.copy(fontSize = 17.sp, lineHeight = 22.sp)
-private val EmptyBodyStyle: TextStyle = DiveHubText.body.copy(fontSize = 14.sp, lineHeight = 21.sp)
 private val LinkStyle: TextStyle = DiveHubText.label.copy(fontSize = 14.sp, lineHeight = 18.sp)
 
 @Composable
@@ -144,7 +142,10 @@ private fun LoadingsContent(state: LoadingsUiState, onReload: () -> Unit) {
                 level = NoticeLevel.Info,
                 title = stringResource(R.string.tools_no_store_title),
             )
-            state.answer == null -> NothingTile()
+            state.answer == null -> EmptyTile(
+                title = stringResource(R.string.tools_loadings_nothing_title),
+                message = stringResource(R.string.tools_loadings_nothing_body),
+            )
             else -> {
                 StalenessLabel(state.syncedAt, state.profilesComplete, R.string.tools_not_fully_synced)
                 LoadingsAnswer(state.answer)
@@ -165,22 +166,6 @@ private fun LoadingsSkeletonTile() {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun NothingTile() {
-    Tile {
-        Text(
-            stringResource(R.string.tools_loadings_nothing_title),
-            modifier = Modifier.semantics { heading() },
-            style = EmptyTitleStyle,
-        )
-        Text(
-            stringResource(R.string.tools_loadings_nothing_body),
-            style = EmptyBodyStyle,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

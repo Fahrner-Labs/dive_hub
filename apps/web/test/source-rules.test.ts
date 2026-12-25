@@ -180,4 +180,8 @@ describe('texts', () => {
   it('keep "…" on the line of the word before it (no-break space in German)', () => {
     for (const { path, text } of locales) expect(text, path).not.toMatch(/ …/);
   });
+
+  it('write ppO₂ with the subscript, never ppO2', () => {
+    for (const { path, text } of locales) expect(text, path).not.toContain('ppO2');
+  });
 });
