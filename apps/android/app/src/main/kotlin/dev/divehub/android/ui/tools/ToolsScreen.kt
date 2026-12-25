@@ -2,8 +2,13 @@ package dev.divehub.android.ui.tools
 
 import android.content.Context
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,39 +20,40 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.annotation.StringRes
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubText
@@ -55,10 +61,17 @@ import dev.divehub.android.ui.DiveHubTopBar
 import dev.divehub.android.ui.Formats
 import dev.divehub.android.ui.LargeTextFontScale
 import dev.divehub.android.ui.Spacing
+import dev.divehub.android.ui.components.Badge
 import dev.divehub.android.ui.components.DiveHubIcon
+import dev.divehub.android.ui.components.FactRow
+import dev.divehub.android.ui.components.FilterChip
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
+import dev.divehub.android.ui.components.NumberField as KitNumberField
 import dev.divehub.android.ui.components.SettingsRow
+import dev.divehub.android.ui.components.Skeleton
+import dev.divehub.android.ui.components.SkeletonBar
+import dev.divehub.android.ui.components.Tile
 import dev.divehub.android.ui.components.TileSurface
 import dev.divehub.android.ui.dive.DiveDetailText
 import dev.divehub.android.ui.formatSyncTime
@@ -198,81 +211,6 @@ private fun ToolLink(
     )
 }
 
-/**
- * Gas numbers and a bottom time, fully offline (FAH-274; ADR 0032). The notice is above the inputs and every answer
- * says it again; every answer names what it assumed and which limit binds. The screen draws only [state], so its
- * contract-visible states have screenshot tests.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ToolsScreen(
-    state: ToolsUiState,
-    imperial: Boolean,
-    onBack: () -> Unit,
-    onChange: ((ToolsInputs) -> ToolsInputs) -> Unit,
-    onReload: () -> Unit,
-) {
-    Scaffold(
-        topBar = { DiveHubTopBar(title = stringResource(R.string.tools_gas_numbers), onBack = onBack) },
-    ) { padding ->
-        Column(
-            Modifier
-                .padding(padding)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        ) {
-            if (!state.loading) {
-                Notice(stringResource(R.string.tools_notice), NoticeLevel.Info)
-                if (state.storeError != null) {
-                    Spacer(Modifier.height(8.dp))
-                    Card {
-                        Text(
-                            stringResource(R.string.tools_store_unreadable),
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        TextButton(onClick = onReload) { Text(stringResource(R.string.logbook_retry)) }
-                    }
-                } else if (state.storeEmpty) {
-                    Spacer(Modifier.height(8.dp))
-                    Card {
-                        Text(
-                            stringResource(R.string.tools_empty_store),
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            if (state.loading) {
-                Box(
-                    Modifier.fillMaxWidth().padding(vertical = 48.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val label = stringResource(R.string.loading)
-                    CircularProgressIndicator(Modifier.semantics { contentDescription = label })
-                }
-            } else {
-                Inputs(state.inputs, imperial, onChange)
-                Spacer(Modifier.height(20.dp))
-                BottomTimeAnswer(state, imperial)
-                Spacer(Modifier.height(20.dp))
-                GasAnswer(state, imperial)
-                Spacer(Modifier.height(20.dp))
-                RuleExplanation(state.inputs.rule ?: RULE_ROCK_BOTTOM)
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    stringResource(R.string.tools_flying),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
 @Composable
 internal fun Card(content: @Composable () -> Unit) {
     Surface(
@@ -282,152 +220,6 @@ internal fun Card(content: @Composable () -> Unit) {
     ) {
         Column(Modifier.padding(12.dp), content = { content() })
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Inputs(inputs: ToolsInputs, imperial: Boolean, onChange: ((ToolsInputs) -> ToolsInputs) -> Unit) {
-    Heading(stringResource(R.string.tools_inputs_title))
-    Spacer(Modifier.height(8.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        NumberField(
-            value = inputs.o2,
-            label = stringResource(R.string.tools_oxygen),
-            unit = stringResource(R.string.tools_unit_percent),
-            modifier = Modifier.weight(1f),
-            onChange = { value -> onChange { it.copy(o2 = value) } },
-        )
-        NumberField(
-            value = inputs.helium,
-            label = stringResource(R.string.tools_helium),
-            unit = stringResource(R.string.tools_unit_percent),
-            modifier = Modifier.weight(1f),
-            onChange = { value -> onChange { it.copy(helium = value) } },
-        )
-    }
-    NumberField(
-        value = inputs.depth,
-        label = stringResource(R.string.tools_depth),
-        unit = depthUnit(imperial),
-        modifier = Modifier.fillMaxWidth(),
-        onChange = { value -> onChange { it.copy(depth = value) } },
-    )
-
-    Spacer(Modifier.height(12.dp))
-    Text(stringResource(R.string.tools_cylinder_title), style = MaterialTheme.typography.titleSmall)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        NumberField(
-            value = inputs.volume,
-            label = stringResource(R.string.tools_volume),
-            unit = stringResource(R.string.tools_unit_litres),
-            modifier = Modifier.weight(1f),
-            onChange = { value -> onChange { it.copy(volume = value) } },
-        )
-        NumberField(
-            value = inputs.pressure,
-            label = stringResource(R.string.tools_start_pressure),
-            unit = pressureUnit(imperial),
-            modifier = Modifier.weight(1f),
-            onChange = { value -> onChange { it.copy(pressure = value) } },
-        )
-    }
-
-    Spacer(Modifier.height(16.dp))
-    Heading(stringResource(R.string.tools_settings_title))
-    Spacer(Modifier.height(4.dp))
-    Text(stringResource(R.string.tools_water), style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        WaterChip("fresh", inputs, onChange)
-        WaterChip("salt", inputs, onChange)
-        WaterChip("en13319", inputs, onChange)
-    }
-    NumberField(
-        value = inputs.altitude,
-        label = stringResource(R.string.tools_altitude),
-        unit = depthUnit(imperial),
-        modifier = Modifier.fillMaxWidth(),
-        onChange = { value -> onChange { it.copy(altitude = value) } },
-    )
-    Text(stringResource(R.string.tools_gas_rule), style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(RULE_ROCK_BOTTOM, RULE_RESERVE, RULE_ASCENT_PRESSURE).forEach { rule ->
-            FilterChip(
-                selected = (inputs.rule ?: RULE_ROCK_BOTTOM) == rule,
-                // Rock bottom is the route's default: leaving it unset keeps its source `default`, not `request`.
-                onClick = { onChange { it.copy(rule = rule.takeUnless { name -> name == RULE_ROCK_BOTTOM }, bar = "") } },
-                label = { Text(ruleName(rule)) },
-            )
-        }
-    }
-    if (inputs.rule == RULE_RESERVE || inputs.rule == RULE_ASCENT_PRESSURE) {
-        NumberField(
-            value = inputs.bar,
-            label = if (inputs.rule == RULE_RESERVE) {
-                stringResource(R.string.tools_rule_bar_reserve)
-            } else {
-                stringResource(R.string.tools_rule_bar_ascent)
-            },
-            unit = pressureUnit(imperial),
-            modifier = Modifier.fillMaxWidth(),
-            onChange = { value -> onChange { it.copy(bar = value) } },
-        )
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        NumberField(
-            value = inputs.sac,
-            label = stringResource(R.string.tools_sac),
-            unit = stringResource(R.string.tools_unit_sac),
-            modifier = Modifier.weight(1f),
-            onChange = { value -> onChange { it.copy(sac = value) } },
-        )
-        NumberField(
-            value = inputs.gf,
-            label = stringResource(R.string.tools_gf_high),
-            unit = stringResource(R.string.tools_unit_percent),
-            modifier = Modifier.weight(1f),
-            onChange = { value -> onChange { it.copy(gf = value) } },
-        )
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        NumberField(
-            value = inputs.ppo2Working,
-            label = stringResource(R.string.tools_ppo2_working),
-            unit = stringResource(R.string.tools_unit_pressure_metric),
-            modifier = Modifier.weight(1f),
-            onChange = { value -> onChange { it.copy(ppo2Working = value) } },
-        )
-        NumberField(
-            value = inputs.ppo2Contingency,
-            label = stringResource(R.string.tools_ppo2_contingency),
-            unit = stringResource(R.string.tools_unit_pressure_metric),
-            modifier = Modifier.weight(1f),
-            onChange = { value -> onChange { it.copy(ppo2Contingency = value) } },
-        )
-    }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(
-            checked = inputs.oxygenNarcotic,
-            onCheckedChange = { value -> onChange { it.copy(oxygenNarcotic = value) } },
-        )
-        Text(stringResource(R.string.tools_oxygen_narcotic), style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Composable
-private fun WaterChip(name: String, inputs: ToolsInputs, onChange: ((ToolsInputs) -> ToolsInputs) -> Unit) {
-    FilterChip(
-        selected = inputs.water.name == name,
-        onClick = { onChange { it.copy(water = PlanningWater.valueOf(name)) } },
-        label = {
-            Text(
-                when (name) {
-                    "fresh" -> stringResource(R.string.water_fresh)
-                    "en13319" -> stringResource(R.string.water_en13319)
-                    else -> stringResource(R.string.water_salt)
-                },
-            )
-        },
-    )
 }
 
 @Composable
@@ -469,245 +261,6 @@ internal fun NumberField(
 }
 
 @Composable
-private fun BottomTimeAnswer(state: ToolsUiState, imperial: Boolean) {
-    val context = LocalContext.current
-    val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
-    Heading(stringResource(R.string.tools_bottom_time))
-    when {
-        state.bottomError != null -> ErrorText(state.bottomError)
-        state.bottom == null -> Muted(stringResource(R.string.tools_bottom_empty))
-        else -> BottomTimeBody(state.bottom, state.personalized, state.syncedAt, imperial, locale)
-    }
-}
-
-@Composable
-private fun BottomTimeBody(
-    answer: ApiToolsBottomTimeGet200Response,
-    personalized: Boolean,
-    syncedAt: String?,
-    imperial: Boolean,
-    locale: Locale,
-) {
-    val context = LocalContext.current
-    val datePattern = stringResource(R.string.tools_date_pattern)
-    val outside = answer.status == "outside_limits"
-    if (outside) {
-        Notice(stringResource(R.string.tools_bottom_outside), NoticeLevel.Danger, announce = true)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            when (answer.reason) {
-                "mod" -> stringResource(R.string.tools_bottom_reason_mod, answer.modM?.let { Formats.depth(context, it, locale, imperial) } ?: "–")
-                "gas" -> stringResource(R.string.tools_bottom_reason_gas)
-                else -> stringResource(R.string.tools_bottom_reason_depth)
-            },
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        if (answer.modM != null) {
-            Text(
-                stringResource(R.string.tools_bottom_mod, Formats.depth(context, answer.modM!!, locale, imperial)),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-    } else {
-        answer.recentDiveEndedAt?.let {
-            Notice(
-                stringResource(R.string.tools_bottom_recent, dateTime(it, locale, datePattern)),
-                NoticeLevel.Warning,
-                announce = true,
-            )
-            Spacer(Modifier.height(8.dp))
-        }
-        Text(
-            stringResource(R.string.tools_bottom_minutes, answer.minutes ?: 0),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold,
-        )
-        answer.binding?.takeIf { it.isNotEmpty() }?.let { binding ->
-            Text(
-                stringResource(
-                    R.string.tools_bottom_limited_by,
-                    binding.map { limitWord(it, context) }.reduce { left, right ->
-                        "$left ${context.getString(R.string.tools_bottom_and)} $right"
-                    },
-                ),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        if (answer.ppO2AboveWorking == true) {
-            Notice(
-                stringResource(R.string.tools_bottom_above_working, Formats.decimal(locale, answer.ppO2AtDepth ?: 0.0, 2)),
-                NoticeLevel.Warning,
-                announce = true,
-            )
-            Spacer(Modifier.height(8.dp))
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.tools_limits_title), style = MaterialTheme.typography.titleSmall)
-        LimitRow(stringResource(R.string.tools_limit_name_ndl), answer.limits?.ndl)
-        LimitRow(stringResource(R.string.tools_limit_name_oxygen), answer.limits?.oxygen)
-        LimitRow(
-            stringResource(R.string.tools_limit_name_gas),
-            answer.limits?.gas,
-            noLimit = stringResource(R.string.tools_limit_no_cylinder),
-        )
-        answer.ascentPressureBar?.let {
-            Muted(
-                stringResource(
-                    if (answer.used.gasRule.value.kind == RULE_ROCK_BOTTOM) {
-                        R.string.tools_bottom_ascent_rock_bottom
-                    } else {
-                        R.string.tools_bottom_ascent
-                    },
-                    Formats.pressure(context, it, locale, imperial),
-                ),
-            )
-        }
-        answer.otu?.let { Muted(stringResource(R.string.tools_bottom_otu, Math.round(it).toInt())) }
-    }
-    Spacer(Modifier.height(8.dp))
-    Assumptions(answer, personalized, syncedAt, imperial, locale)
-    Spacer(Modifier.height(8.dp))
-    Muted(stringResource(R.string.tools_estimate_short))
-}
-
-@Composable
-private fun LimitRow(name: String, value: Double?, noLimit: String = stringResource(R.string.tools_limit_none)) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-        Text(name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Text(
-            value?.let { stringResource(R.string.tools_bottom_minutes, it.toInt()) } ?: noLimit,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-    }
-}
-
-@Composable
-private fun Assumptions(
-    answer: ApiToolsBottomTimeGet200Response,
-    personalized: Boolean,
-    syncedAt: String?,
-    imperial: Boolean,
-    locale: Locale,
-) {
-    val context = LocalContext.current
-    val used = answer.used
-    HeadingSmall(stringResource(R.string.tools_assumptions))
-    if (personalized) {
-        val pattern = stringResource(R.string.tools_date_pattern)
-        Muted(
-            if (syncedAt != null) {
-                stringResource(R.string.tools_synced_at, formatSyncTime(syncedAt, locale, pattern))
-            } else {
-                stringResource(R.string.tools_not_synced)
-            },
-        )
-    }
-    Text(
-        stringResource(R.string.tools_assumed_gf, Formats.decimal(locale, used.gfHigh.value, 0), source(used.gfHigh.source)),
-        style = MaterialTheme.typography.bodyMedium,
-    )
-    val sac = used.sacLpm
-    Text(
-        if (sac.basedOn != null) {
-            context.resources.getQuantityString(
-                R.plurals.tools_assumed_sac_based,
-                sac.basedOn!!,
-                Formats.decimal(locale, sac.value, 1),
-                source(sac.source),
-                sac.basedOn!!,
-            )
-        } else {
-            context.getString(
-                R.string.tools_assumed_sac,
-                Formats.decimal(locale, sac.value, 1),
-                source(sac.source),
-            )
-        },
-        style = MaterialTheme.typography.bodyMedium,
-    )
-    Text(
-        stringResource(
-            R.string.tools_assumed_water,
-            DiveDetailText.waterInSentence(context, used.water.value),
-            source(used.water.source),
-        ),
-        style = MaterialTheme.typography.bodyMedium,
-    )
-    Text(
-        if (used.altitudeM.source == "default" && used.altitudeM.value == 0.0) {
-            stringResource(R.string.tools_assumed_no_altitude)
-        } else {
-            stringResource(
-                R.string.tools_assumed_altitude,
-                Formats.depth(context, used.altitudeM.value, locale, imperial),
-                source(used.altitudeM.source),
-            )
-        },
-        style = MaterialTheme.typography.bodyMedium,
-    )
-    Text(
-        stringResource(
-            R.string.tools_assumed_rule,
-            ruleName(used.gasRule.value.kind),
-            source(used.gasRule.source),
-        ),
-        style = MaterialTheme.typography.bodyMedium,
-    )
-    Text(stringResource(R.string.tools_assumed_model), style = MaterialTheme.typography.bodyMedium)
-}
-
-@Composable
-private fun GasAnswer(state: ToolsUiState, imperial: Boolean) {
-    val context = LocalContext.current
-    val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
-    Heading(stringResource(R.string.tools_gas_mix_title))
-    when {
-        state.gasError != null -> ErrorText(state.gasError)
-        state.gas == null -> Muted(stringResource(R.string.tools_gas_empty))
-        else -> GasBody(state.gas, imperial, locale)
-    }
-}
-
-@Composable
-private fun GasBody(answer: ApiToolsGasGet200Response, imperial: Boolean, locale: Locale) {
-    val context = LocalContext.current
-    if (answer.hypoxic) {
-        Notice(stringResource(R.string.tools_gas_hypoxic), NoticeLevel.Danger, announce = true)
-        Spacer(Modifier.height(8.dp))
-    }
-    Fact(
-        stringResource(R.string.tools_gas_mod_working, Formats.decimal(locale, answer.ppO2Limits.working, 2)),
-        Formats.depth(context, answer.modWorkingM, locale, imperial),
-    )
-    Fact(
-        stringResource(R.string.tools_gas_mod_contingency, Formats.decimal(locale, answer.ppO2Limits.contingency, 2)),
-        Formats.depth(context, answer.modContingencyM, locale, imperial),
-    )
-    answer.atDepth?.let { atDepth ->
-        Spacer(Modifier.height(4.dp))
-        Fact(
-            stringResource(R.string.tools_gas_ppo2, Formats.depth(context, atDepth.depthM, locale, imperial)),
-            stringResource(R.string.tools_pressure_bar, Formats.decimal(locale, atDepth.ppO2, 2)),
-        )
-        Fact(
-            stringResource(R.string.tools_gas_best_mix, Formats.depth(context, atDepth.depthM, locale, imperial)),
-            stringResource(R.string.tools_percent_value, atDepth.bestMixPercent.toString()),
-        )
-        Fact(
-            stringResource(R.string.tools_gas_ead),
-            Formats.depth(context, atDepth.eadM, locale, imperial),
-        )
-        Fact(
-            stringResource(R.string.tools_gas_end),
-            Formats.depth(context, atDepth.endM, locale, imperial),
-        )
-    }
-    Spacer(Modifier.height(8.dp))
-    Muted(stringResource(R.string.tools_gas_rounded))
-    Muted(stringResource(R.string.tools_estimate_short))
-}
-
-@Composable
 internal fun Fact(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
@@ -715,21 +268,717 @@ internal fun Fact(label: String, value: String) {
     }
 }
 
+private val ToolsGutter = 14.dp
+private val ToolsTopInset = 4.dp
+private val ToolsBottomInset = 24.dp
+private val FieldGridMinWidth = 130.dp
+private val FieldGridGap = 12.dp
+private val FieldGridRowGap = 14.dp
+private val FactGroupGap = 10.dp
+private val NoteGap = 6.dp
+private val AnswerUnitGap = 6.dp
+private val AnswerLabelGap = 2.dp
+private val TargetMinHeight = 48.dp
+private val CheckboxSize = 22.dp
+private val CheckboxCorner = 6.dp
+private val CheckboxBorder = 2.dp
+private val CheckboxCheck = 16.dp
+private val CheckboxCheckStroke = 3.dp
+private val SkeletonBigHeight = 22.dp
+private const val SkeletonBigFraction = 0.36f
+private const val SkeletonRightFraction = 0.2f
+
+private val SettingsLabelStyle: TextStyle = DiveHubText.label.copy(fontSize = 13.sp, lineHeight = 17.sp)
+private val AnswerValueStyle: TextStyle = DiveHubText.hero.copy(fontSize = 30.sp, lineHeight = 33.sp, letterSpacing = 0.sp)
+private val AnswerUnitStyle: TextStyle = DiveHubText.body.copy(fontSize = 16.sp, lineHeight = 20.sp)
+private val CheckboxTextStyle: TextStyle = DiveHubText.body.copy(fontSize = 14.sp, lineHeight = 19.sp)
+
+/**
+ * Gas numbers and a bottom time (A-16, F5), fully offline (FAH-274; ADR 0032). The notice is above the inputs and
+ * every answer says it again; every answer names what it assumed and which limit binds. The screen draws only
+ * [state], so its contract-visible states have screenshot tests.
+ */
 @Composable
-private fun RuleExplanation(rule: String) {
-    Heading(stringResource(R.string.tools_rule_title))
-    Text(
-        stringResource(
-            when (rule) {
-                RULE_RESERVE -> R.string.tools_rule_reserve_explanation
-                RULE_ASCENT_PRESSURE -> R.string.tools_rule_ascent_explanation
-                else -> R.string.tools_rule_rock_bottom_explanation
-            },
-        ),
-        style = MaterialTheme.typography.bodyMedium,
+fun ToolsScreen(
+    state: ToolsUiState,
+    imperial: Boolean,
+    onBack: () -> Unit,
+    onChange: ((ToolsInputs) -> ToolsInputs) -> Unit,
+    onReload: () -> Unit,
+) {
+    val context = LocalContext.current
+    val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+    val o2Error = if (state.gasError == ToolsError.GAS_NOT_BREATHABLE) {
+        stringResource(R.string.tools_error_gas_not_breathable)
+    } else {
+        null
+    }
+    Scaffold(
+        topBar = { DiveHubTopBar(title = stringResource(R.string.tools_gas_numbers), onBack = onBack) },
+    ) { padding ->
+        Column(
+            Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = ToolsGutter, end = ToolsGutter, top = ToolsTopInset, bottom = ToolsBottomInset),
+            verticalArrangement = Arrangement.spacedBy(ToolsSectionGap),
+        ) {
+            Notice(stringResource(R.string.tools_notice), NoticeLevel.Info)
+            DiveTile(state.inputs, imperial, o2Error, onChange)
+            CylinderTile(state.inputs, imperial, onChange)
+            if (!state.loading && state.storeError != null) {
+                StoreErrorBlock(onRetry = onReload)
+            } else {
+                Tile {
+                    TileHeading(stringResource(R.string.tools_answer))
+                    Skeleton(
+                        loading = state.loading,
+                        skeleton = { GasAnswerSkeleton() },
+                        content = { GasAnswerContent(state, imperial, locale) },
+                    )
+                }
+            }
+            GasSettingsTile(state.inputs, imperial, onChange)
+            val hasAnswer = !state.loading && state.storeError == null &&
+                state.gasError != ToolsError.GAS_NOT_BREATHABLE &&
+                (state.gas != null || state.bottom != null)
+            if (state.bottom != null && hasAnswer) {
+                AssumptionsTile(state.bottom, imperial, locale)
+                LeadText(stringResource(R.string.tools_flying))
+            }
+            if (state.personalized && hasAnswer) {
+                StalenessLabel(state.syncedAt, profilesComplete = true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FieldGrid(
+    modifier: Modifier = Modifier,
+    fields: List<@Composable (Modifier) -> Unit>,
+) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val minField = FieldGridMinWidth * LocalDensity.current.fontScale
+        val columns = if (maxWidth >= minField * 2 + FieldGridGap) 2 else 1
+        Column(verticalArrangement = Arrangement.spacedBy(FieldGridRowGap)) {
+            fields.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FieldGridGap)) {
+                    row.forEach { field ->
+                        Box(Modifier.weight(1f)) { field(Modifier.fillMaxWidth()) }
+                    }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiveTile(
+    inputs: ToolsInputs,
+    imperial: Boolean,
+    o2Error: String?,
+    onChange: ((ToolsInputs) -> ToolsInputs) -> Unit,
+) {
+    Tile {
+        TileHeading(stringResource(R.string.tools_inputs_title))
+        FieldGrid(
+            fields = listOf(
+                { modifier ->
+                    KitNumberField(
+                        value = inputs.o2,
+                        onValueChange = { value -> onChange { it.copy(o2 = value) } },
+                        label = stringResource(R.string.tools_oxygen),
+                        unit = stringResource(R.string.tools_unit_percent),
+                        modifier = modifier,
+                        error = o2Error,
+                    )
+                },
+                { modifier ->
+                    KitNumberField(
+                        value = inputs.helium,
+                        onValueChange = { value -> onChange { it.copy(helium = value) } },
+                        label = stringResource(R.string.tools_helium),
+                        unit = stringResource(R.string.tools_unit_percent),
+                        modifier = modifier,
+                    )
+                },
+            ),
+        )
+        KitNumberField(
+            value = inputs.depth,
+            onValueChange = { value -> onChange { it.copy(depth = value) } },
+            label = stringResource(R.string.tools_depth),
+            unit = depthUnit(imperial),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun CylinderTile(
+    inputs: ToolsInputs,
+    imperial: Boolean,
+    onChange: ((ToolsInputs) -> ToolsInputs) -> Unit,
+) {
+    Tile {
+        TileHeading(stringResource(R.string.tools_cylinder_title))
+        FieldGrid(
+            fields = listOf(
+                { modifier ->
+                    KitNumberField(
+                        value = inputs.volume,
+                        onValueChange = { value -> onChange { it.copy(volume = value) } },
+                        label = stringResource(R.string.tools_volume),
+                        unit = stringResource(R.string.tools_unit_litres),
+                        modifier = modifier,
+                    )
+                },
+                { modifier ->
+                    KitNumberField(
+                        value = inputs.pressure,
+                        onValueChange = { value -> onChange { it.copy(pressure = value) } },
+                        label = stringResource(R.string.tools_start_pressure),
+                        unit = pressureUnit(imperial),
+                        modifier = modifier,
+                    )
+                },
+            ),
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GasSettingsTile(
+    inputs: ToolsInputs,
+    imperial: Boolean,
+    onChange: ((ToolsInputs) -> ToolsInputs) -> Unit,
+) {
+    val selectedRule = inputs.rule ?: RULE_ROCK_BOTTOM
+    Tile {
+        TileHeading(stringResource(R.string.tools_settings_title))
+        Column(verticalArrangement = Arrangement.spacedBy(FactGroupGap)) {
+            Text(
+                stringResource(R.string.tools_water),
+                style = SettingsLabelStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ChoiceChips(
+                options = listOf(
+                    "fresh" to stringResource(R.string.water_fresh),
+                    "salt" to stringResource(R.string.water_salt),
+                    "en13319" to stringResource(R.string.water_en13319),
+                ),
+                selectedKey = inputs.water.name,
+                onSelect = { key -> onChange { it.copy(water = PlanningWater.valueOf(key)) } },
+            )
+        }
+        KitNumberField(
+            value = inputs.altitude,
+            onValueChange = { value -> onChange { it.copy(altitude = value) } },
+            label = stringResource(R.string.tools_altitude),
+            unit = depthUnit(imperial),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(FactGroupGap)) {
+            Text(
+                stringResource(R.string.tools_gas_rule),
+                style = SettingsLabelStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ChoiceChips(
+                options = listOf(
+                    RULE_ROCK_BOTTOM to ruleName(RULE_ROCK_BOTTOM),
+                    RULE_RESERVE to ruleName(RULE_RESERVE),
+                    RULE_ASCENT_PRESSURE to ruleName(RULE_ASCENT_PRESSURE),
+                ),
+                selectedKey = selectedRule,
+                onSelect = { rule ->
+                    // Rock bottom is the route's default: leaving it unset keeps its source `default`, not `request`.
+                    onChange { it.copy(rule = rule.takeUnless { name -> name == RULE_ROCK_BOTTOM }, bar = "") }
+                },
+            )
+            LeadText(
+                stringResource(
+                    when (selectedRule) {
+                        RULE_RESERVE -> R.string.tools_rule_reserve_explanation
+                        RULE_ASCENT_PRESSURE -> R.string.tools_rule_ascent_explanation
+                        else -> R.string.tools_rule_rock_bottom_explanation
+                    },
+                ),
+            )
+        }
+        if (inputs.rule == RULE_RESERVE || inputs.rule == RULE_ASCENT_PRESSURE) {
+            KitNumberField(
+                value = inputs.bar,
+                onValueChange = { value -> onChange { it.copy(bar = value) } },
+                label = stringResource(
+                    if (inputs.rule == RULE_RESERVE) {
+                        R.string.tools_rule_bar_reserve
+                    } else {
+                        R.string.tools_rule_bar_ascent
+                    },
+                ),
+                unit = pressureUnit(imperial),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        FieldGrid(
+            fields = listOf(
+                { modifier ->
+                    KitNumberField(
+                        value = inputs.sac,
+                        onValueChange = { value -> onChange { it.copy(sac = value) } },
+                        label = stringResource(R.string.tools_sac),
+                        unit = stringResource(R.string.tools_unit_sac),
+                        modifier = modifier,
+                    )
+                },
+                { modifier ->
+                    KitNumberField(
+                        value = inputs.gf,
+                        onValueChange = { value -> onChange { it.copy(gf = value) } },
+                        label = stringResource(R.string.tools_gf_high),
+                        unit = stringResource(R.string.tools_unit_percent),
+                        modifier = modifier,
+                    )
+                },
+                { modifier ->
+                    KitNumberField(
+                        value = inputs.ppo2Working,
+                        onValueChange = { value -> onChange { it.copy(ppo2Working = value) } },
+                        label = stringResource(R.string.tools_ppo2_working),
+                        unit = stringResource(R.string.tools_unit_pressure_metric),
+                        modifier = modifier,
+                    )
+                },
+                { modifier ->
+                    KitNumberField(
+                        value = inputs.ppo2Contingency,
+                        onValueChange = { value -> onChange { it.copy(ppo2Contingency = value) } },
+                        label = stringResource(R.string.tools_ppo2_contingency),
+                        unit = stringResource(R.string.tools_unit_pressure_metric),
+                        modifier = modifier,
+                    )
+                },
+            ),
+        )
+        CheckboxRow(
+            text = stringResource(R.string.tools_oxygen_narcotic),
+            checked = inputs.oxygenNarcotic,
+            onCheckedChange = { value -> onChange { it.copy(oxygenNarcotic = value) } },
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChoiceChips(
+    options: List<Pair<String, String>>,
+    selectedKey: String,
+    onSelect: (String) -> Unit,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s2),
+    ) {
+        options.forEach { (key, label) ->
+            FilterChip(
+                label = label,
+                selected = key == selectedKey,
+                onClick = { onSelect(key) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun CheckboxRow(
+    text: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val accent = MaterialTheme.colorScheme.primary
+    val onAccent = MaterialTheme.colorScheme.onPrimary
+    val borderStrong = MaterialTheme.colorScheme.outline
+    val shape = RoundedCornerShape(CheckboxCorner)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = TargetMinHeight)
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
+    ) {
+        Box(
+            Modifier
+                .size(CheckboxSize)
+                .then(
+                    if (checked) {
+                        Modifier.background(accent, shape)
+                    } else {
+                        Modifier.border(CheckboxBorder, borderStrong, shape)
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (checked) {
+                Canvas(Modifier.size(CheckboxCheck)) {
+                    val path = Path().apply {
+                        moveTo(size.width * 0.12f, size.height * 0.52f)
+                        lineTo(size.width * 0.40f, size.height * 0.80f)
+                        lineTo(size.width * 0.88f, size.height * 0.22f)
+                    }
+                    drawPath(
+                        path = path,
+                        color = onAccent,
+                        style = Stroke(
+                            width = CheckboxCheckStroke.toPx(),
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round,
+                        ),
+                    )
+                }
+            }
+        }
+        Text(text, style = CheckboxTextStyle)
+    }
+}
+
+@Composable
+private fun GasAnswerSkeleton() {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s3)) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            SkeletonBar(Modifier.width(maxWidth * SkeletonBigFraction), height = SkeletonBigHeight)
+        }
+        listOf(0.40f, 0.35f, 0.30f).forEach { left ->
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val barWidth = maxWidth
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    SkeletonBar(Modifier.width(barWidth * left))
+                    SkeletonBar(Modifier.width(barWidth * SkeletonRightFraction))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GasAnswerContent(state: ToolsUiState, imperial: Boolean, locale: Locale) {
+    val context = LocalContext.current
+    val gas = state.gas
+    val bottom = state.bottom
+    val notBreathable = state.gasError == ToolsError.GAS_NOT_BREATHABLE
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s3)) {
+        if (state.storeEmpty) {
+            Notice(
+                text = stringResource(R.string.tools_empty_store),
+                level = NoticeLevel.Info,
+                title = stringResource(R.string.tools_no_store_title),
+            )
+        }
+        if (notBreathable) {
+            LeadText(stringResource(R.string.tools_gas_empty))
+            LeadText(stringResource(R.string.tools_bottom_empty))
+            return@Column
+        }
+        state.bottomError?.let { ErrorText(it) }
+        state.gasError?.let { ErrorText(it) }
+        if (gas == null && bottom == null && state.gasError == null && state.bottomError == null) {
+            LeadText(stringResource(R.string.tools_gas_empty))
+            LeadText(stringResource(R.string.tools_bottom_empty))
+            return@Column
+        }
+        val hypoxic = gas?.hypoxic == true
+        if (hypoxic) {
+            Notice(
+                text = stringResource(R.string.tools_gas_hypoxic_body),
+                level = NoticeLevel.Danger,
+                title = stringResource(R.string.tools_gas_hypoxic),
+                loud = true,
+                announce = true,
+            )
+        }
+        val outside = bottom?.status == "outside_limits"
+        if (bottom != null && outside && !hypoxic) {
+            Notice(
+                text = outsideReason(bottom, context, locale, imperial),
+                level = NoticeLevel.Danger,
+                title = stringResource(R.string.tools_bottom_outside),
+                loud = true,
+                announce = true,
+            )
+            if (bottom.reason != "mod") {
+                bottom.modM?.let { modM ->
+                    LeadText(
+                        stringResource(
+                            R.string.tools_bottom_mod,
+                            Formats.depth(context, modM, locale, imperial),
+                        ),
+                    )
+                }
+            }
+        }
+        if (bottom != null && !outside && !hypoxic) {
+            if (bottom.ppO2AboveWorking == true) {
+                Notice(
+                    text = stringResource(R.string.tools_bottom_above_body),
+                    level = NoticeLevel.Warning,
+                    title = stringResource(
+                        R.string.tools_bottom_above_working,
+                        Formats.decimal(locale, bottom.ppO2AtDepth ?: 0.0, 2),
+                    ),
+                    announce = true,
+                )
+            }
+            bottom.recentDiveEndedAt?.let { ended ->
+                val datePattern = stringResource(R.string.tools_date_pattern)
+                Notice(
+                    text = stringResource(R.string.tools_bottom_recent_body),
+                    level = NoticeLevel.Warning,
+                    title = stringResource(R.string.tools_bottom_recent_title, dateTime(ended, locale, datePattern)),
+                    announce = true,
+                )
+            }
+            BottomTimeBody(bottom, imperial, locale)
+        }
+        if (gas != null) {
+            GasBody(gas, imperial, locale)
+        }
+        if (gas != null || bottom != null) {
+            LeadText(stringResource(R.string.tools_estimate_short))
+        }
+    }
+}
+
+@Composable
+private fun outsideReason(
+    answer: ApiToolsBottomTimeGet200Response,
+    context: Context,
+    locale: Locale,
+    imperial: Boolean,
+): String = when (answer.reason) {
+    "mod" -> stringResource(
+        R.string.tools_bottom_reason_mod,
+        answer.modM?.let { Formats.depth(context, it, locale, imperial) } ?: "–",
     )
-    Spacer(Modifier.height(4.dp))
-    Muted(stringResource(R.string.tools_rule_rock_bottom_always))
+    "gas" -> stringResource(R.string.tools_bottom_reason_gas)
+    else -> stringResource(R.string.tools_bottom_reason_depth)
+}
+
+@Composable
+private fun BottomTimeBody(
+    answer: ApiToolsBottomTimeGet200Response,
+    imperial: Boolean,
+    locale: Locale,
+) {
+    val context = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s3)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AnswerLabelGap)) {
+            Text(
+                stringResource(R.string.tools_bottom_time),
+                style = SettingsLabelStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row {
+                Text(
+                    (answer.minutes ?: 0).toString(),
+                    modifier = Modifier.alignByBaseline(),
+                    style = AnswerValueStyle,
+                )
+                Spacer(Modifier.width(AnswerUnitGap))
+                Text(
+                    stringResource(R.string.tools_plan_unit_minutes),
+                    modifier = Modifier.alignByBaseline(),
+                    style = AnswerUnitStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            val binding = answer.binding.orEmpty().filter { it.isNotBlank() }
+            if (binding.isNotEmpty()) {
+                LeadText(
+                    stringResource(
+                        R.string.tools_bottom_limited_by,
+                        binding.map { limitWord(it, context) }.reduce { left, right ->
+                            "$left ${context.getString(R.string.tools_bottom_and)} $right"
+                        },
+                    ),
+                )
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(FactGroupGap)) {
+            Text(stringResource(R.string.tools_limits_title), style = SubHeadingStyle)
+            val binding = answer.binding.orEmpty()
+            val noLimit = stringResource(R.string.tools_limit_none)
+            val noCylinder = stringResource(R.string.tools_limit_no_cylinder)
+            LimitFactRow(
+                label = stringResource(R.string.tools_limit_name_ndl),
+                value = limitValue(answer.limits?.ndl, noLimit),
+                now = "ndl" in binding,
+            )
+            LimitFactRow(
+                label = stringResource(R.string.tools_limit_name_oxygen),
+                value = limitValue(answer.limits?.oxygen, noLimit),
+                showTopDivider = true,
+                now = "oxygen" in binding,
+            )
+            LimitFactRow(
+                label = stringResource(R.string.tools_limit_name_gas),
+                value = limitValue(answer.limits?.gas, noCylinder),
+                showTopDivider = true,
+                now = "gas" in binding,
+            )
+        }
+        val notes = buildList {
+            answer.ascentPressureBar?.let {
+                add(
+                    stringResource(
+                        if (answer.used.gasRule.value.kind == RULE_ROCK_BOTTOM) {
+                            R.string.tools_bottom_ascent_rock_bottom
+                        } else {
+                            R.string.tools_bottom_ascent
+                        },
+                        Formats.pressure(context, it, locale, imperial),
+                    ),
+                )
+            }
+            answer.otu?.let { add(stringResource(R.string.tools_bottom_otu, Math.round(it).toInt()) + ".") }
+        }
+        if (notes.isNotEmpty()) LeadText(notes.joinToString(" "))
+    }
+}
+
+@Composable
+private fun LimitFactRow(label: String, value: String, showTopDivider: Boolean = false, now: Boolean = false) {
+    val badgeLabel = if (now) stringResource(R.string.tools_limit_binding) else null
+    FactRow(
+        label = label,
+        value = value,
+        showTopDivider = showTopDivider,
+        valueLeading = badgeLabel?.let { text ->
+            { Badge(text = text, icon = R.drawable.ic_check) }
+        },
+    )
+}
+
+@Composable
+private fun limitValue(value: Double?, fallback: String): String =
+    value?.let { stringResource(R.string.tools_bottom_minutes, it.toInt()) } ?: fallback
+
+@Composable
+private fun GasBody(answer: ApiToolsGasGet200Response, imperial: Boolean, locale: Locale) {
+    val context = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(FactGroupGap)) {
+        Text(stringResource(R.string.tools_gas_mix_title), style = SubHeadingStyle)
+        val facts = buildList {
+            add(
+                stringResource(R.string.tools_gas_mod_working, ppO2Value(locale, answer.ppO2Limits.working)) to
+                    Formats.depth(context, answer.modWorkingM, locale, imperial),
+            )
+            add(
+                stringResource(R.string.tools_gas_mod_contingency, ppO2Value(locale, answer.ppO2Limits.contingency)) to
+                    Formats.depth(context, answer.modContingencyM, locale, imperial),
+            )
+            answer.atDepth?.let { atDepth ->
+                add(
+                    stringResource(R.string.tools_gas_ppo2, Formats.depth(context, atDepth.depthM, locale, imperial)) to
+                        stringResource(R.string.tools_pressure_bar, Formats.decimal(locale, atDepth.ppO2, 2)),
+                )
+                add(
+                    stringResource(R.string.tools_gas_best_mix, Formats.depth(context, atDepth.depthM, locale, imperial)) to
+                        stringResource(R.string.tools_percent_value, atDepth.bestMixPercent.toString()),
+                )
+                add(
+                    stringResource(R.string.tools_gas_ead) to
+                        Formats.depth(context, atDepth.eadM, locale, imperial),
+                )
+                add(
+                    stringResource(R.string.tools_gas_end) to
+                        Formats.depth(context, atDepth.endM, locale, imperial),
+                )
+            }
+        }
+        facts.forEachIndexed { index, (label, value) ->
+            FactRow(label = label, value = value, showTopDivider = index > 0)
+        }
+        LeadText(stringResource(R.string.tools_gas_rounded))
+    }
+}
+
+private fun ppO2Value(locale: Locale, value: Double): String {
+    val text = Formats.decimal(locale, value, 2)
+    val trimmed = text.trimEnd('0').trimEnd('.', ',')
+    return trimmed.ifEmpty { text }
+}
+
+@Composable
+private fun AssumptionsTile(
+    answer: ApiToolsBottomTimeGet200Response,
+    imperial: Boolean,
+    locale: Locale,
+) {
+    val context = LocalContext.current
+    val used = answer.used
+    Tile {
+        TileHeading(stringResource(R.string.tools_assumptions))
+        Column(verticalArrangement = Arrangement.spacedBy(NoteGap)) {
+            LeadText(
+                stringResource(
+                    R.string.tools_assumed_gf,
+                    Formats.decimal(locale, used.gfHigh.value, 0),
+                    source(used.gfHigh.source),
+                ),
+            )
+            val sac = used.sacLpm
+            LeadText(
+                if (sac.basedOn != null) {
+                    context.resources.getQuantityString(
+                        R.plurals.tools_assumed_sac_based,
+                        sac.basedOn!!,
+                        Formats.decimal(locale, sac.value, 1),
+                        source(sac.source),
+                        sac.basedOn!!,
+                    )
+                } else {
+                    context.getString(
+                        R.string.tools_assumed_sac,
+                        Formats.decimal(locale, sac.value, 1),
+                        source(sac.source),
+                    )
+                },
+            )
+            LeadText(
+                stringResource(
+                    R.string.tools_assumed_water,
+                    DiveDetailText.waterInSentence(context, used.water.value),
+                    source(used.water.source),
+                ),
+            )
+            LeadText(
+                if (used.altitudeM.source == "default" && used.altitudeM.value == 0.0) {
+                    stringResource(R.string.tools_assumed_no_altitude)
+                } else {
+                    stringResource(
+                        R.string.tools_assumed_altitude,
+                        Formats.depth(context, used.altitudeM.value, locale, imperial),
+                        source(used.altitudeM.source),
+                    )
+                },
+            )
+            LeadText(
+                stringResource(
+                    R.string.tools_assumed_rule,
+                    ruleName(used.gasRule.value.kind),
+                    source(used.gasRule.source),
+                ),
+            )
+            LeadText(stringResource(R.string.tools_assumed_model))
+        }
+    }
 }
 
 @Composable

@@ -1,8 +1,11 @@
 package dev.divehub.android.ui.tools
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -355,11 +358,28 @@ class PersonalizedScreenshotTest {
         compose.onNodeWithText("42.3 % of the limit at GF 85").assertIsDisplayed()
         compose.onNodeWithText("20.0 % now · 40.0 % at the end of the last dive").assertIsDisplayed()
         compose.onNodeWithText("12.5").assertIsDisplayed()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Flying after the last dive"))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("DAN 2002: guidelines for flying after diving"))
         compose.onNodeWithText("Not before", substring = true).assertIsDisplayed()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("From 2 logged dives in the last 72 hours", substring = true))
         compose.onNodeWithText("From 2 logged dives in the last 72 hours", substring = true).assertIsDisplayed()
         capture("loadings.png")
+    }
+
+    @Test
+    fun `the loadings default in light`() {
+        renderLoadings(
+            LoadingsUiState(
+                loading = false,
+                personalized = true,
+                syncedAt = "2026-11-18T08:00:00Z",
+                profilesComplete = true,
+                answer = loadingsAnswer(),
+            ),
+        )
+        compose.onNodeWithText("Based on dives synced as of 18 Nov 2026, 09:00.").assertIsDisplayed()
+        compose.onNodeWithText("What the dives leave in you").assertIsDisplayed()
+        compose.onAllNodesWithText("Flying after the last dive").assertCountEquals(1)
+        capture("loadings_default.png")
     }
 
     @Test
@@ -387,6 +407,112 @@ class PersonalizedScreenshotTest {
         capture("loadings_missing_zero.png")
     }
 
+    @Test
+    fun `nothing to estimate yet is a tile, not a missing number`() {
+        renderLoadings(
+            LoadingsUiState(
+                loading = false,
+                personalized = true,
+                syncedAt = "2026-11-18T08:00:00Z",
+                profilesComplete = true,
+                answer = null,
+            ),
+        )
+        compose.onNodeWithText("Nothing to estimate yet.").assertIsDisplayed()
+        compose.onNodeWithText("Log a dive in Dive Hub and it syncs here.").assertIsDisplayed()
+        capture("loadings_nothing.png")
+    }
+
+    @Test
+    fun `no synced dives is a notice, not an empty estimate`() {
+        renderLoadings(LoadingsUiState(loading = false, storeEmpty = true, personalized = false))
+        compose.onNodeWithText("No dives synced yet").assertIsDisplayed()
+        compose.onNodeWithText(
+            "No dives are synced on this device yet. Your logbook syncs when you are online.",
+        ).assertIsDisplayed()
+        capture("loadings_no_store.png")
+    }
+
+    @Test
+    fun `a no-fly time that has passed is a status line, not a warning`() {
+        renderLoadings(
+            LoadingsUiState(
+                loading = false,
+                personalized = true,
+                syncedAt = "2026-11-18T08:00:00Z",
+                profilesComplete = true,
+                answer = loadingsAnswer(
+                    noFly = ApiDiversIdLoadingsGet200ResponseNoFly(
+                        hours = 18,
+                        reason = "several",
+                        until = "2026-11-19T09:00:00.000Z",
+                        source = ApiDiversIdLoadingsGet200ResponseNoFlySource(
+                            title = "DAN 2002: guidelines for flying after diving",
+                            url = "https://dan.org/",
+                        ),
+                    ),
+                ),
+            ),
+        )
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("The time has passed:", substring = true))
+        compose.onNodeWithText(
+            "The time has passed: 19 Nov 2026, 09:00. DAN’s guideline only; this page has no countdown.",
+        ).assertIsDisplayed()
+        compose.onNodeWithText("DAN 2002: guidelines for flying after diving").assertIsDisplayed()
+        capture("loadings_fly_past.png")
+    }
+
+    @Test
+    fun `the loading skeleton waits`() {
+        renderLoadings(LoadingsUiState(loading = true))
+        compose.mainClock.advanceTimeBy(250)
+        compose.onNodeWithContentDescription("Loading…").assertExists()
+        capture("loadings_loading.png")
+    }
+
+    @Test
+    fun `a store error is a danger notice with a retry`() {
+        renderLoadings(LoadingsUiState(loading = false, storeError = LoadingsViewModel.STORE_UNREADABLE))
+        compose.onNodeWithText("The local logbook could not be read.").assertIsDisplayed()
+        compose.onNodeWithText("Try again. What you typed is kept.").assertIsDisplayed()
+        compose.onNodeWithText("Try again").assertIsDisplayed()
+        capture("loadings_store_error.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    fun `the loadings in dark`() {
+        renderLoadings(
+            LoadingsUiState(
+                loading = false,
+                personalized = true,
+                syncedAt = "2026-11-18T08:00:00Z",
+                profilesComplete = true,
+                answer = loadingsAnswer(),
+            ),
+            darkTheme = true,
+        )
+        compose.onNodeWithText("Current loadings").assertIsDisplayed()
+        capture("loadings_dark.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `the loadings at 320 dp and 200 percent in German wrap without clipping`() {
+        renderLoadings(
+            LoadingsUiState(
+                loading = false,
+                personalized = true,
+                syncedAt = "2026-11-18T08:00:00Z",
+                profilesComplete = true,
+                answer = loadingsAnswer(),
+            ),
+        )
+        compose.onNodeWithText("Aktuelle Belastungen").assertIsDisplayed()
+        compose.onNodeWithText("Was die Tauchgänge in dir hinterlassen").assertExists()
+        capture("loadings_narrow_2x_de.png")
+    }
+
     private fun renderLead(
         state: LeadEstimateUiState,
         darkTheme: Boolean = false,
@@ -409,9 +535,9 @@ class PersonalizedScreenshotTest {
         }
     }
 
-    private fun renderLoadings(state: LoadingsUiState) {
+    private fun renderLoadings(state: LoadingsUiState, darkTheme: Boolean = false) {
         compose.setContent {
-            DiveHubTheme(darkTheme = false) {
+            DiveHubTheme(darkTheme = darkTheme) {
                 LoadingsScreen(state = state, onBack = {}, onReload = {})
             }
         }

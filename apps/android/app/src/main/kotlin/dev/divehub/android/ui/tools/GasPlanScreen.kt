@@ -85,7 +85,6 @@ private val SkeletonTitleHeight = 20.dp
 private val FactIconSize = 16.dp
 private val GoodLineIcon = 16.dp
 
-private val LeadStyle: TextStyle = DiveHubText.body.copy(fontSize = 13.sp, lineHeight = 19.sp)
 private val FieldLabelStyle: TextStyle = DiveHubText.label.copy(fontSize = 13.sp, lineHeight = 17.sp)
 private val PlanRuleOrder = listOf(
     RULE_HALVES,
@@ -512,23 +511,6 @@ private fun PlanAnswer(
         state.answer.status == "outside_limits" -> PlanOutside(state.answer, state.inputs, imperial)
         else -> PlanResult(state, state.answer, imperial)
     }
-}
-
-@Composable
-internal fun StoreErrorBlock(onRetry: () -> Unit) {
-    Notice(
-        text = stringResource(R.string.tools_store_unreadable_body),
-        title = stringResource(R.string.tools_store_unreadable_title),
-        level = NoticeLevel.Danger,
-        announce = true,
-    )
-    Button(
-        text = stringResource(R.string.logbook_retry),
-        onClick = onRetry,
-        modifier = Modifier.fillMaxWidth(),
-        variant = ButtonVariant.Secondary,
-        icon = R.drawable.ic_refresh_cw,
-    )
 }
 
 @Composable

@@ -98,8 +98,8 @@ class GasPlanScreenshotTest {
         compose.onAllNodesWithText("Controls the plan").onFirst().assertIsDisplayed()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Rock bottom at each level", substring = true))
         compose.onNodeWithText("Rock bottom at each level", substring = true).assertIsDisplayed()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Elena: gas use 16.0 L/min (from your logbook, 12 dives)"))
-        compose.onNodeWithText("Elena: gas use 16.0 L/min (from your logbook, 12 dives)").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Elena: gas use 16.0\u00A0L/min (from your logbook, 12 dives)"))
+        compose.onNodeWithText("Elena: gas use 16.0\u00A0L/min (from your logbook, 12 dives)").assertIsDisplayed()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("The plan fits.", substring = true))
         capture("gas_plan_fits.png")
     }
@@ -113,7 +113,7 @@ class GasPlanScreenshotTest {
         render(state)
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("The plan does not fit.", substring = true))
         compose.onNodeWithText("The plan does not fit.", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Leave 30.0 m by minute", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Leave 30.0\u00A0m by minute", substring = true).assertIsDisplayed()
         capture("gas_plan_does_not_fit.png")
     }
 
@@ -148,10 +148,10 @@ class GasPlanScreenshotTest {
         )
         render(state)
         compose.onNode(hasScrollAction()).performScrollToNode(
-            hasText("Only air and nitrox 21 to 40 % are planned here."),
+            hasText("Only air and nitrox 21 to 40\u00A0% are planned here."),
         )
         compose.onNodeWithText("No plan.").assertIsDisplayed()
-        compose.onNodeWithText("Only air and nitrox 21 to 40 % are planned here.").assertIsDisplayed()
+        compose.onNodeWithText("Only air and nitrox 21 to 40\u00A0% are planned here.").assertIsDisplayed()
         capture("gas_plan_outside.png")
     }
 
