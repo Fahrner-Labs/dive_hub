@@ -75,8 +75,8 @@ class NoticeScreenshotTest {
             lines.drop(1).none { it.trimStart().startsWith(",") },
         )
         compose.onNodeWithText("Dieser Tauchgang blieb in allen deinen Limits.").assertIsDisplayed()
-        compose.onNodeWithText("82 % deines Tiefenlimits von 40 m.").assertIsDisplayed()
-        val dangerBody = compose.onNodeWithText("42 m ist tiefer als dein Limit von 40 m.")
+        compose.onNodeWithText("82\u00A0% deines Tiefenlimits von 40\u00A0m.").assertIsDisplayed()
+        val dangerBody = compose.onNodeWithText("42\u00A0m ist tiefer als dein Limit von 40\u00A0m.")
         dangerBody.assertIsDisplayed()
         val specimen = compose.onNodeWithTag("notices").getBoundsInRoot()
         assertTrue(
@@ -113,23 +113,23 @@ class NoticeScreenshotTest {
                 title = "Within limits",
             )
             Notice(
-                text = "82 % of your 40 m depth limit.",
+                text = "82\u00A0% of your 40\u00A0m depth limit.",
                 level = NoticeLevel.Warning,
                 title = "Limit near",
             )
             Notice(
-                text = "42 m is deeper than your 40 m limit.",
+                text = "42\u00A0m is deeper than your 40\u00A0m limit.",
                 level = NoticeLevel.Danger,
                 title = "Limit exceeded",
             )
             Notice(
-                text = "82 % of your 40 m depth limit.",
+                text = "82\u00A0% of your 40\u00A0m depth limit.",
                 level = NoticeLevel.Warning,
                 title = "Limit near",
                 loud = true,
             )
             Notice(
-                text = "42 m is deeper than your 40 m limit.",
+                text = "42\u00A0m is deeper than your 40\u00A0m limit.",
                 level = NoticeLevel.Danger,
                 title = "Limit exceeded",
                 loud = true,
@@ -154,12 +154,12 @@ class NoticeScreenshotTest {
                 title = "Innerhalb der Limits",
             )
             Notice(
-                text = "82 % deines Tiefenlimits von 40 m.",
+                text = "82\u00A0% deines Tiefenlimits von 40\u00A0m.",
                 level = NoticeLevel.Warning,
                 title = "Limit nah",
             )
             Notice(
-                text = "42 m ist tiefer als dein Limit von 40 m.",
+                text = "42\u00A0m ist tiefer als dein Limit von 40\u00A0m.",
                 level = NoticeLevel.Danger,
                 title = "Limit überschritten",
                 loud = true,
