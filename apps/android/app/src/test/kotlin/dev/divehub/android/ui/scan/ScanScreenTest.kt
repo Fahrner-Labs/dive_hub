@@ -1,6 +1,10 @@
 package dev.divehub.android.ui.scan
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -10,6 +14,7 @@ import dev.divehub.shared.store.ScanResult
 import dev.divehub.shared.store.ScanStatus
 import dev.divehub.shared.write.ReadCode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -34,10 +39,22 @@ class ScanScreenTest {
         render(ScanUiState(), onScan = { scanned = it })
 
         compose.onNodeWithText("Paste a code instead").performClick()
-        compose.onNodeWithText("Paste a code").performTextInput("  SSI;buddy;ada  ")
+        compose.onNode(hasSetTextAction() and hasContentDescription("Paste a code")).performTextInput("  SSI;buddy;ada  ")
         compose.onNodeWithText("Read code").performClick()
 
         assertEquals("  SSI;buddy;ada  ", scanned)
+    }
+
+    @Test
+    fun `the read action waits for a code and says why`() {
+        render(ScanUiState())
+
+        compose.onNodeWithText("Paste a code instead").performClick()
+        compose.onNodeWithText("Read code").assertIsNotEnabled()
+        compose.onNodeWithText("Paste a code to read it.").assertIsDisplayed()
+
+        compose.onNode(hasSetTextAction() and hasContentDescription("Paste a code")).performTextInput("SSI;buddy;ada")
+        compose.onNodeWithText("Read code").assertIsEnabled()
     }
 
     @Test
@@ -64,6 +81,31 @@ class ScanScreenTest {
 
         compose.onNodeWithText("Camera access is blocked", substring = true).assertIsDisplayed()
         compose.onNodeWithText("choose a picture", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a blocked camera notice offers Android settings and a close`() {
+        var settings = false
+        var cleared = false
+        render(
+            ScanUiState(error = ScanErrors.CAMERA_BLOCKED),
+            onOpenSettings = { settings = true },
+            onClearError = { cleared = true },
+        )
+
+        compose.onNodeWithText("Open Android settings").performClick()
+        compose.onNodeWithText("Close").performClick()
+
+        assertTrue(settings)
+        assertTrue(cleared)
+    }
+
+    @Test
+    fun `the other camera failures carry no Android settings action`() {
+        render(ScanUiState(error = ScanErrors.CAMERA_MISSING))
+
+        compose.onNodeWithText("Open Android settings").assertDoesNotExist()
+        compose.onNodeWithText("Close").assertIsDisplayed()
     }
 
     @Test
@@ -113,6 +155,18 @@ class ScanScreenTest {
     }
 
     @Test
+    fun `a candidate can be chosen for the code`() {
+        var taken: Triple<ScanResult, String?, Boolean>? = null
+        render(ScanUiState(results = listOf(buddyRead(existing = false, candidate = true))), onTake = { found, id, create -> taken = Triple(found, id, create) })
+
+        compose.onNodeWithText("Give the code to Ada Lovelace").performClick()
+        compose.onNodeWithText("Add").performClick()
+
+        assertEquals("diver-9", taken!!.second)
+        assertEquals(false, taken!!.third)
+    }
+
+    @Test
     fun `a created outcome can be dismissed so the screen does not dead-end`() {
         var dismissed: ScanResult? = null
         val created = ScanResult(4, "2026-11-23T10:00:00Z", ScanStatus.Created, kind = "diver", name = "Ada Lovelace")
@@ -153,7 +207,10 @@ class ScanScreenTest {
         val result = buddyRead()
         render(ScanUiState(results = listOf(result)), onTake = { found, id, create -> taken = Triple(found, id, create) })
 
-        compose.onNodeWithText("E-mail: old@example.com → ada@example.com").assertIsDisplayed()
+        compose.onNodeWithText("Taking this code would change:").assertIsDisplayed()
+        compose.onNodeWithText("E-mail").assertIsDisplayed()
+        compose.onNodeWithText("old@example.com").assertIsDisplayed()
+        compose.onNodeWithText("ada@example.com").assertIsDisplayed()
         compose.onNodeWithText("Update Ada Lovelace").performClick()
 
         assertEquals(result, taken!!.first)
@@ -168,11 +225,21 @@ class ScanScreenTest {
         render(ScanUiState(results = listOf(result)), onTake = { found, id, create -> taken = Triple(found, id, create) })
 
         compose.onNodeWithText("The code's account belongs to no Diver here yet.", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Add Ada Lovelace as a new Diver").assertIsDisplayed()
+        compose.onNodeWithText("Add Ada Lovelace as a new Diver").assertDoesNotExist()
         compose.onNodeWithText("Add Diver").performClick()
 
         assertNull(taken!!.second)
         assertTrue(taken!!.third)
+    }
+
+    @Test
+    fun `a read waits for a decision only when it has an action`() {
+        assertTrue(scanNeedsDecision(centreRead()))
+        assertTrue(scanNeedsDecision(buddyRead()))
+        assertTrue(scanNeedsDecision(buddyRead(existing = false)))
+        assertFalse(scanNeedsDecision(ScanResult(3, "2026-11-23T10:00:00Z", ScanStatus.Failed, errorCode = "code_not_recognised")))
+        val existingCentre = centreRead().copy(detailJson = """{"kind":"centre","centreNumber":"12345","name":"Reef Diving, Sharm","existing":{"id":"c-1","name":"Reef Diving, Sharm"}}""")
+        assertFalse(scanNeedsDecision(existingCentre))
     }
 
     @Test
@@ -214,6 +281,8 @@ class ScanScreenTest {
         onTake: (ScanResult, String?, Boolean) -> Unit = { _, _, _ -> },
         onCreateCentre: (ScanResult, ReadCode) -> Unit = { _, _ -> },
         onDismiss: (ScanResult) -> Unit = {},
+        onOpenSettings: () -> Unit = {},
+        onClearError: () -> Unit = {},
     ) {
         compose.setContent {
             DiveHubTheme(darkTheme = false) {
@@ -227,7 +296,8 @@ class ScanScreenTest {
                     onCreateCentre = onCreateCentre,
                     onSync = {},
                     onDismiss = onDismiss,
-                    onClearError = {},
+                    onClearError = onClearError,
+                    onOpenSettings = onOpenSettings,
                 )
             }
         }

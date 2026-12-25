@@ -9,14 +9,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.divehub.android.ui.DiveHubTheme
+import dev.divehub.shared.ErrorCodes
 import dev.divehub.shared.store.ScanResult
 import dev.divehub.shared.store.ScanStatus
 import org.junit.Rule
@@ -44,8 +47,37 @@ class ScanScreenshotTest {
         compose.onNodeWithText("Scan a code").assertExists()
         compose.onNodeWithText("Choose a picture").assertExists()
         compose.onNodeWithText("Paste a code instead").assertExists()
-        compose.onNodeWithText("No scans yet.").assertExists()
+        compose.onNodeWithText("No scans yet. Scan a code above to add a Dive centre or a buddy.").assertExists()
         capture("scan_empty_en_light.png")
+    }
+
+    @Test
+    fun `pasting a code opens the field with the read action disabled and its reason`() {
+        render(ScanUiState())
+
+        compose.onNodeWithText("Paste a code instead").performClick()
+        compose.onNodeWithText("Read code").assertIsNotEnabled()
+        compose.onNodeWithText("Paste a code to read it.").assertExists()
+        capture("scan_paste_en_light.png")
+    }
+
+    @Test
+    fun `a blocked camera is a warning notice with its quiet actions`() {
+        render(ScanUiState(error = ScanErrors.CAMERA_BLOCKED))
+
+        compose.onNodeWithText("Camera access is blocked", substring = true).assertExists()
+        compose.onNodeWithText("Close").assertExists()
+        compose.onNodeWithText("Open Android settings").assertExists()
+        capture("scan_blocked_en_light.png")
+    }
+
+    @Test
+    fun `an offline read is an info notice, not a warning`() {
+        render(ScanUiState(error = ErrorCodes.NO_ANSWER))
+
+        compose.onNodeWithText("No connection", substring = true).assertExists()
+        compose.onNodeWithText("Close").assertExists()
+        capture("scan_offline_en_light.png")
     }
 
     @Test
@@ -53,7 +85,7 @@ class ScanScreenshotTest {
         render(ScanUiState(pending = 2))
 
         compose.onNodeWithText("2 changes waiting to sync").assertExists()
-        compose.onNodeWithText("No scans yet.").assertDoesNotExist()
+        compose.onNodeWithText("No scans yet. Scan a code above to add a Dive centre or a buddy.").assertDoesNotExist()
         capture("scan_waiting_en_light.png")
     }
 
@@ -148,6 +180,28 @@ class ScanScreenshotTest {
         compose.onNodeWithText("Pick the Diver it belongs to, or add a new Diver.", substring = true).assertExists()
         compose.onNodeWithText("Add Ada Lovelace as a new Diver").assertExists()
         capture("scan_candidates_en_light.png")
+    }
+
+    @Test
+    fun `a buddy code with no candidates drops its single radio`() {
+        render(
+            ScanUiState(
+                results = listOf(
+                    ScanResult(
+                        id = 5,
+                        at = "2026-11-23T10:00:00Z",
+                        status = ScanStatus.Read,
+                        kind = "buddy",
+                        entityId = null,
+                        detailJson = """{"kind":"buddy","accountId":"ssi-1","firstName":"Ada","lastName":"Lovelace","email":"ada@example.com","existing":null,"candidates":[]}""",
+                    ),
+                ),
+            ),
+        )
+
+        compose.onNodeWithText("Add Ada Lovelace as a new Diver").assertDoesNotExist()
+        compose.onNodeWithText("Add Diver").assertExists()
+        capture("scan_buddy_new_en_light.png")
     }
 
     @Test
@@ -271,6 +325,7 @@ class ScanScreenshotTest {
                         onSync = {},
                         onDismiss = {},
                         onClearError = {},
+                        onOpenSettings = {},
                     )
                 }
             }
