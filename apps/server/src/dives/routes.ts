@@ -279,7 +279,12 @@ export const diveRoutes: FastifyPluginAsyncTypebox<DiveRouteDeps> = async (app, 
   };
 
   app.setErrorHandler(answerErrors(
-    answers(DiveError, STATUS, undefined, { codes: ['dive_changed'], current: currentDive }),
+    answers(DiveError, STATUS, async (error, request) => {
+      if (error.code !== 'dive_not_found') return undefined;
+      const id = (request.params as { id?: string }).id;
+      const mergedInto = id ? await logbook.mergedIntoOf(userOf(request).id, id) : undefined;
+      return mergedInto ? { mergedInto } : undefined;
+    }, { codes: ['dive_changed'], current: currentDive }),
     answers(CylinderError, CYLINDER_STATUS), answers(WeightingError, WEIGHTING_STATUS), providerAnswers.answer,
   ));
 

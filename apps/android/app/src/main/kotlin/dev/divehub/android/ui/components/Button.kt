@@ -46,8 +46,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.res.stringResource
@@ -61,6 +61,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -167,11 +168,12 @@ internal val LocalQuietActionAlignment = staticCompositionLocalOf<Alignment> { A
 internal val LocalButtonStartEdge = staticCompositionLocalOf { false }
 
 /**
- * Whether a full-width button's visible outline should span its parent's start and end edges instead of sitting
- * [ButtonRingSpace] inside each edge. A store error asks for this so its Try again outline lines up with the notice
- * above (FAH-913); the 48 dp target and focus ring extend into the gutter, like [LocalButtonStartEdge] does on one edge.
+ * Whether a full-width button whose visible start edge is aligned by [LocalButtonStartEdge] also puts its visible end
+ * edge on its parent's end edge. Both together make a full-width action's rectangle span the parent column while its
+ * 48 dp target and focus ring extend into the gutter (Dive edit Add actions, FAH-910). Quiet actions have no rectangle,
+ * and scopes that turn off [LocalButtonStartEdge] (a dialog's action row) turn this off too.
  */
-internal val LocalButtonEdgeToEdge = staticCompositionLocalOf { false }
+internal val LocalButtonEndEdge = staticCompositionLocalOf { false }
 
 /**
  * The kit's button (components.md row 2): a 12 dp rectangle with [ButtonVariant.Primary], [ButtonVariant.Secondary],
@@ -200,32 +202,15 @@ fun Button(
     disabledReason: String? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
-    val edgeToEdge = LocalButtonEdgeToEdge.current
     val edgeInset = when {
-        edgeToEdge -> 0.dp
         !LocalButtonStartEdge.current -> 0.dp
         variant == ButtonVariant.Quiet -> ButtonRingSpace + QuietHorizontalPadding
         else -> ButtonRingSpace
     }
-    val alignedModifier = if (edgeToEdge) {
-        modifier.layout { measurable, constraints ->
-            if (!constraints.hasBoundedWidth) {
-                val placeable = measurable.measure(constraints)
-                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-            } else {
-                val ring = ButtonRingSpace.roundToPx()
-                val bleed = constraints.maxWidth + ring * 2
-                val placeable = measurable.measure(
-                    constraints.copy(
-                        minWidth = if (constraints.minWidth == constraints.maxWidth) bleed else constraints.minWidth,
-                        maxWidth = bleed,
-                    ),
-                )
-                layout(constraints.maxWidth, placeable.height) {
-                    placeable.place(-ring, 0)
-                }
-            }
-        }
+    val endEdge = LocalButtonEndEdge.current && LocalButtonStartEdge.current && variant != ButtonVariant.Quiet
+    val endInset = if (endEdge) ButtonRingSpace else 0.dp
+    val alignedModifier = if (endEdge) {
+        Modifier.expandEdges(edgeInset, endInset).then(modifier)
     } else {
         modifier.offset(x = -edgeInset)
     }
@@ -296,6 +281,31 @@ fun Button(
             val buttonX = if (anchorEnd && variant != ButtonVariant.Quiet) layoutWidth - button.width else 0
             button.place(buttonX, 0)
             why.place(reasonInset, button.height)
+        }
+    }
+}
+
+/**
+ * The target's ring space on the edges a full-width action spans beyond its parent column. The look takes the
+ * caller's width plus [startInset] and [endInset]; the target grows by the same ring space and shifts by
+ * [startInset], so the visible rectangle reaches the column's edges while its focus ring and touch target keep the
+ * ring space outside them.
+ */
+private fun Modifier.expandEdges(startInset: Dp, endInset: Dp): Modifier = layout { measurable, constraints ->
+    val start = startInset.roundToPx()
+    val end = endInset.roundToPx()
+    if (!constraints.hasBoundedWidth || (start == 0 && end == 0)) {
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    } else {
+        val width = constraints.maxWidth + start + end
+        val expanded = constraints.copy(
+            minWidth = if (constraints.minWidth == constraints.maxWidth) width else constraints.minWidth,
+            maxWidth = width,
+        )
+        val placeable = measurable.measure(expanded)
+        layout(placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth), placeable.height) {
+            placeable.place(-start, 0)
         }
     }
 }

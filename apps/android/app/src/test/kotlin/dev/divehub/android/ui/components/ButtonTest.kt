@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -161,6 +162,31 @@ class ButtonTest {
         val button = compose.onNodeWithText("Save").getUnclippedBoundsInRoot()
         val reason = compose.onNodeWithText("Add a depth first.").getUnclippedBoundsInRoot()
         assertEquals((button.left + 4.dp).value, reason.left.value, 0.5f)
+    }
+
+    @Test
+    fun `a full-width secondary button spans its parent when asked for both edges`() {
+        render {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+                CompositionLocalProvider(
+                    LocalButtonStartEdge provides true,
+                    LocalButtonEndEdge provides true,
+                ) {
+                    Button(
+                        "Add a cylinder",
+                        {},
+                        Modifier.fillMaxWidth(),
+                        variant = ButtonVariant.Secondary,
+                    )
+                }
+            }
+        }
+
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
+        val button = compose.onNodeWithText("Add a cylinder").getUnclippedBoundsInRoot()
+        assertEquals(root.left.value + 24f - ButtonRingSpace.value, button.left.value, 1f)
+        assertEquals(root.right.value - 24f + ButtonRingSpace.value, button.right.value, 1f)
+        assertTrue("the target stays at least 48 dp tall", button.bottom.value - button.top.value >= 48f)
     }
 
     @Test

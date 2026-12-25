@@ -19,7 +19,8 @@ import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.components.Button
 import dev.divehub.android.ui.components.ButtonVariant
-import dev.divehub.android.ui.components.LocalButtonEdgeToEdge
+import dev.divehub.android.ui.components.LocalButtonEndEdge
+import dev.divehub.android.ui.components.LocalButtonStartEdge
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
 
@@ -53,7 +54,10 @@ internal fun StoreErrorBlock(onRetry: () -> Unit) {
             title = stringResource(R.string.tools_store_error_title),
             announce = true,
         )
-        CompositionLocalProvider(LocalButtonEdgeToEdge provides true) {
+        CompositionLocalProvider(
+            LocalButtonStartEdge provides true,
+            LocalButtonEndEdge provides true,
+        ) {
             Button(
                 text = stringResource(R.string.logbook_retry),
                 onClick = onRetry,
