@@ -256,13 +256,13 @@ payload decoded with its model, the country column winning), localized in the sc
 cover them. Register rows stay `old`. **Open difference (A-14c):** the F4 frame shows a site's place and region; the store today carries the
 country code and water body, so the row meta shows the localized country name and water body (`Egypt · Red Sea`).
 
-## Used by the F7 frames (FAH-770, pending approval)
+## Used by the F7 frames (FAH-770, approved)
 
 [FAH-770/mockup.html](FAH-770/mockup.html) draws rows 2, 3, 7, 10, 12, 16 in the Scan page (A-26) and the Debug page (A-24). No kit value changed (`kitChanges` empty).
 Uses, not new components: `SettingsRow` without chevron for actions (Report a problem, Share local logs), with chevron for the Sync queue; a status line under a row with a Lucide level shape (replaces the push dot);
 `Notice` replaces the red error text on Scan and the red/green report result on Debug; a loud `Button` moves from the camera to a result's action while a result waits for a decision (one loud button per screen);
 radio rows as in the F2 polling dialog (22 dp ring, 10 dp dot, 48 dp row). The camera is not a kit screen: a fixed dark scene (`CameraChrome`, same in both themes) whose close and torch circles are 48 dp targets on 50 % black.
-Proposals needing the approval: a quiet "Open Android settings" action in the blocked-camera notice, a quiet "Allow notifications" action under the push row when permission is missing, dropping the single radio when a buddy code has no candidates, and sentence-case sentence errors (the strings now start with a capital).
+The quiet "Allow notifications" action under the push row when permission is missing is built in S7b (below). Still open for the Scan page (S7a): a quiet "Open Android settings" action in the blocked-camera notice, dropping the single radio when a buddy code has no candidates, and sentence-case sentence errors (the strings start with a capital).
 
 ## Used by S7b (FAH-791)
 

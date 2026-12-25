@@ -64,6 +64,7 @@ import androidx.navigation.compose.rememberNavController
 import dev.divehub.android.AppContainer
 import dev.divehub.android.BuildConfig
 import dev.divehub.android.R
+import dev.divehub.android.notifications.notificationsAllowed
 import dev.divehub.android.ui.components.Button
 import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.DiveHubIcon
@@ -136,6 +137,9 @@ fun DiveHubApp(
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         container.onNotificationPermissionResult(granted)
     }
+    val notificationSettingsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        container.onNotificationPermissionResult(notificationsAllowed(context))
+    }
     LaunchedEffect(permissionRequest) {
         if (permissionRequest && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -148,17 +152,32 @@ fun DiveHubApp(
         navController.navigate(DiveRoute(id)) { launchSingleTop = true }
         container.consumePendingDive(id)
     }
-    val allowNotifications: () -> Unit = {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            context.startActivity(
-                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
-            )
+    val allowNotifications: () -> Unit = remember(permissionLauncher, notificationSettingsLauncher, context) {
+        {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                notificationSettingsLauncher.launch(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                )
+            }
         }
     }
-    val screens = remember(container, viewModel, logbook, home, dive, tools, gasPlan, lead, loadings, writes, scan) {
+    val screens = remember(
+        container,
+        viewModel,
+        logbook,
+        home,
+        dive,
+        tools,
+        gasPlan,
+        lead,
+        loadings,
+        writes,
+        scan,
+        allowNotifications,
+    ) {
         DiveHubScreens(
             container,
             viewModel,

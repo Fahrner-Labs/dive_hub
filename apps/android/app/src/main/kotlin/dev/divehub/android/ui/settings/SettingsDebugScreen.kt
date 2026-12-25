@@ -339,7 +339,19 @@ private fun SyncQueueRow(queue: SettingsQueueState, onOpenQueue: () -> Unit) {
 
 @Composable
 private fun PushRow(push: PushStatus, showTopDivider: Boolean) {
-    val presentation = pushPresentation(push.state)
+    val (level, statusIcon) = when (push.state) {
+        PushState.Registered -> NoticeLevel.Good to R.drawable.ic_circle_check
+        PushState.Off -> NoticeLevel.Info to R.drawable.ic_bell_off
+        PushState.Unknown -> NoticeLevel.Info to R.drawable.ic_clock
+        PushState.NotSignedIn -> NoticeLevel.Info to R.drawable.ic_info
+        PushState.PermissionMissing,
+        PushState.Unsupported,
+        PushState.ConfigFailed,
+        PushState.ServiceFailed,
+        PushState.TokenFailed,
+        PushState.RegisterFailed,
+        -> NoticeLevel.Warning to R.drawable.ic_triangle_alert
+    }
     SettingsRow(
         title = stringResource(R.string.settings_debug_push),
         icon = if (push.state == PushState.Off) R.drawable.ic_bell_off else R.drawable.ic_bell,
@@ -348,8 +360,8 @@ private fun PushRow(push: PushStatus, showTopDivider: Boolean) {
         modifier = Modifier.testTag("settings_push_row"),
         content = {
             StatusLine(
-                level = presentation.level,
-                icon = presentation.icon,
+                level = level,
+                icon = statusIcon,
                 text = pushText(push),
                 modifier = Modifier.padding(top = StatusTopGap),
             )
@@ -505,22 +517,6 @@ private fun RowMeta(text: String) {
         style = DiveHubText.meta,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-}
-
-private data class PushPresentation(val level: NoticeLevel, @DrawableRes val icon: Int)
-
-private fun pushPresentation(state: PushState): PushPresentation = when (state) {
-    PushState.Registered -> PushPresentation(NoticeLevel.Good, R.drawable.ic_circle_check)
-    PushState.Off -> PushPresentation(NoticeLevel.Info, R.drawable.ic_bell_off)
-    PushState.Unknown -> PushPresentation(NoticeLevel.Info, R.drawable.ic_clock)
-    PushState.NotSignedIn -> PushPresentation(NoticeLevel.Info, R.drawable.ic_info)
-    PushState.PermissionMissing,
-    PushState.Unsupported,
-    PushState.ConfigFailed,
-    PushState.ServiceFailed,
-    PushState.TokenFailed,
-    PushState.RegisterFailed,
-    -> PushPresentation(NoticeLevel.Warning, R.drawable.ic_triangle_alert)
 }
 
 /** The push row's sentence: a registered device, or the step that stopped registration (FAH-557). */
