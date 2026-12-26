@@ -164,6 +164,13 @@ internal val QuietActionTarget = 48.dp
 internal val LocalQuietActionAlignment = staticCompositionLocalOf<Alignment> { Alignment.CenterStart }
 
 /**
+ * Whether a quiet action takes no horizontal content padding, so its label sits flush on its parent's start edge.
+ * The kit Notice's actions row turns this on for its quiet actions: two side-by-side actions must fit the text column
+ * as they do in the approved F7 frame (FAH-790), while the 48 dp target and focus ring stay around the label.
+ */
+internal val LocalQuietActionFlush = staticCompositionLocalOf { false }
+
+/**
  * Whether the button's visible start edge should sit on its parent's start edge instead of its 48 dp target's edge.
  * An empty state asks for this so its title, message and action share one edge (FAH-759 design critique); the target
  * and focus ring still extend around the look.
@@ -205,9 +212,12 @@ fun Button(
     disabledReason: String? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
+    val quietFlush = LocalQuietActionFlush.current
+    val startEdge = LocalButtonStartEdge.current || (variant == ButtonVariant.Quiet && quietFlush)
+    val quietInset = if (quietFlush) 0.dp else QuietHorizontalPadding
     val edgeInset = when {
-        !LocalButtonStartEdge.current -> 0.dp
-        variant == ButtonVariant.Quiet -> ButtonRingSpace + QuietHorizontalPadding
+        !startEdge -> 0.dp
+        variant == ButtonVariant.Quiet -> ButtonRingSpace + quietInset
         else -> ButtonRingSpace
     }
     val endEdge = LocalButtonEndEdge.current && LocalButtonStartEdge.current && variant != ButtonVariant.Quiet
@@ -262,7 +272,7 @@ fun Button(
         }.first().measure(constraints)
         val ring = ButtonRingSpace.roundToPx()
         val reasonInset = if (variant == ButtonVariant.Quiet) {
-            (ButtonRingSpace + QuietHorizontalPadding).roundToPx()
+            (ButtonRingSpace + quietInset).roundToPx()
         } else {
             ring
         }
@@ -381,7 +391,11 @@ private fun ButtonBox(
     }
     val loadingLabel = stringResource(R.string.loading)
     val shape = RoundedCornerShape(Radius.control)
-    val horizontalPadding = if (small || variant == ButtonVariant.Quiet) QuietHorizontalPadding else ButtonHorizontalPadding
+    val horizontalPadding = when {
+        variant == ButtonVariant.Quiet && LocalQuietActionFlush.current -> 0.dp
+        small || variant == ButtonVariant.Quiet -> QuietHorizontalPadding
+        else -> ButtonHorizontalPadding
+    }
     val contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = ButtonVerticalPadding)
     val labelStyle = if (small) DiveHubText.label.copy(fontSize = 13.sp, lineHeight = 16.sp) else DiveHubText.label
     val arrangement = when {
