@@ -4,6 +4,8 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +49,9 @@ private val NoticeIconMax = 28.dp
 private val NoticeVerticalPadding = 10.dp
 private val NoticeTitleGap = 2.dp
 private val NoticeFooterGap = 6.dp
+private val NoticeActionTopGap = Spacing.s1
+// The frame's ~24 dp between labels is 16 dp between the flush targets plus the quiet action's 4 dp ring either side.
+private val NoticeActionGap = Spacing.s4
 private val NoticeBodyStyle: TextStyle = DiveHubText.body.copy(
     lineBreak = LineBreak.Paragraph,
     hyphens = Hyphens.Auto,
@@ -64,8 +70,11 @@ private val NoticeBodyStyle: TextStyle = DiveHubText.body.copy(
  * messages. [title] and [action] follow the approved frames:
  * a short tone-coloured lead line and a quiet action at the end of the row; the icon scales with the font scale up to
  * 28 dp so it stays beside a large first line. [footer] sits under the text inside the notice's filled column, for a
- * quiet sentence or a small retry below the body (Home's Next step and refresh notices, F3).
+ * quiet sentence or a small retry below the body (Home's Next step and refresh notices, F3). [actions] sits under
+ * the body as one row of quiet actions, flush on the text column edge with the frame's gap between labels, wrapping to
+ * a second line only when they do not fit the width (the blocked-camera notice, F7).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Notice(
     text: String,
@@ -76,6 +85,7 @@ fun Notice(
     announce: Boolean = false,
     action: (@Composable () -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
+    actions: (@Composable () -> Unit)? = null,
     @DrawableRes icon: Int? = null,
 ) {
     val background = when (level) {
@@ -134,6 +144,22 @@ fun Notice(
             footer?.let {
                 Spacer(Modifier.height(NoticeFooterGap))
                 it()
+            }
+            actions?.let {
+                Spacer(Modifier.height(NoticeActionTopGap))
+                CompositionLocalProvider(
+                    LocalQuietActionAlignment provides Alignment.CenterStart,
+                    LocalButtonStartEdge provides true,
+                    LocalQuietActionFlush provides true,
+                ) {
+                    FlowRow(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(NoticeActionGap),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.s1),
+                    ) {
+                        it()
+                    }
+                }
             }
         }
         action?.invoke()

@@ -1,15 +1,20 @@
 package dev.divehub.android.ui.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.VerbatimTtsAnnotation
+import androidx.compose.ui.unit.dp
 import dev.divehub.android.ui.DiveHubTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -18,9 +23,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
-/** The kit's four notice levels and their live-region rule (K7). */
+/** The kit's four notice levels, their live-region rule (K7) and the F7 actions row. */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
 class NoticeTest {
     @get:Rule
@@ -108,6 +115,45 @@ class NoticeTest {
         compose.onNodeWithText("The plan does not fit.").assertIsDisplayed()
         compose.onNodeWithText("View").performClick()
         assertEquals(1, clicked)
+    }
+
+    @Test
+    fun `a notice lays several quiet actions in one row when they fit`() {
+        render {
+            Notice(
+                text = "Der Kamerazugriff ist gesperrt.",
+                level = NoticeLevel.Warning,
+                actions = {
+                    Button("Schließen", onClick = {}, variant = ButtonVariant.Quiet)
+                    Button("Android-Einstellungen öffnen", onClick = {}, variant = ButtonVariant.Quiet)
+                },
+            )
+        }
+
+        val close = compose.onNodeWithText("Schließen").getUnclippedBoundsInRoot()
+        val settings = compose.onNodeWithText("Android-Einstellungen öffnen").getUnclippedBoundsInRoot()
+        assertEquals(close.top.value, settings.top.value, 0.5f)
+        assertTrue("the second action sits beside the first: $close vs $settings", settings.left >= close.right)
+    }
+
+    @Test
+    fun `a notice wraps its quiet actions to a second line only when they do not fit`() {
+        render {
+            Box(Modifier.width(120.dp)) {
+                Notice(
+                    text = "Blocked.",
+                    level = NoticeLevel.Warning,
+                    actions = {
+                        Button("Close", onClick = {}, variant = ButtonVariant.Quiet)
+                        Button("Open", onClick = {}, variant = ButtonVariant.Quiet)
+                    },
+                )
+            }
+        }
+
+        val close = compose.onNodeWithText("Close").getUnclippedBoundsInRoot()
+        val open = compose.onNodeWithText("Open").getUnclippedBoundsInRoot()
+        assertTrue("the second action wraps: $close vs $open", open.top >= close.bottom)
     }
 
     @Test

@@ -72,6 +72,17 @@ class ScanScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "de-rDE-w411dp-h891dp-night-xxhdpi")
+    fun `a blocked camera in German lays its two quiet actions in one row`() {
+        render(ScanUiState(error = ScanErrors.CAMERA_BLOCKED), darkTheme = true)
+
+        compose.onNodeWithText("Der Kamerazugriff ist gesperrt", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Schließen").assertIsDisplayed()
+        compose.onNodeWithText("Android-Einstellungen öffnen").assertIsDisplayed()
+        capture("scan_blocked_de_dark.png")
+    }
+
+    @Test
     fun `an offline read is an info notice, not a warning`() {
         render(ScanUiState(error = ErrorCodes.NO_ANSWER))
 

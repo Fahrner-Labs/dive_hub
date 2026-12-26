@@ -352,7 +352,6 @@ private fun ScanSectionHeading(title: String) {
  * settings shortcut. A missing/blocked camera and a picture with no code are warnings, an offline wait is info with
  * the cloud-off shape, and any other failure is danger.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ScanErrorNotice(code: String, onClose: () -> Unit, onOpenSettings: () -> Unit) {
     val offline = code in ScanOfflineErrorCodes
@@ -366,25 +365,14 @@ private fun ScanErrorNotice(code: String, onClose: () -> Unit, onOpenSettings: (
         level = level,
         icon = if (offline) R.drawable.ic_cloud_off else null,
         announce = true,
-        footer = {
-            FlowRow(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
-                verticalArrangement = Arrangement.spacedBy(Spacing.s1),
-            ) {
-                CompositionLocalProvider(
-                    LocalButtonStartEdge provides true,
-                    LocalQuietActionAlignment provides Alignment.CenterStart,
-                ) {
-                    Button(stringResource(R.string.scan_error_dismiss), onClick = onClose, variant = ButtonVariant.Quiet)
-                    if (code == ScanErrors.CAMERA_BLOCKED) {
-                        Button(
-                            stringResource(R.string.scan_open_settings),
-                            onClick = onOpenSettings,
-                            variant = ButtonVariant.Quiet,
-                        )
-                    }
-                }
+        actions = {
+            Button(stringResource(R.string.scan_error_dismiss), onClick = onClose, variant = ButtonVariant.Quiet)
+            if (code == ScanErrors.CAMERA_BLOCKED) {
+                Button(
+                    stringResource(R.string.scan_open_settings),
+                    onClick = onOpenSettings,
+                    variant = ButtonVariant.Quiet,
+                )
             }
         },
     )
