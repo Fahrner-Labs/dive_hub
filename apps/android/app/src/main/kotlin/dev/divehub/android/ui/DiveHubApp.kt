@@ -83,6 +83,8 @@ import dev.divehub.android.ui.dive.DiveDetailRoute
 import dev.divehub.android.ui.dive.DiveDetailViewModel
 import dev.divehub.android.ui.dive.DiveEditScreenRoute
 import dev.divehub.android.ui.dive.DiveEditViewModel
+import dev.divehub.android.ui.gear.GearRoute
+import dev.divehub.android.ui.gear.GearViewModel
 import dev.divehub.android.ui.home.HomeRoute
 import dev.divehub.android.ui.home.HomeViewModel
 import dev.divehub.android.ui.logbook.LogbookRoute
@@ -121,6 +123,7 @@ fun DiveHubApp(
     home: HomeViewModel,
     dive: DiveDetailViewModel,
     tools: ToolsViewModel,
+    gear: GearViewModel,
     gasPlan: GasPlanViewModel,
     lead: LeadEstimateViewModel,
     loadings: LoadingsViewModel,
@@ -173,6 +176,7 @@ fun DiveHubApp(
         home,
         dive,
         tools,
+        gear,
         gasPlan,
         lead,
         loadings,
@@ -187,6 +191,7 @@ fun DiveHubApp(
             home,
             dive,
             tools,
+            gear,
             gasPlan,
             lead,
             loadings,
@@ -208,6 +213,7 @@ fun DiveHubApp(
             home.forget()
             dive.forget()
             tools.forget()
+            gear.forget()
             gasPlan.forget()
             lead.forget()
             loadings.forget()
@@ -272,6 +278,7 @@ private class DiveHubScreens(
     private val home: HomeViewModel,
     private val dive: DiveDetailViewModel,
     private val tools: ToolsViewModel,
+    private val gear: GearViewModel,
     private val gasPlan: GasPlanViewModel,
     private val lead: LeadEstimateViewModel,
     private val loadings: LoadingsViewModel,
@@ -351,6 +358,12 @@ private class DiveHubScreens(
             focusPosition = focusPosition,
             onFocusHandled = onFocusHandled,
         )
+    }
+
+    @Composable
+    override fun gear() {
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        GearRoute(viewModel = gear, userId = state.user?.id)
     }
 
     @Composable

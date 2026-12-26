@@ -7,6 +7,7 @@ import dev.divehub.api.models.DiveListViewDivesItemParticipantsItem
 import dev.divehub.api.models.DiveListViewDivesItemSite
 import dev.divehub.api.models.DiverView
 import dev.divehub.api.models.DiveView
+import dev.divehub.api.models.EquipmentItem
 import dev.divehub.api.models.DiveViewCylindersItem
 import dev.divehub.api.models.DiveViewRecordingsItem
 import dev.divehub.api.models.SiteView
@@ -15,6 +16,7 @@ import dev.divehub.shared.store.Cylinder
 import dev.divehub.shared.store.Dive
 import dev.divehub.shared.store.DiveSite
 import dev.divehub.shared.store.Diver
+import dev.divehub.shared.store.EquipmentItemRow
 import dev.divehub.shared.store.Recording
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -51,6 +53,15 @@ internal fun SiteView.toStore(): DiveSite = DiveSite(
 
 internal fun ApiDiverBodyWeightsGet200ResponseItem.toStore(diverId: String): BodyWeight =
     BodyWeight(diverId = diverId, date = date, kg = kg)
+
+internal fun EquipmentItem.toStore(): EquipmentItemRow = EquipmentItemRow(
+    id = id,
+    diverId = diverId,
+    version = version.toLong(),
+    category = category,
+    equipmentStatus = equipmentStatus,
+    payloadJson = JSON.encodeToString(this),
+)
 
 /**
  * The list pass: what `GET /api/dives` says, before the detail pass fills the rest.

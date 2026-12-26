@@ -9,6 +9,7 @@ import dev.divehub.shared.store.db.Dive as DiveRow
 import dev.divehub.shared.store.db.DiveHubDatabase
 import dev.divehub.shared.store.db.Dive_site
 import dev.divehub.shared.store.db.Diver as DiverRow
+import dev.divehub.shared.store.db.Equipment_item
 import dev.divehub.shared.store.db.Pending_write
 import dev.divehub.shared.store.db.Recording as RecordingRow
 import dev.divehub.shared.store.db.Recording_series
@@ -239,6 +240,24 @@ class DiveStore internal constructor(private val database: DiveHubDatabase) : Us
         queries.upsertBodyWeight(weight.diverId, weight.date, weight.kg)
     }
 
+    fun equipmentItems(): List<EquipmentItemRow> =
+        queries.selectAllEquipmentItems().executeAsList().map(Equipment_item::toModel)
+
+    /** Replace the whole equipment snapshot in one transaction, so items deleted or moved on the server vanish. */
+    fun replaceEquipment(items: List<EquipmentItemRow>) {
+        queries.deleteAllEquipmentItems()
+        items.forEach { item ->
+            queries.upsertEquipmentItem(
+                id = item.id,
+                diverId = item.diverId,
+                version = item.version,
+                category = item.category,
+                equipmentStatus = item.equipmentStatus,
+                payloadJson = item.payloadJson,
+            )
+        }
+    }
+
     fun checkpoint(entity: String, phase: String): SyncCheckpoint? =
         queries.selectCheckpoint(entity, phase).executeAsOneOrNull()?.toModel()
 
@@ -377,6 +396,7 @@ class DiveStore internal constructor(private val database: DiveHubDatabase) : Us
             queries.deleteAllDiveSites()
             queries.deleteAllDivers()
             queries.deleteAllBodyWeights()
+            queries.deleteAllEquipmentItems()
             queries.deleteAllCheckpoints()
             queries.deleteAllSyncState()
             queries.deleteAllPendingWrites()
@@ -521,6 +541,15 @@ private fun DiverRow.toModel() = Diver(
 )
 
 private fun Body_weight.toModel() = BodyWeight(diverId = diverId, date = date, kg = kg)
+
+private fun Equipment_item.toModel() = EquipmentItemRow(
+    id = id,
+    diverId = diverId,
+    version = version,
+    category = category,
+    equipmentStatus = equipmentStatus,
+    payloadJson = payloadJson,
+)
 
 private fun Sync_checkpoint.toModel() = SyncCheckpoint(
     entity = entity,

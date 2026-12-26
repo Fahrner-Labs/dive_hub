@@ -33,6 +33,10 @@ internal data class DiveEditRoute(val id: String)
 @Serializable
 internal data class ToolsRoute(val page: ToolPage = ToolPage.Index)
 
+/** The Gear destination (A-21, F8); read-only, with the account avatar in the top bar. */
+@Serializable
+internal data object GearRoute
+
 @Serializable
 internal data object SettingsRoute
 

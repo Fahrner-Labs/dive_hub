@@ -100,6 +100,17 @@ private fun refreshDiverJson(id: String = "diver-1", name: String = "Ada"): Stri
 
 private fun refreshWeightsJson(): String = """[{"date":"2026-01-01","kg":75.5}]"""
 
+private fun refreshEquipmentJson(
+    id: String = "item-1",
+    diverId: String = "diver-1",
+    version: Int = 1,
+    name: String = "Scubapro MK25 EVO",
+): String =
+    """{"id":"$id","diverId":"$diverId","category":"regulator","name":"$name","maker":null,
+    "model":null,"serial":"8841","purchaseDate":null,"notes":null,"equipmentStatus":"in_use","onEveryDive":false,
+    "inUseFrom":"2026-01-01","inUseUntil":null,"version":$version,"createdAt":"2026-01-01T00:00:00Z",
+    "updatedAt":"2026-01-01T00:00:00Z","deviceId":null,"schedules":[]}"""
+
 private fun refreshSiteJson(id: String = "site-1", name: String = "Reef"): String =
     """{"id":"$id","name":"$name","position":null,"country":"DE","waterBody":null,"description":null,
     "maxDepthM":30,"waterType":"salt","externalIds":[],"version":1,"diveCount":1,"inUse":true,
@@ -165,6 +176,7 @@ private object RefreshData {
     val sites = mutableListOf(refreshSiteJson())
     val details = mutableMapOf("dive-1" to refreshDetailJson())
     val samplePeak = mutableMapOf("recording-dive-1" to 31.4)
+    val equipment = mutableListOf<String>()
     var deletedPages: List<Pair<List<String>, String?>> = emptyList()
 
     /** Whether the fake server answers the change feed (ADR 0083); false models a pre-feed server. */
@@ -192,6 +204,7 @@ private fun resetRefreshData() {
     RefreshData.details["dive-1"] = refreshDetailJson()
     RefreshData.samplePeak.clear()
     RefreshData.samplePeak["recording-dive-1"] = 31.4
+    RefreshData.equipment.clear()
     RefreshData.deletedPages = emptyList()
     RefreshData.feedAvailable = false
     RefreshData.feedEntries.clear()
@@ -240,6 +253,8 @@ private fun refreshRoutes(path: String): RefreshReply = when {
     path.startsWith("/api/sync/changes") -> refreshFeedPage(path)
     path == "/api/divers" -> refreshJson("[${RefreshData.divers.joinToString(",")}]")
     path.startsWith("/api/divers/") && path.endsWith("/body-weights") -> refreshJson(refreshWeightsJson())
+    path.startsWith("/api/divers/") && path.endsWith("/equipment") ->
+        refreshJson(RefreshData.equipment.joinToString(",", "[", "]"))
     path.startsWith("/api/dive-sites?") -> {
         val offset = refreshQuery(path, "offset")?.toInt() ?: 0
         val limit = refreshQuery(path, "limit")?.toInt() ?: 200
@@ -1197,16 +1212,54 @@ class SyncRefreshTest {
         val harness = seededWithFeed()
         RefreshData.feedEntries += FeedEntry("device", "device-1")
         RefreshData.feedEntries += FeedEntry("dive_centre", "centre-1")
+
+        assertEquals(SyncResult.Complete, harness.engine.refresh())
+
+        assertEquals("c2", store.syncState().feedCursor)
+        // Only the feed and the paged derived reads (body weights and equipment, ADR 0083): no entity refetch and
+        // no list page.
+        assertEquals(
+            listOf(
+                "/api/sync/changes?cursor=c0&limit=200",
+                "/api/divers/diver-1/body-weights",
+                "/api/divers/diver-1/equipment",
+            ),
+            harness.paths,
+        )
+    }
+
+    @Test
+    fun `an equipment hint refreshes the equipment snapshot`() = runTest {
+        val harness = seededWithFeed()
         RefreshData.feedEntries += FeedEntry("equipment_item", "item-1")
 
         assertEquals(SyncResult.Complete, harness.engine.refresh())
 
-        assertEquals("c3", store.syncState().feedCursor)
-        // Only the feed and the paged body-weight gap (ADR 0083): no entity refetch and no list page.
+        assertEquals("c1", store.syncState().feedCursor)
         assertEquals(
-            listOf("/api/sync/changes?cursor=c0&limit=200", "/api/divers/diver-1/body-weights"),
+            listOf(
+                "/api/sync/changes?cursor=c0&limit=200",
+                "/api/divers/diver-1/body-weights",
+                "/api/divers/diver-1/equipment",
+            ),
             harness.paths,
         )
+    }
+
+    @Test
+    fun `a drain without an equipment hint refreshes the equipment snapshot`() = runTest {
+        RefreshData.equipment += refreshEquipmentJson()
+        val harness = seededWithFeed()
+        assertEquals(listOf("item-1"), store.equipmentItems().map { it.id })
+        harness.paths.clear()
+
+        RefreshData.equipment[0] = refreshEquipmentJson(version = 2, name = "Serviced regulator")
+        assertEquals(SyncResult.Complete, harness.engine.refresh())
+
+        val stored = store.equipmentItems().single()
+        assertEquals(2L, stored.version)
+        assertTrue(stored.payloadJson.contains("Serviced regulator"))
+        assertTrue(harness.paths.contains("/api/divers/diver-1/equipment"))
     }
 
     @Test

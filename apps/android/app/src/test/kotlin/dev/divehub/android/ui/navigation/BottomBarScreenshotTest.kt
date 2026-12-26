@@ -84,6 +84,12 @@ class BottomBarScreenshotTest {
     }
 
     @Test
+    fun `gear selected`() {
+        render(AppTab.Gear)
+        capture("bottom_bar_gear.png")
+    }
+
+    @Test
     fun `five destination layout frame only, icons follow icons_md`() {
         compose.setContent {
             DiveHubTheme(darkTheme = false) {
@@ -131,7 +137,7 @@ class BottomBarScreenshotTest {
 
     @Test
     @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
-    fun `the shipped three-item bar at 320 dp and 200 percent in German`() {
+    fun `the shipped four-item bar at 320 dp and 200 percent in German`() {
         compose.setContent {
             DiveHubTheme(darkTheme = false) {
                 val density = LocalDensity.current

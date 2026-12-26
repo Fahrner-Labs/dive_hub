@@ -94,6 +94,15 @@ CREATE TABLE diver (
     payloadJson TEXT NOT NULL DEFAULT '{}'
 );
 
+CREATE TABLE equipment_item (
+    id TEXT NOT NULL PRIMARY KEY,
+    diverId TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    category TEXT NOT NULL,
+    equipmentStatus TEXT NOT NULL,
+    payloadJson TEXT NOT NULL DEFAULT '{}'
+);
+
 CREATE TABLE body_weight (
     diverId TEXT NOT NULL,
     date TEXT NOT NULL,
@@ -351,6 +360,19 @@ INSERT OR REPLACE INTO body_weight(diverId, date, kg) VALUES (:diverId, :date, :
 
 deleteAllBodyWeights:
 DELETE FROM body_weight;
+
+selectAllEquipmentItems:
+SELECT * FROM equipment_item ORDER BY id;
+
+upsertEquipmentItem:
+INSERT OR REPLACE INTO equipment_item(
+    id, diverId, version, category, equipmentStatus, payloadJson
+) VALUES (
+    :id, :diverId, :version, :category, :equipmentStatus, :payloadJson
+);
+
+deleteAllEquipmentItems:
+DELETE FROM equipment_item;
 
 selectCheckpoint:
 SELECT * FROM sync_checkpoint WHERE entity = ? AND phase = ?;

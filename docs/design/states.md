@@ -62,13 +62,20 @@ disabled reason uses the row's width (at most two lines) with the quiet reason o
 navigation-bar inset stay for the D1 device pass. FAH-830 gave the focus ring a 3 dp vertical inset so it clears the
 icon; the grey tile behind it is the ripple state layer, not a selected pill.
 
-**Implemented in T1 (FAH-793).** The bottom bar ships the three destinations that exist (Home, Logbook, Plan) on the
-five-item-capable component; Places and Gear join with S8 (Q10, no empty destination). Home is the start destination
-and shows the bar, and every shipped bar destination is reachable directly from it. Goldens `bottom_bar_home.png`,
-`bottom_bar_home_dark.png`, `bottom_bar_logbook.png`, `bottom_bar_logbook_dark.png`, `bottom_bar_plan.png`,
-`bottom_bar_focus.png`, `bottom_bar_five.png` (five-item-capable layout), `bottom_bar_narrow_2x_de.png` (the shipped
-bar at 320 dp 2.0× in German, using the string resources), `bottom_bar_scrolled_1x.png` and
-`bottom_bar_scrolled_2x.png`.
+**Implemented in T1 (FAH-793).** The bottom bar ships the destinations that exist on the five-item-capable
+component; Gear joined in S8b (FAH-795, fourth shipped destination), and Places joins with S8a (Q10, no empty
+destination). Home is the start destination and shows the bar, and every shipped bar destination is reachable
+directly from it. Goldens `bottom_bar_home.png`, `bottom_bar_home_dark.png`, `bottom_bar_logbook.png`,
+`bottom_bar_logbook_dark.png`, `bottom_bar_plan.png`, `bottom_bar_gear.png`, `bottom_bar_focus.png`,
+`bottom_bar_five.png` (five-item-capable layout), `bottom_bar_narrow_2x_de.png` (the shipped four-item bar at
+320 dp 2.0× in German, using the string resources), `bottom_bar_scrolled_1x.png` and `bottom_bar_scrolled_2x.png`.
+
+**Implemented in S8b (FAH-795).** Gear (A-21) adds the Gear destination's states: mixed/default, due soon, all
+clear, several Divers (filter chips), past gear, loading (segment + skeleton rows after 150 ms), empty (no button),
+never loaded (offline, disabled Try again with its reason), error (Try again), offline cached (line with the sync
+time) and long text; goldens `gear_mixed_light`, `gear_mixed_dark`, `gear_soon`, `gear_allok`, `gear_multi`,
+`gear_retired`, `gear_loading`, `gear_empty`, `gear_never`, `gear_error`, `gear_offline`, `gear_long`,
+`gear_de_narrow_2x` and `gear_de` (German at normal width with an overdue and a due-soon row).
 
 **Implemented in K4 (FAH-755).** `DiveHubTopBar` fills row 3 in code and its states are captured in the goldens
 `top_bar_default.png`, `top_bar_default_dark.png`, `top_bar_focus.png`, `top_bar_pressed.png`,

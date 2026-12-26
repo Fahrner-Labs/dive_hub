@@ -1022,4 +1022,85 @@
         <item quantity="one">%1$d more service is due.</item>
         <item quantity="other">%1$d more services are due.</item>
     </plurals>
+
+    <string name="gear_title">Gear</string>
+    <string name="gear_loading">Loading</string>
+    <string name="gear_retry">Try again</string>
+    <string name="gear_needs_connection">Needs a connection.</string>
+    <string name="gear_tab_in_use">In use</string>
+    <string name="gear_tab_past">Past gear</string>
+    <string name="gear_serial">Serial %1$s</string>
+    <string name="gear_reason_month">due %1$s</string>
+    <string name="gear_reason_annual_due">annual service due %1$s</string>
+    <string name="gear_reason_service_due">service due %1$s</string>
+    <string name="gear_reason_and_last">%1$s and %2$s</string>
+    <string name="gear_reason_earlier_two">%1$s (the earlier of the two counts)</string>
+    <string name="gear_reason_earlier_more">%1$s (the earlier of the counts)</string>
+    <string name="gear_status_overdue">Overdue</string>
+    <string name="gear_status_due">Due</string>
+    <string name="gear_status_soon">Due soon</string>
+    <string name="gear_status_ok">Service up to date</string>
+    <string name="gear_status_none">No service schedule</string>
+    <string name="gear_summary_ok">No service due.</string>
+    <string name="gear_summary_overdue_body">Overdue: %1$s.</string>
+    <string name="gear_summary_due_body">Due: %1$s.</string>
+    <string name="gear_empty_title">No gear yet</string>
+    <string name="gear_empty_body">Gear you add in Dive Hub on the web shows here, with its service dates.</string>
+    <string name="gear_never_title">Offline. Nothing loaded yet.</string>
+    <string name="gear_never_body">Gear loads with your first sync. Connect to start it.</string>
+    <string name="gear_error_title">Gear could not be loaded.</string>
+    <string name="gear_error_body">Check the connection and try again.</string>
+    <string name="gear_offline_from">Offline · showing gear from %1$s</string>
+    <string name="gear_date_pattern">d MMM yyyy</string>
+    <string name="gear_sold_date">Sold %1$s</string>
+    <string name="gear_retired_date">Retired %1$s</string>
+    <string name="gear_lost_date">Lost %1$s</string>
+    <string name="gear_sold">Sold</string>
+    <string name="gear_retired">Retired</string>
+    <string name="gear_lost">Lost</string>
+    <string name="gear_category_regulator">Regulators</string>
+    <string name="gear_category_bcd">BCDs</string>
+    <string name="gear_category_wing">Wings</string>
+    <string name="gear_category_backplate">Backplates</string>
+    <string name="gear_category_cylinder">Cylinders</string>
+    <string name="gear_category_drysuit">Drysuits</string>
+    <string name="gear_category_wetsuit">Wetsuits</string>
+    <string name="gear_category_dive_computer">Dive computers</string>
+    <string name="gear_category_transmitter">Transmitters</string>
+    <string name="gear_category_light">Lights</string>
+    <string name="gear_category_camera">Cameras</string>
+    <string name="gear_category_fins">Fins</string>
+    <string name="gear_category_other">Other</string>
+    <plurals name="gear_reason_dives_of">
+        <item quantity="one">%1$d of %2$d dive</item>
+        <item quantity="other">%1$d of %2$d dives</item>
+    </plurals>
+    <plurals name="gear_reason_dives_reached">
+        <item quantity="one">%1$d dive reached</item>
+        <item quantity="other">%1$d dives reached</item>
+    </plurals>
+    <plurals name="gear_reason_hours_of">
+        <item quantity="one">%1$s of %2$s hour</item>
+        <item quantity="other">%1$s of %2$s hours</item>
+    </plurals>
+    <plurals name="gear_reason_hours_reached">
+        <item quantity="one">%1$s hour reached</item>
+        <item quantity="other">%1$s hours reached</item>
+    </plurals>
+    <plurals name="gear_summary_danger_title">
+        <item quantity="one">%1$d item needs service</item>
+        <item quantity="other">%1$d items need service</item>
+    </plurals>
+    <plurals name="gear_summary_warning_title">
+        <item quantity="one">%1$d item due soon</item>
+        <item quantity="other">%1$d items due soon</item>
+    </plurals>
+    <plurals name="gear_summary_more_soon">
+        <item quantity="one">%1$d more is due soon.</item>
+        <item quantity="other">%1$d more are due soon.</item>
+    </plurals>
+    <plurals name="gear_summary_warning_body">
+        <item quantity="one">Service it before your next trip.</item>
+        <item quantity="other">Service them before your next trip.</item>
+    </plurals>
 </resources>

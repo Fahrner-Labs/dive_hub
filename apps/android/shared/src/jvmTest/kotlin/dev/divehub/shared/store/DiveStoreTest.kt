@@ -53,10 +53,29 @@ class DiveStoreTest {
     )
 
     @Test
+    fun `equipment items round trip and are wiped with the User's data`() {
+        val store = newStore()
+        val row = EquipmentItemRow(
+            id = "item-1",
+            diverId = "diver-1",
+            version = 2,
+            category = "regulator",
+            equipmentStatus = "in_use",
+            payloadJson = """{"id":"item-1"}""",
+        )
+
+        store.replaceEquipment(listOf(row))
+        assertEquals(listOf(row), store.equipmentItems())
+
+        store.wipe()
+        assertTrue(store.equipmentItems().isEmpty())
+    }
+
+    @Test
     fun `schema has every table`() {
         assertEquals(
             setOf(
-                "body_weight", "cylinder", "diagnosticEntry", "dive", "dive_site", "diver", "pending_write",
+                "body_weight", "cylinder", "diagnosticEntry", "dive", "dive_site", "diver", "equipment_item", "pending_write",
                 "recording", "recording_series", "scan_result", "sync_checkpoint", "sync_state",
             ),
             DiveHubDatabase.allTableNames().toSet(),
@@ -480,7 +499,7 @@ class DiveStoreTest {
 
     @Test
     fun `migration from v1 adds the API payload columns and keeps the store usable`() {
-        assertEquals(6L, DiveStore.schemaVersion)
+        assertEquals(7L, DiveStore.schemaVersion)
         assertContains(DiveHubDatabase.allTableNames(), "sync_checkpoint")
         assertContains(DiveHubDatabase.allTableNames(), "scan_result")
 

@@ -1021,4 +1021,85 @@
         <item quantity="one">%1$d weitere Wartung ist fällig.</item>
         <item quantity="other">%1$d weitere Wartungen sind fällig.</item>
     </plurals>
+
+    <string name="gear_title">Ausrüstung</string>
+    <string name="gear_loading">Wird geladen</string>
+    <string name="gear_retry">Erneut versuchen</string>
+    <string name="gear_needs_connection">Benötigt eine Verbindung.</string>
+    <string name="gear_tab_in_use">Aktiv</string>
+    <string name="gear_tab_past">Früheres</string>
+    <string name="gear_serial">Seriennr. %1$s</string>
+    <string name="gear_reason_month">fällig %1$s</string>
+    <string name="gear_reason_annual_due">Jahreswartung fällig %1$s</string>
+    <string name="gear_reason_service_due">Wartung fällig %1$s</string>
+    <string name="gear_reason_and_last">%1$s und %2$s</string>
+    <string name="gear_reason_earlier_two">%1$s (der frühere Wert zählt)</string>
+    <string name="gear_reason_earlier_more">%1$s (der frühere Wert zählt)</string>
+    <string name="gear_status_overdue">Überfällig</string>
+    <string name="gear_status_due">Fällig</string>
+    <string name="gear_status_soon">Bald fällig</string>
+    <string name="gear_status_ok">Wartung aktuell</string>
+    <string name="gear_status_none">Kein Wartungsplan</string>
+    <string name="gear_summary_ok">Keine Wartung fällig.</string>
+    <string name="gear_summary_overdue_body">Überfällig: %1$s.</string>
+    <string name="gear_summary_due_body">Fällig: %1$s.</string>
+    <string name="gear_empty_title">Noch keine Ausrüstung</string>
+    <string name="gear_empty_body">Ausrüstung, die du in Dive Hub im Web anlegst, erscheint hier mit ihren Wartungsterminen.</string>
+    <string name="gear_never_title">Offline. Noch nichts geladen.</string>
+    <string name="gear_never_body">Ausrüstung lädt mit der ersten Synchronisierung. Verbinde dich, um sie zu starten.</string>
+    <string name="gear_error_title">Ausrüstung konnte nicht geladen werden.</string>
+    <string name="gear_error_body">Prüfe die Verbindung und versuche es erneut.</string>
+    <string name="gear_offline_from">Offline · Ausrüstung vom %1$s</string>
+    <string name="gear_date_pattern">d. MMM yyyy</string>
+    <string name="gear_sold_date">Verkauft %1$s</string>
+    <string name="gear_retired_date">Ausgemustert %1$s</string>
+    <string name="gear_lost_date">Verloren %1$s</string>
+    <string name="gear_sold">Verkauft</string>
+    <string name="gear_retired">Ausgemustert</string>
+    <string name="gear_lost">Verloren</string>
+    <string name="gear_category_regulator">Atemregler</string>
+    <string name="gear_category_bcd">Tarierjackets</string>
+    <string name="gear_category_wing">Wings</string>
+    <string name="gear_category_backplate">Backplates</string>
+    <string name="gear_category_cylinder">Flaschen</string>
+    <string name="gear_category_drysuit">Trockentauchanzüge</string>
+    <string name="gear_category_wetsuit">Nassanzüge</string>
+    <string name="gear_category_dive_computer">Tauchcomputer</string>
+    <string name="gear_category_transmitter">Sender</string>
+    <string name="gear_category_light">Lampen</string>
+    <string name="gear_category_camera">Kameras</string>
+    <string name="gear_category_fins">Flossen</string>
+    <string name="gear_category_other">Sonstiges</string>
+    <plurals name="gear_reason_dives_of">
+        <item quantity="one">%1$d von %2$d Tauchgang</item>
+        <item quantity="other">%1$d von %2$d Tauchgängen</item>
+    </plurals>
+    <plurals name="gear_reason_dives_reached">
+        <item quantity="one">%1$d Tauchgang erreicht</item>
+        <item quantity="other">%1$d Tauchgänge erreicht</item>
+    </plurals>
+    <plurals name="gear_reason_hours_of">
+        <item quantity="one">%1$s von %2$s Stunde</item>
+        <item quantity="other">%1$s von %2$s Stunden</item>
+    </plurals>
+    <plurals name="gear_reason_hours_reached">
+        <item quantity="one">%1$s Stunde erreicht</item>
+        <item quantity="other">%1$s Stunden erreicht</item>
+    </plurals>
+    <plurals name="gear_summary_danger_title">
+        <item quantity="one">%1$d Teil braucht Wartung</item>
+        <item quantity="other">%1$d Teile brauchen Wartung</item>
+    </plurals>
+    <plurals name="gear_summary_warning_title">
+        <item quantity="one">%1$d Teil bald fällig</item>
+        <item quantity="other">%1$d Teile bald fällig</item>
+    </plurals>
+    <plurals name="gear_summary_more_soon">
+        <item quantity="one">%1$d weitere ist bald fällig.</item>
+        <item quantity="other">%1$d weitere sind bald fällig.</item>
+    </plurals>
+    <plurals name="gear_summary_warning_body">
+        <item quantity="one">Lass es vor deiner nächsten Reise warten.</item>
+        <item quantity="other">Lass sie vor deiner nächsten Reise warten.</item>
+    </plurals>
 </resources>

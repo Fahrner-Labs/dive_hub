@@ -7,6 +7,7 @@ import dev.divehub.api.models.DiveDetailsListView
 import dev.divehub.api.models.DiveListView
 import dev.divehub.api.models.DiverView
 import dev.divehub.api.models.DiveView
+import dev.divehub.api.models.EquipmentItem
 import dev.divehub.api.models.RecordingSamplesView
 import dev.divehub.api.models.SiteView
 import dev.divehub.shared.ApiClient
@@ -348,6 +349,7 @@ class SyncEngine(
     private suspend fun syncMeta(now: String) {
         syncDivers(now)
         syncBodyWeights(now)
+        refreshEquipment(now, skipIfDone = true)
         syncDiveSites(now)
         syncDives(now)
     }
@@ -623,8 +625,11 @@ class SyncEngine(
             cursor = page.cursor
             if (page.events.size < FEED_PAGE_SIZE) break
         }
-        // Body weights have no feed events in v1 (ADR 0083, known gap); the paged read keeps them current.
+        // Body weights have no feed events in v1 (ADR 0083, known gap); the paged read keeps them current. Equipment
+        // is refreshed on every drain too: its due state is derived from dives, hours and service records, which do
+        // not emit an equipment_item revision.
         refreshBodyWeights(now)
+        refreshEquipment(now)
         // A Dive's list row carries what its detail does not (findings, the profile sketch, Waiting pushes), so refresh
         // page one once per drain that touched a Dive — the freshness the hint path had, for one request.
         if (diveEvents) refreshDiveListPageOne(now)
@@ -662,11 +667,12 @@ class SyncEngine(
                 }
                 // A Recording lives inside its Dive's detail; refetch the parent when the store already holds it. One
                 // it does not hold arrives with the Dive's own event. A revision may have rewritten its samples even
-                // when the Dive's detail is unchanged, so its profiles are stale either way. Device, centre and
-                // equipment rows are not part of this store in v1, so their hints are ignored.
+                // when the Dive's detail is unchanged, so its profiles are stale either way.
                 "recording" -> store.recordingIncludingDeleted(event.entityId)?.let {
                     fetchAndStoreDetail(it.diveId, now, recordingRevised = true)
                 }
+                // Equipment items are refetched per Diver on every drain, so their hints add nothing; device and
+                // centre rows are not part of this store in v1 and their hints are ignored too.
                 else -> Unit
             }
         }
@@ -701,6 +707,7 @@ class SyncEngine(
     private suspend fun refreshInternal(now: String) {
         refreshDivers(now)
         refreshBodyWeights(now)
+        refreshEquipment(now)
         refreshDiveSites(now)
         refreshDives(now)
         // Tombstones before the new details: a Dive deleted meanwhile must not be fetched as if it were new.
@@ -733,6 +740,23 @@ class SyncEngine(
                     checkpoint(ENTITY_BODY_WEIGHTS, PHASE_META, diver.id, next.toLong(), next >= divers.size, now),
                 )
             }
+        }
+    }
+
+    /**
+     * Every managed Diver's equipment items, so the Gear screen reads them from the store online or offline. The
+     * server computes due state from dives, hours and service records, none of which write an `equipment_item`
+     * feed event, so the drain refreshes the whole snapshot every time and [skipIfDone] only serves the paged
+     * bootstrap phase.
+     */
+    private suspend fun refreshEquipment(now: String, skipIfDone: Boolean = false) {
+        if (skipIfDone && store.checkpoint(ENTITY_EQUIPMENT, PHASE_META)?.done == true) return
+        val items = store.divers().flatMap { diver ->
+            fetchJson<List<EquipmentItem>>("/api/divers/${diver.id.encodeURLParameter()}/equipment")
+        }
+        store.transaction {
+            store.replaceEquipment(items.map { it.toStore() })
+            store.saveCheckpoint(checkpoint(ENTITY_EQUIPMENT, PHASE_META, cursor = null, pageOffset = null, done = true, now = now))
         }
     }
 
@@ -934,6 +958,7 @@ class SyncEngine(
         const val PHASE_PROFILES = "profiles"
         const val ENTITY_DIVERS = "divers"
         const val ENTITY_BODY_WEIGHTS = "body_weights"
+        const val ENTITY_EQUIPMENT = "equipment"
         const val ENTITY_DIVE_SITES = "dive_sites"
         const val ENTITY_DIVES = "dives"
         const val ENTITY_DIVE_DETAILS = "dive_details"

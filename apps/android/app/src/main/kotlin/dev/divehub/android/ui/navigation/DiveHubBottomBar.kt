@@ -82,6 +82,7 @@ internal enum class AppTab(
     Home(R.string.home_title, R.drawable.ic_house),
     Logbook(R.string.logbook_title, R.drawable.ic_book),
     Plan(R.string.tools_title, R.drawable.ic_wrench),
+    Gear(R.string.gear_title, R.drawable.ic_backpack),
 }
 
 /** One destination in [DiveHubBottomBar]; the bar is built for five and ships only the places that exist (Q10). */
