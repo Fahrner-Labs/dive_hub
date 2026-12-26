@@ -206,7 +206,7 @@ its reason as text, `Skeleton` rows after 150 ms with the segment and search kep
 button (and with a quiet Clear search in the no-match block), the offline sync line and the first-sync spinner with the
 6 dp `ProgressBar` over rows already held. Kit additions: `Segment` takes `fullWidth` and shrinks its labels on one
 line at large text, `SearchField` shrinks its placeholder on one line, and `EmptyTile` may omit its action. The shared read store gains `dive_centre` (schema v7, migration `6.sqm`) and the full sync caches Dive sites
-and Dive centres. Goldens `places_*` (17). Register row A-20 stays `old` until the running-app critique (D8).
+and Dive centres. Goldens `places_*` (17). Register row A-20 is `kit` after the design review compared the FAH-945 running-app captures with the F8 frame side by side and found them equal.
 
 ## Added by the F4 frames (Dive edit, [FAH-767](/FAH/issues/FAH-767), approved)
 
