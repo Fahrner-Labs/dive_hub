@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
+import dev.divehub.android.ui.components.ButtonRingSpace
 import dev.divehub.shared.ErrorCodes
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -220,7 +222,30 @@ class OnboardingScreenTest {
         compose.onAllNodes(hasSetTextAction()).assertCountEquals(0)
     }
 
+    @Test
+    fun `the instance continue button and its reason sit on the field edges`() {
+        renderInstance(checking = false, error = null)
+
+        assertButtonAndReasonSpanFields("Continue", "Enter the address to continue.")
+    }
+
+    @Test
+    fun `the sign in button and its reason sit on the field edges`() {
+        renderSignIn(Reachability.Reachable)
+
+        assertButtonAndReasonSpanFields("Sign in", "Enter your e-mail and password.")
+    }
+
     private fun signInButton() = compose.onNode(hasText("Sign in") and hasClickAction())
+
+    private fun assertButtonAndReasonSpanFields(label: String, reason: String) {
+        val field = compose.onAllNodes(hasSetTextAction())[0].getUnclippedBoundsInRoot()
+        val button = compose.onNode(hasText(label) and hasClickAction()).getUnclippedBoundsInRoot()
+        assertEquals("$label visible left edge", field.left.value, (button.left + ButtonRingSpace).value, 1f)
+        assertEquals("$label visible right edge", field.right.value, (button.right - ButtonRingSpace).value, 1f)
+        val why = compose.onNodeWithText(reason).getUnclippedBoundsInRoot()
+        assertEquals("$label reason left edge", field.left.value, why.left.value, 1f)
+    }
 
     private fun renderInstance(
         checking: Boolean,
