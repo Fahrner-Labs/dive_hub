@@ -123,6 +123,9 @@ private fun ButtonSpinner(color: Color, contentDescription: String) {
 /** The target's 48 dp includes the 2 dp offset plus 2 dp focus ring around the 40 dp look. */
 internal val ButtonRingSpace = 4.dp
 
+/** The content's vertical padding inside the look, above and below the label. */
+internal val ButtonVerticalPadding = 10.dp
+
 /**
  * The natural width a dialog action button takes before its label has to wrap: its label, the leading spinner when
  * pending, the ring space and the variant's horizontal padding, never below the 48 dp target. [Dialog] uses the same
@@ -379,7 +382,7 @@ private fun ButtonBox(
     val loadingLabel = stringResource(R.string.loading)
     val shape = RoundedCornerShape(Radius.control)
     val horizontalPadding = if (small || variant == ButtonVariant.Quiet) QuietHorizontalPadding else ButtonHorizontalPadding
-    val contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 10.dp)
+    val contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = ButtonVerticalPadding)
     val labelStyle = if (small) DiveHubText.label.copy(fontSize = 13.sp, lineHeight = 16.sp) else DiveHubText.label
     val arrangement = when {
         variant != ButtonVariant.Quiet -> Arrangement.Center
