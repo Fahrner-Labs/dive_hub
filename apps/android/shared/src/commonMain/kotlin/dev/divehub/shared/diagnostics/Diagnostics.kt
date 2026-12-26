@@ -10,8 +10,8 @@ import dev.divehub.shared.NoAnswerException
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
 import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
-import kotlinx.datetime.Instant
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 

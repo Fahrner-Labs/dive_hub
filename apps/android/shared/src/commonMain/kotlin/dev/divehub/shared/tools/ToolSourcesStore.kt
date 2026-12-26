@@ -14,7 +14,7 @@ import dev.divehub.shared.store.Cylinder
 import dev.divehub.shared.store.Dive
 import dev.divehub.shared.store.DiveStore
 import dev.divehub.shared.store.Recording
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlinx.serialization.json.Json
 
 private const val SAC_LOOKBACK_DIVES = 100

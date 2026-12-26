@@ -131,6 +131,7 @@ import dev.divehub.shared.tools.temperatureFromDisplay
 import dev.divehub.shared.tools.temperatureIn
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import java.time.format.DateTimeFormatter
@@ -1430,17 +1431,7 @@ private fun DateDialog(
         confirmText = stringResource(R.string.dive_edit_set),
         onConfirm = {
             picker.selectedDateMillis?.let { millis ->
-                val picked = kotlin.time.Instant.fromEpochMilliseconds(millis)
-                    .toLocalDateTime(TimeZone.UTC)
-                onSet(
-                    LocalDateTime(
-                        picked.year,
-                        picked.monthNumber,
-                        picked.dayOfMonth,
-                        local.hour,
-                        local.minute,
-                    ),
-                )
+                onSet(pickedDate(millis, local))
             }
             onDismiss()
         },
@@ -1485,15 +1476,7 @@ private fun TimeDialog(
         confirmEnabled = valid,
         onConfirm = {
             if (hour != null && minute != null && valid) {
-                onSet(
-                    LocalDateTime(
-                        local.year,
-                        local.monthNumber,
-                        local.dayOfMonth,
-                        hour,
-                        minute,
-                    ),
-                )
+                onSet(localWithTime(local, hour, minute))
                 onDismiss()
             }
         },
@@ -1570,11 +1553,19 @@ private fun kitDatePickerColors(): DatePickerColors {
     )
 }
 
-private fun dateHeadline(millis: Long, context: android.content.Context): String {
+internal fun pickedDate(millis: Long, local: LocalDateTime): LocalDateTime {
+    val picked = kotlin.time.Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC)
+    return LocalDateTime(picked.year, picked.month.number, picked.day, local.hour, local.minute)
+}
+
+internal fun localWithTime(local: LocalDateTime, hour: Int, minute: Int): LocalDateTime =
+    LocalDateTime(local.year, local.month.number, local.day, hour, minute)
+
+internal fun dateHeadline(millis: Long, context: android.content.Context): String {
     val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
     val pattern = context.getString(R.string.dive_edit_date_headline_pattern)
     val date = kotlin.time.Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC)
-    return java.time.LocalDateTime.of(date.year, date.monthNumber, date.dayOfMonth, 0, 0)
+    return java.time.LocalDateTime.of(date.year, date.month.number, date.day, 0, 0)
         .format(DateTimeFormatter.ofPattern(pattern, locale))
 }
 
@@ -2010,18 +2001,18 @@ private enum class SuitType(
     DRYSUIT("drysuit", R.string.tools_suit_drysuit, true, false),
 }
 
-private fun dateText(local: LocalDateTime, context: android.content.Context): String {
+internal fun dateText(local: LocalDateTime, context: android.content.Context): String {
     val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
     val pattern = context.getString(R.string.dive_edit_date_pattern)
     return java.time.LocalDateTime
-        .of(local.year, local.monthNumber, local.dayOfMonth, local.hour, local.minute)
+        .of(local.year, local.month.number, local.day, local.hour, local.minute)
         .format(DateTimeFormatter.ofPattern(pattern, locale))
 }
 
-private fun timeText(local: LocalDateTime, context: android.content.Context): String {
+internal fun timeText(local: LocalDateTime, context: android.content.Context): String {
     val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
     val pattern = context.getString(R.string.dive_edit_time_pattern)
     return java.time.LocalDateTime
-        .of(local.year, local.monthNumber, local.dayOfMonth, local.hour, local.minute)
+        .of(local.year, local.month.number, local.day, local.hour, local.minute)
         .format(DateTimeFormatter.ofPattern(pattern, locale))
 }

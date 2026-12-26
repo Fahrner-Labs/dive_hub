@@ -125,7 +125,7 @@ class AppContainer(context: Context) {
                 withContext(Dispatchers.IO) { diveStore.queuedWriteCount() }
         },
         // Push's row goes with the session (ADR 0085); removing it before the token is cleared keeps it possible.
-        onSessionEnding = { if (this::pushController.isInitialized) pushController.unregister() },
+        onSessionEnding = { pushController.unregister() },
     )
 
     /**
@@ -176,7 +176,7 @@ class AppContainer(context: Context) {
 
     private val pushPreferences = PushPreferences(application)
     private val firebase = FirebaseRuntime(application, pushPreferences)
-    private lateinit var pushController: PushController
+    private val pushController: PushController
 
     /** The push lifecycle: runtime Firebase config, token registration and the permission request (ADR 0085). */
     internal val push: PushController get() = pushController

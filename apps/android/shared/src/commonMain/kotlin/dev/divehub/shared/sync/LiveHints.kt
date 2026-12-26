@@ -3,7 +3,8 @@ package dev.divehub.shared.sync
 import dev.divehub.shared.ApiClient
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.isSuccess
-import io.ktor.utils.io.readUTF8Line
+import io.ktor.utils.io.LineEnding
+import io.ktor.utils.io.readLine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.Serializable
@@ -43,7 +44,7 @@ class SseLiveHints(
             var event = ""
             var connected = false
             while (true) {
-                val line = channel.readUTF8Line() ?: break
+                val line = channel.readLine(LineEnding.Lenient) ?: break
                 if (!connected) {
                     connected = true
                     emit(LiveEvent.Connected)

@@ -72,7 +72,14 @@ internal class FirebaseRuntime(
         }
     }
 
-    /** The current FCM token through the stored instance's app, or why it could not be obtained. */
+    /**
+     * The current FCM token through the stored instance's app, or why it could not be obtained.
+     *
+     * firebase-messaging 26.0.2 (BoM 35.2.0) deprecates `token` in favour of the Firebase Installation ID
+     * `register()`/`onRegistered` flow; that identifier and server contract differ, so keep the token path until the
+     * push registration moves to FID.
+     */
+    @Suppress("DEPRECATION")
     override suspend fun token(): TokenResult {
         if (initialize() != FirebaseStart.Ready) return TokenResult.NotReady
         return try {
