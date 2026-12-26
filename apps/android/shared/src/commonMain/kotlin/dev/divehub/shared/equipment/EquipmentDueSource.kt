@@ -44,6 +44,8 @@ class EquipmentDueSource(
     private var job: Job? = null
     private var epoch = 0L
 
+    internal var onBeforeStart: (() -> Unit)? = null
+
     private inline fun <T> withLock(block: () -> T): T {
         while (!lock.compareAndSet(0, 1)) {
         }
@@ -68,7 +70,7 @@ class EquipmentDueSource(
         }
         var started: Job? = null
         withLock {
-            if (job?.isActive == true) return
+            if (job?.isCompleted == false) return
             val myEpoch = epoch
             _state.update { it.copy(loading = true, error = false) }
             val newJob = scope.launch(start = CoroutineStart.LAZY) {
@@ -94,6 +96,7 @@ class EquipmentDueSource(
             job = newJob
             started = newJob
         }
+        onBeforeStart?.invoke()
         started?.start()
     }
 

@@ -104,6 +104,34 @@ class EquipmentDueSourceThreadingTest {
     }
 
     @Test
+    fun `a second refresh in the hand-off window before start still starts one request`() {
+        val requests = AtomicInteger(0)
+        val inWindow = CountDownLatch(1)
+        val releaseStart = CountDownLatch(1)
+        val source = EquipmentDueSource(
+            fetchDue = { requests.incrementAndGet(); due(1) },
+            offline = MutableStateFlow(false),
+            scope = CoroutineScope(Dispatchers.Unconfined),
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+        source.onBeforeStart = {
+            inWindow.countDown()
+            releaseStart.await()
+        }
+
+        val first = thread { source.refresh() }
+        assertTrue(inWindow.await(5, TimeUnit.SECONDS))
+        source.refresh()
+        releaseStart.countDown()
+        first.join(5_000)
+
+        assertFalse(first.isAlive)
+        assertEquals(1, requests.get())
+        assertEquals(1, source.state.value.due.size)
+        assertTrue(source.state.value.loaded)
+    }
+
+    @Test
     fun `forget from another thread while a fetch is in flight leaves the list cleared`() = runTest {
         val answer = CompletableDeferred<List<EquipmentDue>>()
         val source = EquipmentDueSource(
