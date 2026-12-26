@@ -1070,6 +1070,7 @@
     </plurals>
 
     <string name="gear_title">Ausrüstung</string>
+    <string name="gear_bar_label">Material</string>
     <string name="gear_loading">Wird geladen</string>
     <string name="gear_retry">Erneut versuchen</string>
     <string name="gear_needs_connection">Benötigt eine Verbindung.</string>

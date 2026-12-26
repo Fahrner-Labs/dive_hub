@@ -1071,6 +1071,7 @@
     </plurals>
 
     <string name="gear_title">Gear</string>
+    <string name="gear_bar_label">Gear</string>
     <string name="gear_loading">Loading</string>
     <string name="gear_retry">Try again</string>
     <string name="gear_needs_connection">Needs a connection.</string>

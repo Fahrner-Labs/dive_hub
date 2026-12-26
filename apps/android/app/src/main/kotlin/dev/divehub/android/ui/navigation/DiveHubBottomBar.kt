@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,12 +80,14 @@ private val BottomBarLabelSelected = BottomBarLabel.copy(fontWeight = FontWeight
 internal enum class AppTab(
     @param:StringRes val title: Int,
     @param:DrawableRes val icon: Int,
+    /** A shorter label for the bar when the full [title] does not fit at 320 dp and 2.0×; [title] stays for TalkBack. */
+    @param:StringRes val barLabel: Int? = null,
 ) {
     Home(R.string.home_title, R.drawable.ic_house),
     Logbook(R.string.logbook_title, R.drawable.ic_book),
     Plan(R.string.tools_title, R.drawable.ic_wrench),
     Places(R.string.places_title, R.drawable.ic_map_pin),
-    Gear(R.string.gear_title, R.drawable.ic_backpack),
+    Gear(R.string.gear_title, R.drawable.ic_backpack, R.string.gear_bar_label),
 }
 
 /** One destination in [DiveHubBottomBar]; the bar is built for five and ships only the places that exist (Q10). */
@@ -93,6 +97,7 @@ internal data class BottomBarItem(
     val selected: Boolean,
     val onClick: () -> Unit,
     val interactionSource: MutableInteractionSource? = null,
+    val contentDescription: String? = null,
 )
 
 /**
@@ -107,11 +112,13 @@ internal fun DiveHubBottomBar(
     modifier: Modifier = Modifier,
 ) {
     val items = AppTab.entries.map { tab ->
+        val title = stringResource(tab.title)
         BottomBarItem(
             icon = tab.icon,
-            label = stringResource(tab.title),
+            label = stringResource(tab.barLabel ?: tab.title),
             selected = tab == selected,
             onClick = { onSelect(tab) },
+            contentDescription = tab.barLabel?.let { title },
         )
     }
     DiveHubBottomBar(items = items, modifier = modifier)
@@ -163,6 +170,7 @@ private fun RowScope.BottomBarDestination(item: BottomBarItem, labelScale: Float
     var nativeFocused by remember { mutableStateOf(false) }
     val focused = sourceFocused || nativeFocused
     val density = LocalDensity.current
+    val description = item.contentDescription
     Column(
         modifier = Modifier
             .weight(1f)
@@ -174,6 +182,13 @@ private fun RowScope.BottomBarDestination(item: BottomBarItem, labelScale: Float
                 interactionSource = interactions,
                 role = Role.Tab,
                 onClick = item.onClick,
+            )
+            .then(
+                if (description != null) {
+                    Modifier.semantics(mergeDescendants = true) { this.contentDescription = description }
+                } else {
+                    Modifier
+                },
             )
             .drawBehind {
                 if (focused) {

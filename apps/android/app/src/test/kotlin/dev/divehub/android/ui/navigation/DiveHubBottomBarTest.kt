@@ -136,6 +136,26 @@ class DiveHubBottomBarTest {
 
     @Test
     @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the German Gear bar label fits and its full title stays for TalkBack`() {
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                    DiveHubBottomBar(selected = AppTab.Gear, onSelect = {})
+                }
+            }
+        }
+
+        compose.onNodeWithText("Material").assertIsDisplayed().assertIsSelected()
+        assertTrue("the German Gear bar label is not ellipsized", !labelLayout("Material").ellipsized)
+        assertTrue("the German Gear label fits beside Logbuch", !labelLayout("Logbuch").ellipsized)
+        compose.onNodeWithText("Material").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Ausrüstung")),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
     fun `a long destination name truncates visually but stays whole for TalkBack`() {
         val labels = listOf("One", "Two", "Three", "Four", "Einstellungen")
         compose.setContent {
