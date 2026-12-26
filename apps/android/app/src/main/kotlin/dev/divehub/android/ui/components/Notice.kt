@@ -140,6 +140,6 @@ fun Notice(
     }
 }
 
-private fun SemanticsPropertyReceiver.setLiveRegion(level: NoticeLevel) {
+internal fun SemanticsPropertyReceiver.setLiveRegion(level: NoticeLevel) {
     liveRegion = if (level == NoticeLevel.Danger) LiveRegionMode.Assertive else LiveRegionMode.Polite
 }

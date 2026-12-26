@@ -74,6 +74,16 @@ class GasPlanInputTest {
     }
 
     @Test
+    fun `blank rates send no rate so the server defaults apply`() {
+        val answer = gasPlanAnswer(inputs(), imperial = false, sources = ToolSources()).answer
+        assertNotNull(answer)
+        assertEquals("default", answer!!.used.descentRateMPerMin.source)
+        assertEquals(18.0, answer.used.descentRateMPerMin.value, 1e-9)
+        assertEquals("default", answer.used.ascentRateMPerMin.source)
+        assertEquals(9.0, answer.used.ascentRateMPerMin.value, 1e-9)
+    }
+
+    @Test
     fun `a synced Diver's planning SAC fills an empty SAC field`() {
         val sources = ToolSources(
             divers = listOf(

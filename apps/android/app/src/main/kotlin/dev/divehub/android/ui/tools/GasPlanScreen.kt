@@ -30,8 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -58,9 +56,12 @@ import dev.divehub.android.ui.components.SkeletonBar
 import dev.divehub.android.ui.components.TextField as KitTextField
 import dev.divehub.android.ui.components.Tile
 import dev.divehub.android.ui.components.TileTitleStyle
+import dev.divehub.android.ui.components.setLiveRegion
 import dev.divehub.android.ui.formatSyncTime
 import dev.divehub.api.models.ApiToolsGasPlanPost200Response
 import dev.divehub.api.models.ApiToolsGasPlanPost200ResponseDiversItem
+import dev.divehub.shared.planning.ASCENT_RATE_M_PER_MIN
+import dev.divehub.shared.planning.DESCENT_RATE_M_PER_MIN
 import dev.divehub.shared.planning.PlanningSacSource
 import dev.divehub.shared.planning.PlanningWater
 import dev.divehub.shared.tools.MAX_PLAN_LEVELS
@@ -335,6 +336,7 @@ private fun PlanInputsTile(
                     label = stringResource(R.string.tools_plan_descent_rate, rateUnit(imperial)),
                     unit = "",
                     modifier = Modifier.fillMaxWidth(),
+                    placeholder = defaultRateHint(DESCENT_RATE_M_PER_MIN, imperial),
                     onValueChange = { value -> onChange { it.copy(descentRate = value) } },
                 )
             },
@@ -344,6 +346,7 @@ private fun PlanInputsTile(
                     label = stringResource(R.string.tools_plan_ascent_rate, rateUnit(imperial)),
                     unit = "",
                     modifier = Modifier.fillMaxWidth(),
+                    placeholder = defaultRateHint(ASCENT_RATE_M_PER_MIN, imperial),
                     onValueChange = { value -> onChange { it.copy(ascentRate = value) } },
                 )
             },
@@ -593,7 +596,6 @@ private fun PlanResult(state: GasPlanUiState, answer: ApiToolsGasPlanPost200Resp
                 text = stringResource(R.string.tools_plan_below_rock_bottom),
                 title = stringResource(R.string.tools_plan_below_rock_bottom_title),
                 level = NoticeLevel.Warning,
-                announce = true,
             )
         }
         if (anyRecent) {
@@ -601,14 +603,12 @@ private fun PlanResult(state: GasPlanUiState, answer: ApiToolsGasPlanPost200Resp
                 text = "",
                 title = stringResource(R.string.tools_plan_recent),
                 level = NoticeLevel.Warning,
-                announce = true,
             )
         }
         Notice(
             text = "",
             title = stringResource(R.string.tools_plan_no_ndl),
             level = NoticeLevel.Info,
-            announce = true,
         )
         LeadNote(
             stringResource(
@@ -856,7 +856,7 @@ private fun GoodLine(text: String) {
     Row(
         Modifier
             .fillMaxWidth()
-            .semantics { liveRegion = LiveRegionMode.Polite },
+            .semantics(mergeDescendants = true) { setLiveRegion(NoticeLevel.Good) },
         horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
         verticalAlignment = Alignment.Top,
     ) {
@@ -979,3 +979,6 @@ private fun segmentName(kind: String): Int = when (kind) {
 internal fun rateUnit(imperial: Boolean): String = stringResource(
     if (imperial) R.string.tools_plan_unit_rate_imperial else R.string.tools_plan_unit_rate_metric,
 )
+
+private fun defaultRateHint(metresPerMinute: Double, imperial: Boolean): String =
+    Math.round(depthIn(metresPerMinute, imperial)).toString()
