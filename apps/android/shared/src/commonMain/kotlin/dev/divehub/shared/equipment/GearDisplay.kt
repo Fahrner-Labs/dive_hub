@@ -59,6 +59,16 @@ private val CategoryOrder = listOf(
 )
 private val KnownCategories = CategoryOrder.toSet()
 
+/**
+ * The number of schedules that are overdue, due or due soon across the snapshot's Divers: the navigation's count
+ * (ADR 0034, FAH-959), the same length as the web's `GET /api/equipment/due`.
+ */
+fun GearSnapshot.dueServiceCount(): Int = divers.sumOf { diver ->
+    diver.items.sumOf { item ->
+        item.schedules.count { it.active && it.due != null && it.due.state != "ok" }
+    }
+}
+
 /** Groups the items by category, categories in the frame's order and due items first inside each tile. */
 fun gearGroups(items: List<EquipmentItem>): List<GearGroup> = items
     .map { item ->

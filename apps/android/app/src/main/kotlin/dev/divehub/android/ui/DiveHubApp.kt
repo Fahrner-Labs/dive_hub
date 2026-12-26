@@ -92,6 +92,7 @@ import dev.divehub.android.ui.logbook.LogbookViewModel
 import dev.divehub.android.ui.navigation.AppNavHost
 import dev.divehub.android.ui.navigation.ConflictsRoute
 import dev.divehub.android.ui.navigation.DiveRoute
+import dev.divehub.android.ui.navigation.GearDueCountViewModel
 import dev.divehub.android.ui.navigation.SettingsRoute as SettingsDestination
 import dev.divehub.android.ui.navigation.AppScreens
 import dev.divehub.android.ui.navigation.clearSavedTabStates
@@ -127,6 +128,7 @@ fun DiveHubApp(
     tools: ToolsViewModel,
     places: PlacesViewModel,
     gear: GearViewModel,
+    gearDue: GearDueCountViewModel,
     gasPlan: GasPlanViewModel,
     lead: LeadEstimateViewModel,
     loadings: LoadingsViewModel,
@@ -135,12 +137,14 @@ fun DiveHubApp(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val writesState by writes.state.collectAsStateWithLifecycle()
+    val gearDueCount by gearDue.dueCount.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val context = LocalContext.current
 
     // Push is optional (ADR 0085): fetch the instance's public config once its URL is known, ask for the Android 13
     // notification permission after the first sync, and route a notification tap to its Dive once signed in.
     LaunchedEffect(state.instanceUrl) { state.instanceUrl?.let(container::onInstanceKnown) }
+    LaunchedEffect(state.user?.id) { state.user?.id?.let(gearDue::start) }
     val permissionRequest by container.notificationPermissionRequest.collectAsStateWithLifecycle()
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         container.onNotificationPermissionResult(granted)
@@ -220,6 +224,7 @@ fun DiveHubApp(
             tools.forget()
             places.forget()
             gear.forget()
+            gearDue.forget()
             gasPlan.forget()
             lead.forget()
             loadings.forget()
@@ -252,6 +257,7 @@ fun DiveHubApp(
                     // position arrive, and the logbook focus needs the row that is actually on screen (FAH-421 review).
                     diveId = { dive.state.value.dive?.id },
                     divePosition = { dive.state.value.neighbours?.position },
+                    gearDueCount = gearDueCount,
                 )
             }
             state.pendingWarning?.let { warning ->

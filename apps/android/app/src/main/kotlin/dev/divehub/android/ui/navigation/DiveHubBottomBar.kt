@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -14,9 +15,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -37,8 +40,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -66,6 +72,10 @@ private val BottomBarFocusInset = 6.dp
 private val BottomBarFocusVerticalInset = 3.dp
 private val BottomBarFocusWidth = 2.dp
 private const val BottomBarLabelMaxScale = 1.2f
+private val BottomBarCountSize = 18.dp
+private val BottomBarCountLeft = 14.dp
+private val BottomBarCountTop = (-5).dp
+private const val BottomBarCountMax = 9
 
 /** The bar's 11 sp label; the system font scales it only up to 1.2× so a long name never breaks the bar. */
 private val BottomBarLabel = DiveHubText.meta.copy(
@@ -75,6 +85,14 @@ private val BottomBarLabel = DiveHubText.meta.copy(
 )
 
 private val BottomBarLabelSelected = BottomBarLabel.copy(fontWeight = FontWeight.SemiBold)
+
+/** The bar's count text: `metaStrong` at 11 sp / 500, tabular figures; the scale cap is applied around it. */
+private val BottomBarCountStyle = DiveHubText.metaStrong.copy(
+    fontSize = 11.sp,
+    lineHeight = 18.sp,
+    fontWeight = FontWeight.Medium,
+    fontFeatureSettings = "tnum",
+)
 
 /** The signed-in shell's bottom-bar places (ADR 0079 D2); dive detail is not one of them. */
 internal enum class AppTab(
@@ -98,6 +116,7 @@ internal data class BottomBarItem(
     val onClick: () -> Unit,
     val interactionSource: MutableInteractionSource? = null,
     val contentDescription: String? = null,
+    val count: Int? = null,
 )
 
 /**
@@ -110,15 +129,22 @@ internal fun DiveHubBottomBar(
     selected: AppTab,
     onSelect: (AppTab) -> Unit,
     modifier: Modifier = Modifier,
+    gearDueCount: Int? = null,
 ) {
     val items = AppTab.entries.map { tab ->
         val title = stringResource(tab.title)
+        val count = if (tab == AppTab.Gear) gearDueCount?.takeIf { it > 0 } else null
         BottomBarItem(
             icon = tab.icon,
             label = stringResource(tab.barLabel ?: tab.title),
             selected = tab == selected,
             onClick = { onSelect(tab) },
-            contentDescription = tab.barLabel?.let { title },
+            contentDescription = when {
+                count != null -> pluralStringResource(R.plurals.gear_bar_due_description, count, title, count)
+                tab.barLabel != null -> title
+                else -> null
+            },
+            count = count,
         )
     }
     DiveHubBottomBar(items = items, modifier = modifier)
@@ -208,11 +234,22 @@ private fun RowScope.BottomBarDestination(item: BottomBarItem, labelScale: Float
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        DiveHubIcon(
-            icon = item.icon,
-            modifier = Modifier.size(BottomBarIconSize),
-            tint = contentColor,
-        )
+        Box(Modifier.size(BottomBarIconSize)) {
+            DiveHubIcon(
+                icon = item.icon,
+                modifier = Modifier.size(BottomBarIconSize),
+                tint = contentColor,
+            )
+            val count = item.count?.takeIf { it > 0 }
+            if (count != null) {
+                BottomBarCount(
+                    text = if (count > BottomBarCountMax) "$BottomBarCountMax+" else count.toString(),
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .offset(x = BottomBarCountLeft, y = BottomBarCountTop),
+                )
+            }
+        }
         Spacer(Modifier.height(BottomBarIconLabelGap))
         CompositionLocalProvider(LocalDensity provides Density(density.density, labelScale)) {
             Text(
@@ -224,6 +261,34 @@ private fun RowScope.BottomBarDestination(item: BottomBarItem, labelScale: Float
                 softWrap = false,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+/** The Gear item's decorative due count (A-07, FAH-959): 18 dp tall, at least 18 dp wide, ink fill, text capped at 1.2×. */
+@Composable
+private fun BottomBarCount(text: String, modifier: Modifier = Modifier) {
+    val density = LocalDensity.current
+    val scale = density.fontScale.coerceAtMost(BottomBarLabelMaxScale)
+    val style = BottomBarCountStyle.copy(lineHeight = (BottomBarCountSize.value / scale).sp)
+    CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
+        Box(
+            modifier = modifier
+                .size(BottomBarCountSize)
+                .clip(CircleShape)
+                .background(DiveHubColors.ink)
+                .testTag("bottom_bar_count")
+                .clearAndSetSemantics {},
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = text,
+                style = style,
+                color = DiveHubColors.onInk,
+                maxLines = 1,
+                softWrap = false,
+                textAlign = TextAlign.Center,
             )
         }
     }

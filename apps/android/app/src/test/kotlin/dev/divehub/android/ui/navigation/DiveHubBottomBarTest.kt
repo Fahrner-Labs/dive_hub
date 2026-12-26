@@ -11,11 +11,15 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -151,6 +155,92 @@ class DiveHubBottomBarTest {
         assertTrue("the German Gear label fits beside Logbuch", !labelLayout("Logbuch").ellipsized)
         compose.onNodeWithText("Material").assert(
             SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Ausrüstung")),
+        )
+    }
+
+    @Test
+    fun `a due count shows on the Gear item, caps its display and TalkBack reads the exact number`() {
+        var dueCount by mutableStateOf<Int?>(3)
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                DiveHubBottomBar(selected = AppTab.Home, onSelect = {}, gearDueCount = dueCount)
+            }
+        }
+
+        compose.onNodeWithText("3", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Gear, 3 equipment services due").assertIsDisplayed()
+
+        compose.runOnIdle { dueCount = 12 }
+        compose.waitForIdle()
+        compose.onNodeWithText("9+", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Gear, 12 equipment services due").assertIsDisplayed()
+
+        compose.runOnIdle { dueCount = 0 }
+        compose.waitForIdle()
+        compose.onNodeWithText("9+", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("0", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Gear, 12 equipment services due").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Gear").assertIsDisplayed()
+    }
+
+    @Test
+    fun `one due service reads singular for TalkBack`() {
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                DiveHubBottomBar(selected = AppTab.Home, onSelect = {}, gearDueCount = 1)
+            }
+        }
+
+        compose.onNodeWithText("1", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Gear, 1 equipment service due").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the German Gear item reads the due count with its full title`() {
+        var dueCount by mutableStateOf(1)
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                    DiveHubBottomBar(selected = AppTab.Gear, onSelect = {}, gearDueCount = dueCount)
+                }
+            }
+        }
+
+        compose.onNodeWithText("Material").assertIsDisplayed().assertIsSelected()
+        compose.onNodeWithText("1", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Ausrüstung, 1 Wartung fällig").assertIsSelected()
+
+        compose.runOnIdle { dueCount = 3 }
+        compose.waitForIdle()
+        compose.onNodeWithText("3", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Ausrüstung, 3 Wartungen fällig").assertIsSelected()
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the capped due count fits inside its 18 dp circle at 2_0x`() {
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                    DiveHubBottomBar(selected = AppTab.Home, onSelect = {}, gearDueCount = 14)
+                }
+            }
+        }
+
+        compose.onNodeWithTag("bottom_bar_count", useUnmergedTree = true)
+            .assertWidthIsEqualTo(18.dp)
+            .assertHeightIsEqualTo(18.dp)
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText("9+", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        val naturalWidth = layout.multiParagraph.maxIntrinsicWidth
+        assertTrue(
+            "the capped count is not clipped horizontally: measured=${layout.size.width} natural=$naturalWidth",
+            layout.size.width >= naturalWidth,
         )
     }
 

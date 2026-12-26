@@ -100,6 +100,7 @@ internal fun AppNavHost(
     destination: Any?,
     diveId: () -> String?,
     divePosition: () -> Int?,
+    gearDueCount: Int? = null,
     modifier: Modifier = Modifier,
 ) {
     // NavHost remembers its graph: rebuild it only when the controller changes, never for a recomposition. The latest
@@ -107,6 +108,7 @@ internal fun AppNavHost(
     val currentScreens = rememberUpdatedState(screens)
     val currentDiveId = rememberUpdatedState(diveId)
     val currentDivePosition = rememberUpdatedState(divePosition)
+    val currentGearDueCount = rememberUpdatedState(gearDueCount)
     // The onboarding routes first boot the graph while the session is still loading (destination null) and stay the
     // current route for one composition after the session resolves; only compose each when the session asks for it.
     val requestedDestination = rememberUpdatedState(destination)
@@ -120,7 +122,7 @@ internal fun AppNavHost(
             }
             navigation<MainRoute>(startDestination = HomeRoute) {
                 composable<HomeRoute> {
-                    MainShell(navController) {
+                    MainShell(navController, gearDueCount = currentGearDueCount.value) {
                         currentScreens.value.home(
                             onOpenDive = { id -> navController.navigate(DiveRoute(id)) { launchSingleTop = true } },
                             onShowAll = { navController.navigate(LogbookRoute) { launchSingleTop = true } },
@@ -128,7 +130,7 @@ internal fun AppNavHost(
                     }
                 }
                 composable<LogbookRoute> { entry ->
-                    MainShell(navController) {
+                    MainShell(navController, gearDueCount = currentGearDueCount.value) {
                         val focusDive by entry.savedStateHandle
                             .getStateFlow<String?>(LOGBOOK_DIVE_KEY, null)
                             .collectAsState()
@@ -156,6 +158,7 @@ internal fun AppNavHost(
                 ) { entry ->
                     MainShell(
                         navController,
+                        gearDueCount = currentGearDueCount.value,
                         // Leaving the Dive for the Logbook tab focuses its row too, as back does.
                         onLeaveDive = {
                             navController.leaveDiveForLogbook(currentDiveId.value(), currentDivePosition.value())
@@ -183,7 +186,7 @@ internal fun AppNavHost(
                     }
                 }
                 composable<DiveEditRoute> { entry ->
-                    MainShell(navController) {
+                    MainShell(navController, gearDueCount = currentGearDueCount.value) {
                         val route = entry.toRoute<DiveEditRoute>()
                         currentScreens.value.diveEdit(
                             id = route.id,
@@ -193,7 +196,7 @@ internal fun AppNavHost(
                     }
                 }
                 composable<ToolsRoute> { entry ->
-                    MainShell(navController) {
+                    MainShell(navController, gearDueCount = currentGearDueCount.value) {
                         val route = entry.toRoute<ToolsRoute>()
                         currentScreens.value.tools(
                             page = route.page,
@@ -211,13 +214,13 @@ internal fun AppNavHost(
                     }
                 }
                 composable<PlacesRoute> {
-                    MainShell(navController) { currentScreens.value.places() }
+                    MainShell(navController, gearDueCount = currentGearDueCount.value) { currentScreens.value.places() }
                 }
                 composable<GearRoute> {
-                    MainShell(navController) { currentScreens.value.gear() }
+                    MainShell(navController, gearDueCount = currentGearDueCount.value) { currentScreens.value.gear() }
                 }
                 composable<SettingsRoute> {
-                    MainShell(navController) {
+                    MainShell(navController, gearDueCount = currentGearDueCount.value) {
                         currentScreens.value.settings(
                             onBack = { navController.popBackStack() },
                             onOpenDebug = {
@@ -230,7 +233,7 @@ internal fun AppNavHost(
                     }
                 }
                 composable<ScanRoute> {
-                    MainShell(navController) {
+                    MainShell(navController, gearDueCount = currentGearDueCount.value) {
                         currentScreens.value.scan(onBack = { navController.popBackStack() })
                     }
                 }
@@ -238,7 +241,7 @@ internal fun AppNavHost(
                     // The Debug screen shares the settings entry's view model: it only ever sits above that entry,
                     // which owns the state both screens read (FAH-343).
                     val owner = remember { navController.getBackStackEntry<SettingsRoute>() }
-                    MainShell(navController) {
+                    MainShell(navController, gearDueCount = currentGearDueCount.value) {
                         currentScreens.value.settingsDebug(
                             owner = owner,
                             onBack = { navController.popBackStack() },
@@ -249,7 +252,7 @@ internal fun AppNavHost(
                 // The queue screen sits above whatever showed the pending line (logbook or a Dive); the bar keeps the
                 // tab that opened it selected because the tab is read from the whole back stack.
                 composable<ConflictsRoute> {
-                    MainShell(navController) {
+                    MainShell(navController, gearDueCount = currentGearDueCount.value) {
                         currentScreens.value.conflicts(
                             onBack = { navController.popBackStack() },
                             onOpenDive = { id ->
@@ -281,6 +284,7 @@ internal fun AppNavHost(
 @Composable
 private fun MainShell(
     navController: NavHostController,
+    gearDueCount: Int? = null,
     onLeaveDive: () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
@@ -297,6 +301,7 @@ private fun MainShell(
                 DiveHubBottomBar(
                     selected = selectedTab,
                     onSelect = { tab -> navController.navigateToTab(tab, onLeaveDive) },
+                    gearDueCount = gearDueCount,
                 )
             }
         },

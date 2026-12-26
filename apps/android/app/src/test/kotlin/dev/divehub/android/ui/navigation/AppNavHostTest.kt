@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -98,6 +99,24 @@ class AppNavHostTest {
         compose.onNodeWithText("Places").assertIsSelected()
 
         compose.onNodeWithText("Home").performClick()
+        assertRoute<HomeRoute>()
+    }
+
+    @Test
+    fun `the Gear due count updates on the bar without leaving the current screen`() {
+        val dueCount = mutableStateOf<Int?>(null)
+        compose.setContent { start(destination = null, gearDueCount = dueCount.value) }
+        compose.runOnIdle { controller.navigate(MainRoute) }
+        assertRoute<HomeRoute>()
+        compose.onNodeWithContentDescription("Gear").assertIsDisplayed()
+
+        compose.runOnIdle { dueCount.value = 3 }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Gear, 3 equipment services due").assertIsDisplayed()
+
+        compose.runOnIdle { dueCount.value = 12 }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Gear, 12 equipment services due").assertIsDisplayed()
         assertRoute<HomeRoute>()
     }
 
@@ -696,6 +715,7 @@ class AppNavHostTest {
         divePosition: Int? = null,
         destination: Any? = InstanceRoute,
         screens: AppScreens = this.screens,
+        gearDueCount: Int? = null,
     ) {
         controller = rememberNavController()
         AppNavHost(
@@ -704,6 +724,7 @@ class AppNavHostTest {
             destination = destination,
             diveId = { diveId },
             divePosition = { divePosition },
+            gearDueCount = gearDueCount,
         )
     }
 

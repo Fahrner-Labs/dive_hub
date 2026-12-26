@@ -158,6 +158,35 @@ class BottomBarScreenshotTest {
     }
 
     @Test
+    fun `the Gear due count at 1_0x`() {
+        render(AppTab.Home, dueCount = 3)
+        capture("bottom_bar_due_count.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    fun `the Gear due count on the selected item in dark`() {
+        render(AppTab.Gear, darkTheme = true, dueCount = 3)
+        capture("bottom_bar_due_count_dark.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the Gear due count caps at 9 plus at 320 dp and 200 percent in German`() {
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                    Surface(Modifier.fillMaxWidth().testTag("bar")) {
+                        DiveHubBottomBar(selected = AppTab.Home, onSelect = {}, gearDueCount = 14)
+                    }
+                }
+            }
+        }
+        capture("bottom_bar_due_count_narrow_2x_de.png")
+    }
+
+    @Test
     fun `scrolled content under the bar at 1_0x`() {
         renderScrolled(fontScale = 1f)
         compose.onRoot().captureRoboImage("src/test/screenshots/bottom_bar_scrolled_1x.png")
@@ -169,11 +198,11 @@ class BottomBarScreenshotTest {
         compose.onRoot().captureRoboImage("src/test/screenshots/bottom_bar_scrolled_2x.png")
     }
 
-    private fun render(tab: AppTab, darkTheme: Boolean = false) {
+    private fun render(tab: AppTab, darkTheme: Boolean = false, dueCount: Int? = null) {
         compose.setContent {
             DiveHubTheme(darkTheme = darkTheme) {
                 Surface(Modifier.fillMaxWidth().testTag("bar")) {
-                    DiveHubBottomBar(selected = tab, onSelect = {})
+                    DiveHubBottomBar(selected = tab, onSelect = {}, gearDueCount = dueCount)
                 }
             }
         }
