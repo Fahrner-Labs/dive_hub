@@ -240,20 +240,38 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # Idempotent: a re-run edits an existing release (keeping its notes) instead of recreating it.
       - name: Create or update the GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           tag="${{ needs.verify.outputs.tag }}"
-          if [ "${{ needs.verify.outputs.prerelease }}" = "true" ]; then
-            if gh release view "$tag" >/dev/null 2>&1; then
+          if gh release view "$tag" >/dev/null 2>&1; then
+            if [ "${{ needs.verify.outputs.prerelease }}" = "true" ]; then
               gh release edit "$tag" --title "$tag" --prerelease --latest=false
             else
-              gh release create "$tag" --verify-tag --generate-notes --title "$tag" --prerelease --latest=false
+              gh release edit "$tag" --title "$tag" --latest --prerelease=false
             fi
-          elif gh release view "$tag" >/dev/null 2>&1; then
-            gh release edit "$tag" --title "$tag" --latest --prerelease=false
+            exit 0
+          fi
+          notes="$(mktemp)"
+          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$tag" --jq .body > "$notes.raw"
+          # GitHub copies PR titles verbatim into the generated notes; a tag like @smoke becomes a user mention.
+          # Keep the changelog author logins ("by @login in ..." and New Contributors) and wrap every other @word
+          # in backticks so it renders as code (FAH-985).
+          perl -pe '
+            next if /^\* \@[A-Za-z0-9][A-Za-z0-9-]* made their first contribution in /;
+            if (/(.*)(\sby \@[A-Za-z0-9][A-Za-z0-9-]* in \S+)(\s*)$/) {
+              my ($head, $tail, $eol) = ($1, $2, $3);
+              $head =~ s{(?<![A-Za-z0-9_.\x60])@([A-Za-z0-9][A-Za-z0-9_-]*)}{`\@$1`}g;
+              $_ = $head . $tail . $eol;
+            } else {
+              s{(?<![A-Za-z0-9_.\x60])@([A-Za-z0-9][A-Za-z0-9_-]*)}{`\@$1`}g;
+            }
+          ' "$notes.raw" > "$notes"
+          if [ "${{ needs.verify.outputs.prerelease }}" = "true" ]; then
+            gh release create "$tag" --verify-tag --notes-file "$notes" --title "$tag" --prerelease --latest=false
           else
-            gh release create "$tag" --verify-tag --generate-notes --title "$tag" --latest
+            gh release create "$tag" --verify-tag --notes-file "$notes" --title "$tag" --latest
           fi
