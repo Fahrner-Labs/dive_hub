@@ -116,6 +116,13 @@ private fun refreshSiteJson(id: String = "site-1", name: String = "Reef"): Strin
     "maxDepthM":30,"waterType":"salt","externalIds":[],"version":1,"diveCount":1,"inUse":true,
     "canDelete":false,"mergedInto":null}"""
 
+private fun refreshCentreJson(id: String = "centre-1", name: String = "Reef Divers, Dahab"): String =
+    """{"id":"$id","name":"$name","displayName":"Reef Divers","externalIds":[],"sites":[],
+    "verificationCode":null,"version":1,"canDelete":false}"""
+
+private fun refreshCentrePage(items: List<String>): String =
+    """{"centres":[${items.joinToString(",")}],"total":${items.size}}"""
+
 private fun refreshDiveListItem(
     id: String = "dive-1",
     startsAt: String = "2026-11-01T10:00:00Z",
@@ -174,6 +181,7 @@ private object RefreshData {
     val divers = mutableListOf(refreshDiverJson())
     val dives = mutableListOf(refreshDiveListItem())
     val sites = mutableListOf(refreshSiteJson())
+    val centres = mutableListOf<String>()
     val details = mutableMapOf("dive-1" to refreshDetailJson())
     val samplePeak = mutableMapOf("recording-dive-1" to 31.4)
     val equipment = mutableListOf<String>()
@@ -191,6 +199,7 @@ private object RefreshData {
     /** Per-entity refusals for the normal refetch routes. */
     val diveStatus = mutableMapOf<String, HttpStatusCode>()
     val siteStatus = mutableMapOf<String, HttpStatusCode>()
+    val centreStatus = mutableMapOf<String, HttpStatusCode>()
 }
 
 private fun resetRefreshData() {
@@ -200,6 +209,7 @@ private fun resetRefreshData() {
     RefreshData.dives += refreshDiveListItem()
     RefreshData.sites.clear()
     RefreshData.sites += refreshSiteJson()
+    RefreshData.centres.clear()
     RefreshData.details.clear()
     RefreshData.details["dive-1"] = refreshDetailJson()
     RefreshData.samplePeak.clear()
@@ -211,6 +221,7 @@ private fun resetRefreshData() {
     RefreshData.feedStatus.clear()
     RefreshData.diveStatus.clear()
     RefreshData.siteStatus.clear()
+    RefreshData.centreStatus.clear()
 }
 
 private fun refreshPathId(path: String): String = path.substringAfterLast('/').substringBefore('?')
@@ -264,6 +275,16 @@ private fun refreshRoutes(path: String): RefreshReply = when {
         val id = refreshPathId(path)
         RefreshData.siteStatus[id]?.let { return RefreshReply.Status(it) }
         refreshJson(RefreshData.sites.first { it.contains("\"id\":\"$id\"") })
+    }
+    path.startsWith("/api/dive-centres?") -> {
+        val offset = refreshQuery(path, "offset")?.toInt() ?: 0
+        val limit = refreshQuery(path, "limit")?.toInt() ?: 200
+        refreshJson(refreshCentrePage(RefreshData.centres.drop(offset).take(limit)))
+    }
+    path.startsWith("/api/dive-centres/") -> {
+        val id = refreshPathId(path)
+        RefreshData.centreStatus[id]?.let { return RefreshReply.Status(it) }
+        refreshJson(RefreshData.centres.first { it.contains("\"id\":\"$id\"") })
     }
     path.startsWith("/api/dives/deleted?") -> {
         val cursor = refreshQuery(path, "cursor")
@@ -1211,7 +1232,7 @@ class SyncRefreshTest {
     fun `hints for entities this store does not hold are ignored`() = runTest {
         val harness = seededWithFeed()
         RefreshData.feedEntries += FeedEntry("device", "device-1")
-        RefreshData.feedEntries += FeedEntry("dive_centre", "centre-1")
+        RefreshData.feedEntries += FeedEntry("equipment_item", "item-1")
 
         assertEquals(SyncResult.Complete, harness.engine.refresh())
 
@@ -1244,6 +1265,29 @@ class SyncRefreshTest {
             ),
             harness.paths,
         )
+    }
+
+    @Test
+    fun `deleted centre and changed centre events keep the cached centres current`() = runTest {
+        RefreshData.centres += refreshCentreJson("centre-1")
+        RefreshData.centres += refreshCentreJson("centre-2", "Blue Lagoon, Dahab")
+        val harness = seededWithFeed()
+        RefreshData.centres[0] = refreshCentreJson("centre-1", "Reef Divers, Hurghada")
+        RefreshData.feedEntries += FeedEntry("dive_centre", "centre-1")
+        RefreshData.feedEntries += FeedEntry("dive_centre", "centre-2", "deleted")
+
+        assertEquals(SyncResult.Complete, harness.engine.refresh())
+
+        assertEquals(listOf("Reef Divers, Hurghada"), store.diveCentres().map { it.name })
+        assertNotNull(store.diveCentreIncludingDeleted("centre-2")!!.deletedAt)
+        assertTrue(harness.paths.contains("/api/dive-centres/centre-1"))
+
+        RefreshData.centreStatus["centre-1"] = HttpStatusCode.NotFound
+        RefreshData.feedEntries += FeedEntry("dive_centre", "centre-1")
+        assertEquals(SyncResult.Complete, harness.engine.refresh())
+
+        assertTrue(store.diveCentres().isEmpty())
+        assertNotNull(store.diveCentreIncludingDeleted("centre-1")!!.deletedAt)
     }
 
     @Test

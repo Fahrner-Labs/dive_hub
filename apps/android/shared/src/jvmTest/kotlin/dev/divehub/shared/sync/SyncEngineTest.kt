@@ -109,6 +109,10 @@ private fun siteJson(id: String = "site-1", name: String = "Reef"): String =
     "waterBody":"Baltic","description":null,"maxDepthM":30,"waterType":"salt","externalIds":[],
     "version":1,"diveCount":1,"inUse":true,"canDelete":false,"mergedInto":null}"""
 
+private fun centreJson(id: String = "centre-1", name: String = "Reef Divers, Dahab"): String =
+    """{"id":"$id","name":"$name","displayName":"Reef Divers","externalIds":[],"sites":[],
+    "verificationCode":null,"version":1,"canDelete":false}"""
+
 private fun diveListItem(
     id: String = "dive-1",
     startsAt: String = "2026-11-01T10:00:00Z",
@@ -127,6 +131,9 @@ private fun divePage(items: List<String>, total: Int): String =
 
 private fun sitePage(items: List<String>, total: Int): String =
     """{"sites":[${items.joinToString(",")}],"total":$total}"""
+
+private fun centrePage(items: List<String>, total: Int): String =
+    """{"centres":[${items.joinToString(",")}],"total":$total}"""
 
 private fun detailJson(id: String = "dive-1", startsAt: String = "2026-11-01T10:00:00Z", version: Int = 3): String =
     """{"id":"$id","diverId":"diver-1","version":$version,
@@ -162,6 +169,7 @@ private class RouteData(
     val weights: (String) -> Reply = { json(weightsJson()) },
     val equipment: (String) -> Reply = { json("[]") },
     val sites: List<String> = listOf(siteJson()),
+    val centres: List<String> = emptyList(),
     val dives: List<String> = listOf(diveListItem()),
     val detail: (String, String) -> Reply = { id, startsAt -> json(detailJson(id, startsAt)) },
 )
@@ -183,6 +191,11 @@ private fun routes(data: RouteData = RouteData()): (String) -> Reply = { path ->
             val offset = query(path, "offset")?.toInt() ?: 0
             val limit = query(path, "limit")?.toInt() ?: 200
             json(sitePage(data.sites.drop(offset).take(limit), data.sites.size))
+        }
+        path.startsWith("/api/dive-centres?") -> {
+            val offset = query(path, "offset")?.toInt() ?: 0
+            val limit = query(path, "limit")?.toInt() ?: 200
+            json(centrePage(data.centres.drop(offset).take(limit), data.centres.size))
         }
         path.startsWith("/api/dives?") -> {
             val offset = query(path, "offset")?.toInt() ?: 0
@@ -221,6 +234,10 @@ private fun manyDives(count: Int, prefix: String = "dive"): List<String> = (0 un
 }
 
 private fun manySites(count: Int): List<String> = (0 until count).map { index -> siteJson(id = "site-$index", name = "Site $index") }
+
+private fun manyCentres(count: Int): List<String> = (0 until count).map { index ->
+    centreJson(id = "centre-$index", name = "Centre $index")
+}
 
 class SyncEngineTest {
     private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
@@ -306,6 +323,62 @@ class SyncEngineTest {
         assertTrue(harness.paths.contains("/api/dive-sites?limit=200&offset=0"))
         assertTrue(harness.paths.contains("/api/dive-sites?limit=200&offset=200"))
         assertTrue(harness.paths.none { it.startsWith("/api/dive-sites?") && query(it, "offset") == "400" })
+    }
+
+    @Test
+    fun `onProgress reports the paged site total while the meta phase runs`() = runTest {
+        val harness = Harness(store, routes(RouteData(sites = manySites(250), dives = emptyList())))
+        val seen = mutableListOf<Pair<Long, Long?>>()
+        harness.engine.onProgress = { progress ->
+            if (progress.totalDiveSites != null) seen += progress.storedDiveSites to progress.totalDiveSites
+        }
+
+        assertEquals(SyncResult.Complete, harness.engine.sync())
+
+        assertTrue(seen.contains(200L to 250L))
+        assertTrue(harness.engine.progress().totalDiveSites == null)
+    }
+
+    @Test
+    fun `dive centres page by offset and are stored with their API payload`() = runTest {
+        val harness = Harness(store, routes(RouteData(centres = manyCentres(250), dives = emptyList())))
+
+        assertEquals(SyncResult.Complete, harness.engine.sync())
+
+        assertEquals(250, store.diveCentres().size)
+        assertTrue(store.diveCentre("centre-0")!!.payloadJson.contains("\"displayName\":\"Reef Divers\""))
+        assertTrue(harness.paths.contains("/api/dive-centres?limit=200&offset=0"))
+        assertTrue(harness.paths.contains("/api/dive-centres?limit=200&offset=200"))
+        assertTrue(harness.paths.none { it.startsWith("/api/dive-centres?") && query(it, "offset") == "400" })
+    }
+
+    @Test
+    fun `a store with a completed sync but no centres checkpoint fills the centres on the next sync`() = runTest {
+        val first = Harness(store, routes(RouteData(centres = manyCentres(2))))
+        assertEquals(SyncResult.Complete, first.engine.sync())
+        store.transaction {
+            store.wipe()
+        }
+        store.saveSyncState(SyncState(lastFullSyncAt = NOW, schemaVersion = DiveStore.schemaVersion))
+        store.upsertDive(
+            Dive(
+                id = "dive-1",
+                diverId = "diver-1",
+                version = 3,
+                startsAt = "2026-11-01T10:00:00Z",
+                durationSeconds = 2_700,
+                detailJson = detailJson(),
+                listJson = diveListItem(),
+            ),
+        )
+        val second = Harness(store) { path ->
+            if (path.startsWith("/api/dives/deleted?")) json("""{"dives":[],"total":0,"stillAt":[]}""") else routes(RouteData(centres = manyCentres(2)))(path)
+        }
+
+        assertEquals(SyncResult.Complete, second.engine.sync())
+
+        assertEquals(2, store.diveCentres().size)
+        assertTrue(second.paths.contains("/api/dive-centres?limit=200&offset=0"))
     }
 
     @Test

@@ -90,6 +90,15 @@ data class DiveSite(
     val payloadJson: String = "{}",
 )
 
+data class DiveCentre(
+    val id: String,
+    val version: Long,
+    val name: String,
+    val displayName: String,
+    val deletedAt: String? = null,
+    val payloadJson: String = "{}",
+)
+
 /** A site's place values for a picker row: the stored country code and the water body from its API view. */
 data class SitePlace(
     val country: String?,

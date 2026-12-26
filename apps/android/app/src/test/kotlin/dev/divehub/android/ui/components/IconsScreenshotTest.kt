@@ -109,6 +109,7 @@ class IconsScreenshotTest {
             "triangle-alert" to R.drawable.ic_triangle_alert,
             "plus" to R.drawable.ic_plus,
             "map-pin" to R.drawable.ic_map_pin,
+            "store" to R.drawable.ic_store,
             "info" to R.drawable.ic_info,
             "circle-check" to R.drawable.ic_circle_check,
             "octagon-alert" to R.drawable.ic_octagon_alert,

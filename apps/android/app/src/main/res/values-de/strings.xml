@@ -1024,8 +1024,56 @@
         <item quantity="one">%1$d weitere Wartung ist fällig.</item>
         <item quantity="other">%1$d weitere Wartungen sind fällig.</item>
     </plurals>
+    <string name="places_title">Orte</string>
+    <string name="places_segment_sites">Tauchplätze</string>
+    <string name="places_segment_centres">Tauchbasen</string>
+    <string name="places_search_label">Suche</string>
+    <string name="places_search_sites">Tauchplätze suchen</string>
+    <string name="places_search_centres">Tauchbasen suchen</string>
+    <string name="places_clear_search">Suche löschen</string>
+    <string name="places_attribution_lead">Einige Plätze:</string>
+    <string name="places_offline_sites">Offline · Plätze vom %1$s</string>
+    <string name="places_offline_centres">Offline · Basen vom %1$s</string>
+    <string name="places_syncing_sites_starting">Plätze werden synchronisiert…</string>
+    <string name="places_syncing_sites">Plätze werden synchronisiert · %1$d von %2$d</string>
+    <string name="places_syncing_centres_starting">Basen werden synchronisiert…</string>
+    <string name="places_syncing_centres">Basen werden synchronisiert · %1$d von %2$d</string>
+    <string name="places_loading">Wird geladen</string>
+    <string name="places_never_title">Offline. Noch nichts geladen.</string>
+    <string name="places_never_body">Plätze laden mit der ersten Synchronisierung. Verbinde dich, um sie zu starten.</string>
+    <string name="places_retry">Erneut versuchen</string>
+    <string name="places_needs_connection">Benötigt eine Verbindung.</string>
+    <string name="places_error_sites_title">Plätze konnten nicht geladen werden.</string>
+    <string name="places_error_centres_title">Tauchbasen konnten nicht geladen werden.</string>
+    <string name="places_error_body">Prüfe die Verbindung und versuche es erneut.</string>
+    <string name="places_empty_sites_title">Noch keine Tauchplätze</string>
+    <string name="places_empty_sites_body">Plätze kommen mit deiner Synchronisierung. Ein Admin kann sie im Web importieren.</string>
+    <string name="places_empty_centres_title">Noch keine Tauchbasen</string>
+    <string name="places_empty_centres_body">Lege eine Basis im Web an oder scanne ihren Code unter Einstellungen.</string>
+    <string name="places_no_match_sites">Kein Platz namens „%1$s“</string>
+    <string name="places_no_match_centres">Keine Basis namens „%1$s“</string>
+    <string name="places_no_match_body">Prüfe die Schreibweise. Neue Plätze legst du im Web an.</string>
+    <string name="places_site_no_dives">Keine Tauchgänge</string>
+    <string name="places_centre_no_sites">Keine Plätze verknüpft</string>
+    <plurals name="places_result_sites">
+        <item quantity="one">%1$d von %2$d Platz</item>
+        <item quantity="other">%1$d von %2$d Plätzen</item>
+    </plurals>
+    <plurals name="places_result_centres">
+        <item quantity="one">%1$d von %2$d Basis</item>
+        <item quantity="other">%1$d von %2$d Basen</item>
+    </plurals>
+    <plurals name="places_site_dives">
+        <item quantity="one">%1$d Tauchgang</item>
+        <item quantity="other">%1$d Tauchgänge</item>
+    </plurals>
+    <plurals name="places_centre_sites">
+        <item quantity="one">%1$d Platz</item>
+        <item quantity="other">%1$d Plätze</item>
+    </plurals>
 
     <string name="gear_title">Ausrüstung</string>
+    <string name="gear_bar_label">Material</string>
     <string name="gear_loading">Wird geladen</string>
     <string name="gear_retry">Erneut versuchen</string>
     <string name="gear_needs_connection">Benötigt eine Verbindung.</string>

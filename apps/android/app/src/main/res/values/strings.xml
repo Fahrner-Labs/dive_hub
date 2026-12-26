@@ -1025,8 +1025,56 @@
         <item quantity="one">%1$d more service is due.</item>
         <item quantity="other">%1$d more services are due.</item>
     </plurals>
+    <string name="places_title">Places</string>
+    <string name="places_segment_sites">Dive sites</string>
+    <string name="places_segment_centres">Dive centres</string>
+    <string name="places_search_label">Search</string>
+    <string name="places_search_sites">Search dive sites</string>
+    <string name="places_search_centres">Search dive centres</string>
+    <string name="places_clear_search">Clear search</string>
+    <string name="places_attribution_lead">Some sites:</string>
+    <string name="places_offline_sites">Offline · showing sites from %1$s</string>
+    <string name="places_offline_centres">Offline · showing centres from %1$s</string>
+    <string name="places_syncing_sites_starting">Syncing sites…</string>
+    <string name="places_syncing_sites">Syncing sites · %1$d of %2$d</string>
+    <string name="places_syncing_centres_starting">Syncing centres…</string>
+    <string name="places_syncing_centres">Syncing centres · %1$d of %2$d</string>
+    <string name="places_loading">Loading</string>
+    <string name="places_never_title">Offline. Nothing loaded yet.</string>
+    <string name="places_never_body">Sites load with your first sync. Connect to start it.</string>
+    <string name="places_retry">Try again</string>
+    <string name="places_needs_connection">Needs a connection.</string>
+    <string name="places_error_sites_title">Sites could not be loaded.</string>
+    <string name="places_error_centres_title">Dive centres could not be loaded.</string>
+    <string name="places_error_body">Check the connection and try again.</string>
+    <string name="places_empty_sites_title">No dive sites yet</string>
+    <string name="places_empty_sites_body">Sites come with your sync. An admin can import them on the web.</string>
+    <string name="places_empty_centres_title">No dive centres yet</string>
+    <string name="places_empty_centres_body">Add a centre on the web, or scan its code under Settings.</string>
+    <string name="places_no_match_sites">No site named “%1$s”</string>
+    <string name="places_no_match_centres">No centre named “%1$s”</string>
+    <string name="places_no_match_body">Check the spelling. New sites are added on the web.</string>
+    <string name="places_site_no_dives">No dives</string>
+    <string name="places_centre_no_sites">No sites linked</string>
+    <plurals name="places_result_sites">
+        <item quantity="one">%1$d of %2$d site</item>
+        <item quantity="other">%1$d of %2$d sites</item>
+    </plurals>
+    <plurals name="places_result_centres">
+        <item quantity="one">%1$d of %2$d centre</item>
+        <item quantity="other">%1$d of %2$d centres</item>
+    </plurals>
+    <plurals name="places_site_dives">
+        <item quantity="one">%1$d dive</item>
+        <item quantity="other">%1$d dives</item>
+    </plurals>
+    <plurals name="places_centre_sites">
+        <item quantity="one">%1$d site</item>
+        <item quantity="other">%1$d sites</item>
+    </plurals>
 
     <string name="gear_title">Gear</string>
+    <string name="gear_bar_label">Gear</string>
     <string name="gear_loading">Loading</string>
     <string name="gear_retry">Try again</string>
     <string name="gear_needs_connection">Needs a connection.</string>

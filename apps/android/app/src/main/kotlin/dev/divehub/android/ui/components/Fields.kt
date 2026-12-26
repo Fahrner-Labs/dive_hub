@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -82,6 +83,8 @@ internal val FieldLabelGap = FieldMessageGap
 private val FieldIconSize = 20.dp
 private val FieldErrorIconSize = 18.dp
 private val FieldSkeletonHeight = 14.dp
+private val FieldPlaceholderMinSize = 10.sp
+private val FieldPlaceholderMaxSize = 16.sp
 private val DefaultSkeletonWidth = 72.dp
 private val TimeFieldWidth = 96.dp
 private val TimeFieldHeight = 72.dp
@@ -413,6 +416,7 @@ fun SearchField(
             else -> null
         },
         trailingIsButton = !searching && enabled && value.isNotEmpty(),
+        placeholderAutoSize = true,
     )
 }
 
@@ -549,6 +553,7 @@ private fun KitField(
     textStyle: TextStyle = DiveHubText.body,
     minHeight: Dp = FieldMinHeight,
     skeletonWidth: Dp = DefaultSkeletonWidth,
+    placeholderAutoSize: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val accent = colors.primary
@@ -654,17 +659,21 @@ private fun KitField(
                             .padding(vertical = if (singleLine) 0.dp else Spacing.s3),
                     ) {
                         if (value.isEmpty() && placeholder != null) {
-                            val placeholderLines = when {
-                                !singleLine -> Int.MAX_VALUE
-                                showLabel -> 1
-                                else -> 2
-                            }
                             Text(
                                 placeholder,
                                 style = DiveHubText.body,
                                 color = placeholderColor,
-                                maxLines = placeholderLines,
+                                maxLines = if (singleLine) 1 else Int.MAX_VALUE,
                                 overflow = if (singleLine) TextOverflow.Ellipsis else TextOverflow.Clip,
+                                autoSize = if (singleLine && placeholderAutoSize) {
+                                    TextAutoSize.StepBased(
+                                        minFontSize = FieldPlaceholderMinSize,
+                                        maxFontSize = FieldPlaceholderMaxSize,
+                                        stepSize = 0.5.sp,
+                                    )
+                                } else {
+                                    null
+                                },
                             )
                         }
                         innerTextField()

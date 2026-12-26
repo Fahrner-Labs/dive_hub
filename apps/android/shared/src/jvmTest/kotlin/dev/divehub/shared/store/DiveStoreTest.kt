@@ -75,8 +75,9 @@ class DiveStoreTest {
     fun `schema has every table`() {
         assertEquals(
             setOf(
-                "body_weight", "cylinder", "diagnosticEntry", "dive", "dive_site", "diver", "equipment_item", "pending_write",
-                "recording", "recording_series", "scan_result", "sync_checkpoint", "sync_state",
+                "body_weight", "cylinder", "diagnosticEntry", "dive", "dive_centre", "dive_site", "diver",
+                "equipment_item", "pending_write", "recording", "recording_series", "scan_result", "sync_checkpoint",
+                "sync_state",
             ),
             DiveHubDatabase.allTableNames().toSet(),
         )
@@ -146,6 +147,30 @@ class DiveStoreTest {
         store.wipe()
 
         assertTrue(store.scanResults().isEmpty())
+    }
+
+    @Test
+    fun `dive centres round trip and tombstone and wipe with the rest`() {
+        val store = newStore()
+        val centre = DiveCentre(
+            id = "centre-1",
+            version = 2,
+            name = "Reef Divers, Dahab",
+            displayName = "Reef Divers",
+            payloadJson = """{"id":"centre-1","displayName":"Reef Divers"}""",
+        )
+
+        store.upsertDiveCentre(centre)
+
+        assertEquals(centre, store.diveCentre(centre.id))
+        assertEquals(1L, store.liveDiveCentreCount())
+        store.markDiveCentreDeleted(centre.id, "2026-11-23T10:00:00Z")
+        assertNull(store.diveCentre(centre.id))
+        assertNotNull(store.diveCentreIncludingDeleted(centre.id)!!.deletedAt)
+        assertEquals(0L, store.liveDiveCentreCount())
+
+        store.wipe()
+        assertTrue(store.allDiveCentres().isEmpty())
     }
 
     @Test
@@ -502,6 +527,7 @@ class DiveStoreTest {
         assertEquals(7L, DiveStore.schemaVersion)
         assertContains(DiveHubDatabase.allTableNames(), "sync_checkpoint")
         assertContains(DiveHubDatabase.allTableNames(), "scan_result")
+        assertContains(DiveHubDatabase.allTableNames(), "dive_centre")
 
         val old = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         try {

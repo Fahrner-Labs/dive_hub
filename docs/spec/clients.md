@@ -306,10 +306,11 @@ keeps clients consistent. Paths in *Web:* are under `apps/web/src`.
 
 V1 of the native client reads offline: phones lose signal where dives are, and the logbook still opens.
 - **The on-device read store is the single source for the logbook reads it holds.** While online, the native
-  client syncs the User's logbook into a local store: the Dives and Divers, the Equipment items for the Gear screen
-  (A-21), the Recordings' summaries (CNS and OTU ends, dive mode and GF high), and the sample series the pages and
-  offline calculators read: the profiles, including depth and temperature, and `ndl`. Every logbook read the store holds is served from it, online or
-  not, and a live hint refreshes it. The API stays the source of truth: an offline read is data as of the last
+  client syncs the User's logbook into a local store: the Dives and Divers, the Dive sites and Dive centres for the
+  Places screen (A-20), the Equipment items for the Gear screen (A-21), the Recordings' summaries (CNS and OTU ends,
+  dive mode and GF high), and the sample series the pages and offline calculators read: the profiles, including depth
+  and temperature, and `ndl`. Every logbook read the store holds is served from it, online or not, and a live hint
+  refreshes it. The API stays the source of truth: an offline read is data as of the last
   sync, not the "no answer at all" of a request that failed. A read that needs server-computed data the store
   does not hold (the stored-fingerprint counts of `changed-since-sent`, and `not-at-provider`'s Push state) is fetched
   online and never shown from an incomplete store; offline, the client says it is unavailable.
@@ -1531,6 +1532,16 @@ dives, all off until the User turns them on. *Web:* `ProviderAutomation.tsx` (se
   - progress while running;
   - counts and findings when done, each linked: new sites near existing ones, and hand-made sites that now offer a
     Source's data. A worldwide run can report thousands; show a first part and how many more.
+
+### Places (A-20, Android)
+- The Places destination reads the Dive sites and Dive centres from the shared offline store; the full sync's meta
+  phase fetches both (`GET /api/dive-sites`, `GET /api/dive-centres`) and the refresh keeps them current. Read-only:
+  dive sites and dive centres as two segments, local search over the held list with a result count or a named
+  no-match, site rows with the User's dive count and centre rows with the linked-site count. Show OpenStreetMap's
+  Attribution once under the sites from the API's `externalIds[].attribution` text and link, never hard-coded, and
+  show the cached lists offline with the segment's sync time. No location permission, detail pages, creation or
+  editing in S8a.
+  *Android:* `ui/places/PlacesScreen.kt`, `StorePlaces` (`shared/places`).
 
 ### Dive centres and verification codes
 [ADR 0043](../decisions/0043-dive-centres-and-ssi-verification-codes.md). A Dive centre is shared like a Dive site.

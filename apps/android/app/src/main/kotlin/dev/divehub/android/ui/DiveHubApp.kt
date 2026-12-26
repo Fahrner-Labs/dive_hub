@@ -96,6 +96,8 @@ import dev.divehub.android.ui.navigation.SettingsRoute as SettingsDestination
 import dev.divehub.android.ui.navigation.AppScreens
 import dev.divehub.android.ui.navigation.clearSavedTabStates
 import dev.divehub.android.ui.navigation.sessionDestination
+import dev.divehub.android.ui.places.PlacesRoute
+import dev.divehub.android.ui.places.PlacesViewModel
 import dev.divehub.android.ui.scan.ScanRoute as ScanCodeRoute
 import dev.divehub.android.ui.scan.ScanViewModel
 import dev.divehub.android.ui.settings.SettingsDebugRoute
@@ -123,6 +125,7 @@ fun DiveHubApp(
     home: HomeViewModel,
     dive: DiveDetailViewModel,
     tools: ToolsViewModel,
+    places: PlacesViewModel,
     gear: GearViewModel,
     gasPlan: GasPlanViewModel,
     lead: LeadEstimateViewModel,
@@ -176,6 +179,7 @@ fun DiveHubApp(
         home,
         dive,
         tools,
+        places,
         gear,
         gasPlan,
         lead,
@@ -191,6 +195,7 @@ fun DiveHubApp(
             home,
             dive,
             tools,
+            places,
             gear,
             gasPlan,
             lead,
@@ -213,6 +218,7 @@ fun DiveHubApp(
             home.forget()
             dive.forget()
             tools.forget()
+            places.forget()
             gear.forget()
             gasPlan.forget()
             lead.forget()
@@ -278,6 +284,7 @@ private class DiveHubScreens(
     private val home: HomeViewModel,
     private val dive: DiveDetailViewModel,
     private val tools: ToolsViewModel,
+    private val places: PlacesViewModel,
     private val gear: GearViewModel,
     private val gasPlan: GasPlanViewModel,
     private val lead: LeadEstimateViewModel,
@@ -358,6 +365,12 @@ private class DiveHubScreens(
             focusPosition = focusPosition,
             onFocusHandled = onFocusHandled,
         )
+    }
+
+    @Composable
+    override fun places() {
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        PlacesRoute(viewModel = places, userId = state.user?.id)
     }
 
     @Composable

@@ -73,7 +73,7 @@ class DiveHubBottomBarTest {
     }
 
     @Test
-    fun `the bar ships home logbook plan and gear and no empty destination`() {
+    fun `the bar ships home logbook plan places and gear and no empty destination`() {
         compose.setContent {
             DiveHubTheme(darkTheme = false) {
                 DiveHubBottomBar(selected = AppTab.Home, onSelect = {})
@@ -83,7 +83,7 @@ class DiveHubBottomBarTest {
         compose.onNodeWithText("Home").assertIsDisplayed().assertIsSelected()
         compose.onNodeWithText("Logbook").assertIsDisplayed()
         compose.onNodeWithText("Plan").assertIsDisplayed()
-        compose.onNodeWithText("Places").assertDoesNotExist()
+        compose.onNodeWithText("Places").assertIsDisplayed()
         compose.onNodeWithText("Gear").assertIsDisplayed()
     }
 
@@ -132,6 +132,26 @@ class DiveHubBottomBarTest {
         assertEquals(11f, labelAt1x.fontSize, 0.001f)
         assertEquals(FontWeight.SemiBold, labelAt1x.fontWeight)
         assertEquals(FontWeight.Normal, currentAt1x.fontWeight)
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the German Gear bar label fits and its full title stays for TalkBack`() {
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                    DiveHubBottomBar(selected = AppTab.Gear, onSelect = {})
+                }
+            }
+        }
+
+        compose.onNodeWithText("Material").assertIsDisplayed().assertIsSelected()
+        assertTrue("the German Gear bar label is not ellipsized", !labelLayout("Material").ellipsized)
+        assertTrue("the German Gear label fits beside Logbuch", !labelLayout("Logbuch").ellipsized)
+        compose.onNodeWithText("Material").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Ausrüstung")),
+        )
     }
 
     @Test

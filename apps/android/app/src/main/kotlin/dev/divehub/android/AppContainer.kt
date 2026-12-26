@@ -29,6 +29,7 @@ import dev.divehub.shared.divers.DiverSearch
 import dev.divehub.shared.equipment.StoreGear
 import dev.divehub.shared.logbook.LogbookRepository
 import dev.divehub.shared.logbook.StoreLogbook
+import dev.divehub.shared.places.StorePlaces
 import dev.divehub.shared.push.PushRegistration
 import dev.divehub.shared.push.PushStatus
 import dev.divehub.shared.UserScopedStore
@@ -141,6 +142,9 @@ class AppContainer(context: Context) {
 
     /** The logbook's and dive page's read sides share the session's HTTP layer (instance URL and bearer token). */
     val logbook = LogbookRepository(session.client)
+
+    /** Places' read side over the shared store (A-20); the full sync caches Dive sites and Dive centres. */
+    val storePlaces = StorePlaces(diveStore)
 
     /** Gear's read side over the shared store (A-21); sync writes the equipment rows. */
     val storeGear = StoreGear(diveStore)

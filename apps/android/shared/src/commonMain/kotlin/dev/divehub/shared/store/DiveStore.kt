@@ -7,6 +7,7 @@ import dev.divehub.shared.store.db.Body_weight
 import dev.divehub.shared.store.db.Cylinder as CylinderRow
 import dev.divehub.shared.store.db.Dive as DiveRow
 import dev.divehub.shared.store.db.DiveHubDatabase
+import dev.divehub.shared.store.db.Dive_centre
 import dev.divehub.shared.store.db.Dive_site
 import dev.divehub.shared.store.db.Diver as DiverRow
 import dev.divehub.shared.store.db.Equipment_item
@@ -40,6 +41,10 @@ class DiveStore internal constructor(private val database: DiveHubDatabase) : Us
     fun allDives(): List<Dive> = queries.selectAllDives().executeAsList().map(DiveRow::toModel)
 
     fun diveCount(): Long = queries.selectDiveCount().executeAsOne()
+
+    /** Live (non-tombstoned) Dives per site, for Places' site counts (A-20). */
+    fun liveDiveCountsBySite(): Map<String, Int> =
+        queries.selectLiveDiveCountsBySite().executeAsList().associate { it.siteId.orEmpty() to it.diveCount.toInt() }
 
     fun activeDiveCount(): Long = queries.selectActiveDiveCount().executeAsOne()
 
@@ -196,6 +201,33 @@ class DiveStore internal constructor(private val database: DiveHubDatabase) : Us
             mergedInto = site.mergedInto,
             deletedAt = site.deletedAt,
             payloadJson = site.payloadJson,
+        )
+    }
+
+    fun diveCentre(id: String): DiveCentre? = queries.selectDiveCentreById(id).executeAsOneOrNull()?.toModel()
+
+    fun diveCentreIncludingDeleted(id: String): DiveCentre? =
+        queries.selectAnyDiveCentreById(id).executeAsOneOrNull()?.toModel()
+
+    fun diveCentres(): List<DiveCentre> = queries.selectLiveDiveCentres().executeAsList().map(Dive_centre::toModel)
+
+    fun allDiveCentres(): List<DiveCentre> = queries.selectAllDiveCentres().executeAsList().map(Dive_centre::toModel)
+
+    fun liveDiveCentreCount(): Long = queries.selectLiveDiveCentreCount().executeAsOne()
+
+    /** Hide a centre reported gone; the cache keeps a tombstone, never a hard delete. */
+    fun markDiveCentreDeleted(id: String, deletedAt: String) {
+        queries.markDiveCentreDeleted(deletedAt = deletedAt, id = id)
+    }
+
+    fun upsertDiveCentre(centre: DiveCentre) {
+        queries.upsertDiveCentre(
+            id = centre.id,
+            version = centre.version,
+            name = centre.name,
+            displayName = centre.displayName,
+            deletedAt = centre.deletedAt,
+            payloadJson = centre.payloadJson,
         )
     }
 
@@ -394,6 +426,7 @@ class DiveStore internal constructor(private val database: DiveHubDatabase) : Us
             queries.deleteAllSeries()
             queries.deleteAllCylinders()
             queries.deleteAllDiveSites()
+            queries.deleteAllDiveCentres()
             queries.deleteAllDivers()
             queries.deleteAllBodyWeights()
             queries.deleteAllEquipmentItems()
@@ -528,6 +561,15 @@ private fun Dive_site.toModel() = DiveSite(
     payloadJson = payloadJson,
 )
 
+private fun Dive_centre.toModel() = DiveCentre(
+    id = id,
+    version = version,
+    name = name,
+    displayName = displayName,
+    deletedAt = deletedAt,
+    payloadJson = payloadJson,
+)
+
 private fun DiverRow.toModel() = Diver(
     id = id,
     name = name,
@@ -593,3 +635,11 @@ private fun Pending_write.toModel() = PendingWrite(
     lastError = lastError,
     conflictJson = conflictJson,
 )
+
+/** The sync checkpoint entity and phase names shared by the sync engine and the read models. */
+internal object SyncCheckpointNames {
+    const val PHASE_META = "meta"
+    const val ENTITY_DIVE_SITES = "dive_sites"
+    const val ENTITY_DIVE_CENTRES = "dive_centres"
+    const val ENTITY_DIVES = "dives"
+}

@@ -3,13 +3,17 @@ package dev.divehub.android.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
@@ -23,15 +27,18 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.divehub.android.ui.DarkPalette
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.android.ui.LightPalette
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -133,6 +140,27 @@ class ChipTest {
     }
 
     @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `segment labels stay on one line at large text`() {
+        render(fontScale = 2f) {
+            Box(Modifier.fillMaxSize().padding(24.dp)) {
+                Segment(
+                    options = listOf("Tauchplätze", "Tauchbasen"),
+                    selectedIndex = 0,
+                    onSelect = {},
+                    modifier = Modifier.fillMaxWidth(),
+                    fullWidth = true,
+                )
+            }
+        }
+
+        val sites = compose.onNodeWithText("Tauchplätze").getUnclippedBoundsInRoot()
+        assertTrue("the sites label stays on one line", sites.bottom - sites.top <= 48.dp)
+        val centres = compose.onNodeWithText("Tauchbasen").getUnclippedBoundsInRoot()
+        assertTrue("the centres label stays on one line", centres.bottom - centres.top <= 48.dp)
+    }
+
+    @Test
     fun `unselected chip and segment use the control border in the light scheme`() {
         render(darkTheme = false) { UnselectedSpecimen() }
 
@@ -169,11 +197,20 @@ class ChipTest {
         )
     }
 
-    private fun render(darkTheme: Boolean = false, content: @Composable () -> Unit) {
+    private fun render(
+        darkTheme: Boolean = false,
+        fontScale: Float? = null,
+        content: @Composable () -> Unit,
+    ) {
         compose.setContent {
             DiveHubTheme(darkTheme = darkTheme) {
-                Surface(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize()) { content() }
+                val density = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density.density, fontScale ?: density.fontScale),
+                ) {
+                    Surface(Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxSize()) { content() }
+                    }
                 }
             }
         }

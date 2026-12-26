@@ -21,7 +21,7 @@ only where the spec says disabled content stays readable (today `DisabledContent
 | 1 | Icon | mockup | n/a: not interactive alone | n/a | n/a | n/a | n/a |
 | 2 | Button | 12 dp rectangle (owner 2026-12-19); primary ink, secondary 1 px outline, quiet accent label, danger for a destructive confirmation; `small` 13 sp with 12 dp side padding, same 40 dp look | ripple + scale 0.97 over 120 ms + `press` overlay (`exists`: Material ripple) | 2 dp `focus` ring, 2 dp offset | `dis-bg` fill, `dis-fg` label at 4.5:1 (secondary keeps a 1 px `dis-fg` outline) plus a reason as text where not obvious (Q7), at most two lines using the row's width; quiet reason on the label edge, wrapped quiet labels start-aligned | pending keeps focus and size, label stays, spinner at start in the content colour (still with reduced motion), never disabled (DESIGN.md "Busy") | n/a: a failed action shows a `Notice` or field error, not a button state |
 | 3 | Top bar | 56 dp frame-tone bar, title 20 sp / 500 (`topBarTitle`), 48 dp back and ⋮ targets with Lucide icons; ⋮ `muted` (K4; kit sheet). The Dive page's trailing actions are Previous/Next (`‹ ›`, 48 dp) and Edit (pencil) `s2` after them; no ⋮ on that page (owner decision 2026-12-21) | `press` overlay + ripple on the 48 dp targets (new; K4) | 2 dp `focus` ring at 2 dp offset (new; K4) | Dive page's unavailable neighbour arrow is disabled, muted (`dis-fg`), and names its state as text ("No previous dive in this list"/"No next dive in this list", ADR 0042) | title skeleton after 150 ms (`TopBarTitleSkeletonTag`; exists, K4 goldens); Dive page holds the Edit slot (`s2` + 48 dp) while writability is loading so the arrows stay put, then drops it for a read-only server, and shows no Edit action or slot on a Dive that failed to load or is missing (FAH-840, goldens `dive_edit_slot_loading*`); after a swipe the neighbour arrows follow the memory-published Dive and the unknown side is unavailable while its new neighbours are read, and a store write in that gap clears them until the reread answers instead of pointing at a stale neighbour (FAH-866) | exists: error/offline stacked bar ends at its icon row (spec) |
-| 4 | Bottom bar | flat 72 dp `card` bar with 1 dp `line` on top, no pill; current `text` + label weight 600, others `muted`; 11 sp label capped at 1.2×; 5-item capable (3 shipped) | ripple, no pill; the ripple state layer is the press/focus surface | 2 dp `focus` ring, 6 dp side and 3 dp vertical inset | n/a: destinations are never disabled | n/a: the bar never loads | n/a. Badge/count for "needs attention": spec (web sidebar counts), **new** on Android |
+| 4 | Bottom bar | flat 72 dp `card` bar with 1 dp `line` on top, no pill; current `text` + label weight 600, others `muted`; 11 sp label capped at 1.2×; 5-item capable (4 shipped) | ripple, no pill; the ripple state layer is the press/focus surface | 2 dp `focus` ring, 6 dp side and 3 dp vertical inset | n/a: destinations are never disabled | n/a: the bar never loads | n/a. Badge/count for "needs attention": spec (web sidebar counts), **new** on Android |
 | 5 | Tile | mockup; K6a: `Tile` (`ui/components/Tile.kt`) 20 dp radius, 16 dp inset, soft lift | exists: tile that opens a detail is one target (row), ripple | new: focus ring outside the tile (K6a) | n/a | new: skeleton bars inside the tile (`ListRowSkeleton`, K6a) | n/a |
 | 6 | SummaryCard | mockup (ok, near = warning loud, over = danger loud) | n/a: display only | n/a | n/a | **new**: labels real text, values grey blocks, **no placeholder digits, no "all clear" while loading** (brief rule) | new: loud warning notice under the figures for near and loud danger notice under them for over; within limits is a calm status figure |
 | 7 | Fields | label above, 48 dp input, 1.5 dp `border-strong`, radius 12 dp (K8) | n/a | 2 dp `focus` ring and `focus` border | `dis-bg` / `dis-fg` plus reason as help text (Q7) | search shows its spinner and status line; number suffix; password eye (K8) | `danger` border + icon + text below, `error` semantics (`aria-invalid` equivalent); S6a removed the onboarding `ErrorText` and uses the field error |
@@ -63,12 +63,25 @@ navigation-bar inset stay for the D1 device pass. FAH-830 gave the focus ring a 
 icon; the grey tile behind it is the ripple state layer, not a selected pill.
 
 **Implemented in T1 (FAH-793).** The bottom bar ships the destinations that exist on the five-item-capable
-component; Gear joined in S8b (FAH-795, fourth shipped destination), and Places joins with S8a (Q10, no empty
-destination). Home is the start destination and shows the bar, and every shipped bar destination is reachable
-directly from it. Goldens `bottom_bar_home.png`, `bottom_bar_home_dark.png`, `bottom_bar_logbook.png`,
-`bottom_bar_logbook_dark.png`, `bottom_bar_plan.png`, `bottom_bar_gear.png`, `bottom_bar_focus.png`,
-`bottom_bar_five.png` (five-item-capable layout), `bottom_bar_narrow_2x_de.png` (the shipped four-item bar at
-320 dp 2.0× in German, using the string resources), `bottom_bar_scrolled_1x.png` and `bottom_bar_scrolled_2x.png`.
+component; Places joined in S8a (FAH-794) and Gear joined in S8b (FAH-795), the shipped five destinations
+(Q10, no empty destination). Home is the start destination and shows the bar, and every shipped bar destination is
+reachable directly from it. Goldens `bottom_bar_home.png`, `bottom_bar_home_dark.png`, `bottom_bar_logbook.png`,
+`bottom_bar_logbook_dark.png`, `bottom_bar_plan.png`, `bottom_bar_places.png`, `bottom_bar_gear.png`,
+`bottom_bar_focus.png`, `bottom_bar_five.png` (five-item-capable layout), `bottom_bar_narrow_2x_de.png` (the shipped
+five-item bar at 320 dp 2.0× in German, using the string resources), `bottom_bar_scrolled_1x.png` and
+`bottom_bar_scrolled_2x.png`.
+
+**Implemented in S8a (FAH-794).** Places (A-20) adds the destination's states: default sites light/dark, Dive centres,
+search with the polite count line, search no-match naming the query with quiet Clear search, loading (segment and
+search real, skeleton rows after 150 ms and hidden "Loading"), empty for sites and centres (no button), never loaded
+(info `cloud-off`, disabled Try again with its reason as text), error with per-segment copy and Try again, offline
+cached line with the segment's sync time, first-sync progress ("Syncing sites · 40 of 142" with spinner and the 6 dp
+`ProgressBar` over rows already held) and long German at 320 dp and 200 % with titles and places wrapping. Goldens
+`places_default_light`, `places_default_dark`, `places_centres`, `places_search`, `places_search_empty`,
+`places_loading`, `places_empty`, `places_centres_empty`, `places_never`, `places_error`, `places_centres_error`,
+`places_offline`, `places_centres_offline`, `places_syncing`, `places_long`, `places_de_narrow_2x` and
+`places_centres_de_narrow_2x`. At 320 dp 2.0× in German the `Segment` labels and search hint stay on one line by
+shrinking, and the loading rows carry three bars matching the title, meta and count (FAH-942 critique).
 
 **Implemented in S8b (FAH-795).** Gear (A-21) adds the Gear destination's states: mixed/default, due soon, all
 clear, several Divers (filter chips), past gear, loading (segment + skeleton rows after 150 ms), empty (no button),

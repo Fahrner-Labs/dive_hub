@@ -1,5 +1,14 @@
--- v7 adds each Diver's Equipment items for the Gear screen (A-21, FAH-795). Identity fields are columns; the API's
--- EquipmentItem JSON (with its schedules and computed due) stays the payload, like the other synced rows.
+-- v7 adds the Dive centres for the Places screen (A-20, FAH-794) and each Diver's Equipment items for the Gear
+-- screen (A-21, FAH-795). Identity fields are columns; the API JSON stays the payload, like the other synced rows.
+CREATE TABLE dive_centre (
+    id TEXT NOT NULL PRIMARY KEY,
+    version INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    displayName TEXT NOT NULL,
+    deletedAt TEXT,
+    payloadJson TEXT NOT NULL DEFAULT '{}'
+);
+
 CREATE TABLE equipment_item (
     id TEXT NOT NULL PRIMARY KEY,
     diverId TEXT NOT NULL,
