@@ -2,8 +2,13 @@ package dev.divehub.android.ui.home
 
 import dev.divehub.api.models.EquipmentDue
 import dev.divehub.api.models.EquipmentDueDue
+import dev.divehub.shared.equipment.EquipmentDueSource
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -19,12 +24,26 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
     private val dispatcher = StandardTestDispatcher()
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
+    private val offline = MutableStateFlow(false)
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
 
     @After
-    fun tearDown() = Dispatchers.resetMain()
+    fun tearDown() {
+        scope.cancel()
+        Dispatchers.resetMain()
+    }
+
+    private fun home(fetchDue: suspend () -> List<EquipmentDue>) = HomeViewModel(
+        EquipmentDueSource(
+            fetchDue = fetchDue,
+            offline = offline,
+            scope = scope,
+            ioDispatcher = dispatcher,
+        ),
+    )
 
     @Test
     fun `start loads the due schedules once per user`() = runTest(dispatcher) {
@@ -46,7 +65,7 @@ class HomeViewModelTest {
                 hours = null,
             ),
         )
-        val viewModel = HomeViewModel(fetchDue = { calls += 1; listOf(due) }, ioDispatcher = dispatcher)
+        val viewModel = home { calls += 1; listOf(due) }
 
         assertTrue(viewModel.due.value.due.isEmpty())
         viewModel.start("user-1")
@@ -66,10 +85,7 @@ class HomeViewModelTest {
     @Test
     fun `a failed read shows the error and try again recovers`() = runTest(dispatcher) {
         var fail = true
-        val viewModel = HomeViewModel(
-            fetchDue = { if (fail) error("no answer") else emptyList() },
-            ioDispatcher = dispatcher,
-        )
+        val viewModel = home { if (fail) error("no answer") else emptyList() }
         viewModel.start("user-1")
         advanceUntilIdle()
         assertTrue(viewModel.due.value.error)
@@ -83,7 +99,7 @@ class HomeViewModelTest {
 
     @Test
     fun `forget clears the previous users due schedules`() = runTest(dispatcher) {
-        val viewModel = HomeViewModel(fetchDue = { error("no answer") }, ioDispatcher = dispatcher)
+        val viewModel = home { error("no answer") }
         viewModel.start("user-1")
         advanceUntilIdle()
         assertTrue(viewModel.due.value.error)

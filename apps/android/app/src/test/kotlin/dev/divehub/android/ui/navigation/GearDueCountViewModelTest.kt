@@ -4,33 +4,46 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import dev.divehub.android.ui.gear.gearItem
 import dev.divehub.android.ui.gear.gearMixedItems
 import dev.divehub.android.ui.gear.gearSchedule
+import dev.divehub.android.ui.home.HomeViewModel
 import dev.divehub.api.models.EquipmentDue
 import dev.divehub.api.models.EquipmentDueDue
 import dev.divehub.api.models.EquipmentItem
+import dev.divehub.shared.equipment.EquipmentDueSource
 import dev.divehub.shared.equipment.StoreGear
 import dev.divehub.shared.store.DiveStore
 import dev.divehub.shared.store.Diver
 import dev.divehub.shared.store.EquipmentItemRow
 import dev.divehub.shared.store.SyncCheckpoint
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GearDueCountViewModelTest {
     private val dispatcher = StandardTestDispatcher()
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
     private val store = DiveStore.create(driver)
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
@@ -42,6 +55,7 @@ class GearDueCountViewModelTest {
 
     @After
     fun tearDown() {
+        scope.cancel()
         Dispatchers.resetMain()
         driver.close()
     }
@@ -85,9 +99,16 @@ class GearDueCountViewModelTest {
         )
     }
 
+    private fun sharedSource(fetchDue: suspend () -> List<EquipmentDue> = { emptyList() }) = EquipmentDueSource(
+        fetchDue = fetchDue,
+        offline = offline,
+        scope = scope,
+        ioDispatcher = dispatcher,
+    )
+
     private fun viewModel(fetchDue: suspend () -> List<EquipmentDue> = { emptyList() }) = GearDueCountViewModel(
         store = StoreGear(store),
-        fetchDue = fetchDue,
+        source = sharedSource(fetchDue),
         revision = revision,
         offline = offline,
         ioDispatcher = dispatcher,
@@ -136,6 +157,23 @@ class GearDueCountViewModelTest {
         advanceUntilIdle()
         assertEquals(3, viewModel.dueCount.value)
         assertEquals(2, requests)
+    }
+
+    @Test
+    fun `nothing shown yet falls back to the stored count while the first fetch runs`() = runTest(dispatcher) {
+        seed()
+        val answer = CompletableDeferred<List<EquipmentDue>>()
+        val viewModel = viewModel { answer.await() }
+
+        viewModel.start("user-1")
+        runCurrent()
+
+        assertEquals(3, viewModel.dueCount.value)
+
+        answer.complete(dueEntries(5))
+        advanceUntilIdle()
+
+        assertEquals(5, viewModel.dueCount.value)
     }
 
     @Test
@@ -217,5 +255,107 @@ class GearDueCountViewModelTest {
         advanceUntilIdle()
 
         assertNull(viewModel.dueCount.value)
+    }
+
+    @Test
+    fun `a failed fetch shows stored gear and a Home retry updates the bar without a sync revision`() =
+        runTest(dispatcher) {
+            seed()
+            var fail = true
+            var requests = 0
+            val shared = sharedSource {
+                requests += 1
+                if (fail) throw IllegalStateException("offline")
+                dueEntries(5)
+            }
+            val gear = GearDueCountViewModel(
+                store = StoreGear(store),
+                source = shared,
+                revision = revision,
+                offline = offline,
+                ioDispatcher = dispatcher,
+            )
+            val home = HomeViewModel(shared)
+
+            gear.start("user-1")
+            home.start("user-1")
+            advanceUntilIdle()
+            assertEquals(3, gear.dueCount.value)
+            assertTrue(home.due.value.error)
+            assertEquals(1, requests)
+
+            fail = false
+            home.retry()
+            advanceUntilIdle()
+
+            assertEquals(5, gear.dueCount.value)
+            assertEquals(5, home.due.value.due.size)
+            assertFalse(home.due.value.error)
+            assertEquals(0L, revision.value)
+            assertEquals(2, requests)
+        }
+
+    @Test
+    fun `a refresh with a count shown goes straight to the online count and never emits the stored value`() =
+        runTest(dispatcher) {
+            seed()
+            var online = dueEntries(5)
+            val viewModel = viewModel { online }
+            viewModel.start("user-1")
+            advanceUntilIdle()
+            assertEquals(5, viewModel.dueCount.value)
+
+            val emitted = mutableListOf<Int?>()
+            val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.dueCount.collect { emitted += it }
+            }
+            runCurrent()
+
+            online = dueEntries(7)
+            revision.value += 1
+            advanceUntilIdle()
+            collector.cancel()
+
+            assertEquals(listOf(5, 7), emitted)
+        }
+
+    @Test
+    fun `forget clears the shared due list and both views`() = runTest(dispatcher) {
+        seed()
+        val shared = sharedSource { dueEntries(5) }
+        val gear = GearDueCountViewModel(
+            store = StoreGear(store),
+            source = shared,
+            revision = revision,
+            offline = offline,
+            ioDispatcher = dispatcher,
+        )
+        val home = HomeViewModel(shared)
+
+        gear.start("user-1")
+        home.start("user-1")
+        advanceUntilIdle()
+        assertEquals(5, gear.dueCount.value)
+        assertEquals(5, home.due.value.due.size)
+
+        gear.forget()
+        advanceUntilIdle()
+        assertNull(gear.dueCount.value)
+        assertTrue(home.due.value.due.isEmpty())
+        assertTrue(shared.state.value.due.isEmpty())
+        assertFalse(shared.state.value.loaded)
+
+        gear.start("user-2")
+        home.start("user-2")
+        advanceUntilIdle()
+        assertEquals(5, gear.dueCount.value)
+        assertEquals(5, home.due.value.due.size)
+
+        home.forget()
+        advanceUntilIdle()
+        assertNull(gear.dueCount.value)
+        assertTrue(home.due.value.due.isEmpty())
+        assertTrue(shared.state.value.due.isEmpty())
+        assertFalse(shared.state.value.loaded)
     }
 }

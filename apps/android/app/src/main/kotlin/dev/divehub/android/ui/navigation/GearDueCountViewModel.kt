@@ -6,11 +6,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.divehub.android.AppContainer
-import dev.divehub.api.models.EquipmentDue
-import dev.divehub.shared.equipment.EquipmentDueRepository
+import dev.divehub.shared.equipment.EquipmentDueSource
+import dev.divehub.shared.equipment.EquipmentDueState
 import dev.divehub.shared.equipment.StoreGear
 import dev.divehub.shared.equipment.dueServiceCount
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -22,13 +21,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The Gear bar item's due-service count (ADR 0034, FAH-959): the length of the online due list when it answers, and
- * the stored equipment the Gear screen reads offline (ADR 0075). Null means nothing is loaded yet; 0 means nothing
- * is due. It follows the sync revision so a refresh updates the bar without leaving the current screen.
+ * The Gear bar item's due-service count (ADR 0034, FAH-959): the length of the shared online due list when it
+ * answers, and the stored equipment the Gear screen reads offline (ADR 0075). Null means nothing is loaded yet; 0
+ * means nothing is due. It follows the sync revision so a refresh updates the bar without leaving the current screen.
+ * A refresh keeps the shown count until the fetch answers; the stored count is used only when nothing is shown yet,
+ * offline, or the fetch fails (FAH-979).
  */
 class GearDueCountViewModel(
     private val store: StoreGear,
-    private val fetchDue: suspend () -> List<EquipmentDue>,
+    private val source: EquipmentDueSource,
     private val revision: StateFlow<Long>,
     private val offline: StateFlow<Boolean>,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -38,7 +39,7 @@ class GearDueCountViewModel(
 
     private var loadedFor: String? = null
     private var observing: Job? = null
-    private var refreshJob: Job? = null
+    private var storedJob: Job? = null
 
     fun start(userId: String) {
         if (loadedFor == userId) return
@@ -47,6 +48,7 @@ class GearDueCountViewModel(
         observing = viewModelScope.launch {
             launch { revision.drop(1).collect { refresh() } }
             launch { offline.drop(1).collect { refresh() } }
+            launch { source.state.collect { onSourceState(it) } }
             refresh()
         }
     }
@@ -55,29 +57,37 @@ class GearDueCountViewModel(
     fun forget() {
         loadedFor = null
         observing?.cancel()
-        refreshJob?.cancel()
+        storedJob?.cancel()
         observing = null
-        refreshJob = null
+        storedJob = null
         _dueCount.value = null
+        source.forget()
     }
 
     private fun refresh() {
-        refreshJob?.cancel()
-        refreshJob = viewModelScope.launch {
+        if (offline.value || _dueCount.value == null) showStored()
+        source.refresh()
+    }
+
+    private fun onSourceState(state: EquipmentDueState) {
+        when {
+            state.error -> showStored()
+            state.loading -> if (_dueCount.value == null) showStored()
+            state.loaded -> _dueCount.value = state.due.size
+            else -> _dueCount.value = null
+        }
+    }
+
+    private fun showStored() {
+        storedJob?.cancel()
+        storedJob = viewModelScope.launch {
             val stored = withContext(ioDispatcher) {
                 val gear = store.read()
                 if (gear.syncedAt == null) null else gear.snapshot.dueServiceCount()
             }
-            _dueCount.value = stored
-            if (offline.value) return@launch
-            val online = try {
-                withContext(ioDispatcher) { fetchDue().size }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                null
+            if (offline.value || source.state.value.error || _dueCount.value == null) {
+                _dueCount.value = stored
             }
-            if (online != null) _dueCount.value = online
         }
     }
 
@@ -86,7 +96,7 @@ class GearDueCountViewModel(
             initializer {
                 GearDueCountViewModel(
                     store = container.storeGear,
-                    fetchDue = { EquipmentDueRepository(container.session.client).due() },
+                    source = container.equipmentDue,
                     revision = container.syncRevision,
                     offline = container.syncOffline,
                 )
