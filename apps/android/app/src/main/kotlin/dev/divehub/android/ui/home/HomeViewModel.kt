@@ -7,16 +7,13 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.divehub.android.AppContainer
 import dev.divehub.api.models.EquipmentDue
-import dev.divehub.shared.equipment.EquipmentDueRepository
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
+import dev.divehub.shared.equipment.EquipmentDueSource
+import dev.divehub.shared.equipment.EquipmentDueState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * What Home's Next step draws: the due schedules worst first (ADR 0034, `GET /api/equipment/due`). The block stays
@@ -29,57 +26,52 @@ data class HomeDueState(
 
 /**
  * Home's Next step data. The dives and figures stay in [dev.divehub.android.ui.logbook.LogbookViewModel], which
- * reads the local store; this only fetches the equipment schedules that need attention.
+ * reads the local store; this only reads the equipment schedules that need attention from the shared due source.
  */
 class HomeViewModel(
-    private val fetchDue: suspend () -> List<EquipmentDue>,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val source: EquipmentDueSource,
 ) : ViewModel() {
     private val _due = MutableStateFlow(HomeDueState())
     val due: StateFlow<HomeDueState> = _due.asStateFlow()
 
     private var loadedFor: String? = null
-    private var job: Job? = null
+    private var observing: Job? = null
 
     /** Reads the schedules once for this User; a later visit keeps the last answer until a refresh. */
     fun start(userId: String) {
         if (loadedFor == userId) return
         loadedFor = userId
-        load()
+        observing?.cancel()
+        _due.value = HomeDueState()
+        observing = viewModelScope.launch {
+            launch { source.state.collect { _due.value = it.toHomeDueState() } }
+            source.refresh()
+        }
     }
 
-    fun refresh() = load()
+    fun refresh() = source.refresh()
 
-    fun retry() = load()
+    fun retry() = source.refresh()
 
     /** Forgets the previous User's due schedules (client contract §1 Security). */
     fun forget() {
         loadedFor = null
-        job?.cancel()
-        job = null
+        observing?.cancel()
+        observing = null
+        source.forget()
         _due.value = HomeDueState()
-    }
-
-    private fun load() {
-        job?.cancel()
-        _due.value = HomeDueState()
-        job = viewModelScope.launch {
-            val items = try {
-                withContext(ioDispatcher) { fetchDue() }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                null
-            }
-            _due.value = if (items == null) HomeDueState(error = true) else HomeDueState(due = items)
-        }
     }
 
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                HomeViewModel(fetchDue = { EquipmentDueRepository(container.session.client).due() })
-            }
+            initializer { HomeViewModel(source = container.equipmentDue) }
         }
     }
+}
+
+private fun EquipmentDueState.toHomeDueState(): HomeDueState = when {
+    loading -> HomeDueState()
+    error -> HomeDueState(error = true)
+    loaded -> HomeDueState(due = due)
+    else -> HomeDueState()
 }

@@ -26,6 +26,8 @@ import dev.divehub.shared.diagnostics.DiagnosticsBuffer
 import dev.divehub.shared.dive.DiveRepository
 import dev.divehub.shared.divers.ApiDiverSearch
 import dev.divehub.shared.divers.DiverSearch
+import dev.divehub.shared.equipment.EquipmentDueRepository
+import dev.divehub.shared.equipment.EquipmentDueSource
 import dev.divehub.shared.equipment.StoreGear
 import dev.divehub.shared.logbook.LogbookRepository
 import dev.divehub.shared.logbook.StoreLogbook
@@ -83,13 +85,14 @@ class AppContainer(context: Context) {
     /** The always-on local error buffer (ADR 0080 D1); the settings Debug section consumes it in FAH-318. */
     internal val diagnosticsBuffer: DiagnosticsBuffer get() = androidStore.diagnosticsBuffer
 
-    /** A change of User drops both the cache and the offline read store (client contract §1 Security). */
-    private val userData = object : UserScopedStore {
+    /** A change of User drops the cache, the offline read store and the shared due list (client contract §1 Security). */
+    private val userData: UserScopedStore = object : UserScopedStore {
         override suspend fun forget() {
             // Stop first: a sync still in flight must not write the previous User's rows back after the wipe. The
             // scheduled worker runs outside `syncScope`, so it shares `wipeLock` with the wipe instead.
             stopSyncAndJoin()
             wipeLock.withLock {
+                equipmentDue.forget()
                 cache.forget()
                 withContext(Dispatchers.IO) {
                     diveStore.forget()
@@ -241,6 +244,14 @@ class AppContainer(context: Context) {
     // The container outlives every session, so a UI-only combination must not sit in `syncScope` (which a sign-out
     // cancels): a later sign-in would otherwise keep a stale value.
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** Home's Next step and the Gear bar count share one online due list (FAH-979). */
+    val equipmentDue: EquipmentDueSource = EquipmentDueSource(
+        fetchDue = { EquipmentDueRepository(session.client).due() },
+        offline = syncOffline,
+        scope = uiScope,
+        ioDispatcher = Dispatchers.IO,
+    )
     private val wipeLock = Mutex()
     private var syncing = false
 
