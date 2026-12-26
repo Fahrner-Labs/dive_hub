@@ -805,6 +805,10 @@
     <string name="settings_debug_push_init_failed">Firebase setup failed: %1$s</string>
     <string name="settings_debug_push_token_failed">no FCM token: %1$s</string>
     <string name="settings_debug_push_register_failed">registration failed: %1$s</string>
+    <string name="settings_debug_push_reason_offline">no answer from the server</string>
+    <string name="settings_debug_push_reason_server">the server reported an error</string>
+    <string name="settings_debug_push_reason_firebase_unavailable">Firebase is not available</string>
+    <string name="settings_debug_push_reason_firebase_failed">Firebase failed</string>
     <string name="settings_debug_push_reason_unknown">unknown error</string>
     <plurals name="pending_changes_waiting">
         <item quantity="one">%1$d change waiting to sync</item>
