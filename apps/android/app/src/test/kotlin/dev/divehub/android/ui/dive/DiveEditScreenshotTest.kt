@@ -254,6 +254,65 @@ class DiveEditScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `the save bar stacks the save fill, cancel label and reason on the gutter edges in german`() {
+        render(state(draft = DiveEditDraft.of(dive())), fontScale = 2f)
+
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
+        val gutterLeft = (root.left + EditGutter).value
+        val gutterRight = (root.right - EditGutter).value
+        val cancel = compose.onNodeWithText("Abbrechen", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val save = compose.onNode(hasText("Speichern") and hasClickAction()).getUnclippedBoundsInRoot()
+        val reason = compose.onNodeWithText("Keine Änderungen.", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val reasonLayout = textLayout("Keine Änderungen.")
+        val reasonStart = reason.left.value + reasonLayout.getLineLeft(0) / compose.density.density
+
+        assertEquals("Save fill left edge", gutterLeft, (save.left + ButtonRingSpace).value, 1f)
+        assertEquals("Save fill right edge", gutterRight, (save.right - ButtonRingSpace).value, 1f)
+        assertEquals("Cancel label start", gutterLeft, cancel.left.value, 1f)
+        assertEquals("Reason start", gutterLeft, reasonStart, 1f)
+    }
+
+    @Test
+    fun `the save bar puts cancel on the left gutter edge and save and reason on the right at normal text`() {
+        render(state(draft = DiveEditDraft.of(dive())))
+
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
+        val gutterLeft = (root.left + EditGutter).value
+        val gutterRight = (root.right - EditGutter).value
+        val cancel = compose.onNodeWithText("Cancel", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val save = compose.onNode(hasText("Save") and hasClickAction()).getUnclippedBoundsInRoot()
+        val reason = compose.onNodeWithText("No changes to save.", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val reasonLayout = textLayout("No changes to save.")
+        val reasonEnd = reason.left.value + reasonLayout.getLineRight(0) / compose.density.density
+
+        assertEquals("Cancel label start", gutterLeft, cancel.left.value, 1f)
+        assertEquals("Save fill right edge", gutterRight, (save.right - ButtonRingSpace).value, 1f)
+        assertEquals("Reason end", gutterRight, reasonEnd, 1f)
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `the dive number label hyphenates at its compound joint in german at two hundred percent`() {
+        render(state(draft = DiveEditDraft.of(dive())), fontScale = 2f)
+
+        val labelNode = compose.onNode(hasText("Tauchgangs", substring = true), useUnmergedTree = true)
+        val nodeText = labelNode.fetchSemanticsNode().config[SemanticsProperties.Text]
+            .joinToString("") { it.text }
+        assertEquals("Tauchgangsnummer", nodeText.replace("\u00AD", ""))
+        val layouts = mutableListOf<TextLayoutResult>()
+        labelNode.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        val text = layout.layoutInput.text.text
+        val lines = (0 until layout.lineCount).map {
+            text.substring(layout.getLineStart(it), layout.getLineEnd(it)).replace("\u00AD", "")
+        }
+        assertTrue("the label wraps: $lines", layout.lineCount > 1)
+        assertEquals("the first line breaks at the compound joint: $lines", "Tauchgangs", lines.first().trimEnd('-'))
+        assertEquals("the remainder follows on the second line: $lines", "nummer", lines.drop(1).joinToString(""))
+    }
+
+    @Test
     @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
     fun `the value fields at two hundred percent in german`() {
         render(state(draft = DiveEditDraft.of(dive())), fontScale = 2f)
