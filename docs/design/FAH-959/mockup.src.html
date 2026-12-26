@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gear bar item with the due-service count (FAH-959)</title>
+<!--
+  Source of the FAH-959 mockup. build.mjs inlines Poppins and the Lucide icons into mockup.html (double click opens it).
+  URL: ?screen=home|gear|tone &state= &theme=dark|light &lang=en|de &variant=1.0x|2.0x &device=android|compact &squint=1 &bare=1
+-->
+<style>
+/*FONTS*//* ===== TOKENS: values of docs/design/mockup.html (owner-approved, Q4), plus the tokens the kit sheet adds (marked NEW). Dark first. ===== */
+:root[data-theme=dark]{
+  --font:Poppins,system-ui,sans-serif;
+  --accent:#5eaee0; --on-accent:#08141d; --data:#4fbdb2;
+  --info:#aebdc9; --info-bg:#252f38; --warn:#f2b44a; --warn-bg:#3a2b10; --warn-bg-loud:#5e4207;
+  --danger:#ff8a97; --danger-bg:#3d151c; --danger-bg-loud:#661a26; --good:#5fc58a; --good-bg:#14301f;
+  --border-strong:#7d8e9c; --bg:#12171b; --card:#1b2229; --text:#eaeff2; --muted:#9aa8b3; --line:#2a333b;
+  --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 28px rgba(0,0,0,.4);
+  --skeleton:#2c363f; --scrim:rgba(0,0,0,.6);
+  /* NEW in K0 */ --dis-bg:#242c33; --dis-fg:#9aa8b3; --on-danger:#3d151c; --press:rgba(255,255,255,.12); --focus:#5eaee0; --on-ink:#12171b;
+}
+:root[data-theme=light]{
+  --font:Poppins,system-ui,sans-serif;
+  --accent:#1b6fa8; /* K0 proposal: mockup #1f78b4 is 4.32:1 on --bg, below 4.5:1 for text */ --on-accent:#fff; --data:#2a8f86;
+  --info:#3f5a70; --info-bg:#eaeff3; --warn:#8a5300; --warn-bg:#fff1d6; --warn-bg-loud:#ffd98a;
+  --danger:#b3122b; --danger-bg:#fdeaed; --danger-bg-loud:#f9c3cb; --good:#1f7a4a; --good-bg:#e4f4eb;
+  --border-strong:#6e8497; --bg:#f2f4f6; --card:#fff; --text:#141a1f; --muted:#5d6b76; --line:#e3e8ec;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.07);
+  --skeleton:#e3e8ec; --scrim:rgba(10,16,22,.5);
+  /* NEW in K0 */ --dis-bg:#e9edf0; --dis-fg:#5d6b76; --on-danger:#fff; --press:rgba(0,0,0,.10); --focus:#1f78b4; --on-ink:#fff;
+}
+
+/* ===== Shell (from the template) ===== */
+*{box-sizing:border-box} html,body{margin:0}
+body{font:15px/1.4 var(--font);background:#0000;color:var(--text)}
+html:not(.bare) body{background:#888 linear-gradient(45deg,#8a8a8a 25%,#0000 25% 75%,#8a8a8a 75%) 0 0/24px 24px;min-height:100vh}
+#bar{position:sticky;top:0;z-index:9;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;background:#1d1d1f;color:#f2f2f2;font:13px/1.2 system-ui,sans-serif}
+#bar label{display:flex;gap:4px;align-items:center} #bar select{font:inherit}
+#bar .note{margin-left:auto;background:#ffd54a;color:#222;padding:2px 8px;border-radius:4px;font-weight:600}
+#stage{padding:24px;display:flex;flex-direction:column;align-items:center;gap:8px}
+#frame{background:var(--bg);color:var(--text);container:frame/inline-size;overflow:auto;position:relative;display:flex;flex-direction:column;box-shadow:0 2px 24px #0006;border-radius:12px}
+#frame>*{flex:1 0 auto}
+#caption{font:12px system-ui,sans-serif;color:#111;background:#fffc;padding:2px 8px;border-radius:4px}
+html.bare #bar,html.bare #caption{display:none} html.bare #stage{padding:0}
+html.bare #frame{box-shadow:none;border-radius:0;height:auto!important;min-height:100vh;overflow:visible}
+html.squint #frame{filter:blur(6px)}
+[data-device=android] :is(button,a,select,input,[role=button],[role=tab],[role=switch],[role=checkbox],[role=radio]):not([data-target-exempt]){min-height:48px;min-width:48px}
+.sk{display:inline-block;height:.9em;border-radius:6px;background:var(--skeleton);vertical-align:middle;animation:sk 1.6s ease-in-out infinite}
+@keyframes sk{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+svg{fill:none;stroke:currentColor;stroke-width:2px;stroke-linecap:round;stroke-linejoin:round}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+
+[data-device=compact] :is(button,a,select,input,[role=button],[role=tab]):not([data-target-exempt]){min-height:48px;min-width:48px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* ===== SCREEN CSS: a stub page and the bottom bar (components.md row 4) with the new count ===== */
+.host{position:relative;display:flex;flex-direction:column;min-height:100%;--s:1;font:400 calc(14px*var(--s))/1.4 var(--font)}
+.hrow{min-height:56px;display:flex;align-items:center;padding:0 14px}
+.hrow h1{margin:0;font:500 calc(20px*var(--s))/1.3 var(--font)}
+.body{flex:1;padding:4px 14px 20px;display:flex;flex-direction:column;gap:12px}
+.tile{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px}
+.tile b{font-weight:500} .meta{color:var(--muted);font-size:calc(12px*var(--s))}
+.sync{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:calc(12px*var(--s))} .sync svg{width:16px;height:16px}
+.stubnote{color:var(--muted);font-size:calc(12px*var(--s))}
+nav.bar{display:flex;min-height:72px;background:var(--card);border-top:1px solid var(--line);padding:8px 4px 10px;margin-top:auto}
+nav.bar a{flex:1;display:grid;justify-items:center;align-content:center;gap:3px;font-size:calc(11px*min(var(--s),1.2));line-height:14px;color:var(--muted);min-width:0;position:relative;padding:0 2px;text-decoration:none}
+nav.bar a span.lb{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav.bar a svg{width:22px;height:22px;display:block}
+nav.bar a[aria-current]{color:var(--text);font-weight:600}
+.ico{position:relative;width:22px;height:22px}
+/* The count (A): 18 dp tall, at least 18 wide, fully round, ink fill, on-ink 11 sp / 500 (metaStrong at 11), tabular, capped at 1.2x */
+.cnt{position:absolute;left:14px;top:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--text);color:var(--on-ink);
+  font:500 calc(11px*min(var(--s),1.2))/18px var(--font);font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap}
+/* Alternative (B): danger tint, shown on the tone sheet only */
+.tb .cnt{background:var(--danger-bg);color:var(--danger)}
+.spec{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+.spec .c{display:flex;flex-direction:column;gap:6px;align-items:center;background:var(--card);border-radius:20px;padding:12px}
+.spec nav.bar{width:100%;min-height:72px;border-radius:12px;border:1px solid var(--line)}
+.zoom{transform:scale(3);transform-origin:center;margin:30px 0}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="stage"><div id="frame"></div><div id="caption"></div></div>
+<script>
+/*ICONS*/
+/* ===== MOCK ===== */
+const MOCK={
+  ticket:'FAH-959',
+  sampleNote:'Sample data, invented',
+  devices:['android','compact'],
+  themes:['dark','light'], langs:['en','de'], longestLang:'de',
+  states:['default','one','nine','cap','none','loading','offline','never'],
+  screenStates:{home:['default','one','nine','cap','none','loading','offline','never'],gear:['default','one','nine','cap','none','loading','offline','never'],tone:['default']},
+  stateSources:{default:'new',one:'new',nine:'new',cap:'new',none:'exists: DiveHubBottomBar.kt (today no item has a count)',loading:'new',offline:'new',never:'new'},
+  kit:{'nav.bar':{'min-height':'72px'},'svg':{'stroke-width':'2px'}},
+  kitChanges:{},
+  variants:['1.0x','2.0x'],
+  pairs:[['--on-ink','--text','text'],['--text','--card','non-text'],['--muted','--card','text'],['--text','--card','text'],
+    ['--danger','--danger-bg','text']],
+  strings:{
+    en:{h:'Home',l:'Logbook',pl:'Plan',pt:'Places',g:'Gear',home:'Home',gear:'Gear',tone:'Count tone',stub:'Stub page: only the bar is designed here.',
+        offline:'Offline · showing gear from 20 Dec 2026',never:'Offline. Nothing loaded yet.',loading:'Loading',
+        due:n=>n+' equipment services due',due1:'1 equipment service due',A:'A: ink (recommended)',B:'B: danger tint'},
+    de:{h:'Start',l:'Logbuch',pl:'Planen',pt:'Orte',g:'Material',home:'Start',gear:'Ausrüstung',tone:'Ton der Zahl',stub:'Platzhalterseite: Entworfen ist nur die Leiste.',
+        offline:'Offline · Ausrüstung vom 20. Dez. 2026',never:'Offline. Noch nichts geladen.',loading:'Wird geladen',
+        due:n=>n+' Wartungen fällig',due1:'1 Wartung fällig',A:'A: Tinte (empfohlen)',B:'B: Gefahr-Tönung'}
+  },
+  screens:{
+    home(v){return page(v,v.t.home,0)},
+    gear(v){return page(v,v.t.gear,4)},
+    tone(v){const t=v.t,s=v.variant==='2.0x'?2:1,mk=(cls,cur)=>`<div class="c ${cls}"><span class="meta">${cls==='ta'?t.A:t.B}</span>${navbar(v,cur,3)}</div>`;
+      return `<div class="host" style="--s:${s}"><div class="hrow"><h1>${t.tone}</h1></div><div class="body"><div class="spec" style="grid-template-columns:1fr">${mk('ta',4)}${mk('ta',0)}${mk('tb',4)}${mk('tb',0)}</div></div></div>`}
+  }
+};
+const COUNT={default:3,one:1,nine:9,cap:14,none:0,loading:0,offline:3,never:0};
+function navbar(v,cur,n){
+  const t=v.t,s=v.variant==='2.0x'?2:1,items=[['house',t.h],['book',t.l],['wrench',t.pl],['map-pin',t.pt],['backpack',t.g]];
+  return `<nav class="bar" style="--s:${s}" aria-label="Main">${items.map(([ic,l],i)=>{
+    const cnt=i===4&&n>0?`<b class="cnt" aria-hidden="true">${n>9?'9+':n}</b>`:'';
+    return `<a ${i===cur?'aria-current="page"':''} role="link" href="#"><span class="ico">${icon(ic,22)}${cnt}</span><span class="lb">${l}</span></a>`}).join('')}</nav>`;
+}
+function page(v,title,cur){
+  const t=v.t,s=v.variant==='2.0x'?2:1,n=COUNT[v.state]||0;
+  const line=v.state==='offline'?`<div class="sync" role="status">${icon('cloud-off',16)}<span>${t.offline}</span></div>`:v.state==='never'?`<div class="sync" role="status">${icon('cloud-off',16)}<span>${t.never}</span></div>`:'';
+  return `<div class="host" style="--s:${s}"><div class="hrow"><h1>${title}</h1></div><div class="body">${line}<div class="tile"><div class="stubnote">${t.stub}</div></div></div>${navbar(v,cur,n)}</div>`;
+}
+const DEVICES={android:[412,915,'coarse'],compact:[320,720,'coarse']};
+const icon=(n,size=24)=>`<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${ICONS[n]||''}</svg>`;
+const q=new URLSearchParams(location.search);
+const S={screen:q.get('screen')||Object.keys(MOCK.screens)[0],device:q.get('device')||MOCK.devices[0],theme:q.get('theme')||MOCK.themes[0],
+  lang:q.get('lang')||MOCK.langs[0],state:q.get('state')||'default',variant:q.get('variant')||MOCK.variants[0],squint:q.get('squint')==='1'};
+if(q.get('bare')==='1')document.documentElement.classList.add('bare');
+function draw(){
+  const de=document.documentElement, f=document.getElementById('frame'), [w,h,pointer]=DEVICES[S.device];
+  de.dataset.theme=S.theme; de.lang=S.lang; de.classList.toggle('squint',S.squint);
+  Object.assign(f.style,{width:w+'px',height:h+'px'}); f.dataset.device=S.device; f.dataset.pointer=pointer;
+  f.innerHTML=MOCK.screens[S.screen]({...S,t:MOCK.strings[S.lang],icon});
+  document.getElementById('caption').textContent=[MOCK.sampleNote,MOCK.ticket,S.screen,S.device,S.theme,S.lang,S.state,S.variant].join(' · ');
+  try{history.replaceState(null,'','?'+new URLSearchParams({...S,squint:S.squint?'1':'0'}))}catch(e){}
+}
+function stateSel(){
+  const src=s=>(MOCK.stateSources||{})[s]||'source missing';
+  return `<label>state <select data-k="state">${(MOCK.screenStates[S.screen]||MOCK.states).map(o=>{const why=src(o), off=why.startsWith('unreachable');
+    return `<option value="${o}" title="${why}" ${off?'disabled':''} ${o===S.state?'selected':''}>${o} (${why.split(':')[0]})</option>`}).join('')}</select></label>`;
+}
+function bar(){
+  const sel=(k,opts)=>`<label>${k} <select data-k="${k}">${opts.map(o=>`<option ${o===S[k]?'selected':''}>${o}</option>`).join('')}</select></label>`;
+  const b=document.getElementById('bar');
+  b.innerHTML=sel('screen',Object.keys(MOCK.screens))+sel('device',MOCK.devices)+sel('theme',MOCK.themes)+sel('lang',MOCK.langs)
+    +stateSel()+sel('variant',MOCK.variants)+`<label><input type="checkbox" data-k="squint" ${S.squint?'checked':''}> squint</label><span class="note">${MOCK.sampleNote}</span>`;
+  b.onchange=e=>{const k=e.target.dataset.k; S[k]=k==='squint'?e.target.checked:e.target.value; draw()};
+}
+window.MOCK=MOCK; window.DEVICES=DEVICES;
+bar(); draw();
+</script>
+</body>
+</html>
