@@ -410,6 +410,33 @@ class SettingsScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    fun `debug screen with missing notification permission in English and dark`() {
+        renderDebug(darkTheme = true, enabled = true, push = PushStatus(PushState.PermissionMissing))
+
+        compose.onNodeWithText("Allow notifications").performScrollTo().assertIsDisplayed()
+        capture("settings_debug_push_permission_en_dark.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `the debug diagnostics row at 200 percent in English and light`() {
+        renderDebug(darkTheme = false, enabled = true)
+
+        compose.onNodeWithText("This Dive Hub accepts diagnostics.").assertIsDisplayed()
+        capture("settings_debug_diagnostics_2x_en_light.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi", fontScale = 2f)
+    fun `the debug diagnostics row at 200 percent in English and dark`() {
+        renderDebug(darkTheme = true, enabled = true)
+
+        compose.onNodeWithText("This Dive Hub accepts diagnostics.").assertIsDisplayed()
+        capture("settings_debug_diagnostics_2x_en_dark.png")
+    }
+
+    @Test
     fun `debug screen with push not checked yet in English and light`() {
         renderDebug(darkTheme = false, enabled = true, push = PushStatus(PushState.Unknown))
 
