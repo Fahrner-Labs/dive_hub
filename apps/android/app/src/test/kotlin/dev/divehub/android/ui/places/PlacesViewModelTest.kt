@@ -117,6 +117,36 @@ class PlacesViewModelTest {
     }
 
     @Test
+    fun `start whose load is superseded by the observer still refreshes when a list is not synced`() = runTest(dispatcher) {
+        seed(centresDone = false)
+        progress.value = SyncProgress.EMPTY.copy(storedDiveSites = 1, storedDiveCentres = 1)
+        var refreshes = 0
+        val viewModel = viewModel {
+            refreshes += 1
+            store.saveCheckpoint(SyncCheckpoint("dive_centres", "meta", done = true, updatedAt = "2026-12-19T13:02:00Z"))
+            revision.value += 1
+        }
+
+        viewModel.start("user-1")
+        advanceUntilIdle()
+
+        assertEquals(1, refreshes)
+    }
+
+    @Test
+    fun `start whose load is superseded by the observer does not refresh when both lists are synced`() = runTest(dispatcher) {
+        seed()
+        progress.value = SyncProgress.EMPTY.copy(storedDiveSites = 1, storedDiveCentres = 1)
+        var refreshes = 0
+        val viewModel = viewModel { refreshes += 1 }
+
+        viewModel.start("user-1")
+        advanceUntilIdle()
+
+        assertEquals(0, refreshes)
+    }
+
+    @Test
     fun `offline with nothing stored shows the never-loaded state`() = runTest(dispatcher) {
         offline.value = true
         var refreshes = 0

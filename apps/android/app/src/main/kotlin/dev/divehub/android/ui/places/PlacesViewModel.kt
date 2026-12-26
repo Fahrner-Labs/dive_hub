@@ -80,7 +80,7 @@ class PlacesViewModel(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             val fresh = load()
-            if (loadedFor != null && fresh != null && !allDone(fresh) && !offlineState.value && !syncProgress.value.syncing) {
+            if (loadedFor != null && !allDone(fresh) && !offlineState.value && !syncProgress.value.syncing) {
                 loadFromSync()
             }
         }
@@ -164,14 +164,15 @@ class PlacesViewModel(
         }
     }
 
-    private suspend fun load(): PlacesRead? {
+    private suspend fun load(): PlacesRead {
         val seq = ++loadSeq
         val fresh = readStore()
-        if (seq != loadSeq) return null
-        read = fresh
-        if (allDone(fresh)) failed = false
-        _state.update { it.copy(sites = fresh.snapshot.sites, centres = fresh.snapshot.centres) }
-        applyState()
+        if (seq == loadSeq) {
+            read = fresh
+            if (allDone(fresh)) failed = false
+            _state.update { it.copy(sites = fresh.snapshot.sites, centres = fresh.snapshot.centres) }
+            applyState()
+        }
         return fresh
     }
 
