@@ -130,6 +130,22 @@ class EmptyStateTest {
         compose.onAllNodes(hasClickAction()).assertCountEquals(1)
     }
 
+    @Test
+    fun `an in-tile empty state can omit its button when the message names the way on`() {
+        render {
+            EmptyTile(
+                title = "Nothing to estimate yet.",
+                message = "Log a dive in Dive Hub and it syncs here.",
+            )
+        }
+
+        compose.onNodeWithText("Nothing to estimate yet.")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        compose.onNodeWithText("Log a dive in Dive Hub and it syncs here.").assertIsDisplayed()
+        compose.onAllNodes(hasClickAction()).assertCountEquals(0)
+    }
+
     private fun render(content: @androidx.compose.runtime.Composable () -> Unit) {
         compose.setContent {
             DiveHubTheme(darkTheme = false) {

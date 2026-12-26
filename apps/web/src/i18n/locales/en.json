@@ -3220,7 +3220,7 @@
       "assumedModel": "Model: a 3 min stop at 5 m; rock bottom at twice the combined gas use for 1 minute, an ascent no faster than 9 m/min and 10 bar; air and nitrox 21 to 40 % to 40 m; real gas in the cylinder.",
       "outsideReason": {
         "depth": "A level ({{depth}}) is deeper than 40 m.",
-        "mod": "A level ({{depth}}) is beyond the MOD of this mix at the contingency ppO2.",
+        "mod": "A level ({{depth}}) is beyond the MOD of this mix at the contingency ppO₂.",
         "gas": "Only air and nitrox 21 to 40 % are planned here."
       },
       "depth": "Depth",
