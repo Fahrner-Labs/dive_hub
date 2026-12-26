@@ -21,11 +21,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -86,7 +86,6 @@ import dev.divehub.android.ui.components.Avatar
 import dev.divehub.android.ui.components.Badge
 import dev.divehub.android.ui.components.BottomSheet
 import dev.divehub.android.ui.components.Button
-import dev.divehub.android.ui.components.ButtonRingSpace
 import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.Dialog
 import dev.divehub.android.ui.components.DiveHubIcon
@@ -609,7 +608,7 @@ private fun SaveBar(
                             Button(
                                 saveText,
                                 onSave,
-                                Modifier.offset(x = ButtonRingSpace * 2),
+                                Modifier.fillMaxWidth().wrapContentWidth(Alignment.End),
                                 enabled = saveEnabled,
                                 pending = state.saving,
                             )
