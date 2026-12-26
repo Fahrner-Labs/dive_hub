@@ -1074,6 +1074,10 @@
 
     <string name="gear_title">Ausrüstung</string>
     <string name="gear_bar_label">Material</string>
+    <plurals name="gear_bar_due_description">
+        <item quantity="one">%1$s, %2$d Wartung fällig</item>
+        <item quantity="other">%1$s, %2$d Wartungen fällig</item>
+    </plurals>
     <string name="gear_loading">Wird geladen</string>
     <string name="gear_retry">Erneut versuchen</string>
     <string name="gear_needs_connection">Benötigt eine Verbindung.</string>

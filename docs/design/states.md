@@ -71,6 +71,11 @@ reachable directly from it. Goldens `bottom_bar_home.png`, `bottom_bar_home_dark
 five-item bar at 320 dp 2.0× in German, using the string resources), `bottom_bar_scrolled_1x.png` and
 `bottom_bar_scrolled_2x.png`.
 
+**Implemented in S8b follow-up (FAH-959).** The Gear bar item shows the due-service count from the stored equipment:
+an 18 dp round ink count on the `backpack` icon, "9+" above 9, no count when nothing is due, before the first load or
+when never synced, identical on the selected and unselected item; goldens `bottom_bar_due_count.png`,
+`bottom_bar_due_count_dark.png` and `bottom_bar_due_count_narrow_2x_de.png` (German 320 dp 2.0×, capped at "9+").
+
 **Implemented in S8a (FAH-794).** Places (A-20) adds the destination's states: default sites light/dark, Dive centres,
 search with the polite count line, search no-match naming the query with quiet Clear search, loading (segment and
 search real, skeleton rows after 150 ms and hidden "Loading"), empty for sites and centres (no button), never loaded

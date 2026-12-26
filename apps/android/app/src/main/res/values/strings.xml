@@ -1075,6 +1075,10 @@
 
     <string name="gear_title">Gear</string>
     <string name="gear_bar_label">Gear</string>
+    <plurals name="gear_bar_due_description">
+        <item quantity="one">%1$s, %2$d equipment service due</item>
+        <item quantity="other">%1$s, %2$d equipment services due</item>
+    </plurals>
     <string name="gear_loading">Loading</string>
     <string name="gear_retry">Try again</string>
     <string name="gear_needs_connection">Needs a connection.</string>

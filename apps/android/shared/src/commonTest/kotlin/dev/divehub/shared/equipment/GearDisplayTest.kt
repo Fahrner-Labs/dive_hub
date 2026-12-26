@@ -196,4 +196,42 @@ class GearDisplayTest {
         assertEquals(listOf("regulator", "cylinder", "dive_computer", "backplate"), groups.map { it.category })
         assertEquals(listOf("reg-overdue", "reg-ok"), groups.first().rows.map { it.item.id })
     }
+
+    @Test
+    fun `the due count counts every due, due soon and overdue schedule across the snapshot`() {
+        val snapshot = GearSnapshot(
+            listOf(
+                GearDiver(
+                    id = "diver-1",
+                    name = "Mira",
+                    items = listOf(
+                        item(
+                            id = "reg",
+                            name = "Regulator",
+                            schedules = listOf(
+                                schedule("overdue"),
+                                schedule("due", id = "second"),
+                                schedule("ok", id = "third"),
+                                schedule("due_soon", id = "inactive", active = false),
+                            ),
+                        ),
+                        item(id = "bp", name = "Backplate"),
+                    ),
+                ),
+                GearDiver(
+                    id = "diver-2",
+                    name = "Jonas",
+                    items = listOf(
+                        item(
+                            id = "cyl",
+                            name = "Cylinder",
+                            schedules = listOf(schedule("due_soon"), schedule("ok")),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        assertEquals(3, snapshot.dueServiceCount())
+    }
 }

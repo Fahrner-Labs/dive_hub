@@ -1488,7 +1488,9 @@ dives, all off until the User turns them on. *Web:* `ProviderAutomation.tsx` (se
   *Android:* `ui/gear/GearScreen.kt`, `GearDisplay` / `StoreGear` (`shared/equipment`).
 - **Notices are dismissible client-side**, keyed by the digest of the due schedules: dismissing hides the logbook notice
   until the due set changes (a new schedule becomes due, or one is serviced). Due state is derived data, so nothing is
-  persisted on the server. The navigation's count is the length of `GET /api/equipment/due` (the approved F8 Android frame draws no count on the Gear bar item; recorded as a deviation in the design register, A-21).
+  persisted on the server. The navigation's count is the length of `GET /api/equipment/due`; the Android Gear bar item
+  uses that online count and the stored equipment offline, caps it at "9+", and shows no count when nothing is due,
+  before the first load or when never synced (A-21, FAH-959).
 - *Web:* `EquipmentPage.tsx` (`#/equipment`), `EquipmentDue.tsx`, the gear section `DiveGear.tsx` on a Dive, and the
   cylinder item in `Cylinders.tsx`.
 
