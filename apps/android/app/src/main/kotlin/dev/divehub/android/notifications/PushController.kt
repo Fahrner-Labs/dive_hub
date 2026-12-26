@@ -157,7 +157,7 @@ internal class PushController(
         FirebaseStart.Ready -> PushEvent.ServiceStarted
         FirebaseStart.NoPlayServices -> PushEvent.ServiceUnsupported
         FirebaseStart.NoConfig -> null
-        is FirebaseStart.Failed -> PushEvent.ServiceFailed(PushFailure.of(start.errorClass))
+        is FirebaseStart.Failed -> PushEvent.ServiceFailed(PushFailure.of(start.errorClass, start.message))
     }
 
     private suspend fun token(): PushEvent = when (val result = firebase.token()) {
