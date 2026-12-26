@@ -367,10 +367,10 @@ class SettingsScreenshotTest {
         renderDebug(
             darkTheme = false,
             enabled = true,
-            push = PushStatus(PushState.TokenFailed, reason = "SERVICE_NOT_AVAILABLE"),
+            push = PushStatus(PushState.TokenFailed, reason = "FirebaseMessaging"),
         )
 
-        compose.onNodeWithText("Not registered — no FCM token: SERVICE_NOT_AVAILABLE")
+        compose.onNodeWithText("Not registered — no FCM token: Firebase failed")
             .performScrollTo()
             .assertIsDisplayed()
         capture("settings_debug_push_failed_en_light.png")
@@ -385,7 +385,7 @@ class SettingsScreenshotTest {
             push = PushStatus(PushState.RegisterFailed, reason = "FirebaseMessagingException"),
         )
 
-        compose.onNodeWithText("Nicht registriert – Registrierung fehlgeschlagen: FirebaseMessagingException")
+        compose.onNodeWithText("Nicht registriert – Registrierung fehlgeschlagen: Firebase ist fehlgeschlagen")
             .performScrollTo()
             .assertIsDisplayed()
         capture("settings_debug_push_failed_de_2x.png")
@@ -407,6 +407,33 @@ class SettingsScreenshotTest {
 
         compose.onNodeWithText("Allow notifications").performScrollTo().assertIsDisplayed()
         capture("settings_debug_push_permission_en_light.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
+    fun `debug screen with missing notification permission in English and dark`() {
+        renderDebug(darkTheme = true, enabled = true, push = PushStatus(PushState.PermissionMissing))
+
+        compose.onNodeWithText("Allow notifications").performScrollTo().assertIsDisplayed()
+        capture("settings_debug_push_permission_en_dark.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `the debug diagnostics row at 200 percent in English and light`() {
+        renderDebug(darkTheme = false, enabled = true)
+
+        compose.onNodeWithText("This Dive Hub accepts diagnostics.").assertIsDisplayed()
+        capture("settings_debug_diagnostics_2x_en_light.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi", fontScale = 2f)
+    fun `the debug diagnostics row at 200 percent in English and dark`() {
+        renderDebug(darkTheme = true, enabled = true)
+
+        compose.onNodeWithText("This Dive Hub accepts diagnostics.").assertIsDisplayed()
+        capture("settings_debug_diagnostics_2x_en_dark.png")
     }
 
     @Test
@@ -444,7 +471,7 @@ class SettingsScreenshotTest {
             ),
         )
 
-        compose.onNodeWithText("Nicht registriert – Registrierung fehlgeschlagen:", substring = true)
+        compose.onNodeWithText("Nicht registriert – Registrierung fehlgeschlagen: unbekannter Fehler")
             .performScrollTo()
             .assertIsDisplayed()
         capture("settings_debug_long_de_light.png")

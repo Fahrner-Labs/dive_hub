@@ -1,22 +1,33 @@
 package dev.divehub.android.ui.settings
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import dev.divehub.shared.push.PushDiagnostics
 import dev.divehub.shared.push.PushState
 import dev.divehub.shared.push.PushStatus
 import dev.divehub.android.ui.DiveHubTheme
+import dev.divehub.android.ui.components.ButtonRingSpace
+import dev.divehub.android.ui.components.ButtonVerticalPadding
+import dev.divehub.android.ui.Spacing
 import dev.divehub.shared.ErrorCodes
 import dev.divehub.shared.diagnostics.DiagnosticEntry
 import dev.divehub.shared.diagnostics.DiagnosticLevel
 import dev.divehub.shared.diagnostics.ReportProblemResult
+import androidx.compose.ui.unit.dp
 import java.util.TimeZone
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -140,7 +151,81 @@ class SettingsDebugScreenTest {
     fun `the push row names a failed registration step`() {
         render(push = PushStatus(PushState.RegisterFailed, reason = "http_500"))
 
-        compose.onNodeWithText("Not registered — registration failed: http_500")
+        compose.onNodeWithText("Not registered — registration failed: the server reported an error")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `a failed registration offline says the server did not answer`() {
+        render(push = PushStatus(PushState.RegisterFailed, reason = ErrorCodes.NO_ANSWER))
+
+        compose.onNodeWithText("Not registered — registration failed: no answer from the server")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `a failed config request names a server error in plain language`() {
+        render(push = PushStatus(PushState.ConfigFailed, reason = ErrorCodes.SERVER_ERROR))
+
+        compose.onNodeWithText("Not registered — push configuration request failed: the server reported an error")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `a failed token request names Firebase not available`() {
+        render(push = PushStatus(PushState.TokenFailed, reason = PushDiagnostics.FIREBASE_NOT_READY))
+
+        compose.onNodeWithText("Not registered — no FCM token: Firebase is not available")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `a failed token request names a Firebase exception in plain language`() {
+        render(push = PushStatus(PushState.TokenFailed, reason = "FirebaseMessagingException"))
+
+        compose.onNodeWithText("Not registered — no FCM token: Firebase failed")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `a bare FirebaseMessaging reason still reads as Firebase failed`() {
+        render(push = PushStatus(PushState.TokenFailed, reason = "FirebaseMessaging"))
+
+        compose.onNodeWithText("Not registered — no FCM token: Firebase failed")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `an unknown exception class falls back to the unknown reason text`() {
+        render(push = PushStatus(PushState.RegisterFailed, reason = "SocketTimeoutException"))
+
+        compose.onNodeWithText("Not registered — registration failed: unknown error")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
+    fun `a failed push state reads in plain German`() {
+        render(push = PushStatus(PushState.TokenFailed, reason = "FirebaseMessagingException"))
+
+        compose.onNodeWithText("Nicht registriert – kein FCM-Token: Firebase ist fehlgeschlagen")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
+    fun `a server error reads in plain German`() {
+        render(push = PushStatus(PushState.RegisterFailed, reason = "http_500"))
+
+        compose.onNodeWithText("Nicht registriert – Registrierung fehlgeschlagen: der Server meldet einen Fehler")
             .performScrollTo()
             .assertIsDisplayed()
     }
@@ -171,6 +256,35 @@ class SettingsDebugScreenTest {
             .performScrollTo()
             .assertIsDisplayed()
         compose.onNodeWithText("Allow notifications").performScrollTo().assertIsDisplayed().performClick()
+
+        assertEquals(1, notificationAllows)
+    }
+
+    @Test
+    fun `allow notifications sits one row padding below the push status`() {
+        render(push = PushStatus(PushState.PermissionMissing))
+
+        compose.onNodeWithText("Allow notifications").performScrollTo()
+        val pushRow = compose.onNodeWithTag("settings_push_row").getUnclippedBoundsInRoot()
+        val button = compose.onNodeWithText("Allow notifications").getUnclippedBoundsInRoot()
+        val label = compose.onNodeWithText("Allow notifications", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val title = compose.onNodeWithText("Push", useUnmergedTree = true).getUnclippedBoundsInRoot()
+
+        val statusLineBottom = pushRow.bottom - Spacing.s3
+        val labelTop = button.top + ButtonRingSpace + ButtonVerticalPadding
+        assertEquals(Spacing.s3.value, (labelTop - statusLineBottom).value, 0.5f)
+        assertEquals(title.left.value, label.left.value, 1f)
+        compose.onNodeWithText("Allow notifications").assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun `the top of the allow notifications target takes the tap`() {
+        render(push = PushStatus(PushState.PermissionMissing))
+
+        compose.onNodeWithText("Allow notifications").performScrollTo().performTouchInput {
+            click(Offset(width * 0.5f, 2f))
+        }
 
         assertEquals(1, notificationAllows)
     }
@@ -217,7 +331,7 @@ class SettingsDebugScreenTest {
     fun `the renamed ServiceFailed state keeps the Firebase setup wording`() {
         render(push = PushStatus(PushState.ServiceFailed, reason = "IllegalArgumentException"))
 
-        compose.onNodeWithText("Not registered — Firebase setup failed: IllegalArgumentException")
+        compose.onNodeWithText("Not registered — Firebase setup failed: unknown error")
             .performScrollTo()
             .assertIsDisplayed()
     }

@@ -117,6 +117,21 @@ class FieldsTest {
     }
 
     @Test
+    fun `a number field shows its placeholder when empty`() {
+        render {
+            NumberField(
+                value = "",
+                onValueChange = {},
+                label = "Descent",
+                unit = "m/min",
+                placeholder = "18",
+            )
+        }
+
+        compose.onNodeWithText("18").assertIsDisplayed()
+    }
+
+    @Test
     fun `a password field has a named 48 dp eye toggle that keeps its name and reports its state`() {
         var visible by mutableStateOf(false)
         render {
