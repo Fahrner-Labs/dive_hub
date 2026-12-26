@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,6 +40,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -72,9 +72,7 @@ private val BottomBarFocusInset = 6.dp
 private val BottomBarFocusVerticalInset = 3.dp
 private val BottomBarFocusWidth = 2.dp
 private const val BottomBarLabelMaxScale = 1.2f
-private val BottomBarCountHeight = 18.dp
-private val BottomBarCountMinWidth = 18.dp
-private val BottomBarCountSidePadding = 5.dp
+private val BottomBarCountSize = 18.dp
 private val BottomBarCountLeft = 14.dp
 private val BottomBarCountTop = (-5).dp
 private const val BottomBarCountMax = 9
@@ -273,15 +271,14 @@ private fun RowScope.BottomBarDestination(item: BottomBarItem, labelScale: Float
 private fun BottomBarCount(text: String, modifier: Modifier = Modifier) {
     val density = LocalDensity.current
     val scale = density.fontScale.coerceAtMost(BottomBarLabelMaxScale)
-    val style = BottomBarCountStyle.copy(lineHeight = (BottomBarCountHeight.value / scale).sp)
+    val style = BottomBarCountStyle.copy(lineHeight = (BottomBarCountSize.value / scale).sp)
     CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
         Box(
             modifier = modifier
-                .height(BottomBarCountHeight)
-                .widthIn(min = BottomBarCountMinWidth)
+                .size(BottomBarCountSize)
                 .clip(CircleShape)
                 .background(DiveHubColors.ink)
-                .padding(horizontal = BottomBarCountSidePadding)
+                .testTag("bottom_bar_count")
                 .clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) {

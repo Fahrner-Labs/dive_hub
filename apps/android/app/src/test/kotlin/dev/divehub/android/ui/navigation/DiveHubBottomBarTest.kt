@@ -11,12 +11,15 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -213,6 +216,32 @@ class DiveHubBottomBarTest {
         compose.waitForIdle()
         compose.onNodeWithText("3", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithContentDescription("Ausrüstung, 3 Wartungen fällig").assertIsSelected()
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the capped due count fits inside its 18 dp circle at 2_0x`() {
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                    DiveHubBottomBar(selected = AppTab.Home, onSelect = {}, gearDueCount = 14)
+                }
+            }
+        }
+
+        compose.onNodeWithTag("bottom_bar_count", useUnmergedTree = true)
+            .assertWidthIsEqualTo(18.dp)
+            .assertHeightIsEqualTo(18.dp)
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText("9+", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        val naturalWidth = layout.multiParagraph.maxIntrinsicWidth
+        assertTrue(
+            "the capped count is not clipped horizontally: measured=${layout.size.width} natural=$naturalWidth",
+            layout.size.width >= naturalWidth,
+        )
     }
 
     @Test
