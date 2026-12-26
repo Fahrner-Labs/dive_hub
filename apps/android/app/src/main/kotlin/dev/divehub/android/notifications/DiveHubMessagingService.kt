@@ -15,6 +15,12 @@ class DiveHubMessagingService : FirebaseMessagingService() {
         PushWorker.enqueueHint(this, hint.id)
     }
 
+    /**
+     * firebase-messaging 26.0.2 (BoM 35.2.0) deprecates `onNewToken` in favour of the Firebase Installation ID
+     * `onRegistered` callback; the token-based registration keeps the server contract and Settings → Debug failure
+     * kinds unchanged until push registration moves to FID.
+     */
+    @Suppress("OVERRIDE_DEPRECATION")
     override fun onNewToken(token: String) {
         // The immediate event records the refresh and tries the register; the worker repeats it if the process dies
         // before the loop finishes (the server upserts by token, so the second attempt is harmless).

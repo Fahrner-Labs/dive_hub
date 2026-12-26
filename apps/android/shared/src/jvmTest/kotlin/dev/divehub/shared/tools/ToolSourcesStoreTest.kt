@@ -177,11 +177,11 @@ class ToolSourcesStoreTest {
     fun `a Dive within 48 hours is named`() {
         ownDiver()
         dive("recent", "2026-11-18T09:00:00.000Z")
-        val start = kotlinx.datetime.Instant.parse("2026-11-18T09:00:00.000Z").toEpochMilliseconds()
+        val start = kotlin.time.Instant.parse("2026-11-18T09:00:00.000Z").toEpochMilliseconds()
         // The store's row ends 45 minutes after it starts; put "now" a little after that.
         val sources = assembleToolSources(store, nowMs = start + 45 * 60_000)
         assertNotNull(sources.recentDiveEndedAt)
-        assertTrue(sources.recentDiveEndedAt!!.startsWith("2026-11-18T09:45:00"))
+        assertTrue(sources.recentDiveEndedAt.startsWith("2026-11-18T09:45:00"))
         // Far later the same Dive no longer counts.
         assertNull(assembleToolSources(store, nowMs = start + 49 * 3_600_000).recentDiveEndedAt)
     }
