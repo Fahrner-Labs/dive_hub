@@ -5,6 +5,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -29,8 +30,10 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.TextLayoutResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.unit.Density
@@ -239,6 +242,15 @@ class DiveEditScreenshotTest {
 
         compose.onNodeWithText("Tauchgang bearbeiten").assertExists()
         capture("dive_edit_de_narrow_2x.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `the disabled save reason fits on one line in german at two hundred percent`() {
+        render(state(draft = DiveEditDraft.of(dive())), fontScale = 2f)
+
+        compose.onNodeWithText("Keine Änderungen.").assertExists()
+        assertEquals("the reason fits on one line", 1, textLayout("Keine Änderungen.").lineCount)
     }
 
     @Test
@@ -1159,6 +1171,13 @@ class DiveEditScreenshotTest {
         participants = if (bare) emptyList() else participants,
         verificationCodes = emptyList(),
     )
+
+    private fun textLayout(text: String): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(text, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        return results.single()
+    }
 
     private fun capture(name: String) {
         compose.onRoot().captureRoboImage("src/test/screenshots/$name")
