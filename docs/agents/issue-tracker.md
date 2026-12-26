@@ -16,6 +16,9 @@ GitHub Issues.
   document `grill`, the ticket breakdown its document `tickets`.
 - Tickets are child issues of that issue, with Paperclip's native blocking links (`blockedByIssueIds`). One ticket =
   one branch = one pull request.
+- Every issue for the Software Engineer (a ticket, a bug, a follow-up, a critique request) carries the project
+  (`projectId`) and the issue it comes from (`parentId`). Without a project his run has no repository and fails at
+  setup; the review gate hands such an issue back to whoever created it.
 - Each ticket is a vertical slice: once merged, a person can use what it adds, or it stays hidden until the ticket
   that completes it. Its tests, browser test included, are part of the same ticket (tests first).
 - When one issue builds a shared component, every other issue that uses it names that issue and component.

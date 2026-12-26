@@ -53,11 +53,31 @@ class DiveStoreTest {
     )
 
     @Test
+    fun `equipment items round trip and are wiped with the User's data`() {
+        val store = newStore()
+        val row = EquipmentItemRow(
+            id = "item-1",
+            diverId = "diver-1",
+            version = 2,
+            category = "regulator",
+            equipmentStatus = "in_use",
+            payloadJson = """{"id":"item-1"}""",
+        )
+
+        store.replaceEquipment(listOf(row))
+        assertEquals(listOf(row), store.equipmentItems())
+
+        store.wipe()
+        assertTrue(store.equipmentItems().isEmpty())
+    }
+
+    @Test
     fun `schema has every table`() {
         assertEquals(
             setOf(
                 "body_weight", "cylinder", "diagnosticEntry", "dive", "dive_centre", "dive_site", "diver",
-                "pending_write", "recording", "recording_series", "scan_result", "sync_checkpoint", "sync_state",
+                "equipment_item", "pending_write", "recording", "recording_series", "scan_result", "sync_checkpoint",
+                "sync_state",
             ),
             DiveHubDatabase.allTableNames().toSet(),
         )

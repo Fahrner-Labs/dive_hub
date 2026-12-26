@@ -40,6 +40,8 @@ export const OPERATIONS = [
   { name: 'ConnectionView', path: '/api/connections', method: 'get', kind: 'response', status: '200' },
   // Home's Next step (FAH-778, ADR 0034): every schedule due across the User's Divers, worst first.
   { name: 'EquipmentDue', path: '/api/equipment/due', method: 'get', kind: 'response', status: '200' },
+  // Gear (S8b, FAH-795): a Diver's equipment items with their schedules and computed due.
+  { name: 'EquipmentItem', path: '/api/divers/{id}/equipment', method: 'get', kind: 'response', status: '200' },
   // The offline tools (slice U1): their answers are the contract the phone's service layer shapes to.
   { name: 'ApiToolsGasGet200Response', path: '/api/tools/gas', method: 'get', kind: 'response', status: '200' },
   { name: 'ApiToolsBottomTimeGet200Response', path: '/api/tools/bottom-time', method: 'get', kind: 'response', status: '200' },

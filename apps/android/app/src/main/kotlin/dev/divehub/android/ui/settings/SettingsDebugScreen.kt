@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -44,7 +45,9 @@ import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.DiveHubTopBar
 import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.components.Button
+import dev.divehub.android.ui.components.ButtonRingSpace
 import dev.divehub.android.ui.components.ButtonVariant
+import dev.divehub.android.ui.components.ButtonVerticalPadding
 import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.KitSpinner
 import dev.divehub.android.ui.components.KitSpinnerSize
@@ -81,6 +84,7 @@ private val EntriesGap = 2.dp
 private val EntryHeaderGap = 2.dp
 private val NoticeGap = 14.dp
 private val PushActionInset = 34.dp
+private val AllowActionLift = ButtonRingSpace + ButtonVerticalPadding
 private val StatusSkeletonFraction = 0.9f
 private val StatusSkeletonWidthFraction = 0.7f
 private val Hairline = Spacing.s1 / 4
@@ -179,18 +183,7 @@ fun SettingsDebugScreen(
             }
             DebugGroup(stringResource(R.string.settings_debug_group_sync_push)) {
                 SyncQueueRow(queue, onOpenQueue)
-                PushRow(push, showTopDivider = true)
-                if (push.state == PushState.PermissionMissing) {
-                    Box(Modifier.padding(start = PushActionInset, bottom = Spacing.s2)) {
-                        CompositionLocalProvider(LocalButtonStartEdge provides true) {
-                            Button(
-                                text = stringResource(R.string.settings_debug_allow_notifications),
-                                onClick = onAllowNotifications,
-                                variant = ButtonVariant.Quiet,
-                            )
-                        }
-                    }
-                }
+                PushSection(push, onAllowNotifications)
             }
             DebugGroup(stringResource(R.string.settings_debug_group_report_share)) {
                 ReportRow(diagnostics, onReportProblem)
@@ -336,6 +329,46 @@ private fun SyncQueueRow(queue: SettingsQueueState, onOpenQueue: () -> Unit) {
             }
         },
     )
+}
+
+@Composable
+private fun PushSection(push: PushStatus, onAllowNotifications: () -> Unit) {
+    if (push.state != PushState.PermissionMissing) {
+        PushRow(push, showTopDivider = true)
+        return
+    }
+    Layout(
+        modifier = Modifier.fillMaxWidth(),
+        content = {
+            PushRow(push, showTopDivider = true)
+            CompositionLocalProvider(LocalButtonStartEdge provides true) {
+                Button(
+                    text = stringResource(R.string.settings_debug_allow_notifications),
+                    onClick = onAllowNotifications,
+                    variant = ButtonVariant.Quiet,
+                )
+            }
+        },
+    ) { measurables, constraints ->
+        val row = measurables[0].measure(constraints)
+        val startInset = PushActionInset.roundToPx()
+        val maxButtonWidth = if (constraints.hasBoundedWidth) {
+            (constraints.maxWidth - startInset).coerceAtLeast(0)
+        } else {
+            constraints.maxWidth
+        }
+        val action = measurables[1].measure(
+            constraints.copy(minWidth = 0, maxWidth = maxButtonWidth),
+        )
+        // Shift the quiet action up by its own top inset so its label starts at the row's bottom edge: the 12 dp
+        // row padding is the whole gap above it, while the 48 dp target still reaches into the row's bottom padding.
+        val actionTop = row.height - AllowActionLift.roundToPx()
+        val bottom = Spacing.s2.roundToPx()
+        layout(row.width, maxOf(row.height, actionTop + action.height + bottom)) {
+            row.placeRelative(0, 0)
+            action.placeRelative(startInset, actionTop)
+        }
+    }
 }
 
 @Composable

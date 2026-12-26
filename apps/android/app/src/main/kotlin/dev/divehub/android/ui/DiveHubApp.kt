@@ -83,6 +83,8 @@ import dev.divehub.android.ui.dive.DiveDetailRoute
 import dev.divehub.android.ui.dive.DiveDetailViewModel
 import dev.divehub.android.ui.dive.DiveEditScreenRoute
 import dev.divehub.android.ui.dive.DiveEditViewModel
+import dev.divehub.android.ui.gear.GearRoute
+import dev.divehub.android.ui.gear.GearViewModel
 import dev.divehub.android.ui.home.HomeRoute
 import dev.divehub.android.ui.home.HomeViewModel
 import dev.divehub.android.ui.logbook.LogbookRoute
@@ -124,6 +126,7 @@ fun DiveHubApp(
     dive: DiveDetailViewModel,
     tools: ToolsViewModel,
     places: PlacesViewModel,
+    gear: GearViewModel,
     gasPlan: GasPlanViewModel,
     lead: LeadEstimateViewModel,
     loadings: LoadingsViewModel,
@@ -177,6 +180,7 @@ fun DiveHubApp(
         dive,
         tools,
         places,
+        gear,
         gasPlan,
         lead,
         loadings,
@@ -192,6 +196,7 @@ fun DiveHubApp(
             dive,
             tools,
             places,
+            gear,
             gasPlan,
             lead,
             loadings,
@@ -214,6 +219,7 @@ fun DiveHubApp(
             dive.forget()
             tools.forget()
             places.forget()
+            gear.forget()
             gasPlan.forget()
             lead.forget()
             loadings.forget()
@@ -279,6 +285,7 @@ private class DiveHubScreens(
     private val dive: DiveDetailViewModel,
     private val tools: ToolsViewModel,
     private val places: PlacesViewModel,
+    private val gear: GearViewModel,
     private val gasPlan: GasPlanViewModel,
     private val lead: LeadEstimateViewModel,
     private val loadings: LoadingsViewModel,
@@ -364,6 +371,12 @@ private class DiveHubScreens(
     override fun places() {
         val state by viewModel.state.collectAsStateWithLifecycle()
         PlacesRoute(viewModel = places, userId = state.user?.id)
+    }
+
+    @Composable
+    override fun gear() {
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        GearRoute(viewModel = gear, userId = state.user?.id)
     }
 
     @Composable

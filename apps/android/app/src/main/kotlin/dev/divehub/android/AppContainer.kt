@@ -26,6 +26,7 @@ import dev.divehub.shared.diagnostics.DiagnosticsBuffer
 import dev.divehub.shared.dive.DiveRepository
 import dev.divehub.shared.divers.ApiDiverSearch
 import dev.divehub.shared.divers.DiverSearch
+import dev.divehub.shared.equipment.StoreGear
 import dev.divehub.shared.logbook.LogbookRepository
 import dev.divehub.shared.logbook.StoreLogbook
 import dev.divehub.shared.places.StorePlaces
@@ -144,6 +145,9 @@ class AppContainer(context: Context) {
 
     /** Places' read side over the shared store (A-20); the full sync caches Dive sites and Dive centres. */
     val storePlaces = StorePlaces(diveStore)
+
+    /** Gear's read side over the shared store (A-21); sync writes the equipment rows. */
+    val storeGear = StoreGear(diveStore)
 
     /** Capture, export and report-a-problem upload (ADR 0080); the crash hook records into the same facade. */
     val diagnostics: Diagnostics by lazy {

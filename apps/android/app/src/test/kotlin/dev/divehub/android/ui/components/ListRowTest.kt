@@ -21,8 +21,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -31,6 +33,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.divehub.android.R
+import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.DiveHubTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -118,6 +121,52 @@ class ListRowTest {
         compose.onNodeWithText("Needs a connection.").assertIsDisplayed()
         compose.onNodeWithText("Export data").performTouchInput { click() }
         assertEquals(1, clicks)
+    }
+
+    @Test
+    fun `a settings row over three lines top-aligns its lead icon with the title`() {
+        render {
+            SettingsRow(
+                title = "Diagnostics",
+                icon = R.drawable.ic_bug,
+                showChevron = false,
+            ) {
+                Text(
+                    "This Dive Hub accepts diagnostics.\nLocal capture is on.\nEntries kept: 12.",
+                    style = DiveHubText.meta,
+                )
+            }
+        }
+
+        val icon = compose.onNodeWithTag(SettingsRowLeadIconTag, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val title = compose.onNodeWithText("Diagnostics", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertEquals(title.top.value, icon.top.value, 0.5f)
+    }
+
+    @Test
+    fun `a settings row of three lines keeps its lead icon centred`() {
+        render {
+            SettingsRow(
+                title = "Two\nlines",
+                subtitle = "and a third",
+                icon = R.drawable.ic_globe,
+                showChevron = false,
+            )
+        }
+
+        val icon = compose.onNodeWithTag(SettingsRowLeadIconTag, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val title = compose.onNodeWithText("Two\nlines", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val subtitle = compose.onNodeWithText("and a third", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertEquals(
+            ((title.top + subtitle.bottom) / 2).value,
+            ((icon.top + icon.bottom) / 2).value,
+            1f,
+        )
     }
 
     @Test
