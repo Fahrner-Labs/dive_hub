@@ -144,6 +144,7 @@ class IconsScreenshotTest {
             "calendar" to R.drawable.ic_calendar,
             "user-plus" to R.drawable.ic_user_plus,
             "minus" to R.drawable.ic_minus,
+            "arrow-right" to R.drawable.ic_arrow_right,
         )
     }
 }

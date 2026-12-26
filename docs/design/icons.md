@@ -80,7 +80,7 @@ and `different` meant same meaning, visibly different drawing. The **K2 verdict*
 | bell | Push (Debug) | `bell`, `bell-off` | none | `ic_bell.xml` (K2), `ic_bell_off.xml` (built in S7b, FAH-791) | not in K2 | new in F7; `bell-off` is the push-off row's shape; built from Lucide 1.51.0 at stroke 2 in S7b and added to `icons_light/dark` |
 | flag | Report a problem | `flag` | none | `ic_flag.xml` (built in S7b, FAH-791) | not in K2 | new in F7; built from Lucide 1.51.0 at stroke 2 in S7b and added to `icons_light/dark` |
 | share | Share local logs | `share-2` | none | `ic_share_2.xml` (built in S7b, FAH-791) | not in K2 | new in F7; built from Lucide 1.51.0 at stroke 2 in S7b and added to `icons_light/dark` |
-| arrow | A scanned change, from to to | `arrow-right` | none (text `↓` / `→`) | `ic_arrow_right.xml` (S7) | not in K2 | new in F7; replaces the text arrow so it scales and is hidden from TalkBack |
+| arrow | A scanned change, from to to | `arrow-right` | none (text `↓` / `→`) | `ic_arrow_right.xml` (built in S7a, FAH-790) | not in K2 | new in F7; replaces the text arrow so it scales and is hidden from TalkBack; drawn on the F7 sheet, in the `icons_light`/`icons_dark` goldens |
 | refresh | Sync now, Try again | `refresh-cw` | none | `ic_refresh_cw.xml` (built with S1a) | not in K2 | drawn on the F1 Logbook and F2 frames; added in S1a (FAH-772) |
 | cloud-off | Offline status | `cloud-off` | none | `ic_cloud_off.xml` (built with S1a) | not in K2 | drawn on the F1 Logbook and F2 frames; added in S1a (FAH-772) |
 | flag | Brand lockup | `flag` | `ic_launcher_foreground` | keep brand mark | n/a: brand mark kept | the diver-down flag is the brand mark, not a Lucide icon: **no mapping**, keep the mark; mockup vs Lucide different (Lucide waving) |

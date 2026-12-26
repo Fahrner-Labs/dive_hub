@@ -908,10 +908,12 @@
     <string name="scan_live_torch">Torch</string>
     <string name="scan_live_torch_on">On</string>
     <string name="scan_live_torch_off">Off</string>
+    <string name="scan_live_torch_state">%1$s: %2$s</string>
     <string name="scan_paste_show">Paste a code instead</string>
     <string name="scan_image">Choose a picture</string>
     <string name="scan_paste_label">Paste a code</string>
     <string name="scan_read">Read code</string>
+    <string name="scan_paste_reason">Paste a code to read it.</string>
     <string name="scan_syncing">Reading…</string>
     <string name="scan_sync_now">Sync now</string>
     <plurals name="scan_waiting">
@@ -919,8 +921,9 @@
         <item quantity="other">%1$d changes waiting to sync</item>
     </plurals>
     <string name="scan_section_results">Scans</string>
-    <string name="scan_empty">No scans yet.</string>
+    <string name="scan_empty">No scans yet. Scan a code above to add a Dive centre or a buddy.</string>
     <string name="scan_dismiss">Dismiss</string>
+    <string name="scan_open_settings">Open Android settings</string>
     <string name="scan_error_dismiss">Close</string>
     <string name="scan_centre_result">Dive centre code</string>
     <string name="scan_buddy_result">Buddy code</string>
@@ -930,8 +933,6 @@
     <string name="scan_add_centre">Add Dive centre</string>
     <string name="scan_nothing_to_change">Nothing to change for %1$s.</string>
     <string name="scan_changes">Taking this code would change:</string>
-    <string name="scan_change_line">%1$s: %2$s → %3$s</string>
-    <string name="scan_change_arrow">↓</string>
     <string name="scan_not_set">not set</string>
     <string name="scan_update_diver">Update %1$s</string>
     <string name="scan_not_yours">%1$s is not yours to change.</string>

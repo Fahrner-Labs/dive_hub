@@ -10,7 +10,11 @@ import androidx.camera.core.Preview
 import androidx.camera.core.TorchState as CameraTorchState
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -23,9 +27,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -45,9 +49,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -61,8 +68,11 @@ import dev.divehub.android.ui.CameraChrome
 import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.components.DiveHubIcon
+import dev.divehub.android.ui.components.PressFocusStyle
+import dev.divehub.android.ui.components.rememberPressFocus
 import dev.divehub.android.ui.components.Radius
 import dev.divehub.android.ui.findActivity
+import androidx.compose.ui.unit.sp
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import kotlinx.coroutines.launch
@@ -84,6 +94,8 @@ private val GuideUnderStroke = 7.dp
 
 /** The guide's cap, so it stays a square rather than swallowing a tablet's preview. */
 private val GuideMaxSide = 360.dp
+
+private val CameraHintStyle: TextStyle = DiveHubText.body.copy(fontSize = 15.sp, lineHeight = 21.sp)
 
 /**
  * The live scanner: CameraX's preview with frames analysed on the device and the first code's text handed on
@@ -274,40 +286,44 @@ internal fun CameraScannerFrame(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.s4, vertical = Spacing.s2),
+                    .padding(start = Spacing.s4, end = Spacing.s4, top = Spacing.s3),
             ) {
                 if (torch.available) {
                     val torchStateText = stringResource(
                         if (torch.on) R.string.scan_live_torch_on else R.string.scan_live_torch_off,
                     )
-                    IconButton(
+                    CameraCircleButton(
+                        icon = if (torch.on) R.drawable.ic_flashlight else R.drawable.ic_flashlight_off,
+                        label = stringResource(R.string.scan_live_torch),
                         onClick = onToggleTorch,
-                        modifier = Modifier
-                            .size(CloseTarget)
-                            .background(CameraChrome.CloseScrim, CircleShape)
-                            .semantics { stateDescription = torchStateText },
-                    ) {
-                        DiveHubIcon(
-                            icon = if (torch.on) R.drawable.ic_flashlight else R.drawable.ic_flashlight_off,
-                            contentDescription = stringResource(R.string.scan_live_torch),
-                            tint = CameraChrome.Ink,
-                        )
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                IconButton(
-                    onClick = onClose,
-                    modifier = Modifier
-                        .focusRequester(closeFocus)
-                        .size(CloseTarget)
-                        .background(CameraChrome.CloseScrim, CircleShape),
-                ) {
-                    DiveHubIcon(
-                        icon = R.drawable.ic_x,
-                        contentDescription = stringResource(R.string.scan_live_close),
-                        tint = CameraChrome.Ink,
+                        stateText = torchStateText,
                     )
                 }
+                Spacer(Modifier.weight(1f))
+                CameraCircleButton(
+                    icon = R.drawable.ic_x,
+                    label = stringResource(R.string.scan_live_close),
+                    onClick = onClose,
+                    modifier = Modifier.focusRequester(closeFocus),
+                )
+            }
+
+            if (torch.on) {
+                Text(
+                    text = stringResource(
+                        R.string.scan_live_torch_state,
+                        stringResource(R.string.scan_live_torch),
+                        stringResource(R.string.scan_live_torch_on),
+                    ),
+                    modifier = Modifier
+                        .padding(start = Spacing.s4, top = Spacing.s3)
+                        .clip(RoundedCornerShape(Spacing.s2))
+                        .background(CameraChrome.HintScrim)
+                        .padding(horizontal = Spacing.s2, vertical = Spacing.s1)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                    style = DiveHubText.metaStrong,
+                    color = CameraChrome.Ink,
+                )
             }
 
             // The guide takes the space the close row and the hint leave, so it never sits under the hint.
@@ -340,23 +356,64 @@ internal fun CameraScannerFrame(
                 }
             }
 
-            Surface(
+            Box(
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
-                    .padding(horizontal = Spacing.s4, vertical = Spacing.s5),
-                color = CameraChrome.HintScrim,
-                contentColor = CameraChrome.Ink,
-                shape = RoundedCornerShape(Radius.control),
+                    .padding(horizontal = Spacing.s4, vertical = Spacing.s5)
+                    .clip(RoundedCornerShape(Radius.control))
+                    .background(CameraChrome.HintScrim),
             ) {
                 Text(
                     text = stringResource(R.string.scan_live_hint),
                     modifier = Modifier
                         .padding(horizontal = Spacing.s4, vertical = Spacing.s3)
                         .semantics { liveRegion = LiveRegionMode.Polite },
-                    style = DiveHubText.body,
+                    style = CameraHintStyle,
+                    color = CameraChrome.Ink,
                     textAlign = TextAlign.Center,
                 )
             }
         }
+    }
+}
+
+/** One camera control: a 48 dp target on a 50 % black circle, with press overlay, focus ring and a named action. */
+@Composable
+private fun CameraCircleButton(
+    @DrawableRes icon: Int,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    stateText: String? = null,
+) {
+    val interactions = remember { MutableInteractionSource() }
+    val pressFocus = rememberPressFocus(interactions, style = PressFocusStyle.Circle)
+    Box(
+        modifier
+            .size(CloseTarget)
+            .then(pressFocus.focus)
+            .clickable(
+                interactionSource = interactions,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .semantics {
+                contentDescription = label
+                if (stateText != null) stateDescription = stateText
+            }
+            .drawBehind {
+                drawCircle(color = CameraChrome.CloseScrim, radius = size.minDimension / 2f)
+            }
+            .then(pressFocus.draw)
+            .clip(CircleShape)
+            .indication(interactions, ripple()),
+        contentAlignment = Alignment.Center,
+    ) {
+        DiveHubIcon(
+            icon = icon,
+            contentDescription = null,
+            tint = CameraChrome.Ink,
+        )
     }
 }
