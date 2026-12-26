@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -47,6 +48,8 @@ import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.FactRow
 import dev.divehub.android.ui.components.FilterChip
+import dev.divehub.android.ui.components.LocalButtonEndEdge
+import dev.divehub.android.ui.components.LocalButtonStartEdge
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.android.ui.components.NumberField as KitNumberField
@@ -282,13 +285,18 @@ private fun PlanInputsTile(
             }
         }
         if (inputs.levels.size < MAX_PLAN_LEVELS) {
-            Button(
-                text = stringResource(R.string.tools_plan_add_level),
-                onClick = onAddLevel,
-                modifier = Modifier.fillMaxWidth(),
-                variant = ButtonVariant.Secondary,
-                icon = R.drawable.ic_plus,
-            )
+            CompositionLocalProvider(
+                LocalButtonStartEdge provides true,
+                LocalButtonEndEdge provides true,
+            ) {
+                Button(
+                    text = stringResource(R.string.tools_plan_add_level),
+                    onClick = onAddLevel,
+                    modifier = Modifier.fillMaxWidth(),
+                    variant = ButtonVariant.Secondary,
+                    icon = R.drawable.ic_plus,
+                )
+            }
         }
         Text(stringResource(R.string.tools_plan_divers), style = DiveHubText.label)
         if (state.knownDivers.isEmpty()) {
@@ -322,13 +330,18 @@ private fun PlanInputsTile(
                 }
             }
         }
-        Button(
-            text = stringResource(R.string.tools_plan_add_guest),
-            onClick = onAddGuest,
-            modifier = Modifier.fillMaxWidth(),
-            variant = ButtonVariant.Secondary,
-            icon = R.drawable.ic_plus,
-        )
+        CompositionLocalProvider(
+            LocalButtonStartEdge provides true,
+            LocalButtonEndEdge provides true,
+        ) {
+            Button(
+                text = stringResource(R.string.tools_plan_add_guest),
+                onClick = onAddGuest,
+                modifier = Modifier.fillMaxWidth(),
+                variant = ButtonVariant.Secondary,
+                icon = R.drawable.ic_plus,
+            )
+        }
         TwoUp(
             first = {
                 KitNumberField(

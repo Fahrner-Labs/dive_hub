@@ -11,6 +11,8 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -20,6 +22,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.divehub.android.ui.DiveHubTheme
+import dev.divehub.android.ui.components.ButtonRingSpace
 import dev.divehub.shared.write.ConflictFieldView
 import dev.divehub.shared.write.ConflictSide
 import dev.divehub.shared.write.QueuedWriteView
@@ -216,6 +219,33 @@ class ConflictsScreenTest {
         compose.onAllNodesWithText("Saving your choice.").assertCountEquals(0)
         compose.onAllNodesWithText("Keep selected")[0].assertIsNotEnabled()
         compose.onAllNodesWithText("Use the server’s for everything")[0].assertIsNotEnabled()
+    }
+
+    @Test
+    fun `the keep selected fill spans the field edges`() {
+        render()
+
+        val field = compose.onNodeWithTag("conflict_notes_this_phone").getUnclippedBoundsInRoot()
+        val button = compose.onNode(hasText("Keep selected") and hasClickAction()).getUnclippedBoundsInRoot()
+        assertEquals("Keep selected visible left edge", field.left.value, (button.left + ButtonRingSpace).value, 1f)
+        assertEquals("Keep selected visible right edge", field.right.value, (button.right - ButtonRingSpace).value, 1f)
+    }
+
+    @Test
+    fun `a pending keep selected starts its reason on the button's fill edge`() {
+        render(
+            WritesUiState(
+                writeable = true,
+                conflicted = 1,
+                conflicts = listOf(conflict()),
+                busy = true,
+                inFlight = PendingAction.Keep(7, 5),
+            ),
+        )
+
+        val button = compose.onNode(hasText("Keep selected") and hasClickAction()).getUnclippedBoundsInRoot()
+        val why = compose.onNodeWithText("Saving your choice.").getUnclippedBoundsInRoot()
+        assertEquals("reason left edge", (button.left + ButtonRingSpace).value, why.left.value, 1f)
     }
 
     @Test

@@ -59,6 +59,7 @@ import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.components.Button
 import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.DiveHubIcon
+import dev.divehub.android.ui.components.LocalButtonEndEdge
 import dev.divehub.android.ui.components.LocalButtonStartEdge
 import dev.divehub.android.ui.components.LocalQuietActionAlignment
 import dev.divehub.android.ui.components.Notice
@@ -304,14 +305,19 @@ private fun ConflictTile(
             modifier = Modifier.fillMaxWidth().padding(top = Spacing.s3),
             verticalArrangement = Arrangement.spacedBy(Spacing.s1),
         ) {
-            Button(
-                text = stringResource(R.string.conflict_keep_selected),
-                onClick = { onKeep(conflict.fields.associate { it.field to selection(it) }) },
-                modifier = Modifier.fillMaxWidth(),
-                variant = if (primary) ButtonVariant.Primary else ButtonVariant.Secondary,
-                enabled = !busy,
-                pending = pendingKeep,
-            )
+            CompositionLocalProvider(
+                LocalButtonStartEdge provides true,
+                LocalButtonEndEdge provides true,
+            ) {
+                Button(
+                    text = stringResource(R.string.conflict_keep_selected),
+                    onClick = { onKeep(conflict.fields.associate { it.field to selection(it) }) },
+                    modifier = Modifier.fillMaxWidth(),
+                    variant = if (primary) ButtonVariant.Primary else ButtonVariant.Secondary,
+                    enabled = !busy,
+                    pending = pendingKeep,
+                )
+            }
             if (pendingKeep) {
                 Text(
                     why,

@@ -4,6 +4,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -92,6 +93,15 @@ class PlacesScreenTest {
         compose.onNodeWithText(PLACES_ATTRIBUTION_TEXT).performClick()
 
         assertEquals(PLACES_ATTRIBUTION_URL, opened)
+    }
+
+    @Test
+    fun `the attribution link label starts 16 dp after the lead text`() {
+        render(placesState())
+
+        val lead = compose.onNodeWithText("Some sites:").getUnclippedBoundsInRoot()
+        val link = compose.onNodeWithText(PLACES_ATTRIBUTION_TEXT, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals("attribution label gap", 16f, link.left.value - lead.right.value, 1f)
     }
 
     @Test

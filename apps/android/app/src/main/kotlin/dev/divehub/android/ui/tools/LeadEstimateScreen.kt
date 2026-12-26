@@ -47,6 +47,8 @@ import dev.divehub.android.ui.components.Button
 import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.FilterChip
+import dev.divehub.android.ui.components.LocalButtonEndEdge
+import dev.divehub.android.ui.components.LocalButtonStartEdge
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.android.ui.components.NumberField as KitNumberField
@@ -297,13 +299,18 @@ private fun ConditionsTile(
             }
         }
         if (inputs.cylinders.size < MAX_PLAN_CYLINDERS) {
-            Button(
-                text = stringResource(R.string.tools_lead_add_cylinder),
-                onClick = onAddCylinder,
-                modifier = Modifier.fillMaxWidth(),
-                variant = ButtonVariant.Secondary,
-                icon = R.drawable.ic_plus,
-            )
+            CompositionLocalProvider(
+                LocalButtonStartEdge provides true,
+                LocalButtonEndEdge provides true,
+            ) {
+                Button(
+                    text = stringResource(R.string.tools_lead_add_cylinder),
+                    onClick = onAddCylinder,
+                    modifier = Modifier.fillMaxWidth(),
+                    variant = ButtonVariant.Secondary,
+                    icon = R.drawable.ic_plus,
+                )
+            }
         }
     }
 }

@@ -46,6 +46,7 @@ import dev.divehub.android.ui.components.EmptyTile
 import dev.divehub.android.ui.components.KitSpinner
 import dev.divehub.android.ui.components.KitSpinnerSize
 import dev.divehub.android.ui.components.ListRowFrame
+import dev.divehub.android.ui.components.LocalButtonStartEdge
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.android.ui.components.ProgressBar
@@ -430,7 +431,7 @@ private fun PlacesNoMatch(segment: PlacesSegment, query: String, onClear: () -> 
 private fun PlacesAttributionRow(attribution: PlaceAttribution, onOpen: (String) -> Unit) {
     FlowRow(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.s1),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s4),
         verticalArrangement = Arrangement.Center,
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
@@ -439,12 +440,14 @@ private fun PlacesAttributionRow(attribution: PlaceAttribution, onOpen: (String)
             style = DiveHubText.meta,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Button(
-            text = attribution.text,
-            onClick = { onOpen(attribution.url) },
-            variant = ButtonVariant.Quiet,
-            small = true,
-        )
+        CompositionLocalProvider(LocalButtonStartEdge provides true) {
+            Button(
+                text = attribution.text,
+                onClick = { onOpen(attribution.url) },
+                variant = ButtonVariant.Quiet,
+                small = true,
+            )
+        }
     }
 }
 

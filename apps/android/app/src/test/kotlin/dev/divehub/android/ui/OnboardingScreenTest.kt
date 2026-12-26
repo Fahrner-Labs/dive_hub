@@ -236,6 +236,17 @@ class OnboardingScreenTest {
         assertButtonAndReasonSpanFields("Sign in", "Enter your e-mail and password.")
     }
 
+    @Test
+    fun `the sign in footer stays s1 inside the title edge like the F6 frame`() {
+        renderSignIn(Reachability.Reachable)
+
+        val title = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+            .getUnclippedBoundsInRoot()
+        val footer = compose.onNodeWithText("No account? Ask the admin of this Dive Hub for an invitation.")
+            .getUnclippedBoundsInRoot()
+        assertEquals("footer left edge", (title.left + Spacing.s1).value, footer.left.value, 1f)
+    }
+
     private fun signInButton() = compose.onNode(hasText("Sign in") and hasClickAction())
 
     private fun assertButtonAndReasonSpanFields(label: String, reason: String) {
