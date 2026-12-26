@@ -231,7 +231,7 @@ class PushEventLoopTest {
         )
         assertEquals(PushState.Registered, loop.status.value.state)
         assertEquals("device-2", loop.status.value.deviceId)
-        assertNull(loop.status.value.reason)
+        assertEquals(PushFailureKind.Unknown, loop.status.value.failureKind)
     }
 
     @Test

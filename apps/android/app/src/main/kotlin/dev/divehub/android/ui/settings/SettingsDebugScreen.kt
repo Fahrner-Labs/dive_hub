@@ -63,7 +63,7 @@ import dev.divehub.android.ui.successColor
 import dev.divehub.shared.ErrorCodes
 import dev.divehub.shared.diagnostics.DiagnosticEntry
 import dev.divehub.shared.diagnostics.ReportProblemResult
-import dev.divehub.shared.push.PushDiagnostics
+import dev.divehub.shared.push.PushFailureKind
 import dev.divehub.shared.push.PushState
 import dev.divehub.shared.push.PushStatus
 import java.util.Locale
@@ -575,51 +575,35 @@ private fun pushText(push: PushStatus): String {
         }
         PushState.Off -> notRegistered(stringResource(R.string.settings_debug_push_off))
         PushState.ConfigFailed -> notRegistered(
-            stringResource(R.string.settings_debug_push_config_failed, reasonText(push.reason)),
+            stringResource(R.string.settings_debug_push_config_failed, reasonText(push.failureKind)),
         )
         PushState.Unsupported -> notRegistered(stringResource(R.string.settings_debug_push_no_play_services))
         PushState.ServiceFailed -> notRegistered(
-            stringResource(R.string.settings_debug_push_init_failed, reasonText(push.reason)),
+            stringResource(R.string.settings_debug_push_init_failed, reasonText(push.failureKind)),
         )
         PushState.PermissionMissing -> notRegistered(stringResource(R.string.settings_debug_push_permission))
         PushState.NotSignedIn -> notRegistered(stringResource(R.string.settings_debug_push_not_signed_in))
         PushState.TokenFailed -> notRegistered(
-            stringResource(R.string.settings_debug_push_token_failed, reasonText(push.reason)),
+            stringResource(R.string.settings_debug_push_token_failed, reasonText(push.failureKind)),
         )
         PushState.RegisterFailed -> notRegistered(
-            stringResource(R.string.settings_debug_push_register_failed, reasonText(push.reason)),
+            stringResource(R.string.settings_debug_push_register_failed, reasonText(push.failureKind)),
         )
         PushState.Unknown -> notRegistered(stringResource(R.string.settings_debug_push_unknown))
     }
 }
 
-/** How a raw push failure reason is worded on the status row; the raw value stays in the diagnostics log. */
-private enum class PushReason {
-    Offline,
-    ServerError,
-    FirebaseUnavailable,
-    FirebaseFailed,
-    Unknown,
-}
-
-private fun pushReasonOf(reason: String?): PushReason = when {
-    reason.isNullOrBlank() -> PushReason.Unknown
-    reason == ErrorCodes.NO_ANSWER -> PushReason.Offline
-    reason == ErrorCodes.SERVER_ERROR || reason.startsWith("http_") -> PushReason.ServerError
-    reason == PushDiagnostics.FIREBASE_NOT_READY -> PushReason.FirebaseUnavailable
-    reason.startsWith("Firebase") -> PushReason.FirebaseFailed
-    else -> PushReason.Unknown
-}
-
-/** A failure's plain-language reason; a blank or unknown one still reads as a sentence instead of a dangling colon. */
+/** A failure kind's plain-language reason; an unknown one still reads as a sentence instead of a dangling colon. */
 @Composable
-private fun reasonText(reason: String?): String = stringResource(
-    when (pushReasonOf(reason)) {
-        PushReason.Offline -> R.string.settings_debug_push_reason_offline
-        PushReason.ServerError -> R.string.settings_debug_push_reason_server
-        PushReason.FirebaseUnavailable -> R.string.settings_debug_push_reason_firebase_unavailable
-        PushReason.FirebaseFailed -> R.string.settings_debug_push_reason_firebase_failed
-        PushReason.Unknown -> R.string.settings_debug_push_reason_unknown
+private fun reasonText(kind: PushFailureKind): String = stringResource(
+    when (kind) {
+        PushFailureKind.Offline -> R.string.settings_debug_push_reason_offline
+        PushFailureKind.ServerError -> R.string.settings_debug_push_reason_server
+        PushFailureKind.SignInRequired -> R.string.settings_debug_push_reason_sign_in_required
+        PushFailureKind.FirebaseUnavailable -> R.string.settings_debug_push_reason_firebase_unavailable
+        PushFailureKind.ServiceUnavailable -> R.string.settings_debug_push_reason_service_unavailable
+        PushFailureKind.FirebaseFailed -> R.string.settings_debug_push_reason_firebase_failed
+        PushFailureKind.Unknown -> R.string.settings_debug_push_reason_unknown
     },
 )
 

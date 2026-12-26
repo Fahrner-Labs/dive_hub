@@ -1,6 +1,7 @@
 package dev.divehub.shared.push
 
 import dev.divehub.api.models.ApiPushConfigGet200ResponseAndroid
+import dev.divehub.shared.ErrorCodes
 import kotlinx.serialization.Serializable
 
 /**
@@ -63,8 +64,8 @@ sealed interface PushEvent {
     /** The instance has push off (an empty config or an older server's 404). */
     data object PushOff : PushEvent
 
-    /** The config request failed; [reason] is a problem code or an exception class name, never a token. */
-    data class ConfigFailed(val reason: String) : PushEvent
+    /** The config request failed; [failure] carries the raw reason for diagnostics, never a token. */
+    data class ConfigFailed(val failure: PushFailure) : PushEvent
 
     /** Firebase is initialized for the stored config. */
     data object ServiceStarted : PushEvent
@@ -72,20 +73,20 @@ sealed interface PushEvent {
     /** The device has no Play services. */
     data object ServiceUnsupported : PushEvent
 
-    /** Firebase initialization failed; [reason] is an exception class name. */
-    data class ServiceFailed(val reason: String) : PushEvent
+    /** Firebase initialization failed; [failure] carries its typed kind and raw reason. */
+    data class ServiceFailed(val failure: PushFailure) : PushEvent
 
     /** FCM returned a token; it is kept in the model and never recorded. */
     data class TokenGot(val token: String) : PushEvent
 
-    /** The token request failed; [reason] is an exception class name or `firebase_not_ready`. */
-    data class TokenFailed(val reason: String) : PushEvent
+    /** The token request failed; [failure] carries its typed kind and raw reason. */
+    data class TokenFailed(val failure: PushFailure) : PushEvent
 
     /** The server registered the row and answered with its id and last seen instant. */
     data class Registered(val deviceId: String, val lastSeenAt: String) : PushEvent
 
-    /** The server refused the registration; [reason] is a problem code or an exception class name. */
-    data class RegisterFailed(val reason: String) : PushEvent
+    /** The server refused the registration; [failure] carries the raw reason for diagnostics. */
+    data class RegisterFailed(val failure: PushFailure) : PushEvent
 
     /** The server removed the pending row (204, or a 404 the shell treats as done). */
     data object Unregistered : PushEvent
@@ -152,6 +153,49 @@ object PushDiagnostics {
     const val FIREBASE_NOT_READY = "firebase_not_ready"
 }
 
+/** What a push failure means to the person; Settings → Debug words it, raw codes stay in the diagnostics buffer. */
+@Serializable
+enum class PushFailureKind {
+    Unknown,
+    Offline,
+    ServerError,
+    SignInRequired,
+    FirebaseUnavailable,
+    ServiceUnavailable,
+    FirebaseFailed,
+}
+
+/** A caught push failure: the raw [reason] for diagnostics and the [kind] the Debug row shows. */
+data class PushFailure(val reason: String, val kind: PushFailureKind) {
+    companion object {
+        private const val FCM_SERVICE_NOT_AVAILABLE = "SERVICE_NOT_AVAILABLE"
+        private val AUTH_CODES = setOf(
+            ErrorCodes.INVALID_CREDENTIALS,
+            ErrorCodes.TOO_MANY_ATTEMPTS,
+            ErrorCodes.USER_DISABLED,
+            ErrorCodes.SIGN_IN_REQUIRED,
+            ErrorCodes.MISSING_TOKEN,
+        )
+
+        /** Classify a caught error where it happens, without leaking the raw code into the Debug row. */
+        fun of(reason: String?, message: String? = null): PushFailure {
+            val raw = reason.orEmpty()
+            val detail = message.orEmpty()
+            val kind = when {
+                raw == ErrorCodes.NO_ANSWER -> PushFailureKind.Offline
+                raw == ErrorCodes.SERVER_ERROR || raw.startsWith("http_") -> PushFailureKind.ServerError
+                raw in AUTH_CODES -> PushFailureKind.SignInRequired
+                raw == PushDiagnostics.FIREBASE_NOT_READY -> PushFailureKind.FirebaseUnavailable
+                raw == FCM_SERVICE_NOT_AVAILABLE || detail.contains(FCM_SERVICE_NOT_AVAILABLE) ->
+                    PushFailureKind.ServiceUnavailable
+                raw.startsWith("Firebase") -> PushFailureKind.FirebaseFailed
+                else -> PushFailureKind.Unknown
+            }
+            return PushFailure(raw, kind)
+        }
+    }
+}
+
 /**
  * The pure push lifecycle (ADR 0073): `(state, event) → (state, effects)`. No Android types, no I/O, no clock reads.
  * The serial event loop (a later ticket) holds the state, runs the effects and feeds the results back as events.
@@ -172,7 +216,7 @@ object PushReducer {
         PushEvent.SignedOut -> signedOut(state)
         is PushEvent.ConfigFetched -> configFetched(state, event.config)
         PushEvent.PushOff -> pushOff(state)
-        is PushEvent.ConfigFailed -> configFailed(state, event.reason)
+        is PushEvent.ConfigFailed -> configFailed(state, event.failure)
         PushEvent.ServiceStarted -> serviceStarted(state)
         // K2: a service result that lands after sign-out must not hide NotSignedIn.
         PushEvent.ServiceUnsupported -> if (!state.sessionActive) {
@@ -187,14 +231,14 @@ object PushReducer {
             PushTransition(state, emptyList())
         } else {
             PushTransition(
-                state.copy(status = PushStatus(PushState.ServiceFailed, reason = event.reason)),
-                listOf(record(PushDiagnostics.SERVICE_FAILED, "error" to event.reason)),
+                state.copy(status = PushStatus(PushState.ServiceFailed, failureKind = event.failure.kind)),
+                listOf(record(PushDiagnostics.SERVICE_FAILED, "error" to event.failure.reason)),
             )
         }
         is PushEvent.TokenGot -> tokenGot(state, event.token)
-        is PushEvent.TokenFailed -> tokenFailed(state, event.reason)
+        is PushEvent.TokenFailed -> tokenFailed(state, event.failure)
         is PushEvent.Registered -> registered(state, event)
-        is PushEvent.RegisterFailed -> registerFailed(state, event.reason)
+        is PushEvent.RegisterFailed -> registerFailed(state, event.failure)
         PushEvent.Unregistered -> unregistered(state)
         is PushEvent.UnregisterFailed -> unregisterFailed(state, event.httpStatus)
     }
@@ -403,15 +447,15 @@ object PushReducer {
         )
     }
 
-    private fun configFailed(state: PushModel, reason: String): PushTransition =
+    private fun configFailed(state: PushModel, failure: PushFailure): PushTransition =
         // K2: a config failure that lands after the session ended says nothing about this signed-out device.
         if (!state.sessionActive) {
             PushTransition(state, emptyList())
         } else {
             PushTransition(
                 // K5: a transient failure keeps the stored config, so the next sync still registers.
-                state.copy(status = PushStatus(PushState.ConfigFailed, reason = reason)),
-                listOf(record(PushDiagnostics.CONFIG_FAILED, "error" to reason)),
+                state.copy(status = PushStatus(PushState.ConfigFailed, failureKind = failure.kind)),
+                listOf(record(PushDiagnostics.CONFIG_FAILED, "error" to failure.reason)),
             )
         }
 
@@ -427,18 +471,19 @@ object PushReducer {
         return PushTransition(state.copy(lastToken = token), effects)
     }
 
-    private fun tokenFailed(state: PushModel, reason: String): PushTransition {
+    private fun tokenFailed(state: PushModel, failure: PushFailure): PushTransition {
         // K2: a token failure from a register attempt that outlived the session says nothing about this device.
         if (!state.sessionActive) return PushTransition(state, emptyList())
         val status = when {
-            reason != PushDiagnostics.FIREBASE_NOT_READY -> PushStatus(PushState.TokenFailed, reason = reason)
+            failure.kind != PushFailureKind.FirebaseUnavailable ->
+                PushStatus(PushState.TokenFailed, failureKind = failure.kind)
             state.status.state != PushState.Unknown -> state.status
-            // The service is not ready rather than the token request failing; keep the old reason code.
-            else -> PushStatus(PushState.ServiceFailed, reason = reason)
+            // The service is not ready rather than the token request failing; keep its failure kind.
+            else -> PushStatus(PushState.ServiceFailed, failureKind = failure.kind)
         }
         return PushTransition(
             state.copy(status = status),
-            listOf(record(PushDiagnostics.TOKEN_FAILED, "error" to reason)),
+            listOf(record(PushDiagnostics.TOKEN_FAILED, "error" to failure.reason)),
         )
     }
 
@@ -479,7 +524,7 @@ object PushReducer {
         )
     }
 
-    private fun registerFailed(state: PushModel, reason: String): PushTransition =
+    private fun registerFailed(state: PushModel, failure: PushFailure): PushTransition =
         // K2: a registration that fails after sign-out must not turn NotSignedIn into RegisterFailed.
         if (!state.sessionActive) {
             PushTransition(state, emptyList())
@@ -490,10 +535,10 @@ object PushReducer {
                         PushState.RegisterFailed,
                         deviceId = state.deviceId,
                         lastSeenAt = state.lastSeenAt,
-                        reason = reason,
+                        failureKind = failure.kind,
                     ),
                 ),
-                listOf(record(PushDiagnostics.REGISTER_FAILED, "error" to reason)),
+                listOf(record(PushDiagnostics.REGISTER_FAILED, "error" to failure.reason)),
             )
         }
 

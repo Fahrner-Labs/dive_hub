@@ -13,6 +13,7 @@ import dev.divehub.shared.push.PushEffect
 import dev.divehub.shared.push.PushEffectRunner
 import dev.divehub.shared.push.PushEvent
 import dev.divehub.shared.push.PushEventLoop
+import dev.divehub.shared.push.PushFailure
 import dev.divehub.shared.push.PushModel
 import dev.divehub.shared.push.PushRegistration
 import dev.divehub.shared.push.PushStatus
@@ -148,7 +149,7 @@ internal class PushController(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            PushEvent.ConfigFailed(reasonOf(error))
+            PushEvent.ConfigFailed(failureOf(error))
         }
     }
 
@@ -156,13 +157,13 @@ internal class PushController(
         FirebaseStart.Ready -> PushEvent.ServiceStarted
         FirebaseStart.NoPlayServices -> PushEvent.ServiceUnsupported
         FirebaseStart.NoConfig -> null
-        is FirebaseStart.Failed -> PushEvent.ServiceFailed(start.errorClass)
+        is FirebaseStart.Failed -> PushEvent.ServiceFailed(PushFailure.of(start.errorClass, start.message))
     }
 
     private suspend fun token(): PushEvent = when (val result = firebase.token()) {
         is TokenResult.Acquired -> PushEvent.TokenGot(result.token)
-        TokenResult.NotReady -> PushEvent.TokenFailed(PushDiagnostics.FIREBASE_NOT_READY)
-        is TokenResult.Failed -> PushEvent.TokenFailed(result.errorClass)
+        TokenResult.NotReady -> PushEvent.TokenFailed(PushFailure.of(PushDiagnostics.FIREBASE_NOT_READY))
+        is TokenResult.Failed -> PushEvent.TokenFailed(PushFailure.of(result.errorClass, result.message))
     }
 
     private suspend fun register(token: String, state: PushModel): PushEvent {
@@ -173,7 +174,7 @@ internal class PushController(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            PushEvent.RegisterFailed(reasonOf(error))
+            PushEvent.RegisterFailed(failureOf(error))
         }
     }
 
@@ -229,11 +230,14 @@ internal class PushController(
     private fun statusSuffix(fields: Map<String, String>): String =
         fields["status"]?.takeIf { it.isNotBlank() }?.let { " (HTTP $it)" }.orEmpty()
 
-    /** A code or class name for the status row; never a server message and never a token. */
-    private fun reasonOf(error: Exception): String = when (error) {
-        is DiveHubException -> error.code
-        is NoAnswerException -> ErrorCodes.NO_ANSWER
-        else -> error.javaClass.simpleName
+    /** The raw reason for diagnostics and its typed kind for the status row; never a server message and never a token. */
+    private fun failureOf(error: Exception): PushFailure {
+        val reason = when (error) {
+            is DiveHubException -> error.code
+            is NoAnswerException -> ErrorCodes.NO_ANSWER
+            else -> error.javaClass.simpleName
+        }
+        return PushFailure.of(reason)
     }
 
     /** A token-shaped run in an error text is evidence of a leak, not information: mask it before the buffer sees it. */

@@ -806,7 +806,9 @@
     <string name="settings_debug_push_register_failed">Registrierung fehlgeschlagen: %1$s</string>
     <string name="settings_debug_push_reason_offline">keine Antwort vom Server</string>
     <string name="settings_debug_push_reason_server">der Server meldet einen Fehler</string>
+    <string name="settings_debug_push_reason_sign_in_required">Anmeldung erforderlich</string>
     <string name="settings_debug_push_reason_firebase_unavailable">Firebase ist nicht verfügbar</string>
+    <string name="settings_debug_push_reason_service_unavailable">Firebase ist vorübergehend nicht verfügbar, versuche es später erneut</string>
     <string name="settings_debug_push_reason_firebase_failed">Firebase ist fehlgeschlagen</string>
     <string name="settings_debug_push_reason_unknown">unbekannter Fehler</string>
     <plurals name="pending_changes_waiting">

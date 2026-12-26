@@ -14,6 +14,7 @@ import dev.divehub.shared.diagnostics.DiagnosticCapture
 import dev.divehub.shared.diagnostics.DiagnosticEntry
 import dev.divehub.shared.diagnostics.DiagnosticLevel
 import dev.divehub.shared.push.PushDiagnostics
+import dev.divehub.shared.push.PushFailureKind
 import dev.divehub.shared.push.PushModel
 import dev.divehub.shared.push.PushRegistration
 import dev.divehub.shared.push.PushState
@@ -255,10 +256,47 @@ class PushControllerTest {
         controller.configure(INSTANCE)
 
         assertEquals(PushState.ServiceFailed, controller.status.value.state)
-        assertEquals("IllegalArgumentException", controller.status.value.reason)
+        assertEquals(PushFailureKind.Unknown, controller.status.value.failureKind)
         val entry = diagnostics.entry(PushDiagnostics.SERVICE_FAILED)
         assertEquals("Firebase initialization failed: IllegalArgumentException", entry.message)
         assertEquals("IllegalArgumentException", entry.context["error"])
+    }
+
+    @Test
+    fun `a registration refused as sign-in required carries the typed sign-in kind`() = runBlocking {
+        preferences.save(PushModel(instanceUrl = INSTANCE, config = config(), lastToken = TOKEN_VALUE))
+        val diagnostics = RecordingDiagnostics()
+        val controller = controller(diagnostics = diagnostics) {
+            respondJson("""{"code":"${ErrorCodes.SIGN_IN_REQUIRED}","message":"Sign in required"}""", HttpStatusCode.Unauthorized)
+        }
+
+        controller.registerNow()
+        await("the refused registration") { controller.status.value.takeIf { it.state == PushState.RegisterFailed } }
+
+        assertEquals(PushFailureKind.SignInRequired, controller.status.value.failureKind)
+        val entry = diagnostics.entry(PushDiagnostics.REGISTER_FAILED)
+        assertEquals("Push registration failed: ${ErrorCodes.SIGN_IN_REQUIRED}", entry.message)
+        assertEquals(ErrorCodes.SIGN_IN_REQUIRED, entry.context["error"])
+    }
+
+    @Test
+    fun `an FCM service-not-available token failure carries the transient service kind`() = runBlocking {
+        preferences.save(PushModel(instanceUrl = INSTANCE, config = config()))
+        val diagnostics = RecordingDiagnostics()
+        val controller = controller(
+            diagnostics = diagnostics,
+            firebase = FakeFirebase(
+                token = TokenResult.Failed("FirebaseMessagingException", "SERVICE_NOT_AVAILABLE"),
+            ),
+        ) { respondJson(DEVICE_JSON) }
+
+        controller.onInitialSyncFinished()
+        await("the token failure") { controller.status.value.takeIf { it.state == PushState.TokenFailed } }
+
+        assertEquals(PushFailureKind.ServiceUnavailable, controller.status.value.failureKind)
+        val entry = diagnostics.entry(PushDiagnostics.TOKEN_FAILED)
+        assertEquals("FCM token request failed: FirebaseMessagingException", entry.message)
+        assertEquals("FirebaseMessagingException", entry.context["error"])
     }
 
     @Test
