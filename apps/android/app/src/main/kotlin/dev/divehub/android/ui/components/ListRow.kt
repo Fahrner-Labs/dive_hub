@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -60,7 +61,7 @@ private val FocusStroke = 2.dp
 private val FocusOffset = 2.dp
 private val SkeletonSecondLine = 8.dp
 private val SkeletonFigureWidth = 48.dp
-private const val CentredLineLimit = 3
+private const val CentredLineLimit = 2
 
 internal const val SettingsRowLeadIconTag = "settings_row_lead_icon"
 
@@ -148,8 +149,8 @@ internal fun ListRowFrame(
  * state or a syncing spinner) and an optional [trailing] action at the end of the row. A group is one [SettingsTile]
  * with a heading above it. Disabled rows keep the `dis-fg` tone at 4.5:1 and show [disabledReason] as their
  * supporting text instead of an action (Q7); [dimmed] dims the row independently of [enabled] for a busy target. A
- * row without [onClick] is plain content, not a button. When the text column runs past three lines, the lead icon
- * top-aligns with the title's first line; rows of up to three lines keep it centred.
+ * row without [onClick] is plain content, not a button. When the text column reaches three lines, the lead icon
+ * moves beside the title, centred on the title's first line; rows of one or two lines keep it centred.
  */
 @Composable
 fun SettingsRow(
@@ -170,9 +171,14 @@ fun SettingsRow(
     val titleColor = if (dimmed) DiveHubColors.disabledFg else MaterialTheme.colorScheme.onSurface
     val iconTint = if (dimmed) DiveHubColors.disabledFg else MaterialTheme.colorScheme.onSurfaceVariant
     val supporting = if (enabled) subtitle else disabledReason ?: subtitle
-    val lineHeightPx = with(LocalDensity.current) { DiveHubText.label.lineHeight.toPx() }
+    val density = LocalDensity.current
+    val roundingMarginPx = with(density) { 1.dp.toPx() }
+    var titleLineHeightPx by remember { mutableStateOf(0f) }
+    var titleFirstLineCentrePx by remember { mutableStateOf(0f) }
     var textHeightPx by remember { mutableStateOf(0) }
-    val iconTopAligned = textHeightPx > lineHeightPx * CentredLineLimit
+    val iconBesideTitle = titleLineHeightPx > 0f &&
+        textHeightPx > titleLineHeightPx * CentredLineLimit + roundingMarginPx
+    val titleFirstLineHeight = with(density) { (titleFirstLineCentrePx * 2f).toDp() }
     ListRowFrame(
         modifier = modifier,
         onClick = onClick,
@@ -186,22 +192,51 @@ fun SettingsRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             icon?.let {
-                DiveHubIcon(
-                    it,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier
-                        .size(LeadIconSize)
-                        .testTag(SettingsRowLeadIconTag)
-                        .align(if (iconTopAligned) Alignment.Top else Alignment.CenterVertically),
-                )
+                if (iconBesideTitle) {
+                    Box(
+                        Modifier
+                            .align(Alignment.Top)
+                            .width(LeadIconSize)
+                            .height(titleFirstLineHeight),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        DiveHubIcon(
+                            it,
+                            contentDescription = null,
+                            tint = iconTint,
+                            modifier = Modifier
+                                .requiredSize(LeadIconSize)
+                                .testTag(SettingsRowLeadIconTag),
+                        )
+                    }
+                } else {
+                    DiveHubIcon(
+                        it,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier
+                            .size(LeadIconSize)
+                            .testTag(SettingsRowLeadIconTag)
+                            .align(Alignment.CenterVertically),
+                    )
+                }
             }
             Column(
                 Modifier
                     .weight(1f)
                     .onSizeChanged { textHeightPx = it.height },
             ) {
-                Text(title, style = DiveHubText.label, color = titleColor)
+                Text(
+                    title,
+                    style = DiveHubText.label,
+                    color = titleColor,
+                    onTextLayout = { layout ->
+                        if (layout.lineCount > 0) {
+                            titleLineHeightPx = layout.getLineBottom(0) - layout.getLineTop(0)
+                            titleFirstLineCentrePx = (layout.getLineTop(0) + layout.getLineBottom(0)) / 2f
+                        }
+                    },
+                )
                 supporting?.let {
                     Spacer(Modifier.height(2.dp))
                     Text(
