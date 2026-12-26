@@ -2,6 +2,7 @@ package dev.divehub.android.ui.tools
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -486,6 +487,7 @@ class PersonalizedScreenshotTest {
         )
         compose.onNodeWithText("Nothing to estimate yet.").assertIsDisplayed()
         compose.onNodeWithText("Log a dive in Dive Hub and it syncs here.").assertIsDisplayed()
+        compose.onAllNodes(hasClickAction()).assertCountEquals(1)
         capture("loadings_nothing.png")
     }
 

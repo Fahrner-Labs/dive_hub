@@ -68,8 +68,13 @@ fun EmptyState(
     }
 }
 
+/**
+ * The compact in-tile empty block (components.md row 17): a title in [DiveHubText.bodyStrong] with heading semantics,
+ * a muted message and an optional action. The action may be omitted when the approved frame draws no button and the
+ * message names the way on (A-19 `nothing`); otherwise the caller supplies the one kit [Button].
+ */
 @Composable
-fun EmptyTile(title: String, message: String, action: @Composable () -> Unit) {
+fun EmptyTile(title: String, message: String, action: (@Composable () -> Unit)? = null) {
     Tile {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
             Text(
@@ -82,11 +87,13 @@ fun EmptyTile(title: String, message: String, action: @Composable () -> Unit) {
                 style = DiveHubText.body,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            CompositionLocalProvider(
-                LocalButtonStartEdge provides true,
-                LocalQuietActionAlignment provides Alignment.CenterStart,
-            ) {
-                action()
+            if (action != null) {
+                CompositionLocalProvider(
+                    LocalButtonStartEdge provides true,
+                    LocalQuietActionAlignment provides Alignment.CenterStart,
+                ) {
+                    action()
+                }
             }
         }
     }
