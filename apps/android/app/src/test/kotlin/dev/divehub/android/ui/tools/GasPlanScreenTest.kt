@@ -122,6 +122,45 @@ class GasPlanScreenTest {
     }
 
     @Test
+    fun `a fitting plan says the last level ends at its dive minute`() {
+        val state = state(
+            levels = listOf(GasPlanToolLevel(18.0, 20.0), GasPlanToolLevel(30.0, 10.0)),
+            divers = listOf(GasPlanToolDiver("Elena", 15.0, 240.0, sacLpm = 16.0)),
+        )
+        assertTrue(state.answer?.fits == true)
+        val minute = Math.floor(state.answer!!.leaveLastLevelAtMinute!!).toInt()
+
+        render(state)
+
+        compose.onNode(hasScrollAction()).performScrollToNode(
+            hasText("The plan fits. Last level until dive minute $minute."),
+        )
+        compose.onNodeWithText("The plan fits. Last level until dive minute $minute.").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `the EN 13319 water chip keeps its density on one line at 320 dp`() {
+        render(GasPlanUiState(loading = false))
+
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("EN 13319", substring = true))
+        val chip = compose.onNodeWithText("EN 13319", substring = true, useUnmergedTree = true)
+        val layouts = mutableListOf<TextLayoutResult>()
+        chip.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        val text = layout.layoutInput.text.text
+        val lines = (0 until layout.lineCount).map { text.substring(layout.getLineStart(it), layout.getLineEnd(it)) }
+        assertTrue("the chip wraps: $lines", layout.lineCount > 1)
+        val density = lines.single { it.contains("1020") }
+        assertTrue("the density sits on one line: $lines", density.contains("m³"))
+        assertEquals(
+            "the chip breaks only before the density: $lines",
+            listOf("EN 13319", "(1020\u00A0kg/m³)"),
+            lines.map { it.replace("\u2060", "").trim() },
+        )
+    }
+
+    @Test
     fun `the empty descent and ascent fields show the default rates in metric`() {
         render(GasPlanUiState(loading = false))
 

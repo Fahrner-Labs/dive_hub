@@ -3206,7 +3206,7 @@
       },
       "controls": "Controls the plan",
       "fits": "The plan fits.",
-      "fitsUntil": "The last level can last until minute {{minute}} of the dive.",
+      "fitsUntil": "Last level until dive minute {{minute}}.",
       "doesNotFit": "The plan does not fit.",
       "leaveBy": "Leave {{depth}} by minute {{minute}} at the latest, or bring more gas.",
       "briefing": "Everyone follows {{name}}: we go up when anyone reaches their ascent pressure.",

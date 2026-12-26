@@ -142,7 +142,7 @@ test('a gas plan for a group: levels and Divers as lists with one editor open, t
   await expect(divers).toHaveText([/Erika.*12 L.*200 bar.*20 L\/min/, /Ann.*12 L.*200 bar.*15 L\/min/]);
 
   // planning-gas-plan.test.ts: 1413 and 1060 litres; the higher SAC runs out of margin first.
-  await expect(plan.getByTestId('plan-fits')).toContainText('The plan fits.');
+  await expect(plan.getByTestId('plan-fits')).toHaveText(/^The plan fits\. Last level until dive minute \d+\.$/);
   await expect(plan.getByTestId('plan-briefing')).toHaveText(/^Everyone follows Erika: we go up when anyone reaches their ascent pressure\.$/);
   const first = plan.getByRole('row', { name: /^Erika/ });
   await expect(first.getByText('Controls the plan')).toBeVisible();

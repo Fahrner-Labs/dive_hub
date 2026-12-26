@@ -1,5 +1,6 @@
 package dev.divehub.android.ui.tools
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
@@ -10,8 +11,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.text.TextLayoutResult
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.shared.planning.PlanningSacResult
@@ -26,6 +29,7 @@ import dev.divehub.shared.tools.gasPlan
 import java.util.TimeZone
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -230,9 +234,19 @@ class GasPlanScreenshotTest {
                 GasPlanToolDiver("Bob", 15.0, 240.0, sacLpm = 18.0),
             ),
         )
+        val minute = Math.floor(state.answer!!.leaveLastLevelAtMinute!!).toInt()
+        assertEquals(35, minute)
         render(state)
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Der Plan passt.", substring = true))
-        compose.onNodeWithText("Der Plan passt.", substring = true).assertIsDisplayed()
+        val verdictText = "Der Plan passt. Letzte Tiefe bis Tauchminute $minute."
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(verdictText))
+        compose.onNodeWithText(verdictText).assertIsDisplayed()
+        val verdict = compose.onNodeWithText(verdictText, useUnmergedTree = true)
+        val layouts = mutableListOf<TextLayoutResult>()
+        verdict.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        val text = layout.layoutInput.text.text
+        val lines = (0 until layout.lineCount).map { text.substring(layout.getLineStart(it), layout.getLineEnd(it)) }
+        assertTrue("the verdict takes three or four lines: $lines", layout.lineCount in 3..4)
         capture("gas_plan_fits_narrow_2x_de.png")
     }
 

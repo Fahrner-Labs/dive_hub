@@ -88,7 +88,7 @@
     <string name="water_fresh">Fresh water</string>
     <string name="water_salt">Salt water</string>
     <string name="water_brackish">Brackish water</string>
-    <string name="water_en13319">EN 13319 (1020&#160;kg/m³)</string>
+    <string name="water_en13319">EN 13319 (1020&#160;kg&#8288;/&#8288;m³)</string>
     <string name="water_custom">Custom density</string>
     <string name="water_in_sentence_fresh">fresh water</string>
     <string name="water_in_sentence_salt">salt water</string>
@@ -559,7 +559,7 @@
     <string name="tools_plan_result_caption">The answer</string>
     <string name="tools_plan_no_ndl">This plan checks the gas, the MOD and 40&#160;m. It does not check the no-decompression limit over several levels: your dive computer does.</string>
     <string name="tools_plan_recent">A Diver dived within the last 48 hours; the real limit is shorter than shown.</string>
-    <string name="tools_plan_fits_until">The plan fits. The last level can last until minute %1$d of the dive.</string>
+    <string name="tools_plan_fits_until">The plan fits. Last level until dive minute %1$d.</string>
     <string name="tools_plan_does_not_fit">The plan does not fit.</string>
     <string name="tools_plan_leave_by">Leave %1$s by minute %2$d at the latest, or bring more gas.</string>
     <string name="tools_plan_briefing">Everyone follows %1$s: we go up when anyone reaches their ascent pressure.</string>
