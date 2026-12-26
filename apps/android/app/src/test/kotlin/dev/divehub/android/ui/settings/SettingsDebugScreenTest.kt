@@ -10,7 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import dev.divehub.shared.push.PushDiagnostics
+import dev.divehub.shared.push.PushFailureKind
 import dev.divehub.shared.push.PushState
 import dev.divehub.shared.push.PushStatus
 import dev.divehub.android.ui.DiveHubTheme
@@ -139,7 +139,7 @@ class SettingsDebugScreenTest {
 
     @Test
     fun `the push row names a failed registration step`() {
-        render(push = PushStatus(PushState.RegisterFailed, reason = "http_500"))
+        render(push = PushStatus(PushState.RegisterFailed, failureKind = PushFailureKind.ServerError))
 
         compose.onNodeWithText("Not registered — registration failed: the server reported an error")
             .performScrollTo()
@@ -148,7 +148,7 @@ class SettingsDebugScreenTest {
 
     @Test
     fun `a failed registration offline says the server did not answer`() {
-        render(push = PushStatus(PushState.RegisterFailed, reason = ErrorCodes.NO_ANSWER))
+        render(push = PushStatus(PushState.RegisterFailed, failureKind = PushFailureKind.Offline))
 
         compose.onNodeWithText("Not registered — registration failed: no answer from the server")
             .performScrollTo()
@@ -157,7 +157,7 @@ class SettingsDebugScreenTest {
 
     @Test
     fun `a failed config request names a server error in plain language`() {
-        render(push = PushStatus(PushState.ConfigFailed, reason = ErrorCodes.SERVER_ERROR))
+        render(push = PushStatus(PushState.ConfigFailed, failureKind = PushFailureKind.ServerError))
 
         compose.onNodeWithText("Not registered — push configuration request failed: the server reported an error")
             .performScrollTo()
@@ -166,7 +166,7 @@ class SettingsDebugScreenTest {
 
     @Test
     fun `a failed token request names Firebase not available`() {
-        render(push = PushStatus(PushState.TokenFailed, reason = PushDiagnostics.FIREBASE_NOT_READY))
+        render(push = PushStatus(PushState.TokenFailed, failureKind = PushFailureKind.FirebaseUnavailable))
 
         compose.onNodeWithText("Not registered — no FCM token: Firebase is not available")
             .performScrollTo()
@@ -175,7 +175,7 @@ class SettingsDebugScreenTest {
 
     @Test
     fun `a failed token request names a Firebase exception in plain language`() {
-        render(push = PushStatus(PushState.TokenFailed, reason = "FirebaseMessagingException"))
+        render(push = PushStatus(PushState.TokenFailed, failureKind = PushFailureKind.FirebaseFailed))
 
         compose.onNodeWithText("Not registered — no FCM token: Firebase failed")
             .performScrollTo()
@@ -183,17 +183,48 @@ class SettingsDebugScreenTest {
     }
 
     @Test
-    fun `a bare FirebaseMessaging reason still reads as Firebase failed`() {
-        render(push = PushStatus(PushState.TokenFailed, reason = "FirebaseMessaging"))
+    fun `a sign-in-required registration failure reads in plain English`() {
+        render(push = PushStatus(PushState.RegisterFailed, failureKind = PushFailureKind.SignInRequired))
 
-        compose.onNodeWithText("Not registered — no FCM token: Firebase failed")
+        compose.onNodeWithText("Not registered — registration failed: sign-in required")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
+    fun `a sign-in-required registration failure reads in plain German`() {
+        render(push = PushStatus(PushState.RegisterFailed, failureKind = PushFailureKind.SignInRequired))
+
+        compose.onNodeWithText("Nicht registriert – Registrierung fehlgeschlagen: Anmeldung erforderlich")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `a service-not-available token failure asks to try again in English`() {
+        render(push = PushStatus(PushState.TokenFailed, failureKind = PushFailureKind.ServiceUnavailable))
+
+        compose.onNodeWithText("Not registered — no FCM token: Firebase is temporarily unavailable, try again later")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
+    fun `a service-not-available token failure asks to try again in German`() {
+        render(push = PushStatus(PushState.TokenFailed, failureKind = PushFailureKind.ServiceUnavailable))
+
+        compose.onNodeWithText(
+            "Nicht registriert – kein FCM-Token: Firebase ist vorübergehend nicht verfügbar, versuche es später erneut",
+        )
             .performScrollTo()
             .assertIsDisplayed()
     }
 
     @Test
     fun `an unknown exception class falls back to the unknown reason text`() {
-        render(push = PushStatus(PushState.RegisterFailed, reason = "SocketTimeoutException"))
+        render(push = PushStatus(PushState.RegisterFailed, failureKind = PushFailureKind.Unknown))
 
         compose.onNodeWithText("Not registered — registration failed: unknown error")
             .performScrollTo()
@@ -203,7 +234,7 @@ class SettingsDebugScreenTest {
     @Test
     @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
     fun `a failed push state reads in plain German`() {
-        render(push = PushStatus(PushState.TokenFailed, reason = "FirebaseMessagingException"))
+        render(push = PushStatus(PushState.TokenFailed, failureKind = PushFailureKind.FirebaseFailed))
 
         compose.onNodeWithText("Nicht registriert – kein FCM-Token: Firebase ist fehlgeschlagen")
             .performScrollTo()
@@ -213,7 +244,7 @@ class SettingsDebugScreenTest {
     @Test
     @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
     fun `a server error reads in plain German`() {
-        render(push = PushStatus(PushState.RegisterFailed, reason = "http_500"))
+        render(push = PushStatus(PushState.RegisterFailed, failureKind = PushFailureKind.ServerError))
 
         compose.onNodeWithText("Nicht registriert – Registrierung fehlgeschlagen: der Server meldet einen Fehler")
             .performScrollTo()
@@ -290,7 +321,7 @@ class SettingsDebugScreenTest {
 
     @Test
     fun `the renamed ServiceFailed state keeps the Firebase setup wording`() {
-        render(push = PushStatus(PushState.ServiceFailed, reason = "IllegalArgumentException"))
+        render(push = PushStatus(PushState.ServiceFailed, failureKind = PushFailureKind.Unknown))
 
         compose.onNodeWithText("Not registered — Firebase setup failed: unknown error")
             .performScrollTo()

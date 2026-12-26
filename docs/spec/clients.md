@@ -239,8 +239,10 @@ keeps clients consistent. Paths in *Web:* are under `apps/web/src`.
   - **Make every push step debuggable from the device.** Record the config fetch (or its HTTP status), the Firebase
     init result, token acquisition (or error class/message), the registration POST (device id or error) and token
     refreshes in the local diagnostics buffer; show a permanent *Push* row in the Debug screen with the registered
-    device and `lastSeenAt`, or the step and reason that stopped registration (no config, missing permission, no Play
-    services, or the last error). Never log or show a token, credential or config secret. *Android:*
+    device and `lastSeenAt`, or the step and a plain-language reason that stopped registration (no config, missing
+    permission, no Play services, or a failure such as offline, server error, sign-in required or Firebase). The raw
+    error goes only to the diagnostics buffer and the shared log. Never log or show a token, credential or config
+    secret. *Android:*
     `notifications/PushController.kt`, `ui/settings/SettingsDebugScreen.kt`.
 - **Background work is polled** until it is `done` or `failed`:
   - Imports (`GET /api/imports`), every second while one runs;

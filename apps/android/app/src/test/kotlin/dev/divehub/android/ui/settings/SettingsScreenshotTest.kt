@@ -15,6 +15,7 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.onNodeWithContentDescription
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.divehub.shared.ErrorCodes
+import dev.divehub.shared.push.PushFailureKind
 import dev.divehub.shared.push.PushState
 import dev.divehub.shared.push.PushStatus
 import dev.divehub.android.ui.DiveHubTheme
@@ -367,7 +368,7 @@ class SettingsScreenshotTest {
         renderDebug(
             darkTheme = false,
             enabled = true,
-            push = PushStatus(PushState.TokenFailed, reason = "FirebaseMessaging"),
+            push = PushStatus(PushState.TokenFailed, failureKind = PushFailureKind.FirebaseFailed),
         )
 
         compose.onNodeWithText("Not registered — no FCM token: Firebase failed")
@@ -382,7 +383,7 @@ class SettingsScreenshotTest {
         renderDebug(
             darkTheme = false,
             enabled = true,
-            push = PushStatus(PushState.RegisterFailed, reason = "FirebaseMessagingException"),
+            push = PushStatus(PushState.RegisterFailed, failureKind = PushFailureKind.FirebaseFailed),
         )
 
         compose.onNodeWithText("Nicht registriert – Registrierung fehlgeschlagen: Firebase ist fehlgeschlagen")
@@ -439,12 +440,14 @@ class SettingsScreenshotTest {
             enabled = true,
             push = PushStatus(
                 PushState.RegisterFailed,
-                reason = "java.net.SocketTimeoutException: failed to connect to " +
-                    "dive-hub.tauchclub-rotes-meer-hurghada.example.org/203.0.113.7 (port 443) after 10000ms",
+                failureKind = PushFailureKind.ServiceUnavailable,
             ),
         )
 
-        compose.onNodeWithText("Nicht registriert – Registrierung fehlgeschlagen: unbekannter Fehler")
+        compose.onNodeWithText(
+            "Nicht registriert – Registrierung fehlgeschlagen: " +
+                "Firebase ist vorübergehend nicht verfügbar, versuche es später erneut",
+        )
             .performScrollTo()
             .assertIsDisplayed()
         capture("settings_debug_long_de_light.png")

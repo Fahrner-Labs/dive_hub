@@ -1,6 +1,7 @@
 package dev.divehub.shared.push
 
 import dev.divehub.api.models.ApiPushConfigGet200ResponseAndroid
+import dev.divehub.shared.ErrorCodes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -49,7 +50,10 @@ class PushReducerTest {
     private fun reduce(state: PushModel, event: PushEvent) = PushReducer.reduce(state, event)
 
     private fun PushTransition.codes(): List<String> =
-        effects.filterIsInstance<PushEffect.Record>().map { it.code }
+        records().map { it.code }
+
+    private fun PushTransition.records(): List<PushEffect.Record> =
+        effects.filterIsInstance<PushEffect.Record>()
 
     // -- first register -------------------------------------------------------------------------------------------
 
@@ -343,7 +347,7 @@ class PushReducerTest {
     fun `a config failure after signed out keeps NotSignedIn`() {
         val signedOut = reduce(model(deviceId = "device-1", lastSeenAt = "seen"), PushEvent.SignedOut)
 
-        val late = reduce(signedOut.state, PushEvent.ConfigFailed("server_error"))
+        val late = reduce(signedOut.state, PushEvent.ConfigFailed(PushFailure.of("server_error")))
 
         assertEquals(PushState.NotSignedIn, late.state.status.state)
         assertTrue(late.effects.isEmpty())
@@ -362,7 +366,7 @@ class PushReducerTest {
     fun `a register failure after signed out keeps NotSignedIn`() {
         val signedOut = reduce(model(deviceId = "device-1", lastSeenAt = "seen"), PushEvent.SignedOut)
 
-        val late = reduce(signedOut.state, PushEvent.RegisterFailed("server_error"))
+        val late = reduce(signedOut.state, PushEvent.RegisterFailed(PushFailure.of("server_error")))
 
         assertEquals(PushState.NotSignedIn, late.state.status.state)
         assertTrue(late.effects.isEmpty())
@@ -372,7 +376,7 @@ class PushReducerTest {
     fun `a token failure after signed out keeps NotSignedIn`() {
         val signedOut = reduce(model(deviceId = "device-1", lastSeenAt = "seen"), PushEvent.SignedOut)
 
-        val late = reduce(signedOut.state, PushEvent.TokenFailed("IllegalStateException"))
+        val late = reduce(signedOut.state, PushEvent.TokenFailed(PushFailure.of("IllegalStateException")))
 
         assertEquals(PushState.NotSignedIn, late.state.status.state)
         assertTrue(late.effects.isEmpty())
@@ -441,7 +445,7 @@ class PushReducerTest {
     fun `a service failure after signed out keeps NotSignedIn`() {
         val signedOut = reduce(model(deviceId = "device-1", lastSeenAt = "seen"), PushEvent.SignedOut)
 
-        val late = reduce(signedOut.state, PushEvent.ServiceFailed("boom"))
+        val late = reduce(signedOut.state, PushEvent.ServiceFailed(PushFailure.of("boom")))
 
         assertEquals(PushState.NotSignedIn, late.state.status.state)
         assertTrue(late.effects.isEmpty())
@@ -524,10 +528,10 @@ class PushReducerTest {
 
     @Test
     fun `a config failure keeps the stored config and registers on the next sync`() {
-        val failed = reduce(model(), PushEvent.ConfigFailed("server_error"))
+        val failed = reduce(model(), PushEvent.ConfigFailed(PushFailure.of("server_error")))
 
         assertEquals(PushState.ConfigFailed, failed.state.status.state)
-        assertEquals("server_error", failed.state.status.reason)
+        assertEquals(PushFailureKind.Unknown, failed.state.status.failureKind)
         assertNotNull(failed.state.config)
         assertTrue(failed.codes().contains(PushDiagnostics.CONFIG_FAILED))
 
@@ -560,11 +564,12 @@ class PushReducerTest {
 
     @Test
     fun `a service failure names the reason`() {
-        val next = reduce(model(), PushEvent.ServiceFailed("IllegalStateException"))
+        val next = reduce(model(), PushEvent.ServiceFailed(PushFailure.of("FirebaseMessagingException")))
 
         assertEquals(PushState.ServiceFailed, next.state.status.state)
-        assertEquals("IllegalStateException", next.state.status.reason)
+        assertEquals(PushFailureKind.FirebaseFailed, next.state.status.failureKind)
         assertTrue(next.codes().contains(PushDiagnostics.SERVICE_FAILED))
+        assertEquals("FirebaseMessagingException", next.records().single().fields["error"])
     }
 
     @Test
@@ -576,21 +581,37 @@ class PushReducerTest {
 
     @Test
     fun `a token failure is its own status`() {
-        val next = reduce(model(), PushEvent.TokenFailed("IllegalStateException"))
+        val next = reduce(model(), PushEvent.TokenFailed(PushFailure.of("IllegalStateException")))
 
         assertEquals(PushState.TokenFailed, next.state.status.state)
-        assertEquals("IllegalStateException", next.state.status.reason)
+        assertEquals(PushFailureKind.Unknown, next.state.status.failureKind)
         assertTrue(next.codes().contains(PushDiagnostics.TOKEN_FAILED))
+        assertEquals("IllegalStateException", next.records().single().fields["error"])
     }
 
     @Test
-    fun `a register failure keeps the stored device but names the reason`() {
-        val next = reduce(model(deviceId = "device-1", lastSeenAt = "seen"), PushEvent.RegisterFailed("invalid_push_token"))
+    fun `an FCM service-not-available token failure is the transient service kind`() {
+        val next = reduce(
+            model(),
+            PushEvent.TokenFailed(PushFailure.of("FirebaseMessagingException", "SERVICE_NOT_AVAILABLE")),
+        )
+
+        assertEquals(PushState.TokenFailed, next.state.status.state)
+        assertEquals(PushFailureKind.ServiceUnavailable, next.state.status.failureKind)
+    }
+
+    @Test
+    fun `a register failure keeps the stored device and its typed kind`() {
+        val next = reduce(
+            model(deviceId = "device-1", lastSeenAt = "seen"),
+            PushEvent.RegisterFailed(PushFailure.of(ErrorCodes.SIGN_IN_REQUIRED)),
+        )
 
         assertEquals(PushState.RegisterFailed, next.state.status.state)
-        assertEquals("invalid_push_token", next.state.status.reason)
+        assertEquals(PushFailureKind.SignInRequired, next.state.status.failureKind)
         assertEquals("device-1", next.state.deviceId)
         assertTrue(next.codes().contains(PushDiagnostics.REGISTER_FAILED))
+        assertEquals(ErrorCodes.SIGN_IN_REQUIRED, next.records().single().fields["error"])
     }
 
     // -- the diagnostics codes ----------------------------------------------------------------------------------
@@ -600,15 +621,15 @@ class PushReducerTest {
         val cases = listOf(
             PushEvent.ConfigFetched(config()) to PushDiagnostics.CONFIG_OK,
             PushEvent.PushOff to PushDiagnostics.CONFIG_OFF,
-            PushEvent.ConfigFailed("server_error") to PushDiagnostics.CONFIG_FAILED,
+            PushEvent.ConfigFailed(PushFailure.of("server_error")) to PushDiagnostics.CONFIG_FAILED,
             PushEvent.ServiceUnsupported to PushDiagnostics.UNSUPPORTED,
             PushEvent.ServiceStarted to PushDiagnostics.SERVICE_OK,
-            PushEvent.ServiceFailed("boom") to PushDiagnostics.SERVICE_FAILED,
+            PushEvent.ServiceFailed(PushFailure.of("boom")) to PushDiagnostics.SERVICE_FAILED,
             PushEvent.TokenGot(token) to PushDiagnostics.TOKEN_OK,
-            PushEvent.TokenFailed("boom") to PushDiagnostics.TOKEN_FAILED,
+            PushEvent.TokenFailed(PushFailure.of("boom")) to PushDiagnostics.TOKEN_FAILED,
             PushEvent.TokenRefreshed(token, permissionGranted = true) to PushDiagnostics.TOKEN_REFRESH,
             PushEvent.Registered("device-1", "seen") to PushDiagnostics.REGISTER_OK,
-            PushEvent.RegisterFailed("boom") to PushDiagnostics.REGISTER_FAILED,
+            PushEvent.RegisterFailed(PushFailure.of("boom")) to PushDiagnostics.REGISTER_FAILED,
             PushEvent.UnregisterFailed(500) to PushDiagnostics.UNREGISTER_FAILED,
         )
 
@@ -643,7 +664,7 @@ class PushReducerTest {
         val next = reduce(
             PushModel(),
             PushEvent.Start(
-                model(status = PushStatus(PushState.ConfigFailed, reason = "server_error")),
+                model(status = PushStatus(PushState.ConfigFailed, failureKind = PushFailureKind.ServerError)),
                 permissionGranted = true,
                 runtimePrompt = true,
             ),
@@ -658,7 +679,7 @@ class PushReducerTest {
         val next = reduce(
             PushModel(),
             PushEvent.Start(
-                model(config = null, status = PushStatus(PushState.ConfigFailed, reason = "server_error")),
+                model(config = null, status = PushStatus(PushState.ConfigFailed, failureKind = PushFailureKind.ServerError)),
                 permissionGranted = true,
                 runtimePrompt = true,
             ),
@@ -708,13 +729,13 @@ class PushReducerTest {
         current = reduce(current.state, PushEvent.TokenGot(token)); transitions += current
         current = reduce(current.state, PushEvent.Registered("device-1", "seen")); transitions += current
         current = reduce(current.state, PushEvent.TokenRefreshed(token, permissionGranted = true)); transitions += current
-        current = reduce(current.state, PushEvent.TokenFailed("IllegalStateException")); transitions += current
-        current = reduce(current.state, PushEvent.RegisterFailed("invalid_push_token")); transitions += current
+        current = reduce(current.state, PushEvent.TokenFailed(PushFailure.of("IllegalStateException"))); transitions += current
+        current = reduce(current.state, PushEvent.RegisterFailed(PushFailure.of("invalid_push_token"))); transitions += current
         current = reduce(current.state, PushEvent.UnregisterFailed(500)); transitions += current
 
         transitions.forEach { transition ->
             val status = transition.state.status
-            listOfNotNull(status.state.name, status.deviceId, status.lastSeenAt, status.reason).forEach { value ->
+            listOfNotNull(status.state.name, status.deviceId, status.lastSeenAt, status.failureKind.name).forEach { value ->
                 assertFalse(value.contains(token), "status leaked the token: $value")
             }
             transition.effects.filterIsInstance<PushEffect.Record>().forEach { record ->
