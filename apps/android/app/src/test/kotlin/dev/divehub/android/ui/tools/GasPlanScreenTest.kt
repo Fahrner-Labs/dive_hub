@@ -1,6 +1,7 @@
 package dev.divehub.android.ui.tools
 
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -15,7 +16,12 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
+import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.DiveHubTheme
+import dev.divehub.android.ui.LightPalette
 import dev.divehub.android.ui.components.ButtonRingSpace
 import dev.divehub.shared.tools.GasPlanToolDiver
 import dev.divehub.shared.tools.GasPlanToolInput
@@ -90,6 +96,29 @@ class GasPlanScreenTest {
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)).assertCountEquals(1)
         compose.onNodeWithText("The plan fits.", substring = true)
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    }
+
+    @Test
+    fun `a fitting plan draws the verdict line in body strong and keeps its live region`() {
+        val state = state(
+            levels = listOf(GasPlanToolLevel(18.0, 20.0), GasPlanToolLevel(30.0, 10.0)),
+            divers = listOf(GasPlanToolDiver("Elena", 15.0, 240.0, sacLpm = 16.0)),
+        )
+        assertTrue(state.answer?.fits == true)
+
+        render(state)
+
+        compose.onNodeWithText("The plan fits.", substring = true)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText("The plan fits.", substring = true, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val style = layouts.single().layoutInput.style
+        assertEquals(16f, style.fontSize.value, 0.001f)
+        assertEquals(DiveHubText.bodyStrong.fontSize.value, style.fontSize.value, 0.001f)
+        assertEquals(DiveHubText.bodyStrong.lineHeight.value, style.lineHeight.value, 0.001f)
+        assertEquals(FontWeight.Medium, style.fontWeight)
+        assertEquals(LightPalette.text, style.color)
     }
 
     @Test
