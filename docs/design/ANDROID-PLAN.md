@@ -48,6 +48,7 @@ follows later with the same kit decisions. This plan **builds nothing**. It is d
 | The approved mockup is `docs/design/mockup.html` | owner | 2026-12-14 | [README](README.md) |
 | Android first, web later with the same kit; this issue plans only, one docs pull request, no app code, schema or ADR change | owner | 2026-12-19 | FAH-746 description |
 | Lessons from the NomadTrack POC apply: kit before screens, approved frame per screen, register counts what is redesigned, edge components captured with content and scrolled, "exact" = equal side by side, owner installs a build after the first two screens | owner | 2026-12-19 | FAH-746 description |
+| Kit Notice body text stays at the **16 sp body style on every screen**, including inside settings tiles; the F7 frame's 13 px is not followed and there is no compact variant | owner | 2026-12-26 | approval card on FAH-937, DESIGN.md Notice |
 
 **Decided by this plan: nothing.** Everything this plan adds is a proposal until the owner approves the card.
 

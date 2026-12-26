@@ -249,6 +249,7 @@ Built on React Aria Components with our CSS (`apps/web/src/ui/`); the Android co
 
 ### Notice
 - `info`, `success`, `danger` today, announced politely or as an alert. Safety-relevant output has no first-class level yet (see Decisions).
+- **Text size (Android):** the notice body uses the 16 sp body style on every screen, also inside settings tiles. Frames that draw it smaller (F7: 13 px) are drawn small; build at body size. No compact variant (owner, 2026-12-26, FAH-937).
 
 ### The Depth Profile (signature)
 The one bold element: an area chart whose fill darkens along the depth ramp, ascent coloured by speed, with a text
