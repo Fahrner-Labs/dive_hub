@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -40,6 +41,7 @@ import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.DiveHubTopBar
 import dev.divehub.android.ui.Spacing
 import dev.divehub.android.ui.components.Button
+import dev.divehub.android.ui.components.ButtonRingSpace
 import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.EmptyTile
@@ -442,6 +444,7 @@ private fun PlacesAttributionRow(attribution: PlaceAttribution, onOpen: (String)
         Button(
             text = attribution.text,
             onClick = { onOpen(attribution.url) },
+            modifier = Modifier.offset(x = -ButtonRingSpace),
             variant = ButtonVariant.Quiet,
             small = true,
         )

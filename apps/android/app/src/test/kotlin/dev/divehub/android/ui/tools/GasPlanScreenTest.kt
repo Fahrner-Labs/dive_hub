@@ -6,12 +6,17 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
 import dev.divehub.android.ui.DiveHubTheme
+import dev.divehub.android.ui.components.ButtonRingSpace
 import dev.divehub.shared.tools.GasPlanToolDiver
 import dev.divehub.shared.tools.GasPlanToolInput
 import dev.divehub.shared.tools.GasPlanToolLevel
@@ -19,6 +24,7 @@ import dev.divehub.shared.tools.RULE_RESERVE
 import dev.divehub.shared.tools.ToolDiverSource
 import dev.divehub.shared.tools.ToolSources
 import dev.divehub.shared.tools.gasPlan
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -104,6 +110,20 @@ class GasPlanScreenTest {
         compose.onNodeWithText("59").assertIsDisplayed()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("30"))
         compose.onNodeWithText("30").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the add level and add guest fills span the field edges`() {
+        render(GasPlanUiState(loading = false))
+        val field = compose.onNode(hasSetTextAction() and hasContentDescription("Mix (O₂ %)", substring = true))
+            .getUnclippedBoundsInRoot()
+
+        listOf("Add a level", "Add a guest").forEach { label ->
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(label))
+            val button = compose.onNode(hasText(label) and hasClickAction()).getUnclippedBoundsInRoot()
+            assertEquals("$label visible left edge", field.left.value, (button.left + ButtonRingSpace).value, 1f)
+            assertEquals("$label visible right edge", field.right.value, (button.right - ButtonRingSpace).value, 1f)
+        }
     }
 
     private fun render(state: GasPlanUiState, imperial: Boolean = false) {

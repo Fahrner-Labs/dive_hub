@@ -74,6 +74,7 @@ import dev.divehub.android.ui.components.Button
 import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.KitSpinner
+import dev.divehub.android.ui.components.LocalButtonEndEdge
 import dev.divehub.android.ui.components.LocalButtonStartEdge
 import dev.divehub.android.ui.components.LocalQuietActionAlignment
 import dev.divehub.android.ui.components.Notice
@@ -394,22 +395,27 @@ private fun ReadTile(
     // One loud button per screen: while a result waits for a decision, its action leads and the camera drops back.
     val picturePrimary = pictureOnly && !pendingDecision
     Tile {
-        if (!pictureOnly) {
+        CompositionLocalProvider(
+            LocalButtonStartEdge provides true,
+            LocalButtonEndEdge provides true,
+        ) {
+            if (!pictureOnly) {
+                Button(
+                    text = stringResource(R.string.scan_live),
+                    onClick = onLiveScan,
+                    modifier = Modifier.fillMaxWidth(),
+                    variant = if (pendingDecision) ButtonVariant.Secondary else ButtonVariant.Primary,
+                    icon = R.drawable.ic_camera,
+                )
+            }
             Button(
-                text = stringResource(R.string.scan_live),
-                onClick = onLiveScan,
+                text = stringResource(R.string.scan_image),
+                onClick = onImage,
                 modifier = Modifier.fillMaxWidth(),
-                variant = if (pendingDecision) ButtonVariant.Secondary else ButtonVariant.Primary,
-                icon = R.drawable.ic_camera,
+                variant = if (picturePrimary) ButtonVariant.Primary else ButtonVariant.Secondary,
+                icon = R.drawable.ic_image,
             )
         }
-        Button(
-            text = stringResource(R.string.scan_image),
-            onClick = onImage,
-            modifier = Modifier.fillMaxWidth(),
-            variant = if (picturePrimary) ButtonVariant.Primary else ButtonVariant.Secondary,
-            icon = R.drawable.ic_image,
-        )
         Button(
             text = stringResource(R.string.scan_paste_show),
             onClick = onTogglePaste,
@@ -560,7 +566,8 @@ private fun ScanResultBlock(
                 Modifier
                     .fillMaxWidth()
                     .height(ScanHairlineHeight)
-                    .background(DiveHubColors.border),
+                    .background(DiveHubColors.border)
+                    .testTag("scan_result_hairline"),
             )
         }
         Column(

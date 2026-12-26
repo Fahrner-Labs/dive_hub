@@ -1,15 +1,21 @@
 package dev.divehub.android.ui.scan
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import dev.divehub.android.ui.DiveHubTheme
+import dev.divehub.android.ui.components.ButtonRingSpace
 import dev.divehub.shared.store.ScanResult
 import dev.divehub.shared.store.ScanStatus
 import dev.divehub.shared.write.ReadCode
@@ -22,12 +28,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * The scanner's interactions (T11): a pasted code goes to the queue's reading unchanged, and a read's actions ask the
  * ViewModel for the write they lead to.
  */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
 class ScanScreenTest {
     @get:Rule
@@ -259,6 +267,38 @@ class ScanScreenTest {
         render(ScanUiState(results = listOf(failed)))
 
         compose.onNodeWithText("Not added: that is not a code Dive Hub knows.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the read action fills span the field edges`() {
+        render(ScanUiState())
+
+        compose.onNodeWithText("Paste a code instead").performClick()
+        val field = compose.onNode(hasSetTextAction() and hasContentDescription("Paste a code"))
+            .getUnclippedBoundsInRoot()
+        listOf("Scan with the camera", "Choose a picture").forEach { label ->
+            val button = compose.onNode(hasText(label) and hasClickAction()).getUnclippedBoundsInRoot()
+            assertEquals("$label visible left edge", field.left.value, (button.left + ButtonRingSpace).value, 1f)
+            assertEquals("$label visible right edge", field.right.value, (button.right - ButtonRingSpace).value, 1f)
+        }
+    }
+
+    @Test
+    fun `the space from a result's dismiss label to the next hairline matches the F7 frame`() {
+        render(
+            ScanUiState(
+                results = listOf(
+                    ScanResult(7, "2026-11-23T10:00:00Z", ScanStatus.Created, kind = "diver", name = "Ada Lovelace"),
+                    ScanResult(8, "2026-11-23T10:00:00Z", ScanStatus.Existing, kind = "centre", name = "Reef Diving"),
+                ),
+            ),
+        )
+
+        val label = compose.onAllNodesWithText("Dismiss", useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
+        val divider = compose.onNodeWithTag("scan_result_hairline").getUnclippedBoundsInRoot()
+        assertEquals("Dismiss label to hairline", 41.1f, divider.top.value - label.bottom.value, 2f)
+        val target = compose.onAllNodes(hasText("Dismiss") and hasClickAction())[0].getUnclippedBoundsInRoot()
+        assertTrue("Dismiss keeps a 48 dp target", target.bottom.value - target.top.value >= 48f)
     }
 
     private fun centreRead() = ScanResult(
