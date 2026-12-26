@@ -3206,7 +3206,7 @@
       },
       "controls": "Bestimmt den Plan",
       "fits": "Der Plan passt.",
-      "fitsUntil": "Die letzte Ebene kann bis Minute {{minute}} des Tauchgangs dauern.",
+      "fitsUntil": "Letzte Ebene bis Tauchminute {{minute}}.",
       "doesNotFit": "Der Plan passt nicht.",
       "leaveBy": "Verlasse {{depth}} spätestens bei Minute {{minute}} oder nimm mehr Gas mit.",
       "briefing": "Alle folgen {{name}}: Wir tauchen auf, wenn einer seinen Aufstiegsdruck erreicht.",
