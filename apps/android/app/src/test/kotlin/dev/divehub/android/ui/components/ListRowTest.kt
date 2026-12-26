@@ -31,6 +31,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubText
@@ -124,7 +125,74 @@ class ListRowTest {
     }
 
     @Test
-    fun `a settings row over three lines top-aligns its lead icon with the title`() {
+    fun `a settings row of two lines keeps its lead icon centred`() {
+        render {
+            SettingsRow(
+                title = "Two\nlines",
+                icon = R.drawable.ic_globe,
+                showChevron = false,
+            )
+        }
+
+        assertIconCentredOnTitle("Two\nlines")
+    }
+
+    @Test
+    fun `a settings row of two lines at 200 percent keeps its lead icon centred`() {
+        render(fontScale = 2f) {
+            SettingsRow(
+                title = "Two\nlines",
+                icon = R.drawable.ic_globe,
+                showChevron = false,
+            )
+        }
+
+        assertIconCentredOnTitle("Two\nlines")
+    }
+
+    @Test
+    fun `a settings row of exactly three lines places its lead icon beside the title`() {
+        render {
+            SettingsRow(
+                title = "Two\nlines",
+                subtitle = "and a third",
+                icon = R.drawable.ic_globe,
+                showChevron = false,
+                trailing = { Text("Action", style = DiveHubText.meta) },
+            )
+        }
+
+        assertIconBesideTitle("Two\nlines")
+        val title = titleBounds("Two\nlines")
+        val subtitle = compose.onNodeWithText("and a third", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val trailing = compose.onNodeWithText("Action", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertEquals(
+            "the trailing slot stays centred on the row",
+            ((title.top + subtitle.bottom) / 2).value,
+            ((trailing.top + trailing.bottom) / 2).value,
+            0.5f,
+        )
+    }
+
+    @Test
+    fun `a settings row of exactly three lines at 200 percent places its lead icon beside the title`() {
+        render(fontScale = 2f) {
+            SettingsRow(
+                title = "Sync queue",
+                icon = R.drawable.ic_list_checks,
+                showChevron = false,
+            ) {
+                Text("0 waiting · 0 failed\n· 0 conflicted", style = DiveHubText.meta)
+            }
+        }
+
+        assertIconBesideTitle("Sync queue")
+    }
+
+    @Test
+    fun `a settings row over three lines places its lead icon on the title's first line`() {
         render {
             SettingsRow(
                 title = "Diagnostics",
@@ -138,35 +206,7 @@ class ListRowTest {
             }
         }
 
-        val icon = compose.onNodeWithTag(SettingsRowLeadIconTag, useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
-        val title = compose.onNodeWithText("Diagnostics", useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
-        assertEquals(title.top.value, icon.top.value, 0.5f)
-    }
-
-    @Test
-    fun `a settings row of three lines keeps its lead icon centred`() {
-        render {
-            SettingsRow(
-                title = "Two\nlines",
-                subtitle = "and a third",
-                icon = R.drawable.ic_globe,
-                showChevron = false,
-            )
-        }
-
-        val icon = compose.onNodeWithTag(SettingsRowLeadIconTag, useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
-        val title = compose.onNodeWithText("Two\nlines", useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
-        val subtitle = compose.onNodeWithText("and a third", useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
-        assertEquals(
-            ((title.top + subtitle.bottom) / 2).value,
-            ((icon.top + icon.bottom) / 2).value,
-            1f,
-        )
+        assertIconBesideTitle("Diagnostics")
     }
 
     @Test
@@ -289,6 +329,44 @@ class ListRowTest {
         val label = compose.onNodeWithText("Wassertemperatur", useUnmergedTree = true).getBoundsInRoot()
         val value = compose.onNodeWithText("27 °C", useUnmergedTree = true).getBoundsInRoot()
         assertTrue("expected the value below the label: label=$label value=$value", value.top >= label.bottom - 0.5.dp)
+    }
+
+    private fun iconBounds() = compose.onNodeWithTag(SettingsRowLeadIconTag, useUnmergedTree = true)
+        .getUnclippedBoundsInRoot()
+
+    private fun titleBounds(title: String) = compose.onNodeWithText(title, useUnmergedTree = true)
+        .getUnclippedBoundsInRoot()
+
+    private fun assertIconCentredOnTitle(title: String) {
+        val icon = iconBounds()
+        val bounds = titleBounds(title)
+        assertEquals(
+            "the lead icon centre matches the text column centre",
+            ((bounds.top + bounds.bottom) / 2).value,
+            ((icon.top + icon.bottom) / 2).value,
+            0.5f,
+        )
+    }
+
+    private fun firstLineCentre(title: String): Dp {
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(title, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        val firstLineCentre = (layout.getLineTop(0) + layout.getLineBottom(0)) / 2 / compose.density.density
+        return titleBounds(title).top + firstLineCentre.dp
+    }
+
+    private fun assertIconBesideTitle(title: String) {
+        val icon = iconBounds()
+        assertEquals("the lead icon stays 22 dp", 22f, (icon.right - icon.left).value, 0.01f)
+        assertEquals("the lead icon stays 22 dp", 22f, (icon.bottom - icon.top).value, 0.01f)
+        assertEquals(
+            "the lead icon centre matches the title's first line centre",
+            firstLineCentre(title).value,
+            ((icon.top + icon.bottom) / 2).value,
+            0.5f,
+        )
     }
 
     private fun render(fontScale: Float? = null, content: @Composable () -> Unit) {
