@@ -27,6 +27,9 @@ request.
 
 - One task is one branch and one pull request ([ADR 0054](docs/decisions/0054-unattended-implementation.md)).
   The owner reviews and merges every pull request; never merge or deploy yourself.
+- In a pull request title or commit subject, put a test tag or any other word starting with `@` in backticks
+  (`` `@smoke` ``) or describe it in words ("the smoke tag"): the generated release notes copy titles unchanged, and
+  GitHub turns a bare `@word` into a mention of a real user.
 - Tests first. The tests need PostgreSQL (`compose.dev.yaml`); see [development.md](docs/development.md).
 - Run `pnpm check` while working and before a commit; CI runs `pnpm check:full` on every pull request. Fix what
   hooks and lint report; never grow a baseline or raise a threshold.
