@@ -128,7 +128,7 @@ class DiveHubIconTest {
             "ic_pencil", "ic_check", "ic_x", "ic_chevron_down", "ic_log_out", "ic_search",
             "ic_eye", "ic_eye_off", "ic_circle_alert", "ic_qr_code", "ic_file_text", "ic_bug",
             "ic_gauge", "ic_clipboard_list", "ic_weight", "ic_activity", "ic_trash", "ic_external_link",
-            "ic_list_checks", "ic_bell_off", "ic_flag", "ic_share_2",
+            "ic_arrow_right", "ic_list_checks", "ic_bell_off", "ic_flag", "ic_share_2",
         )
         val MATERIAL_DRAWABLES = listOf(
             "ic_arrow_back", "ic_bottom_bar_logbook", "ic_bottom_bar_tools", "ic_bottom_bar_settings",

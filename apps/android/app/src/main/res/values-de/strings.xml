@@ -806,7 +806,9 @@
     <string name="settings_debug_push_register_failed">Registrierung fehlgeschlagen: %1$s</string>
     <string name="settings_debug_push_reason_offline">keine Antwort vom Server</string>
     <string name="settings_debug_push_reason_server">der Server meldet einen Fehler</string>
+    <string name="settings_debug_push_reason_sign_in_required">Anmeldung erforderlich</string>
     <string name="settings_debug_push_reason_firebase_unavailable">Firebase ist nicht verfügbar</string>
+    <string name="settings_debug_push_reason_service_unavailable">Firebase ist vorübergehend nicht verfügbar, versuche es später erneut</string>
     <string name="settings_debug_push_reason_firebase_failed">Firebase ist fehlgeschlagen</string>
     <string name="settings_debug_push_reason_unknown">unbekannter Fehler</string>
     <plurals name="pending_changes_waiting">
@@ -907,10 +909,12 @@
     <string name="scan_live_torch">Taschenlampe</string>
     <string name="scan_live_torch_on">An</string>
     <string name="scan_live_torch_off">Aus</string>
+    <string name="scan_live_torch_state">%1$s: %2$s</string>
     <string name="scan_paste_show">Stattdessen Code einfügen</string>
     <string name="scan_image">Bild auswählen</string>
     <string name="scan_paste_label">Code einfügen</string>
     <string name="scan_read">Code lesen</string>
+    <string name="scan_paste_reason">Füge einen Code ein, um ihn zu lesen.</string>
     <string name="scan_syncing">Wird gelesen…</string>
     <string name="scan_sync_now">Jetzt synchronisieren</string>
     <plurals name="scan_waiting">
@@ -918,8 +922,9 @@
         <item quantity="other">%1$d Änderungen warten auf Synchronisierung</item>
     </plurals>
     <string name="scan_section_results">Scans</string>
-    <string name="scan_empty">Noch keine Scans.</string>
+    <string name="scan_empty">Noch keine Scans. Scanne oben einen Code, um ein Tauchzentrum oder einen Buddy hinzuzufügen.</string>
     <string name="scan_dismiss">Verwerfen</string>
+    <string name="scan_open_settings">Android-Einstellungen öffnen</string>
     <string name="scan_error_dismiss">Schließen</string>
     <string name="scan_centre_result">Code eines Tauchzentrums</string>
     <string name="scan_buddy_result">Buddy-Code</string>
@@ -929,8 +934,6 @@
     <string name="scan_add_centre">Tauchzentrum hinzufügen</string>
     <string name="scan_nothing_to_change">Für %1$s gibt es nichts zu ändern.</string>
     <string name="scan_changes">Das Übernehmen des Codes würde ändern:</string>
-    <string name="scan_change_line">%1$s: %2$s → %3$s</string>
-    <string name="scan_change_arrow">↓</string>
     <string name="scan_not_set">nicht gesetzt</string>
     <string name="scan_update_diver">%1$s aktualisieren</string>
     <string name="scan_not_yours">%1$s gehört nicht zu deinen Tauchern.</string>

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.divehub.android.ui.DiveHubTheme
 import org.junit.Assert.assertEquals
@@ -71,6 +72,14 @@ class CameraScannerTest {
         compose.onNodeWithContentDescription("Torch")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "On"))
             .assertIsDisplayed()
+        compose.onNodeWithText("Torch: On").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the torch state line stays away while the torch is off`() {
+        render(torch = torchState(hasFlashUnit = true))
+
+        compose.onNodeWithText("Torch: On").assertDoesNotExist()
     }
 
     private fun render(torch: TorchState, onToggleTorch: () -> Unit = {}) {

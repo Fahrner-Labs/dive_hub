@@ -274,7 +274,24 @@ water body (`Egypt · Red Sea`), not F4's place and region; it is no difference 
 Uses, not new components: `SettingsRow` without chevron for actions (Report a problem, Share local logs), with chevron for the Sync queue; a status line under a row with a Lucide level shape (replaces the push dot);
 `Notice` replaces the red error text on Scan and the red/green report result on Debug; a loud `Button` moves from the camera to a result's action while a result waits for a decision (one loud button per screen);
 radio rows as in the F2 polling dialog (22 dp ring, 10 dp dot, 48 dp row). The camera is not a kit screen: a fixed dark scene (`CameraChrome`, same in both themes) whose close and torch circles are 48 dp targets on 50 % black.
-The quiet "Allow notifications" action under the push row when permission is missing is built in S7b (below). Still open for the Scan page (S7a): a quiet "Open Android settings" action in the blocked-camera notice, dropping the single radio when a buddy code has no candidates, and sentence-case sentence errors (the strings start with a capital).
+The F7 proposals: a quiet "Open Android settings" action in the blocked-camera notice, a quiet "Allow notifications" action under the push row when permission is missing, dropping the single radio when a buddy code has no candidates, and sentence-case sentence errors. S7a (FAH-790) builds the Scan items (Open Android settings, no single radio, sentence-case notices); S7b builds the Debug item (Allow notifications).
+
+## Used by S7a (FAH-790)
+
+The Scan page (A-26) uses kit rows 2, 3, 5, 7 and 10: the kit `Button` (one loud camera or first pending result
+action, secondary picture and later pending results, quiet paste/read/sync/dismiss and the quiet Close/Open Android
+settings actions), `DiveHubTopBar`, the read area
+and Scans as `Tile`s (the Scans tile uses the 2 dp vertical inset for the frame's result blocks with hairlines),
+`TextField` for the pasted code (label above, 96 dp multiline box, disabled Read with its reason as text), and `Notice`
+at warning, info (`cloud-off`) and danger levels for camera failures and failed reads. Candidates use the F2/F4 kit sheet
+radio row (22 dp ring, 10 dp dot, 48 dp selectable target with press and focus) in a local `ScanRadioRow`; a code with no
+candidates drops the radio group. Outcomes are quiet status lines with a Lucide level shape (`circle-check`, `info`,
+`triangle-alert`, `octagon-alert`), not filled notices. The camera remains the fixed dark `CameraChrome` scene with 48 dp
+torch and close targets on 50 % black, the `Torch: On` status line and the 15 sp hint. No kit component changed
+(`kitChanges` empty). `ic_arrow_right.xml` is the new F7 icon for a scanned change. Goldens `scan_*` (20): the four F7
+additions are `scan_paste_en_light`, `scan_blocked_en_light`, `scan_offline_en_light` and `scan_buddy_new_en_light`;
+`scan_two_pending_en_light` covers two undecided results with only the first action loud; the existing 15 are
+re-recorded. Register row A-26 stays `old` until the design critique on a running-app capture.
 
 ## Used by S7b (FAH-791)
 
@@ -294,9 +311,9 @@ running-app critique (D7).
 ## Raw platform components the gate would flag
 
 Material components that have a kit row above and are used directly in screens today (counts from `grep` outside
-`ui/components/`, 2026-12-25, after S4b and S5a): `OutlinedTextField` 3, `FilterChip` 0, `AlertDialog` 0, `ModalBottomSheet` 0,
-`RadioButton` 1, `Checkbox` 0, `IconButton` 2, `TextButton` 0, `CircularProgressIndicator` 4, `HorizontalDivider` 2,
-`Surface` 7. K3 removed the three raw `Button` calls; K5 removed the raw `NavigationBar` call; S1a (FAH-772) removed the
+`ui/components/`, 2026-12-25, after S7a and S7b): `OutlinedTextField` 2, `FilterChip` 0, `AlertDialog` 0, `ModalBottomSheet` 0,
+`RadioButton` 0, `Checkbox` 0, `IconButton` 0, `TextButton` 0, `CircularProgressIndicator` 0, `HorizontalDivider` 1,
+`Surface` 5. K3 removed the three raw `Button` calls; K5 removed the raw `NavigationBar` call; S1a (FAH-772) removed the
 Logbook's raw `FilterChip`, `ModalBottomSheet` and Material `Badge` call sites (and its old gradient sketch); S2 (FAH-776)
 removed the 6 `TextButton` call sites and the `AlertDialog` call sites in `SettingsScreen.kt`; S6a (FAH-787) removed the 3
 `TextButton` call sites in `DiveHubApp.kt`; S6b (FAH-788) removed the 5 `TextButton` and 2 `AlertDialog` call sites in
@@ -305,12 +322,14 @@ removed the 6 `TextButton` call sites and the `AlertDialog` call sites in `Setti
 (notes), `FilterChip` (`EditChip`) and stepper `IconButton` calls; S4b (FAH-782) removed the remaining Dive edit sheet and
 dialog calls (`TextButton` 5, `AlertDialog` 2, `ModalBottomSheet` 3, `OutlinedTextField` 2, `IconButton` 2), so
 `DiveEditScreen.kt` leaves the G1 baseline. K8 added the kit field family, `Dialog` and `BottomSheet`; the remaining
-`OutlinedTextField`, `IconButton` and other call sites are in the Tools and Scan screens for their S tickets.
+`OutlinedTextField` call sites are in the Tools screen for its S ticket. S7a (FAH-790) removed `ScanScreen.kt`'s
+`OutlinedTextField`, `RadioButton`, `CircularProgressIndicator`, `HorizontalDivider` and `Surface` calls and
+`CameraScanner.kt`'s `IconButton` and `Surface` calls, so both leave the G1 baseline.
 S5b (FAH-785) also removed the Tools answer's raw Checkbox and its Loadings and Plan-index TextButton calls. S5a
 (FAH-784) moved the Gas plan and Lead estimate `TextButton` and Material `FilterChip` call sites to the kit, so
 `GasPlanScreen.kt` and `LeadEstimateScreen.kt` leave the G1 baseline. S7b (FAH-791) replaced the Debug screen's raw
-`ListItem`s, 8 dp dot and `CircularProgressIndicator` with kit rows, a Lucide status line and `KitSpinner`, leaving
-the `CircularProgressIndicator` count at 1 (Scan). Some of
+`ListItem`s, 8 dp dot and `CircularProgressIndicator` with kit rows, a Lucide status line and `KitSpinner`; with S7a
+the `CircularProgressIndicator` count is 0. Some of
 these are inside local wrappers that become kit components, so the count is an upper bound; the gate ticket works
 from the real baseline. The G1 baseline drops `PendingWarningDialog.kt` (S6b), `DiveEditScreen.kt` (S4b), and
 `GasPlanScreen.kt` and `LeadEstimateScreen.kt` (S5a), so it is empty.
