@@ -29,6 +29,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubColors
@@ -56,6 +57,13 @@ private val NoticeBodyStyle: TextStyle = DiveHubText.body.copy(
     lineBreak = LineBreak.Paragraph,
     hyphens = Hyphens.Auto,
 )
+
+/** The kit notice's icon size: 20 dp, scaling with the font scale up to 28 dp at large text. */
+@Composable
+internal fun noticeIconSize(): Dp {
+    val fontScale = LocalDensity.current.fontScale
+    return NoticeIcon * fontScale.coerceIn(1f, NoticeIconMax.value / NoticeIcon.value)
+}
 
 /**
  * The kit's notice (components.md row 10): a 12 dp box with padding 10 × 12, a 20 dp icon whose shape differs per
@@ -106,7 +114,7 @@ fun Notice(
         NoticeLevel.Warning -> R.drawable.ic_triangle_alert
         NoticeLevel.Danger -> R.drawable.ic_octagon_alert
     }
-    val iconSize = NoticeIcon * LocalDensity.current.fontScale.coerceIn(1f, NoticeIconMax.value / NoticeIcon.value)
+    val iconSize = noticeIconSize()
     Row(
         modifier
             .fillMaxWidth()

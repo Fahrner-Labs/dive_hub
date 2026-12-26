@@ -52,6 +52,7 @@ import dev.divehub.android.ui.components.LocalButtonEndEdge
 import dev.divehub.android.ui.components.LocalButtonStartEdge
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
+import dev.divehub.android.ui.components.noticeIconSize
 import dev.divehub.android.ui.components.NumberField as KitNumberField
 import dev.divehub.android.ui.components.Radius
 import dev.divehub.android.ui.components.Skeleton
@@ -87,7 +88,6 @@ private val ToolBottom = 24.dp
 private val GridMinColumn = 130.dp
 private val SkeletonTitleHeight = 20.dp
 private val FactIconSize = 16.dp
-private val GoodLineIcon = 16.dp
 
 private val FieldLabelStyle: TextStyle = DiveHubText.label.copy(fontSize = 13.sp, lineHeight = 17.sp)
 private val PlanRuleOrder = listOf(
@@ -877,9 +877,9 @@ private fun GoodLine(text: String) {
             icon = R.drawable.ic_circle_check,
             contentDescription = null,
             tint = DiveHubColors.good,
-            modifier = Modifier.size(GoodLineIcon),
+            modifier = Modifier.size(noticeIconSize()),
         )
-        Text(text, style = DiveHubText.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, style = DiveHubText.bodyStrong, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
