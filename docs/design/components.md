@@ -23,6 +23,8 @@ states, light and dark, English and German, font scale 1.0× and 2.0×, with the
 rows the mockup left undrawn (text field, dialog, bottom sheet, checkbox and radio, skeleton, badge, avatar menu, button states).
 Values marked *kit sheet* below are what it draws: a **proposal until the owner approves the sheet** (question card on FAH-751).
 
+**Layout shift.** Controls (segment, tab, chips, top bar) are fixed anchors: they never move when the content or the loading state changes, conditional elements sit below them, and a placeholder is the real component with placeholder content. The Edit slot held in row 3 is the first case. Rule: [states.md](states.md#layout-shift-controls-are-fixed-anchors).
+
 ## Components
 
 | # | Name in code | Values | Today (Android) | Web counterpart | Source of the values |
