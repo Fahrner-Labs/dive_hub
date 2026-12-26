@@ -63,7 +63,7 @@
     <string name="dive_next_unavailable">Kein nächster Tauchgang in dieser Liste</string>
     <string name="dive_back_to_logbook">Zurück zum Logbuch</string>
 
-    <string name="dive_number">Tauchgangsnummer</string>
+    <string name="dive_number">Tauchgangs&#173;nummer</string>
     <string name="dive_start">Beginn</string>
     <string name="dive_duration">Dauer</string>
     <string name="dive_max_depth">Maximale Tiefe</string>

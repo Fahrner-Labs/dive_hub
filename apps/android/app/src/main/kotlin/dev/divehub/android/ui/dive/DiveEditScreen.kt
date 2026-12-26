@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,6 +67,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -83,6 +86,7 @@ import dev.divehub.android.ui.components.Avatar
 import dev.divehub.android.ui.components.Badge
 import dev.divehub.android.ui.components.BottomSheet
 import dev.divehub.android.ui.components.Button
+import dev.divehub.android.ui.components.ButtonRingSpace
 import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.Dialog
 import dev.divehub.android.ui.components.DiveHubIcon
@@ -165,6 +169,8 @@ private val GroupGap = EditGutter
 private val DiveNumberLabelStyle: TextStyle = DiveHubText.label.copy(
     fontWeight = FontWeight.Normal,
     lineHeight = 19.sp,
+    lineBreak = LineBreak.Paragraph,
+    hyphens = Hyphens.Auto,
 )
 private val GroupHeadingStyle: TextStyle = DiveHubText.meta.copy(
     fontSize = 13.sp,
@@ -575,33 +581,39 @@ private fun SaveBar(
                         announce = true,
                     )
                 }
-                if (largeText) {
-                    // At large text the two actions share no line: the enabled primary action is the bottom-most target.
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s1)) {
-                        Button(
-                            stringResource(R.string.dive_edit_cancel),
-                            onCancel,
-                            Modifier.fillMaxWidth(),
-                            variant = ButtonVariant.Quiet,
-                        )
-                        Button(
-                            saveText,
-                            onSave,
-                            Modifier.fillMaxWidth(),
-                            enabled = saveEnabled,
-                            pending = state.saving,
-                        )
-                    }
-                } else {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Button(stringResource(R.string.dive_edit_cancel), onCancel, variant = ButtonVariant.Quiet)
-                        Spacer(Modifier.weight(1f))
-                        Button(
-                            saveText,
-                            onSave,
-                            enabled = saveEnabled,
-                            pending = state.saving,
-                        )
+                CompositionLocalProvider(
+                    LocalButtonStartEdge provides true,
+                    LocalButtonEndEdge provides true,
+                ) {
+                    if (largeText) {
+                        // At large text the two actions share no line: the enabled primary action is the bottom-most target.
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s1)) {
+                            Button(
+                                stringResource(R.string.dive_edit_cancel),
+                                onCancel,
+                                Modifier.fillMaxWidth(),
+                                variant = ButtonVariant.Quiet,
+                            )
+                            Button(
+                                saveText,
+                                onSave,
+                                Modifier.fillMaxWidth(),
+                                enabled = saveEnabled,
+                                pending = state.saving,
+                            )
+                        }
+                    } else {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Button(stringResource(R.string.dive_edit_cancel), onCancel, variant = ButtonVariant.Quiet)
+                            Spacer(Modifier.weight(1f))
+                            Button(
+                                saveText,
+                                onSave,
+                                Modifier.offset(x = ButtonRingSpace * 2),
+                                enabled = saveEnabled,
+                                pending = state.saving,
+                            )
+                        }
                     }
                 }
                 saveReason?.let {
