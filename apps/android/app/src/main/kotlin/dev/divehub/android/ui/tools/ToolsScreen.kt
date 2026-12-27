@@ -288,6 +288,7 @@ private val CheckboxBorder = 2.dp
 private val CheckboxCheck = 16.dp
 private val CheckboxCheckStroke = 3.dp
 private const val SkeletonValueFraction = 0.25f
+private val SkeletonValueBar = 18.dp
 
 /** The answer card of [ToolsScreen]; its skeleton and its loaded form share this tag so a test compares their bounds. */
 internal const val GasAnswerTag = "tools-gas-answer"
@@ -670,7 +671,7 @@ private fun GasAnswerSkeleton(inputs: ToolsInputs, imperial: Boolean, locale: Lo
                     style = SettingsLabelStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                SkeletonTextLine(AnswerValueStyle, SkeletonValueFraction)
+                SkeletonTextLine(AnswerValueStyle, SkeletonValueFraction, barHeight = SkeletonValueBar)
                 SkeletonTextBlock(
                     LeadStyle,
                     stringResource(R.string.tools_bottom_limited_by, limitWord("gas", context)),

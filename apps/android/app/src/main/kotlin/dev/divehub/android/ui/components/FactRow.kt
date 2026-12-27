@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -129,7 +130,8 @@ fun SkeletonFactRow(label: String, modifier: Modifier = Modifier, showTopDivider
         value = "",
         modifier = modifier,
         showTopDivider = showTopDivider,
-        valueLeading = { SkeletonBar(Modifier.width(SkeletonValueWidth), height = SkeletonValueBar) },
+        // The empty value text keeps the line height; the offset cancels the gap before it so the bar ends at the edge.
+        valueLeading = { SkeletonBar(Modifier.width(SkeletonValueWidth).offset(x = FactIconGap), height = SkeletonValueBar) },
     )
 }
 
