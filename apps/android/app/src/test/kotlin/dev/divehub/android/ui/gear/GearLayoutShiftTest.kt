@@ -7,10 +7,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
 import dev.divehub.android.ui.AccountMenuModel
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.android.ui.LocalAccountMenu
+import dev.divehub.android.ui.assertBoundsKept
 import dev.divehub.android.ui.assertRowPitchKept
 import dev.divehub.android.ui.components.SettingsRowLeadIconTag
 import dev.divehub.android.ui.components.SettingsRowSkeletonIconTag
@@ -22,8 +24,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * FAH-991: Gear's skeleton rows have the loaded rows' height and lead-icon position. The In use / Past segment is not
- * checked here: it moves by design while the summary sits above it (FAH-994 moves the summary and adds that check).
+ * FAH-991: Gear's skeleton rows have the loaded rows' height and lead-icon position. FAH-994: the diver chips and the
+ * In use / Past segment keep their bounds between the tabs, with each form of the summary (it sits below the segment).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -81,5 +83,54 @@ class GearLayoutShiftTest {
     fun `skeleton rows match the loaded rows at 2x`() {
         render(2f)
         assertSkeletonRows()
+    }
+
+    private fun assertControlsStay(items: List<dev.divehub.api.models.EquipmentItem>, severalDivers: Boolean) {
+        val divers = buildList {
+            add(gearDiver("diver-1", "Mira", items))
+            if (severalDivers) add(gearDiver("diver-2", "Jonas", emptyList()))
+        }
+        state = GearUiState(loading = false, snapshot = gearSnapshot(*divers.toTypedArray()))
+        compose.mainClock.advanceTimeBy(1000)
+        compose.assertBoundsKept("segment In use", { compose.onNodeWithText("In use") }) {
+            state = state.copy(tab = GearTab.PastGear)
+        }
+        state = state.copy(tab = GearTab.InUse)
+        compose.assertBoundsKept("segment Past gear", { compose.onNodeWithText("Past gear") }) {
+            state = state.copy(tab = GearTab.PastGear)
+        }
+        state = state.copy(tab = GearTab.InUse)
+        if (severalDivers) {
+            compose.assertBoundsKept("diver chip", { compose.onNodeWithText("Mira") }) {
+                state = state.copy(tab = GearTab.PastGear)
+            }
+        }
+    }
+
+    private fun summaryForms() = listOf(
+        "danger" to listOf(gearItem("a", "Reg A", schedules = listOf(gearDivesSchedule("overdue", used = 101, remaining = -1)))),
+        "warning" to listOf(gearItem("a", "Reg A", schedules = listOf(gearDivesSchedule("soon", used = 95, remaining = 5)))),
+        "ok" to listOf(gearItem("a", "Reg A", schedules = listOf(gearDivesSchedule("ok", used = 1, remaining = 99)))),
+    )
+
+    private fun assertControlsStayInAllForms() {
+        summaryForms().forEach { (_, items) ->
+            listOf(false, true).forEach { several ->
+                assertControlsStay(items + gearItem("p", "Old", status = "retired"), several)
+                state = GearUiState()
+            }
+        }
+    }
+
+    @Test
+    fun `chips and segment keep their bounds between the tabs at 1x`() {
+        render(1f)
+        assertControlsStayInAllForms()
+    }
+
+    @Test
+    fun `chips and segment keep their bounds between the tabs at 2x`() {
+        render(2f)
+        assertControlsStayInAllForms()
     }
 }
