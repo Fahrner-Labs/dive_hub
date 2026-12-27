@@ -33,7 +33,7 @@ import dev.divehub.android.ui.DiveHubColors
 private val ProgressBarHeight = 6.dp
 private val ProgressBarRadius = 3.dp
 
-/** The pre-count sync bar: a short ink segment that slides across the track (static at the start with reduced motion). */
+/** The pre-count sync bar: a short ink segment that slides across the track (static at the left edge with reduced motion). */
 private const val SyncIndeterminateSegment = 0.18f
 private const val SyncIndeterminateMs = 1_200
 
@@ -74,7 +74,7 @@ fun ProgressBar(done: Int, total: Int, announcedDone: Int, announcedText: String
                     .fillMaxSize()
                     .drawBehind {
                         val width = size.width * SyncIndeterminateSegment
-                        val x = (size.width - width) * offset
+                        val x = offset?.let { syncSegmentX(size.width, width, it) } ?: 0f
                         drawRoundRect(
                             color = segmentColor,
                             topLeft = Offset(x, 0f),
@@ -87,9 +87,17 @@ fun ProgressBar(done: Int, total: Int, announcedDone: Int, announcedText: String
     }
 }
 
+/**
+ * Where the moving segment's left edge sits for [offset] 0..1: from fully outside the left edge to fully outside the
+ * right edge, so it runs in and out and the restart is hidden by the clipped track (no jump from end to start).
+ */
+internal fun syncSegmentX(trackWidth: Float, segmentWidth: Float, offset: Float): Float =
+    -segmentWidth + (trackWidth + segmentWidth) * offset
+
+/** The segment's progress 0..1, or null with reduced motion: the segment then stands still at the left edge, visible. */
 @Composable
-private fun rememberSyncSegmentOffset(): Float {
-    if (rememberReducedMotion()) return 0f
+private fun rememberSyncSegmentOffset(): Float? {
+    if (rememberReducedMotion()) return null
     return rememberInfiniteTransition(label = "sync progress").animateFloat(
         initialValue = 0f,
         targetValue = 1f,

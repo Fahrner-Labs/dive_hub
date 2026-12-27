@@ -80,7 +80,7 @@ Drawn in [`FAH-764/mockup.html`](FAH-764/mockup.html); each row is a kit row use
 | 9 `BottomSheet` (filters) | Sheet gets a result line (`3 of 142 dives`, polite), a quiet "Clear all" and one primary "Show N dives" that closes it; chips with count 0 are not offered | immediate filtering stays; the explicit close is new |
 | 15 `ProfileChart` | Reference line is the limit when known (muted, warning when near, danger when over), else the average; surface breaks are a shaded band plus a row; scrub readout and table use the figure face (Plex, tabular) | owner decision C; DESIGN.md signature move |
 | 11 `FilterChip` | Applied filters also show as selected chips above the summary | the badge alone does not say which filters apply |
-| new `ProgressBar` | 6 dp track, ink fill, text with the count ("40 of 142"); only for the first sync | long measurable job rule |
+| new `ProgressBar` | 6 dp track, ink fill, text with the count ("40 of 142"); only for the first sync; before the count is known an 18 % segment runs in from outside the left edge and out past the right (no jump at the restart), still at the left edge with reduced motion (FAH-988) | long measurable job rule |
 | 3 `DiveHubTopBar` (dive) | Previous and Next dive as visible ‹ › controls in the top bar, then Edit (pencil) when writable, its slot held while writability loads; no ⋮ on the Dive page (owner decision 2026-12-21, overriding the F1 overflow menu, FAH-840) | switching dives is a frequent, fast action and must be one tap; the unavailable arrow is disabled, muted, with a list-neutral state ("No previous dive in this list"); the arrows must not move on a switch |
 
 ## Used by S1a (FAH-772)
