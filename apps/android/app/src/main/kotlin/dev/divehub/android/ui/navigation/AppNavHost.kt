@@ -405,7 +405,7 @@ private fun NavHostController.navigateToTab(tab: AppTab, onLeaveDive: () -> Unit
         restoreState = true
     }
     when (tab) {
-        AppTab.Home -> Unit
+        AppTab.Home -> Unit // popped to above, never navigated to
         AppTab.Logbook -> navigate(LogbookRoute, options)
         AppTab.Plan -> navigate(ToolsRoute(), options)
         AppTab.Places -> navigate(PlacesRoute, options)
