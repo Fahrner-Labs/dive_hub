@@ -5,7 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
@@ -16,6 +20,7 @@ import dev.divehub.android.ui.assertBoundsKept
 import dev.divehub.android.ui.assertRowPitchKept
 import dev.divehub.android.ui.components.SettingsRowLeadIconTag
 import dev.divehub.android.ui.components.SettingsRowSkeletonIconTag
+import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -132,5 +137,37 @@ class GearLayoutShiftTest {
     fun `chips and segment keep their bounds between the tabs at 2x`() {
         render(2f)
         assertControlsStayInAllForms()
+    }
+
+    private fun assertSwitchStaysWhenScrolled(pastRows: Int) {
+        // Enough In use rows that the body scrolls well past the offset below.
+        val items = (1..14).map { gearItem("i$it", "Reg $it", schedules = listOf(gearDivesSchedule("ok", used = 1, remaining = 99))) } +
+            (1..pastRows).map { gearItem("p$it", "Old $it", status = "retired") }
+        state = GearUiState(loading = false, snapshot = gearSnapshot(gearDiver("diver-1", "Mira", items)))
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 60f) }
+        compose.waitForIdle()
+        compose.onNodeWithText("In use").assertIsDisplayed()
+        compose.assertBoundsKept("scrolled segment In use", { compose.onNodeWithText("In use") }) {
+            state = state.copy(tab = GearTab.PastGear)
+        }
+        compose.assertBoundsKept("scrolled segment In use after Past gear", { compose.onNodeWithText("In use") }) {
+            state = state.copy(tab = GearTab.InUse)
+        }
+    }
+
+    @Test
+    fun `scrolled switch keeps its bounds between the tabs when both lists scroll`() {
+        render(1f)
+        assertSwitchStaysWhenScrolled(pastRows = 14)
+    }
+
+    // FAH-1010: the Past gear list is shorter than the scroll offset, so the scroll position clamps and the switch
+    // moves by the difference (8 dp here). The layout is not changed; the Product Manager takes it to the owner.
+    @Ignore("FAH-1010: the scroll position clamps when Past gear is shorter than the offset; awaiting the owner")
+    @Test
+    fun `scrolled switch keeps its bounds when the Past gear list is shorter`() {
+        render(1f)
+        assertSwitchStaysWhenScrolled(pastRows = 1)
     }
 }

@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
@@ -80,7 +81,8 @@ internal fun noticeIconSize(): Dp {
  * 28 dp so it stays beside a large first line. [footer] sits under the text inside the notice's filled column, for a
  * quiet sentence or a small retry below the body (Home's Next step and refresh notices, F3). [actions] sits under
  * the body as one row of quiet actions, flush on the text column edge with the frame's gap between labels, wrapping to
- * a second line only when they do not fit the width (the blocked-camera notice, F7).
+ * a second line only when they do not fit the width (the blocked-camera notice, F7). [noHyphenation] lists user-entered
+ * names inside [text] (gear names, places) that must not be hyphenated; they may still wrap at their spaces.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -95,6 +97,7 @@ fun Notice(
     footer: (@Composable () -> Unit)? = null,
     actions: (@Composable () -> Unit)? = null,
     @DrawableRes icon: Int? = null,
+    noHyphenation: List<String> = emptyList(),
 ) {
     val background = when (level) {
         NoticeLevel.Info -> DiveHubColors.infoBg
@@ -142,7 +145,13 @@ fun Notice(
                 }
                 if (text.isNotEmpty()) {
                     Text(
-                        spokenPpo2(text),
+                        spokenPpo2(withoutHyphenation(text, noHyphenation)),
+                        modifier = if (noHyphenation.isEmpty()) {
+                            Modifier
+                        } else {
+                            // The soft hyphens are invisible; the node's text stays the plain sentence.
+                            Modifier.semantics { this.text = spokenPpo2(text) }
+                        },
                         style = NoticeBodyStyle,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Start,
@@ -173,6 +182,17 @@ fun Notice(
         action?.invoke()
     }
 }
+
+/**
+ * [text] with a soft hyphen (U+00AD) after each word of each of [names]. A word that carries its own soft hyphen is
+ * hyphenated only there, never by the language's patterns, so the body's `Hyphens.Auto` cannot break inside a
+ * user-entered name (a brand like "Scubapro"); the name still wraps at its spaces. The soft hyphen ends the word, so a
+ * break there would be a break at the word's end. Our own words around it keep their hyphenation points.
+ */
+internal fun withoutHyphenation(text: String, names: List<String>): String =
+    names.filter { it.isNotBlank() }.fold(text) { acc, name ->
+        acc.replace(name, name.split(" ").joinToString(" ") { it + "\u00AD" })
+    }
 
 internal fun SemanticsPropertyReceiver.setLiveRegion(level: NoticeLevel) {
     liveRegion = if (level == NoticeLevel.Danger) LiveRegionMode.Assertive else LiveRegionMode.Polite

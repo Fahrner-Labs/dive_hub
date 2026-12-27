@@ -3,7 +3,12 @@ package dev.divehub.android.ui.gear
 import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -16,6 +21,7 @@ import java.util.TimeZone
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -243,7 +249,22 @@ class GearScreenshotTest {
     @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
     fun `German at 320 dp and 200 percent`() {
         render(loaded(gearMixedItems()), fontScale = 2f)
+        assertSummaryKeepsNameWhole("Scubapro")
         capture("gear_de_narrow_2x.png")
+    }
+
+    /** FAH-1010: a user-entered gear name is never hyphenated; the German text around it may be. */
+    private fun assertSummaryKeepsNameWhole(name: String) {
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onAllNodes(hasText("Überfällig: ", substring = true), useUnmergedTree = true).onLast()
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        val text = layout.layoutInput.text.text
+        val lines = (0 until layout.lineCount).map {
+            text.substring(layout.getLineStart(it), layout.getLineEnd(it)).replace("\u00AD", "")
+        }
+        assertTrue("the summary wraps: $lines", layout.lineCount > 1)
+        assertTrue("the name stays whole: $lines", lines.any { it.contains(name) })
     }
 
     @Test
