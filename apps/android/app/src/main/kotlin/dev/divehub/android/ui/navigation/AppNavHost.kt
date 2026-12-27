@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,6 +31,8 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.toRoute
 import dev.divehub.android.ui.UiState
 import dev.divehub.android.ui.tools.ToolPage
+import dev.divehub.shared.diagnostics.DiagnosticCapture
+import dev.divehub.shared.diagnostics.DiagnosticLevel
 
 /** The Dive the logbook should scroll to when the User leaves it; ADR 0042 keeps the list where the Dive was. */
 internal const val LOGBOOK_DIVE_KEY = "logbook_dive"
@@ -101,6 +105,7 @@ internal fun AppNavHost(
     diveId: () -> String?,
     divePosition: () -> Int?,
     gearDueCount: Int? = null,
+    diagnostics: DiagnosticCapture? = null,
     modifier: Modifier = Modifier,
 ) {
     // NavHost remembers its graph: rebuild it only when the controller changes, never for a recomposition. The latest
@@ -274,8 +279,16 @@ internal fun AppNavHost(
             }
         }
     }
-    NavHost(navController = navController, graph = graph, modifier = modifier)
+    CompositionLocalProvider(LocalBarTapLog provides diagnostics) {
+        NavHost(navController = navController, graph = graph, modifier = modifier)
+    }
 }
+
+/** Where a bar tap and its resulting back stack are written (FAH-989); null in tests that do not read the log. */
+private val LocalBarTapLog = staticCompositionLocalOf<DiagnosticCapture?> { null }
+
+/** Diagnostics code of a bar tap entry in the Settings > Debug export. */
+internal const val BAR_TAP_CODE = "nav.bar_tap"
 
 /**
  * The signed-in shell around a `main` destination (ADR 0079 D2). The bottom bar keeps the tab that opened the current
@@ -293,6 +306,7 @@ private fun MainShell(
     val settingsIndex = backStack.indexOfFirst { it.destination.hasRoute(SettingsRoute::class) }
     val settingsPushed = settingsIndex >= 0 && settingsIndex > activeTabIndex
     val selectedTab = backStack.asReversed().firstNotNullOfOrNull { tabOf(it.destination) }
+    val barTapLog = LocalBarTapLog.current
     Scaffold(
         // The screens draw their own insets; the scaffold only makes room for the bar it draws.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -300,7 +314,11 @@ private fun MainShell(
             if (!settingsPushed && selectedTab != null) {
                 DiveHubBottomBar(
                     selected = selectedTab,
-                    onSelect = { tab -> navController.navigateToTab(tab, onLeaveDive) },
+                    onSelect = { tab ->
+                        val before = navController.backStackNames()
+                        navController.navigateToTab(tab, onLeaveDive)
+                        barTapLog?.recordBarTap(tab, before, navController.backStackNames())
+                    },
                     gearDueCount = gearDueCount,
                 )
             }
@@ -308,6 +326,22 @@ private fun MainShell(
     ) { padding ->
         Box(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) { content() }
     }
+}
+
+/** Route names of the back stack, oldest first: the route pattern's class name, never an id or other argument. */
+private fun NavController.backStackNames(): List<String> = currentBackStack.value.mapNotNull { entry ->
+    entry.destination.route?.substringBefore('/')?.substringBefore('?')?.substringAfterLast('.')
+        ?.takeIf { it.endsWith("Route") && it != "MainRoute" }?.removeSuffix("Route")
+}
+
+/** One entry per bar tap with the stack before and after, so a wrong landing can be read from the export (FAH-989). */
+private fun DiagnosticCapture.recordBarTap(tab: AppTab, before: List<String>, after: List<String>) {
+    record(
+        level = DiagnosticLevel.WARN,
+        code = BAR_TAP_CODE,
+        message = "Bar tap ${tab.name}: ${before.joinToString(" > ")} -> ${after.joinToString(" > ")}",
+        context = mapOf("tab" to tab.name, "before" to before.joinToString(">"), "after" to after.joinToString(">")),
+    )
 }
 
 /** The bottom bar's place for [destination], or null outside the top-level signed-in screens. */
@@ -356,13 +390,22 @@ private fun NavHostController.navigateToTab(tab: AppTab, onLeaveDive: () -> Unit
         }
         return
     }
+    if (tab == AppTab.Home) {
+        // Home is the root every tab sits above, so leaving for it is a pop, never a navigate. `navigate(HomeRoute)`
+        // with `popUpTo<HomeRoute>` and `restoreState` left a Logbook pushed by "Show all" on screen (FAH-989). The
+        // popped tab stack is saved so a return to that tab restores its scroll position.
+        if (!popBackStack(HomeRoute, inclusive = false, saveState = true)) {
+            navigate(HomeRoute) { popUpTo(graph.id) { inclusive = true } }
+        }
+        return
+    }
     val options: androidx.navigation.NavOptionsBuilder.() -> Unit = {
         popUpTo<HomeRoute> { saveState = true }
         launchSingleTop = true
         restoreState = true
     }
     when (tab) {
-        AppTab.Home -> navigate(HomeRoute, options)
+        AppTab.Home -> Unit
         AppTab.Logbook -> navigate(LogbookRoute, options)
         AppTab.Plan -> navigate(ToolsRoute(), options)
         AppTab.Places -> navigate(PlacesRoute, options)

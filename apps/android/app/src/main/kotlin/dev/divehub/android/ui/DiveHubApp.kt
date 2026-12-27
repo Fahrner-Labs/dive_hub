@@ -96,6 +96,8 @@ import dev.divehub.android.ui.navigation.GearDueCountViewModel
 import dev.divehub.android.ui.navigation.SettingsRoute as SettingsDestination
 import dev.divehub.android.ui.navigation.AppScreens
 import dev.divehub.android.ui.navigation.clearSavedTabStates
+import dev.divehub.shared.diagnostics.DiagnosticCapture
+import dev.divehub.shared.diagnostics.DiagnosticLevel
 import dev.divehub.android.ui.navigation.sessionDestination
 import dev.divehub.android.ui.places.PlacesRoute
 import dev.divehub.android.ui.places.PlacesViewModel
@@ -139,6 +141,17 @@ fun DiveHubApp(
     val writesState by writes.state.collectAsStateWithLifecycle()
     val gearDueCount by gearDue.dueCount.collectAsStateWithLifecycle()
     val navController = rememberNavController()
+    // Opens the diagnostics store on the first bar tap, not at startup (FAH-989).
+    val diagnosticsCapture = remember(container) {
+        object : DiagnosticCapture {
+            override fun record(
+                level: DiagnosticLevel,
+                code: String?,
+                message: String?,
+                context: Map<String, String>,
+            ) = container.diagnostics.record(level, code, message, context)
+        }
+    }
     val context = LocalContext.current
 
     // Push is optional (ADR 0085): fetch the instance's public config once its URL is known, ask for the Android 13
@@ -258,6 +271,7 @@ fun DiveHubApp(
                     diveId = { dive.state.value.dive?.id },
                     divePosition = { dive.state.value.neighbours?.position },
                     gearDueCount = gearDueCount,
+                    diagnostics = diagnosticsCapture,
                 )
             }
             state.pendingWarning?.let { warning ->
