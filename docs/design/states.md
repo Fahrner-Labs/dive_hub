@@ -38,6 +38,24 @@ only where the spec says disabled content stays readable (today `DisabledContent
 | 18 | SyncLine | spec; exists: `SyncLine.kt` | n/a | n/a | n/a | exists: syncing text | exists: offline, cached text |
 | 19 | BrandMark | mockup | n/a | n/a | n/a | n/a | n/a |
 
+## Layout shift: controls are fixed anchors
+
+Owner rule, agreed after the first use of `android-v0.4.0-rc1` ([FAH-987](/FAH/issues/FAH-987), [FAH-990](/FAH/issues/FAH-990)).
+It covers every screen and every state change, loading included.
+
+1. **Controls are fixed anchors.** A control the user operates (segment, tab, filter chips, top bar) never changes position
+   when the content it controls changes or when the loading state changes. Only what sits *below* it may change. (A Gear
+   summary above the segment pushed the segment.)
+2. **Dynamic or conditional elements go after the controls, not before.** Notices, summaries and hints that exist only in
+   some states sit below the navigation and the controls.
+3. **A placeholder has the same geometry as the loaded state:** the same row height, alignment and number of lines. Build it
+   from the **same component** with placeholder content, not from a parallel layout, so a later change to the row carries
+   over. (The Places skeleton was a parallel layout and fell behind when FAH-972 changed the real row.)
+4. **Loops run without a seam.** A repeating animation starts and ends off-screen.
+
+This does not forbid the content below the anchor changing between tabs (different rows, different height).
+The precedent is the held Edit slot of the Dive top bar ([components.md](components.md) row 3).
+
 ## Drawn on the kit sheet (K0, [FAH-751](/FAH/issues/FAH-751))
 
 Per kit sheet K0 every row above has its states drawn as specimens (a proposal until the owner approves the sheet), including the
