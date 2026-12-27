@@ -45,7 +45,6 @@ import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.EmptyTile
 import dev.divehub.android.ui.components.KitSpinner
 import dev.divehub.android.ui.components.KitSpinnerSize
-import dev.divehub.android.ui.components.ListRowFrame
 import dev.divehub.android.ui.components.LocalButtonStartEdge
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
@@ -55,7 +54,7 @@ import dev.divehub.android.ui.components.Segment
 import dev.divehub.android.ui.components.SettingsRow
 import dev.divehub.android.ui.components.SettingsTile
 import dev.divehub.android.ui.components.Skeleton
-import dev.divehub.android.ui.components.SkeletonBar
+import dev.divehub.android.ui.components.SettingsRowSkeleton
 import dev.divehub.android.ui.formatSyncTime
 import dev.divehub.shared.places.PlaceAttribution
 import dev.divehub.shared.places.PlaceCentre
@@ -67,8 +66,6 @@ private val PlacesBodyGap = 14.dp
 private val PlacesBottom = 20.dp
 private val PlacesLeadIcon = 22.dp
 private val PlacesSyncIcon = 16.dp
-private val PlacesSkeletonLead = 22.dp
-private val PlacesSkeletonSecondLine = 10.dp
 
 /** The Places destination's route: loads the cached Dive sites and Dive centres once and draws the selected list. */
 @Composable
@@ -145,21 +142,26 @@ fun PlacesScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                when {
-                    state.loading -> Skeleton(
-                        loading = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = stringResource(R.string.places_loading),
-                        skeleton = { PlacesLoadingTile(state.segment) },
-                    )
-                    state.never -> PlacesNever(onRetry)
-                    state.error -> PlacesError(state.segment, onRetry)
-                    hasData -> PlacesContent(
-                        state = state,
-                        onQueryChange = onQueryChange,
-                        onOpenUrl = openUrl,
-                    )
-                }
+                Skeleton(
+                    loading = state.loading,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = stringResource(R.string.places_loading),
+                    skeleton = { PlacesLoadingTile(state.segment) },
+                    content = {
+                        // Skeleton hosts content in a Box; a Column keeps the body's own gap between its children.
+                        Column(verticalArrangement = Arrangement.spacedBy(PlacesBodyGap)) {
+                            when {
+                                state.never -> PlacesNever(onRetry)
+                                state.error -> PlacesError(state.segment, onRetry)
+                                hasData -> PlacesContent(
+                                    state = state,
+                                    onQueryChange = onQueryChange,
+                                    onOpenUrl = openUrl,
+                                )
+                            }
+                        }
+                    },
+                )
             }
         }
     }
@@ -522,31 +524,7 @@ private fun PlacesSyncingLine(state: PlacesUiState) {
 @Composable
 private fun PlacesLoadingTile(segment: PlacesSegment) {
     val icon = if (segment == PlacesSegment.Sites) R.drawable.ic_map_pin else R.drawable.ic_store
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     SettingsTile {
-        repeat(6) { index ->
-            ListRowFrame(showTopDivider = index > 0) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    DiveHubIcon(
-                        icon = icon,
-                        contentDescription = null,
-                        tint = muted,
-                        modifier = Modifier.size(PlacesSkeletonLead),
-                    )
-                    Column(
-                        Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.s2),
-                    ) {
-                        SkeletonBar(Modifier.fillMaxWidth(0.62f))
-                        SkeletonBar(Modifier.fillMaxWidth(0.38f), height = PlacesSkeletonSecondLine)
-                        SkeletonBar(Modifier.fillMaxWidth(0.28f), height = PlacesSkeletonSecondLine)
-                    }
-                }
-            }
-        }
+        repeat(6) { index -> SettingsRowSkeleton(icon = icon, showTopDivider = index > 0) }
     }
 }

@@ -52,14 +52,13 @@ import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.EmptyTile
 import dev.divehub.android.ui.components.FilterChip
-import dev.divehub.android.ui.components.ListRowFrame
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.android.ui.components.Segment
 import dev.divehub.android.ui.components.SettingsRow
 import dev.divehub.android.ui.components.SettingsTile
 import dev.divehub.android.ui.components.Skeleton
-import dev.divehub.android.ui.components.SkeletonBar
+import dev.divehub.android.ui.components.SettingsRowSkeleton
 import dev.divehub.android.ui.formatSyncTime
 import dev.divehub.api.models.EquipmentItem
 import dev.divehub.shared.equipment.GearDiver
@@ -80,8 +79,6 @@ private val GearGroupGap = 6.dp
 private val GearBottom = 20.dp
 private val GearStatusIcon = 16.dp
 private val GearStatusGap = 6.dp
-private val GearSkeletonRowGap = Spacing.s2
-private val GearSkeletonSecondLine = 10.dp
 
 private val GroupHeadingStyle: TextStyle = DiveHubText.meta.copy(
     fontSize = 13.sp,
@@ -201,16 +198,7 @@ private fun GearLoadingBody(tab: GearTab, onSelectTab: (GearTab) -> Unit) {
         GearStatusSegment(tab, onSelectTab)
         SettingsTile {
             repeat(4) { index ->
-                ListRowFrame(showTopDivider = index > 0) {
-                    Column(
-                        Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(GearSkeletonRowGap),
-                    ) {
-                        SkeletonBar(Modifier.fillMaxWidth(0.62f))
-                        SkeletonBar(Modifier.fillMaxWidth(0.38f), height = GearSkeletonSecondLine)
-                        SkeletonBar(Modifier.fillMaxWidth(0.50f), height = GearSkeletonSecondLine)
-                    }
-                }
+                SettingsRowSkeleton(icon = R.drawable.ic_package, showTopDivider = index > 0)
             }
         }
     }

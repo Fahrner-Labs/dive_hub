@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
@@ -40,9 +41,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,10 +63,12 @@ private val PressInsetY = 2.dp
 private val FocusStroke = 2.dp
 private val FocusOffset = 2.dp
 private val SkeletonSecondLine = 8.dp
+private val SkeletonLineBarHeight = 10.dp
 private val SkeletonFigureWidth = 48.dp
 private const val CentredLineLimit = 2
 
 internal const val SettingsRowLeadIconTag = "settings_row_lead_icon"
+internal const val SettingsRowSkeletonIconTag = "settings_row_skeleton_icon"
 
 /**
  * The shared list-row frame (components.md row 12): 12 dp vertical padding, a 48 dp minimum target, the optional 1 px
@@ -298,6 +303,57 @@ fun ListRowSkeleton(
             }
             SkeletonBar(Modifier.width(SkeletonFigureWidth), alpha = alpha)
         }
+    }
+}
+
+/**
+ * The skeleton of a three-line [SettingsRow] (title, subtitle, content line): the lead [icon] top-aligned and centred
+ * on the title's first line, and each bar as tall as its text line, so the loaded row takes the same space and nothing
+ * shifts when it arrives (FAH-988). Decoration only.
+ */
+@Composable
+fun SettingsRowSkeleton(
+    @DrawableRes icon: Int?,
+    modifier: Modifier = Modifier,
+    showTopDivider: Boolean = false,
+) {
+    val density = LocalDensity.current
+    var titleLinePx by remember { mutableStateOf(0) }
+    ListRowFrame(modifier = modifier, showTopDivider = showTopDivider) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
+            verticalAlignment = Alignment.Top,
+        ) {
+            icon?.let {
+                Box(
+                    Modifier.width(LeadIconSize).height(with(density) { titleLinePx.toDp() }),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    DiveHubIcon(
+                        it,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.requiredSize(LeadIconSize).testTag(SettingsRowSkeletonIconTag),
+                    )
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                SkeletonTextLine(DiveHubText.label, 0.62f, Modifier.onSizeChanged { titleLinePx = it.height })
+                Spacer(Modifier.height(2.dp))
+                SkeletonTextLine(DiveHubText.meta, 0.38f)
+                SkeletonTextLine(DiveHubText.meta, 0.28f)
+            }
+        }
+    }
+}
+
+/** One bar standing in for a line of [style] text; an invisible line of that style gives it the real line's height. */
+@Composable
+private fun SkeletonTextLine(style: TextStyle, fraction: Float, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+        Text("\u00A0", style = style, modifier = Modifier.alpha(0f).clearAndSetSemantics {})
+        SkeletonBar(Modifier.fillMaxWidth(fraction), height = SkeletonLineBarHeight)
     }
 }
 
