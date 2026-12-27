@@ -198,7 +198,7 @@ private fun GearLoadingBody(tab: GearTab, onSelectTab: (GearTab) -> Unit) {
         GearStatusSegment(tab, onSelectTab)
         SettingsTile {
             repeat(4) { index ->
-                SettingsRowSkeleton(icon = R.drawable.ic_package, showTopDivider = index > 0)
+                SettingsRowSkeleton(icon = R.drawable.ic_package, showTopDivider = index > 0, contentGap = 2.dp)
             }
         }
     }

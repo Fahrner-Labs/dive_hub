@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.divehub.android.R
@@ -309,13 +310,14 @@ fun ListRowSkeleton(
 /**
  * The skeleton of a three-line [SettingsRow] (title, subtitle, content line): the lead [icon] top-aligned and centred
  * on the title's first line, and each bar as tall as its text line, so the loaded row takes the same space and nothing
- * shifts when it arrives (FAH-988). Decoration only.
+ * shifts when it arrives (FAH-988). [contentGap] is the loaded row's gap above its content line. Decoration only.
  */
 @Composable
 fun SettingsRowSkeleton(
     @DrawableRes icon: Int?,
     modifier: Modifier = Modifier,
     showTopDivider: Boolean = false,
+    contentGap: Dp = 0.dp,
 ) {
     val density = LocalDensity.current
     var titleLinePx by remember { mutableStateOf(0) }
@@ -342,6 +344,7 @@ fun SettingsRowSkeleton(
                 SkeletonTextLine(DiveHubText.label, 0.62f, Modifier.onSizeChanged { titleLinePx = it.height })
                 Spacer(Modifier.height(2.dp))
                 SkeletonTextLine(DiveHubText.meta, 0.38f)
+                Spacer(Modifier.height(contentGap))
                 SkeletonTextLine(DiveHubText.meta, 0.28f)
             }
         }
