@@ -24,7 +24,7 @@ import dev.divehub.shared.logbook.sketchGeometry
 import dev.divehub.shared.logbook.toSketchProfile
 
 /** The sketch's fixed marks from the F1 frame, not spacing steps. */
-private val SketchHeight = 26.dp
+internal val SketchHeight = 26.dp
 private val SketchOutlineWidth = 1.5.dp
 private val SketchDashOn = 3.dp
 private val SketchDashOff = 3.dp

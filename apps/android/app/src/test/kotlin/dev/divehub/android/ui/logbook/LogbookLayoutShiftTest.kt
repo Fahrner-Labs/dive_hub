@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.Density
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.android.ui.TopBarTag
 import dev.divehub.android.ui.assertBoundsKept
+import dev.divehub.android.ui.assertSizeKept
 import dev.divehub.android.ui.home.homeLogbook
 import dev.divehub.shared.sync.SyncProgress
 import org.junit.Rule
@@ -65,6 +66,34 @@ class LogbookLayoutShiftTest {
             state = homeLogbook()
             compose.mainClock.advanceTimeBy(1000)
         }
+    }
+
+    private fun assertSummaryKept() {
+        state = LogbookUiState(loading = true)
+        compose.mainClock.advanceTimeBy(250)
+        compose.assertSizeKept("stats card, loading to loaded", { compose.onNodeWithTag("logbook-summary") }) {
+            state = homeLogbook()
+            compose.mainClock.advanceTimeBy(1000)
+        }
+    }
+
+    @Test
+    fun `the stats card keeps its bounds from loading to loaded at 1x`() {
+        render(1f)
+        assertSummaryKept()
+    }
+
+    @Test
+    fun `the stats card keeps its bounds from loading to loaded at 2x`() {
+        render(2f)
+        assertSummaryKept()
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the stats card keeps its size from loading to loaded in German at 2x`() {
+        render(2f)
+        assertSummaryKept()
     }
 
     @Test

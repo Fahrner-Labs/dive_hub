@@ -469,6 +469,7 @@ private fun LoadingSkeleton() {
     ) {
         SummaryCard(
             figures = summaryFigures(data = null, locale = locale, imperial = imperial),
+            modifier = Modifier.testTag("logbook-summary"),
             loading = true,
         )
         Spacer(Modifier.height(20.dp))

@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -70,7 +71,9 @@ import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.android.ui.components.NumberField as KitNumberField
 import dev.divehub.android.ui.components.SettingsRow
 import dev.divehub.android.ui.components.Skeleton
-import dev.divehub.android.ui.components.SkeletonBar
+import dev.divehub.android.ui.components.SkeletonFactRow
+import dev.divehub.android.ui.components.SkeletonTextBlock
+import dev.divehub.android.ui.components.SkeletonTextLine
 import dev.divehub.android.ui.components.Tile
 import dev.divehub.android.ui.components.TileSurface
 import dev.divehub.android.ui.dive.DiveDetailText
@@ -284,9 +287,10 @@ private val CheckboxCorner = 6.dp
 private val CheckboxBorder = 2.dp
 private val CheckboxCheck = 16.dp
 private val CheckboxCheckStroke = 3.dp
-private val SkeletonBigHeight = 22.dp
-private const val SkeletonBigFraction = 0.36f
-private const val SkeletonRightFraction = 0.2f
+private const val SkeletonValueFraction = 0.25f
+
+/** The answer card of [ToolsScreen]; its skeleton and its loaded form share this tag so a test compares their bounds. */
+internal const val GasAnswerTag = "tools-gas-answer"
 
 private val SettingsLabelStyle: TextStyle = DiveHubText.label.copy(fontSize = 13.sp, lineHeight = 17.sp)
 private val AnswerValueStyle: TextStyle = DiveHubText.hero.copy(fontSize = 30.sp, lineHeight = 33.sp, letterSpacing = 0.sp)
@@ -330,11 +334,11 @@ fun ToolsScreen(
             if (!state.loading && state.storeError != null) {
                 StoreErrorBlock(onRetry = onReload)
             } else {
-                Tile {
+                Tile(Modifier.testTag(GasAnswerTag)) {
                     TileHeading(stringResource(R.string.tools_answer))
                     Skeleton(
                         loading = state.loading,
-                        skeleton = { GasAnswerSkeleton() },
+                        skeleton = { GasAnswerSkeleton(state.inputs, imperial, locale) },
                         content = { GasAnswerContent(state, imperial, locale) },
                     )
                 }
@@ -649,21 +653,59 @@ private fun CheckboxRow(
     }
 }
 
+/**
+ * The skeleton of the default plan's answer (FAH-995): bottom time, the three limits, the mix and the two notes, built
+ * from the real [FactRow]s, headings and static sentences with a bar in each value slot, so the answer card is as tall
+ * as the loaded one and nothing below it jumps. An answer with another shape (no depth, a notice) has another height.
+ */
 @Composable
-private fun GasAnswerSkeleton() {
+private fun GasAnswerSkeleton(inputs: ToolsInputs, imperial: Boolean, locale: Locale) {
+    val context = LocalContext.current
+    val depthM = inputs.depth.trim().toDoubleOrNull()
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s3)) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            SkeletonBar(Modifier.width(maxWidth * SkeletonBigFraction), height = SkeletonBigHeight)
-        }
-        listOf(0.40f, 0.35f, 0.30f).forEach { left ->
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val barWidth = maxWidth
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    SkeletonBar(Modifier.width(barWidth * left))
-                    SkeletonBar(Modifier.width(barWidth * SkeletonRightFraction))
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s3)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AnswerLabelGap)) {
+                Text(
+                    stringResource(R.string.tools_bottom_time),
+                    style = SettingsLabelStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SkeletonTextLine(AnswerValueStyle, SkeletonValueFraction)
+                SkeletonTextBlock(
+                    LeadStyle,
+                    stringResource(R.string.tools_bottom_limited_by, limitWord("gas", context)),
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(FactGroupGap)) {
+                Text(stringResource(R.string.tools_limits_title), style = SubHeadingStyle)
+                listOf(
+                    R.string.tools_limit_name_ndl,
+                    R.string.tools_limit_name_oxygen,
+                    R.string.tools_limit_name_gas,
+                ).forEachIndexed { index, label ->
+                    SkeletonFactRow(stringResource(label), showTopDivider = index > 0)
                 }
             }
+            SkeletonTextBlock(
+                LeadStyle,
+                stringResource(R.string.tools_bottom_ascent_rock_bottom, Formats.pressure(context, 108.0, locale, imperial)) +
+                    " " + stringResource(R.string.tools_bottom_otu, 16) + ".",
+            )
         }
+        Column(verticalArrangement = Arrangement.spacedBy(FactGroupGap)) {
+            Text(stringResource(R.string.tools_gas_mix_title), style = SubHeadingStyle)
+            val depth = depthM?.let { Formats.depth(context, it, locale, imperial) }
+            listOfNotNull(
+                stringResource(R.string.tools_gas_mod_working, "1.4"),
+                stringResource(R.string.tools_gas_mod_contingency, "1.6"),
+                depth?.let { stringResource(R.string.tools_gas_ppo2, it) },
+                depth?.let { stringResource(R.string.tools_gas_best_mix, it) },
+                depth?.let { stringResource(R.string.tools_gas_ead) },
+                depth?.let { stringResource(R.string.tools_gas_end) },
+            ).forEachIndexed { index, label -> SkeletonFactRow(label, showTopDivider = index > 0) }
+            LeadText(stringResource(R.string.tools_gas_rounded))
+        }
+        LeadText(stringResource(R.string.tools_estimate_short))
     }
 }
 
