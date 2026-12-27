@@ -196,6 +196,11 @@ depth and duration moving to a second line below 38 rem of its own width. Nothin
 1440 px or at 200 % text. Android: 16 dp gutter, 24 dp for dialogs and sheets, 12 dp row padding, screens work at
 320 dp and at 200 % font scale.
 
+**The Fixed Anchor Rule.** Controls the user operates (segment, tab, chips, top bar) never move when their content or the
+loading state changes; only what sits below them may. Conditional elements (notices, summaries, hints) go below the
+controls. A placeholder has the loaded state's geometry, built from the same component. A looping animation runs without
+a seam. Details: [states.md](docs/design/states.md#layout-shift-controls-are-fixed-anchors).
+
 Navigation today: web has six destinations (Logbook, Divers, Equipment, Dive sites, Dive centres, Tools) plus Settings;
 Android's bottom bar has Logbook, Tools and Settings. See [Decisions](#decisions).
 
