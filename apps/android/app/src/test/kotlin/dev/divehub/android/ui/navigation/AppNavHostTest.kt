@@ -739,7 +739,7 @@ class AppNavHostTest {
     }
 
     /** Stubs that record what the shell asked for; the real screens are bound in `DiveHubApp`. */
-    private class FakeScreens : AppScreens {
+    internal class FakeScreens : AppScreens {
         var instanceShown = false
         var signInShown = false
         var homeShown = false
