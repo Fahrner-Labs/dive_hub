@@ -15,19 +15,18 @@ private const val ToleranceDp = 0.5f
 
 /**
  * Reads the bounds of the node [find] returns, runs [change] (flip the state, switch the tab), waits for idle and
- * asserts [findAfter] (by default the same node) has the same bounds. [name] says which control moved.
+ * asserts the same node has the same bounds. [name] says which control moved.
  */
 internal fun ComposeContentTestRule.assertBoundsKept(
     name: String,
     find: () -> SemanticsNodeInteraction,
-    findAfter: () -> SemanticsNodeInteraction = find,
     change: () -> Unit,
 ) {
     waitForIdle()
     val before = find().getBoundsInRoot()
     change()
     waitForIdle()
-    assertSameBounds(name, before, findAfter().getBoundsInRoot())
+    assertSameBounds(name, before, find().getBoundsInRoot())
 }
 
 /**
