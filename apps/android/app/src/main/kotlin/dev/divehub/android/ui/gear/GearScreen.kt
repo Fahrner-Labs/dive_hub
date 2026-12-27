@@ -75,6 +75,7 @@ import java.util.Locale
 
 private val GearGutter = 14.dp
 private val GearBodyGap = 12.dp
+private val GearRowContentGap = 2.dp
 private val GearGroupGap = 6.dp
 private val GearBottom = 20.dp
 private val GearStatusIcon = 16.dp
@@ -198,7 +199,7 @@ private fun GearLoadingBody(tab: GearTab, onSelectTab: (GearTab) -> Unit) {
         GearStatusSegment(tab, onSelectTab)
         SettingsTile {
             repeat(4) { index ->
-                SettingsRowSkeleton(icon = R.drawable.ic_package, showTopDivider = index > 0, contentGap = 2.dp)
+                SettingsRowSkeleton(icon = R.drawable.ic_package, showTopDivider = index > 0, contentGap = GearRowContentGap)
             }
         }
     }
@@ -236,13 +237,13 @@ private fun GearLoadedBody(
             val status = gearStatus(item)
             GearRow(item, status.status, status.parts)
         }
-        if (state.tab == GearTab.InUse && inUseRows.isNotEmpty()) {
-            GearSummary(inUseRows)
-        }
         if (snapshot.divers.size > 1) {
             GearDiverChips(snapshot.divers, state.selectedDiverIds, onToggleDiver)
         }
         GearStatusSegment(state.tab, onSelectTab)
+        if (state.tab == GearTab.InUse && inUseRows.isNotEmpty()) {
+            GearSummary(inUseRows)
+        }
         if (state.offline) {
             state.syncedAt?.let { GearOfflineLine(it) }
         }
@@ -444,7 +445,7 @@ private fun GearStatusLine(row: GearRow) {
         }
     }
     Row(
-        Modifier.padding(top = 2.dp),
+        Modifier.padding(top = GearRowContentGap),
         horizontalArrangement = Arrangement.spacedBy(GearStatusGap),
         verticalAlignment = Alignment.Top,
     ) {
@@ -538,7 +539,7 @@ private fun PastGearMeta(item: EquipmentItem) {
         }
         context.getString(word)
     }
-    Spacer(Modifier.height(2.dp))
+    Spacer(Modifier.height(GearRowContentGap))
     Text(text, style = DiveHubText.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
