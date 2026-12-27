@@ -71,6 +71,10 @@ import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -1438,7 +1442,7 @@ private fun DateDialog(
     ) {
         DatePicker(
             state = picker,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fitToWidth(DatePickerNaturalWidth),
             colors = kitDatePickerColors(),
             title = null,
             headline = {
@@ -1450,6 +1454,26 @@ private fun DateDialog(
             },
             showModeToggle = false,
         )
+    }
+}
+
+/**
+ * Material's DatePicker lays its calendar out for a fixed 360 dp container (seven 48 dp day cells plus 12 dp at each
+ * side) and does not adapt to less width: in a narrower dialog the last weekday columns are squeezed or cut off. So it
+ * is measured at its natural width and scaled down evenly to the width the dialog gives it.
+ */
+private val DatePickerNaturalWidth = 360.dp
+
+private fun Modifier.fitToWidth(naturalWidth: Dp): Modifier = layout { measurable, constraints ->
+    val natural = naturalWidth.roundToPx()
+    val scale = minOf(1f, constraints.maxWidth / natural.toFloat())
+    val placeable = measurable.measure(Constraints.fixedWidth(natural))
+    layout((natural * scale).roundToInt(), (placeable.height * scale).roundToInt()) {
+        placeable.placeWithLayer(0, 0) {
+            scaleX = scale
+            scaleY = scale
+            transformOrigin = TransformOrigin(0f, 0f)
+        }
     }
 }
 

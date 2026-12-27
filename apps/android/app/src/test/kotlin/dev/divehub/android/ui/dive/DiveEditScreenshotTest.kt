@@ -892,6 +892,38 @@ class DiveEditScreenshotTest {
     }
 
     @Test
+    fun `the date dialog spaces all seven weekday columns evenly`() {
+        render(state(draft = DiveEditDraft.of(dive())))
+
+        openDatePicker()
+
+        assertEvenWeekdayPitch()
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `the date dialog keeps even columns on a narrow screen at two hundred percent`() {
+        render(state(draft = DiveEditDraft.of(dive())), fontScale = 2f)
+
+        openDatePicker(label = "Datum")
+
+        assertEvenWeekdayPitch(firstDay = 6)
+    }
+
+    // April 2026: the second row is a full week, from the 5th (weeks start on Sunday) or the 6th (Monday, German).
+    // Every day cell carries the Selected state, so the list index is the day of the month minus one.
+    private fun assertEvenWeekdayPitch(firstDay: Int = 5) {
+        val days = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected))
+        val centres = (firstDay - 1..firstDay + 5).map { index ->
+            val bounds = days[index].getUnclippedBoundsInRoot()
+            (bounds.left + bounds.right).value / 2f
+        }
+        val pitches = centres.zipWithNext { a, b -> b - a }
+        val spread = pitches.max() - pitches.min()
+        assertTrue("column pitches differ: $pitches", spread < 1f)
+    }
+
+    @Test
     fun `the time dialog opens in the kit dialog`() {
         render(state(draft = DiveEditDraft.of(dive())))
 
