@@ -98,9 +98,13 @@ class Diagnostics(
     override fun preview(limit: Int): List<DiagnosticEntry> = buffer.newest(limit)
 
     /** Every held entry as NDJSON, oldest first (the *Share local logs* accessor; T4 consumes it). */
-    override fun exportNdjson(): String = (buffer.oldest() + trail.load().entries).sortedBy { it.occurredAt }.joinToString("") { entry ->
+    override fun exportNdjson(): String = mergedOldestFirst().joinToString("") { entry ->
         json.encodeToString(entry.toPayload()) + "\n"
     }
+
+    /** Shared ring and trail in one list by time; parsed, because `Instant.toString` drops trailing zeros. */
+    private fun mergedOldestFirst(): List<DiagnosticEntry> =
+        (buffer.oldest() + trail.load().entries).sortedBy { runCatching { Instant.parse(it.occurredAt) }.getOrNull() }
 
     /** Whether the instance's admin has enabled client diagnostics (ADR 0080 D1). Any failure reads as off. */
     override suspend fun instanceEnabled(): Boolean = try {

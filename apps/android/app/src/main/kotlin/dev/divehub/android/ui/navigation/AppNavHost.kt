@@ -269,10 +269,10 @@ internal fun AppNavHost(
             }
         }
     }
-    // The session state decides the top-level destination; Navigation only renders it (ADR 0079). A null destination
-    // (loading, or the update gate) leaves the restored back stack alone.
     // The stack restored before any tap, so a wrong one is visible in the export (FAH-1012).
     LaunchedEffect(Unit) { diagnostics?.recordStartStack(navController.backStackNames()) }
+    // The session state decides the top-level destination; Navigation only renders it (ADR 0079). A null destination
+    // (loading, or the update gate) leaves the restored back stack alone.
     LaunchedEffect(destination) {
         if (destination != null && !navController.isShowing(destination)) {
             navController.navigate(destination) {

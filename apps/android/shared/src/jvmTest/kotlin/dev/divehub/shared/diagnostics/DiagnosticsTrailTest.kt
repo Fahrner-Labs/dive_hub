@@ -76,4 +76,12 @@ class DiagnosticsTrailTest {
         assertEquals(listOf("nav.start", "boom", "nav.bar_tap"), codes())
         assertTrue(diagnostics.count() == 1)
     }
+
+    @Test
+    fun `export orders sub-second timestamps by time, not by text`() {
+        buffer.capture(DiagnosticEntry("2026-11-20T12:00:00.500Z", DiagnosticLevel.ERROR, code = "half"))
+        buffer.capture(DiagnosticEntry("2026-11-20T12:00:00Z", DiagnosticLevel.ERROR, code = "whole"))
+
+        assertEquals(listOf("whole", "half"), codes())
+    }
 }
