@@ -293,6 +293,9 @@ private val SkeletonValueBar = 18.dp
 /** The answer card of [ToolsScreen]; its skeleton and its loaded form share this tag so a test compares their bounds. */
 internal const val GasAnswerTag = "tools-gas-answer"
 
+/** The Settings card of [ToolsScreen]; a test checks it keeps its place across the answer's states (FAH-997). */
+internal const val GasSettingsTag = "tools-gas-settings"
+
 private val SettingsLabelStyle: TextStyle = DiveHubText.label.copy(fontSize = 13.sp, lineHeight = 17.sp)
 private val AnswerValueStyle: TextStyle = DiveHubText.hero.copy(fontSize = 30.sp, lineHeight = 33.sp, letterSpacing = 0.sp)
 private val AnswerUnitStyle: TextStyle = DiveHubText.body.copy(fontSize = 16.sp, lineHeight = 20.sp)
@@ -313,11 +316,8 @@ fun ToolsScreen(
 ) {
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
-    val o2Error = if (state.gasError == ToolsError.GAS_NOT_BREATHABLE) {
-        stringResource(R.string.tools_error_gas_not_breathable)
-    } else {
-        null
-    }
+    val o2ErrorText = stringResource(R.string.tools_error_gas_not_breathable)
+    val o2Error = o2ErrorText.takeIf { state.gasError == ToolsError.GAS_NOT_BREATHABLE }
     Scaffold(
         topBar = { DiveHubTopBar(title = stringResource(R.string.tools_gas_numbers), onBack = onBack) },
     ) { padding ->
@@ -330,8 +330,9 @@ fun ToolsScreen(
             verticalArrangement = Arrangement.spacedBy(ToolsSectionGap),
         ) {
             Notice(stringResource(R.string.tools_notice), NoticeLevel.Info)
-            DiveTile(state.inputs, imperial, o2Error, onChange)
+            DiveTile(state.inputs, imperial, o2Error, o2ErrorText, onChange)
             CylinderTile(state.inputs, imperial, onChange)
+            GasSettingsTile(state.inputs, imperial, onChange)
             if (!state.loading && state.storeError != null) {
                 StoreErrorBlock(onRetry = onReload)
             } else {
@@ -344,7 +345,6 @@ fun ToolsScreen(
                     )
                 }
             }
-            GasSettingsTile(state.inputs, imperial, onChange)
             val hasAnswer = !state.loading && state.storeError == null &&
                 state.gasError != ToolsError.GAS_NOT_BREATHABLE &&
                 (state.gas != null || state.bottom != null)
@@ -385,6 +385,7 @@ private fun DiveTile(
     inputs: ToolsInputs,
     imperial: Boolean,
     o2Error: String?,
+    o2ErrorText: String,
     onChange: ((ToolsInputs) -> ToolsInputs) -> Unit,
 ) {
     Tile {
@@ -399,6 +400,7 @@ private fun DiveTile(
                         unit = stringResource(R.string.tools_unit_percent),
                         modifier = modifier,
                         error = o2Error,
+                        reserveMessage = o2ErrorText,
                     )
                 },
                 { modifier ->
@@ -463,7 +465,7 @@ private fun GasSettingsTile(
     onChange: ((ToolsInputs) -> ToolsInputs) -> Unit,
 ) {
     val selectedRule = inputs.rule ?: RULE_ROCK_BOTTOM
-    Tile {
+    Tile(Modifier.testTag(GasSettingsTag)) {
         TileHeading(stringResource(R.string.tools_settings_title))
         Column(verticalArrangement = Arrangement.spacedBy(FactGroupGap)) {
             Text(
