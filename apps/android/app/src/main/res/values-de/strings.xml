@@ -979,7 +979,7 @@
     </plurals>
     <string name="notification_new_dives_body">Tippen, um das Logbuch zu öffnen.</string>
 
-    <string name="settings_polling_interval">Abfrageintervall</string>
+    <string name="settings_polling_interval">Abfrage&#173;intervall</string>
     <string name="settings_polling_interval_value">Alle %1$d&#160;Min.</string>
     <string name="settings_polling_interval_title">Abfrageintervall</string>
     <string name="settings_polling_interval_body">Wie oft die App im Hintergrund synchronisiert. Kürzere Abstände verbrauchen mehr Akku. Der kürzeste Abstand unter Android beträgt 15 Minuten. Benachrichtigungen kommen separat und bei Push-fähigen Instanzen sofort an.</string>
