@@ -16,6 +16,7 @@ import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.shared.tools.ToolsError
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -119,6 +120,8 @@ class GasFieldsLayoutShiftTest {
     fun `settings sits above the answer`() {
         show(1f)
         val t = tops()
-        assert(t.getValue("settings") < t.getValue("answer"))
+        val s = t.getValue("settings")
+        val a = t.getValue("answer")
+        assertTrue("settings top $s < answer top $a", s < a)
     }
 }
