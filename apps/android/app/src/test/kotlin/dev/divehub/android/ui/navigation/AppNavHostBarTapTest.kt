@@ -56,15 +56,15 @@ class AppNavHostBarTapTest {
     }
 
     @Test
-    fun `a bar tap writes the tab and the back stack by route name into the diagnostics log`() {
+    fun `a bar tap writes the tab and the back stack by route name into the trail, not the shared log`() {
         boot()
         invoke("show all") { screens.homeShowAll!!.invoke() }
         tapBar("Home")
         compose.runOnIdle {
-            val tap = captured.single()
-            assertEquals(BAR_TAP_CODE, tap.code)
+            val tap = trail.single { it.code == BAR_TAP_CODE }
             assertEquals("Bar tap Home: Home > Logbook -> Home", tap.message)
             assertEquals(mapOf("tab" to "Home", "before" to "Home>Logbook", "after" to "Home"), tap.context)
+            assertTrue(captured.isEmpty())
         }
     }
 
@@ -74,17 +74,57 @@ class AppNavHostBarTapTest {
         invoke("open dive") { screens.homeOpenDive!!.invoke("dive-secret") }
         tapBar("Logbook")
         compose.runOnIdle {
-            assertTrue(captured.none { "secret" in (it.message ?: "") || it.context.values.any { v -> "secret" in v } })
-            assertEquals("Home>Dive", captured.single().context["before"])
+            val all = trail + captured
+            assertTrue(all.none { "secret" in (it.message ?: "") || it.context.values.any { v -> "secret" in v } })
+            assertEquals("Home>Dive", trail.single { it.code == BAR_TAP_CODE }.context["before"])
         }
     }
 
-    private class Captured(val code: String?, val message: String?, val context: Map<String, String>)
+    @Test
+    fun `app start writes the restored back stack once, by route name`() {
+        boot()
+        compose.runOnIdle {
+            val start = trail.single { it.code == START_STACK_CODE }
+            assertTrue(start.message!!.startsWith("Start stack: "))
+            assertTrue(start.oncePerProcess)
+        }
+    }
+
+    @Test
+    fun `a deliberately wrong landing also writes one entry to the shared log`() {
+        capture.recordBarTap(AppTab.Logbook, listOf("Home"), listOf("Home", "Dive"), landedOn = null)
+        assertEquals(listOf(SUSPICIOUS_LANDING_CODE), captured.map { it.code })
+        assertEquals(listOf(BAR_TAP_CODE), trail.map { it.code })
+    }
+
+    @Test
+    fun `a Home tap that leaves more than Home on the stack is suspicious`() {
+        capture.recordBarTap(AppTab.Home, listOf("Home", "Logbook"), listOf("Home", "Logbook"), landedOn = AppTab.Home)
+        assertEquals(listOf(SUSPICIOUS_LANDING_CODE), captured.map { it.code })
+    }
+
+    @Test
+    fun `a correct landing writes nothing to the shared log`() {
+        capture.recordBarTap(AppTab.Gear, listOf("Home"), listOf("Home", "Gear"), landedOn = AppTab.Gear)
+        assertTrue(captured.isEmpty())
+    }
+
+    private class Captured(
+        val code: String?,
+        val message: String?,
+        val context: Map<String, String>,
+        val oncePerProcess: Boolean = false,
+    )
 
     private val captured = mutableListOf<Captured>()
+    private val trail = mutableListOf<Captured>()
     private val capture = object : DiagnosticCapture {
         override fun record(level: DiagnosticLevel, code: String?, message: String?, context: Map<String, String>) {
             captured += Captured(code, message, context)
+        }
+
+        override fun recordTrail(code: String, message: String, context: Map<String, String>, oncePerProcess: Boolean) {
+            trail += Captured(code, message, context, oncePerProcess)
         }
     }
 

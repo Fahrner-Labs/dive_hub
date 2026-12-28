@@ -150,6 +150,13 @@ fun DiveHubApp(
                 message: String?,
                 context: Map<String, String>,
             ) = container.diagnostics.record(level, code, message, context)
+
+            override fun recordTrail(
+                code: String,
+                message: String,
+                context: Map<String, String>,
+                oncePerProcess: Boolean,
+            ) = container.diagnostics.recordTrail(code, message, context, oncePerProcess)
         }
     }
     val context = LocalContext.current
