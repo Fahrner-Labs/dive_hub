@@ -46,6 +46,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -67,6 +69,10 @@ private val SkeletonSecondLine = 8.dp
 private val SkeletonLineBarHeight = 10.dp
 private val SkeletonFigureWidth = 48.dp
 private const val CentredLineLimit = 2
+
+// German compounds ("Synchronisierungswarteschlange") break at a syllable with a hyphen, as in Notice and Dialog.
+private val RowTitleStyle: TextStyle = DiveHubText.label.copy(lineBreak = LineBreak.Paragraph, hyphens = Hyphens.Auto)
+private val RowSupportingStyle: TextStyle = DiveHubText.meta.copy(lineBreak = LineBreak.Paragraph, hyphens = Hyphens.Auto)
 
 internal const val SettingsRowLeadIconTag = "settings_row_lead_icon"
 internal const val SettingsRowSkeletonIconTag = "settings_row_skeleton_icon"
@@ -234,7 +240,7 @@ fun SettingsRow(
             ) {
                 Text(
                     title,
-                    style = DiveHubText.label,
+                    style = RowTitleStyle,
                     color = titleColor,
                     onTextLayout = { layout ->
                         if (layout.lineCount > 0) {
@@ -247,7 +253,7 @@ fun SettingsRow(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         it,
-                        style = DiveHubText.meta,
+                        style = RowSupportingStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

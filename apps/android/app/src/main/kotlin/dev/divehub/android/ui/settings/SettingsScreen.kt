@@ -43,6 +43,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -381,11 +382,15 @@ private const val SampleSyncTime = "2026-12-28T12:00:00Z"
 @Composable
 private fun SyncNowLine(text: String, spinner: Boolean) {
     Row(
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(StatusGap),
     ) {
         if (spinner) {
-            KitSpinner(color = MaterialTheme.colorScheme.onSurfaceVariant, contentDescription = text)
+            // Centred on the text's first line, as SettingsRow centres a lead icon on its title's first line.
+            val firstLine = with(LocalDensity.current) { DiveHubText.meta.lineHeight.toDp() }
+            Box(Modifier.height(firstLine), contentAlignment = Alignment.Center) {
+                KitSpinner(color = MaterialTheme.colorScheme.onSurfaceVariant, contentDescription = text)
+            }
         }
         Text(text, style = DiveHubText.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

@@ -3,6 +3,7 @@ package dev.divehub.android.ui.tools
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -218,6 +219,15 @@ class PersonalizedScreenshotTest {
         compose.mainClock.advanceTimeBy(250)
         compose.onNodeWithContentDescription("Loading…").assertExists()
         capture("lead_loading.png")
+    }
+
+    @Test
+    fun `the lead skeleton shows under the answer heading`() {
+        renderLead(LeadEstimateUiState(loading = true))
+        compose.mainClock.advanceTimeBy(250)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Loading…"))
+        compose.onNodeWithContentDescription("Loading…").assertIsDisplayed()
+        capture("lead_loading_answer.png")
     }
 
     @Test
