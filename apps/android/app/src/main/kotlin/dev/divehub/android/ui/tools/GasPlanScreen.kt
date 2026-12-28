@@ -1111,7 +1111,7 @@ private fun PickerRow(state: GasPlanUiState, inputs: GasPlanInputs, onAddDiver: 
         else -> null
     }
     if (quiet != null) {
-        Box(Modifier.fillMaxWidth().heightIn(min = PickerRowHeight), contentAlignment = Alignment.CenterStart) {
+        Box(Modifier.fillMaxWidth().heightIn(min = PickerRowHeight).padding(top = 4.dp), contentAlignment = Alignment.TopStart) {
             Text(
                 stringResource(quiet),
                 style = LeadStyle,
