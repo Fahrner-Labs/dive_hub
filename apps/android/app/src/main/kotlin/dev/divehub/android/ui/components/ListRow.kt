@@ -59,6 +59,7 @@ import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.android.ui.Spacing
 
 private val RowMinHeight = 48.dp
+
 private val LeadIconSize = 22.dp
 private val ChevronSize = 18.dp
 private val PressInsetX = 6.dp
@@ -70,8 +71,9 @@ private val SkeletonLineBarHeight = 10.dp
 private val SkeletonFigureWidth = 48.dp
 private const val CentredLineLimit = 2
 
-// German compounds ("Synchronisierungswarteschlange") break at a syllable with a hyphen, as in Notice and Dialog.
-private val RowTitleStyle: TextStyle = DiveHubText.label.copy(lineBreak = LineBreak.Paragraph, hyphens = Hyphens.Auto)
+/** A row title breaks at a hyphenation point (a soft hyphen in the string) rather than mid-word at large text. */
+private val RowTitleStyle: TextStyle = DiveHubText.label.copy(hyphens = Hyphens.Auto)
+// German supporting text breaks at a syllable with a hyphen, as in Notice and Dialog.
 private val RowSupportingStyle: TextStyle = DiveHubText.meta.copy(lineBreak = LineBreak.Paragraph, hyphens = Hyphens.Auto)
 
 internal const val SettingsRowLeadIconTag = "settings_row_lead_icon"
