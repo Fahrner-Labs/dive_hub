@@ -266,6 +266,16 @@ class ToolsSkeletonLayoutShiftTest {
     }
 
     @Test
+    fun `the no Divers notice does not claim there are none when the store could not be read`() {
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                gasPlanScreen(GasPlanUiState(loading = false, storeError = GasPlanViewModel.STORE_UNREADABLE))()
+            }
+        }
+        compose.onNodeWithText("No Divers are synced", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun `the no Divers notice arrives below Add a guest and leaves it in place`() {
         var state by mutableStateOf(GasPlanUiState(loading = true, inputs = gasPlanInputs()))
         compose.setContent {

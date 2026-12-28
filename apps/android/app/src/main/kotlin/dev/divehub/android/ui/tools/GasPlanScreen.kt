@@ -345,7 +345,7 @@ private fun PlanInputsTile(
         }
         // FAH-1004: the notice waits for the store read (it says there are none) and sits below the controls it
         // explains, so its arrival moves only what is under "Add a guest".
-        if (!state.loading && state.knownDivers.isEmpty()) {
+        if (!state.loading && state.storeError == null && state.knownDivers.isEmpty()) {
             Notice(
                 text = stringResource(R.string.tools_plan_no_divers_body),
                 title = stringResource(R.string.tools_plan_no_divers_title),
