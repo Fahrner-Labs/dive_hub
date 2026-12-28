@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
@@ -463,6 +464,23 @@ class LogbookScreenTest {
 
         compose.onNodeWithText("With findings\u00A02").assertIsSelected()
         compose.onNodeWithText("DIVES").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the filter button is there before any dive arrives, disabled with its reason`() {
+        render(LogbookUiState(loading = true))
+
+        compose.onNodeWithContentDescription("Filters").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Filters").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Filters")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "No dives to filter yet"))
+    }
+
+    @Test
+    fun `the filter button is enabled once there are dives`() {
+        render(state(listOf(dive("apr", "2026-04-02T09:00:00Z", "April Reef"))))
+
+        compose.onNodeWithContentDescription("Filters").assertIsEnabled()
     }
 
     @Test

@@ -322,6 +322,7 @@
 
     <string name="logbook_title">Logbuch</string>
     <string name="logbook_filters">Filter</string>
+    <string name="logbook_filters_disabled">Noch keine Tauchgänge zum Filtern</string>
     <string name="logbook_filters_selected">Filter, %1$d ausgewählt</string>
     <string name="logbook_show_only">Nur anzeigen</string>
     <string name="logbook_only_no_recording">Keine Aufzeichnung</string>
@@ -751,6 +752,8 @@
     <string name="settings_sign_out_title">Abmelden?</string>
     <string name="settings_sign_out_body">Beim Abmelden werden die Sitzung und die lokalen Daten von diesem Gerät entfernt.</string>
     <string name="settings_sync_now">Jetzt synchronisieren</string>
+    <string name="settings_sync_last">Zuletzt synchronisiert: %1$s</string>
+    <string name="settings_sync_never">Noch nicht synchronisiert</string>
     <string name="settings_sync_needs">Benötigt eine Verbindung.</string>
     <string name="settings_syncing">Wird synchronisiert …</string>
     <string name="settings_section_about">Über</string>
