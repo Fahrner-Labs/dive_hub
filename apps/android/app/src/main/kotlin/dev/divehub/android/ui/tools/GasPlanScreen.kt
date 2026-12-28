@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,15 +27,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.draw.alpha
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -56,7 +56,6 @@ import dev.divehub.android.ui.components.LocalButtonEndEdge
 import dev.divehub.android.ui.components.LocalButtonStartEdge
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
-import dev.divehub.android.ui.components.noticeIconSize
 import dev.divehub.android.ui.components.NumberField as KitNumberField
 import dev.divehub.android.ui.components.Radius
 import dev.divehub.android.ui.components.Skeleton
@@ -66,6 +65,7 @@ import dev.divehub.android.ui.components.SkeletonTextLine
 import dev.divehub.android.ui.components.TextField as KitTextField
 import dev.divehub.android.ui.components.Tile
 import dev.divehub.android.ui.components.TileTitleStyle
+import dev.divehub.android.ui.components.noticeIconSize
 import dev.divehub.android.ui.components.setLiveRegion
 import dev.divehub.android.ui.formatSyncTime
 import dev.divehub.api.models.ApiToolsGasPlanPost200Response

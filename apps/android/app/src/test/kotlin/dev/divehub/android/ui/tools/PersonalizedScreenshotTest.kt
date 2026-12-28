@@ -3,6 +3,7 @@ package dev.divehub.android.ui.tools
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -216,7 +217,8 @@ class PersonalizedScreenshotTest {
     fun `the lead skeleton waits and has the estimate's shape`() {
         renderLead(LeadEstimateUiState(loading = true))
         compose.mainClock.advanceTimeBy(250)
-        compose.onNodeWithContentDescription("Loading…").assertExists()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Loading…"))
+        compose.onNodeWithContentDescription("Loading…").assertIsDisplayed()
         capture("lead_loading.png")
     }
 
