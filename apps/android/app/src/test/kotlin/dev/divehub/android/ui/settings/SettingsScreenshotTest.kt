@@ -235,7 +235,7 @@ class SettingsScreenshotTest {
                 assertTrue(
                     "\"$title\" breaks mid-word at line ${line + 1}: " +
                         (0 until layout.lineCount).map { text.substring(layout.getLineStart(it), layout.getLineEnd(it)) },
-                    last.isWhitespace() || last == '-' || last == '­',
+                    last.isWhitespace() || last == '-' || last == '\u00AD',
                 )
             }
         }
