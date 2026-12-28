@@ -215,6 +215,7 @@ fun SettingsScreen(
                 ) {
                     // FAH-998: every state fills the same second line. One invisible copy of the longest line (a
                     // sample time while never synced) reserves the wrapped height; the spinner only adds its min height.
+                    // The other lines are shorter in every locale; SettingsLayoutShiftTest fails if that stops holding.
                     Box(Modifier.heightIn(min = KitSpinnerSize.Default.diameter)) {
                         Box(Modifier.alpha(0f).clearAndSetSemantics {}) {
                             SyncNowLine(lastSyncedLine(state.syncedAt ?: SampleSyncTime), spinner = false)
