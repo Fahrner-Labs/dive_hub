@@ -214,12 +214,23 @@ class PersonalizedScreenshotTest {
     }
 
     @Test
-    fun `the lead skeleton waits and has the estimate's shape`() {
+    fun `the lead screen waits with its safety notice and conditions at the top`() {
+        renderLead(LeadEstimateUiState(loading = true))
+        compose.mainClock.advanceTimeBy(250)
+        compose.onNodeWithText(
+            "An estimate, not advice: the dive computer and your training govern. No model guarantees safety.",
+        ).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Loading…").assertExists()
+        capture("lead_loading.png")
+    }
+
+    @Test
+    fun `the lead skeleton has the estimate's shape`() {
         renderLead(LeadEstimateUiState(loading = true))
         compose.mainClock.advanceTimeBy(250)
         compose.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Loading…"))
         compose.onNodeWithContentDescription("Loading…").assertIsDisplayed()
-        capture("lead_loading.png")
+        capture("lead_loading_answer.png")
     }
 
     @Test

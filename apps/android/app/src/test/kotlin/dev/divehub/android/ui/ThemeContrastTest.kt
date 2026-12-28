@@ -81,6 +81,16 @@ class ThemeContrastTest {
         assertPairs("dark", DarkPalette)
     }
 
+    @Test
+    fun `the disabled filter tint differs visibly from the enabled one in both themes`() {
+        // The Logbook filter icon is `text` (onBackground) enabled and `disabledFg` disabled (FAH-1028).
+        for ((scheme, palette) in listOf("light" to LightPalette, "dark" to DarkPalette)) {
+            assertTrue("$scheme: disabledFg equals the enabled tint", palette.disabledFg != palette.text)
+            val ratio = contrast(palette.disabledFg, palette.text)
+            assertTrue("$scheme: disabled and enabled tints are only %.2f:1 apart".format(ratio), ratio >= 1.5)
+        }
+    }
+
     private fun assertPairs(scheme: String, palette: DiveHubPalette) {
         val failures = pairs.mapNotNull { case ->
             val ratio = contrast(case.foreground(palette), case.background(palette))
