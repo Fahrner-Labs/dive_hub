@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -183,12 +184,17 @@ internal fun rememberSkeletonVisible(loading: Boolean): Boolean {
 
 /** One flat bar of a skeleton, in the screen's final layout; decoration only, so TalkBack reads the screen's label. */
 @Composable
-fun SkeletonBar(modifier: Modifier, height: Dp = SkeletonBarHeight, alpha: Float = LocalSkeletonAlpha.current) {
+fun SkeletonBar(
+    modifier: Modifier,
+    height: Dp = SkeletonBarHeight,
+    alpha: Float = LocalSkeletonAlpha.current,
+    shape: Shape = RoundedCornerShape(Radius.control),
+) {
     Box(
         modifier
             .height(height)
             .alpha(alpha)
-            .clip(RoundedCornerShape(Radius.control))
+            .clip(shape)
             .background(DiveHubColors.skeleton),
     )
 }

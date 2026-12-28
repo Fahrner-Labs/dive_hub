@@ -215,10 +215,79 @@ class ToolsSkeletonLayoutShiftTest {
 
     private fun gasPlanAnswerKept(fontScale: Float) {
         val inputs = gasPlanInputs()
-        // The picker row (a hint and a chip per Diver) arrives above the answer, so only its height is compared.
-        assertAnswerKept(GasPlanAnswerTag, fontScale, GasPlanUiState(loading = true, inputs = inputs), gasPlanLoaded(listOf(ownDiver)), checkTop = false) {
+        // FAH-1027: the picker slot is held, so the answer keeps its top as well as its height.
+        assertAnswerKept(GasPlanAnswerTag, fontScale, GasPlanUiState(loading = true, inputs = inputs), gasPlanLoaded(listOf(ownDiver))) {
             gasPlanScreen(it)()
         }
+    }
+
+    private fun manyDivers(count: Int) = List(count) { index ->
+        ToolDiverSource(id = "d$index", name = "Diver number $index", isOwn = index == 0, planningSac = PlanningSacResult(16.0, 12, PlanningSacSource.logbook))
+    }
+
+    /** FAH-1027: "Add a guest" and the answer keep their place when the synced Divers (or the read error) arrive. */
+    private fun gasPlanControlsKept(fontScale: Float, loaded: GasPlanUiState) {
+        var state by mutableStateOf(GasPlanUiState(loading = true, inputs = gasPlanInputs()))
+        compose.setContent {
+            val density = LocalDensity.current
+            DiveHubTheme(darkTheme = false) {
+                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                    gasPlanScreen(state)()
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(250)
+        compose.waitForIdle()
+        val guest = { compose.onNode(hasText("Add a guest") and hasClickAction()).getUnclippedBoundsInRoot() }
+        val answer = { compose.onNodeWithTag(GasPlanAnswerTag).getUnclippedBoundsInRoot() }
+        val guestBefore = guest()
+        val answerBefore = answer()
+        state = loaded
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+        assertEquals("Add a guest top", guestBefore.top.value, guest().top.value, ToleranceDp)
+        assertEquals("answer top", answerBefore.top.value, answer().top.value, ToleranceDp)
+    }
+
+    @Test
+    fun `Add a guest keeps its place when one synced Diver arrives at 1x and 2x`() {
+        gasPlanControlsKept(1f, gasPlanLoaded(listOf(ownDiver)))
+    }
+
+    @Test
+    fun `Add a guest keeps its place when one synced Diver arrives at 2x`() {
+        gasPlanControlsKept(2f, gasPlanLoaded(listOf(ownDiver)))
+    }
+
+    @Test
+    fun `Add a guest keeps its place when twelve synced Divers arrive at 1x`() {
+        gasPlanControlsKept(1f, gasPlanLoaded(manyDivers(12)))
+    }
+
+    @Test
+    fun `Add a guest keeps its place when twelve synced Divers arrive at 2x`() {
+        gasPlanControlsKept(2f, gasPlanLoaded(manyDivers(12)))
+    }
+
+    @Test
+    fun `Add a guest keeps its place when the read fails at 1x`() {
+        gasPlanControlsKept(1f, GasPlanUiState(loading = false, storeError = GasPlanViewModel.STORE_UNREADABLE, inputs = gasPlanInputs()))
+    }
+
+    @Test
+    fun `Add a guest keeps its place when the read fails at 2x`() {
+        gasPlanControlsKept(2f, GasPlanUiState(loading = false, storeError = GasPlanViewModel.STORE_UNREADABLE, inputs = gasPlanInputs()))
+    }
+
+    @Test
+    fun `the picker hint is real text while loading and the none line replaces the row`() {
+        var state by mutableStateOf(GasPlanUiState(loading = true, inputs = gasPlanInputs()))
+        compose.setContent { DiveHubTheme(darkTheme = false) { gasPlanScreen(state)() } }
+        compose.mainClock.advanceTimeBy(250)
+        compose.onNodeWithText("From your synced Divers:").assertExists()
+        state = gasPlanLoaded(emptyList())
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onNodeWithText("No synced Divers yet.").assertExists()
     }
 
     private fun leadAnswerKept(fontScale: Float) {

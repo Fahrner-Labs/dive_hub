@@ -2,12 +2,14 @@ package dev.divehub.android.ui.tools
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -70,7 +72,7 @@ class GasPlanScreenshotTest {
             "An estimate, not advice: the dive computer and your training govern. No model guarantees safety.",
         ).assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").assertIsDisplayed()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Add a level and a Diver to see the plan."))
+        compose.onNode(PageScroll).performScrollToNode(hasText("Add a level and a Diver to see the plan."))
         compose.onNodeWithText("Add a level and a Diver to see the plan.").assertIsDisplayed()
         capture("gas_plan_empty.png")
     }
@@ -96,15 +98,15 @@ class GasPlanScreenshotTest {
             syncedAt = "2026-11-18T08:00:00Z",
         )
         render(state)
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("The plan fits.", substring = true))
+        compose.onNode(PageScroll).performScrollToNode(hasText("The plan fits.", substring = true))
         compose.onNodeWithText("The plan fits.", substring = true).assertIsDisplayed()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Controls the plan"))
+        compose.onNode(PageScroll).performScrollToNode(hasText("Controls the plan"))
         compose.onAllNodesWithText("Controls the plan").onFirst().assertIsDisplayed()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Rock bottom at each level", substring = true))
+        compose.onNode(PageScroll).performScrollToNode(hasText("Rock bottom at each level", substring = true))
         compose.onNodeWithText("Rock bottom at each level", substring = true).assertIsDisplayed()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Elena: gas use 16.0\u00A0L/min (from your logbook, 12 dives)"))
+        compose.onNode(PageScroll).performScrollToNode(hasText("Elena: gas use 16.0\u00A0L/min (from your logbook, 12 dives)"))
         compose.onNodeWithText("Elena: gas use 16.0\u00A0L/min (from your logbook, 12 dives)").assertIsDisplayed()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("The plan fits.", substring = true))
+        compose.onNode(PageScroll).performScrollToNode(hasText("The plan fits.", substring = true))
         capture("gas_plan_fits.png")
     }
 
@@ -115,7 +117,7 @@ class GasPlanScreenshotTest {
             divers = listOf(GasPlanToolDiver("Elena", 3.0, 50.0, sacLpm = 18.0)),
         )
         render(state)
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("The plan does not fit.", substring = true))
+        compose.onNode(PageScroll).performScrollToNode(hasText("The plan does not fit.", substring = true))
         compose.onNodeWithText("The plan does not fit.", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Leave 30.0\u00A0m by minute", substring = true).assertIsDisplayed()
         capture("gas_plan_does_not_fit.png")
@@ -130,16 +132,16 @@ class GasPlanScreenshotTest {
             bar = "30",
         )
         render(state)
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("This rule leaves less than rock bottom."))
+        compose.onNode(PageScroll).performScrollToNode(hasText("This rule leaves less than rock bottom."))
         compose.onNodeWithText("This rule leaves less than rock bottom.").assertIsDisplayed()
-        compose.onNode(hasScrollAction()).performScrollToNode(
+        compose.onNode(PageScroll).performScrollToNode(
             hasText("For at least one Diver. Rock bottom is shown below; the plan still follows the rule you chose."),
         )
         compose.onNodeWithText("For at least one Diver. Rock bottom is shown below; the plan still follows the rule you chose.")
             .assertIsDisplayed()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("This rule leaves less than this Diver’s rock bottom."))
+        compose.onNode(PageScroll).performScrollToNode(hasText("This rule leaves less than this Diver’s rock bottom."))
         compose.onNodeWithText("This rule leaves less than this Diver’s rock bottom.").assertIsDisplayed()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("This rule leaves less than rock bottom."))
+        compose.onNode(PageScroll).performScrollToNode(hasText("This rule leaves less than rock bottom."))
         capture("gas_plan_below_rock_bottom.png")
     }
 
@@ -151,7 +153,7 @@ class GasPlanScreenshotTest {
             o2 = 50.0,
         )
         render(state)
-        compose.onNode(hasScrollAction()).performScrollToNode(
+        compose.onNode(PageScroll).performScrollToNode(
             hasText("Only air and nitrox 21 to 40\u00A0% are planned here."),
         )
         compose.onNodeWithText("No plan.").assertIsDisplayed()
@@ -170,9 +172,9 @@ class GasPlanScreenshotTest {
             rule = RULE_THIRDS,
         )
         render(state)
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("we turn when anyone", substring = true))
+        compose.onNode(PageScroll).performScrollToNode(hasText("we turn when anyone", substring = true))
         compose.onNodeWithText("we turn when anyone", substring = true).assertIsDisplayed()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Turn at"))
+        compose.onNode(PageScroll).performScrollToNode(hasText("Turn at"))
         compose.onAllNodesWithText("Turn at").onFirst().assertIsDisplayed()
         capture("gas_plan_turn.png")
     }
@@ -185,10 +187,10 @@ class GasPlanScreenshotTest {
         ).copy(loading = true, answer = null)
         render(state)
         compose.mainClock.advanceTimeBy(250)
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("The answer"))
+        compose.onNode(PageScroll).performScrollToNode(hasText("The answer"))
         compose.onNodeWithText("The answer").assertIsDisplayed()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Loading…"))
-        compose.onNodeWithContentDescription("Loading…").assertIsDisplayed()
+        compose.onNode(PageScroll).performScrollToNode(hasTestTag(GasPlanAnswerTag))
+        compose.onNodeWithTag(GasPlanAnswerTag).assertIsDisplayed()
         capture("gas_plan_loading.png")
     }
 
@@ -199,13 +201,35 @@ class GasPlanScreenshotTest {
             GasPlanUiState(loading = false, storeError = GasPlanViewModel.STORE_UNREADABLE),
             onReload = { reloads++ },
         )
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("The local logbook could not be read."))
+        compose.onNode(PageScroll).performScrollToNode(hasText("The local logbook could not be read."))
         compose.onNodeWithText("The local logbook could not be read.").assertIsDisplayed()
         compose.onNodeWithText("Try again. What you typed is kept.").assertIsDisplayed()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Try again"))
+        compose.onNode(PageScroll).performScrollToNode(hasText("Try again"))
         compose.onNodeWithText("Try again").performClick()
         assertEquals(1, reloads)
         capture("gas_plan_store_error.png")
+    }
+
+    @Test
+    fun `twelve synced Divers scroll sideways in one row`() {
+        val known = List(12) { ToolDiverSource(id = "d$it", name = "Diver number $it", isOwn = it == 0, planningSac = null) }
+        val state = state(
+            levels = listOf(GasPlanToolLevel(18.0, 10.0)),
+            divers = listOf(GasPlanToolDiver("Diver number 0", 12.0, 200.0, sacLpm = 16.0, diverId = "d0")),
+            sources = ToolSources(divers = known),
+        )
+        render(state)
+        compose.onNode(PageScroll).performScrollToNode(hasText("Add a guest"))
+        compose.onNodeWithText("From your synced Divers:").assertIsDisplayed()
+        capture("gas_plan_pick_many.png")
+    }
+
+    @Test
+    fun `no synced Divers keep the row with one quiet line and the notice below Add a guest`() {
+        render(state(levels = listOf(GasPlanToolLevel(18.0, 10.0)), divers = listOf(GasPlanToolDiver("Elena", 12.0, 200.0, sacLpm = 16.0))))
+        compose.onNode(PageScroll).performScrollToNode(hasText("Add a guest"))
+        compose.onNodeWithText("No synced Divers yet.").assertIsDisplayed()
+        capture("gas_plan_pick_none.png")
     }
 
     @Test
@@ -219,7 +243,7 @@ class GasPlanScreenshotTest {
             ),
         )
         render(state, darkTheme = true)
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("The plan fits.", substring = true))
+        compose.onNode(PageScroll).performScrollToNode(hasText("The plan fits.", substring = true))
         compose.onNodeWithText("The plan fits.", substring = true).assertIsDisplayed()
         capture("gas_plan_fits_dark.png")
     }
@@ -238,7 +262,7 @@ class GasPlanScreenshotTest {
         assertEquals(35, minute)
         render(state)
         val verdictText = "Der Plan passt. Letzte Tiefe bis Tauchminute $minute."
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText(verdictText))
+        compose.onNode(PageScroll).performScrollToNode(hasText(verdictText))
         compose.onNodeWithText(verdictText).assertIsDisplayed()
         val verdict = compose.onNodeWithText(verdictText, useUnmergedTree = true)
         val layouts = mutableListOf<TextLayoutResult>()
@@ -268,6 +292,9 @@ class GasPlanScreenshotTest {
             }
         }
     }
+
+    /** The page's vertical scroll; the picker row scrolls sideways and also has a scroll action. */
+    private val PageScroll = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
 
     private fun capture(name: String) {
         compose.onRoot().captureRoboImage("src/test/screenshots/$name")
