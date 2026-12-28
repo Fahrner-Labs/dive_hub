@@ -35,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
@@ -42,12 +43,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -66,6 +66,7 @@ import dev.divehub.android.ui.components.ButtonVariant
 import dev.divehub.android.ui.components.Dialog
 import dev.divehub.android.ui.components.DiveHubIcon
 import dev.divehub.android.ui.components.KitSpinner
+import dev.divehub.android.ui.components.KitSpinnerSize
 import dev.divehub.android.ui.components.Radius
 import dev.divehub.android.ui.components.SettingsRow
 import dev.divehub.android.ui.components.SettingsTile
@@ -212,20 +213,17 @@ fun SettingsScreen(
                     showChevron = false,
                     showTopDivider = true,
                 ) {
-                    // FAH-998: every state fills the same second line; the row is as tall as the longest of them.
-                    val line: @Composable (String, Boolean) -> Unit = { text, spinner ->
-                        SyncNowLine(text, spinner)
-                    }
-                    Box {
-                        // The never-synced state sizes itself on a sample time, the longest line it could become.
-                        val longest = lastSyncedLine(state.syncedAt ?: SampleSyncTime)
-                        listOf(longest to false, lastSynced to false, needsConnection to false, syncing to true).forEach { (text, spinner) ->
-                            Box(Modifier.alpha(0f).clearAndSetSemantics {}) { line(text, spinner) }
+                    // FAH-998: every state fills the same second line. One invisible copy of the longest line (a
+                    // sample time while never synced) reserves the wrapped height; the spinner only adds its min height.
+                    // The other lines are shorter in every locale; SettingsLayoutShiftTest fails if that stops holding.
+                    Box(Modifier.heightIn(min = KitSpinnerSize.Default.diameter)) {
+                        Box(Modifier.alpha(0f).clearAndSetSemantics {}) {
+                            SyncNowLine(lastSyncedLine(state.syncedAt ?: SampleSyncTime), spinner = false)
                         }
                         when {
-                            state.syncing -> line(syncing, true)
-                            offlineOrNever -> line(needsConnection, false)
-                            else -> line(lastSynced, false)
+                            state.syncing -> SyncNowLine(syncing, spinner = true)
+                            offlineOrNever -> SyncNowLine(needsConnection, spinner = false)
+                            else -> SyncNowLine(lastSynced, spinner = false)
                         }
                     }
                 }

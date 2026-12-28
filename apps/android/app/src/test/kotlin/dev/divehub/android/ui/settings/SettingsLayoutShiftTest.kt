@@ -5,6 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Density
@@ -83,5 +86,20 @@ class SettingsLayoutShiftTest {
     fun `the sync row keeps its size across its states in German at 2x on a narrow screen`() {
         render(2f)
         assertSyncRowKept()
+    }
+
+    @Test
+    fun `no spinner is composed unless the row is syncing`() {
+        render(1f)
+        val spinners = { compose.onAllNodes(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate), useUnmergedTree = true) }
+        state = idle()
+        compose.waitForIdle()
+        spinners().assertCountEquals(0)
+        state = idle().copy(connected = false, syncedAt = null)
+        compose.waitForIdle()
+        spinners().assertCountEquals(0)
+        state = idle().copy(syncing = true)
+        compose.waitForIdle()
+        spinners().assertCountEquals(1)
     }
 }
