@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -886,7 +887,7 @@ class DiveEditScreenshotTest {
 
         openDatePicker(label = "Datum")
 
-        compose.onNodeWithText("Datum").assertExists()
+        compose.onAllNodesWithText("Datum").onFirst().assertExists()
         compose.onNodeWithText("Übernehmen").assertExists()
         capture("dive_edit_date_de_narrow_2x.png")
     }
@@ -901,13 +902,25 @@ class DiveEditScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "w360dp-h891dp-xxhdpi")
+    fun `the date dialog keeps even columns on a 360 dp screen`() {
+        render(state(draft = DiveEditDraft.of(dive())))
+
+        openDatePicker()
+
+        assertEvenWeekdayPitch()
+        capture("dive_edit_date_360.png")
+    }
+
+    @Test
     @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
-    fun `the date dialog keeps even columns on a narrow screen at two hundred percent`() {
+    fun `the date dialog switches to text input when the calendar would shrink too far`() {
         render(state(draft = DiveEditDraft.of(dive())), fontScale = 2f)
 
         openDatePicker(label = "Datum")
 
-        assertEvenWeekdayPitch(firstDay = 6)
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).assertCountEquals(0)
+        compose.onNode(hasSetTextAction() and hasText("Datum")).assertExists()
     }
 
     // April 2026: the second row is a full week, from the 5th (weeks start on Sunday) or the 6th (Monday, German).

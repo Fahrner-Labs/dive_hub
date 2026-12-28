@@ -47,6 +47,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog as PlatformDialog
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.window.DialogProperties
 import dev.divehub.android.R
 import dev.divehub.android.ui.DiveHubColors
@@ -54,7 +55,7 @@ import dev.divehub.android.ui.DiveHubText
 import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.android.ui.Spacing
 
-private val DialogMargin = 14.dp
+internal val DialogMargin = 14.dp
 private val DialogNoticeIconSize = 20.dp
 private val DialogCloseTarget = 48.dp
 private val DialogCloseIcon = 24.dp
@@ -88,6 +89,7 @@ fun Dialog(
     confirmEnabled: Boolean = true,
     confirmPending: Boolean = false,
     error: String? = null,
+    fullBleedContent: Boolean = false,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val dismiss = { if (!confirmPending) onDismissRequest() }
@@ -147,6 +149,7 @@ fun Dialog(
                     Column(
                         Modifier
                             .weight(1f, fill = false)
+                            .then(if (fullBleedContent) Modifier.bleedIntoDialogPadding() else Modifier)
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(Spacing.s3),
                     ) {
@@ -180,6 +183,14 @@ fun Dialog(
             }
         }
     }
+}
+
+/** Gives the content the dialog's full width, over its 24 dp side padding; the content sets its own inset. */
+private fun Modifier.bleedIntoDialogPadding(): Modifier = layout { measurable, constraints ->
+    val bleed = Spacing.s5.roundToPx()
+    val width = constraints.maxWidth + 2 * bleed
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-bleed, 0) }
 }
 
 @Composable
