@@ -107,6 +107,20 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun `idle sync now says when it last synced`() {
+        render()
+
+        compose.onNodeWithText("Last synced", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `sync now before the first sync says not synced yet`() {
+        render(syncedAt = null)
+
+        compose.onNodeWithText("Not synced yet").assertIsDisplayed()
+    }
+
+    @Test
     fun `the instance row is the only change-instance affordance`() {
         render()
 

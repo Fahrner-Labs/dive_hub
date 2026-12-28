@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Density
 import dev.divehub.android.ui.DiveHubTheme
@@ -62,6 +63,13 @@ class LogbookLayoutShiftTest {
             )
             compose.mainClock.advanceTimeBy(250)
         }
+        val filter = { compose.onNodeWithContentDescription("Filters") }
+        compose.assertBoundsKept("filter button, syncing to loaded", filter) {
+            state = homeLogbook()
+            compose.mainClock.advanceTimeBy(1000)
+        }
+        state = LogbookUiState(loading = true)
+        compose.mainClock.advanceTimeBy(250)
         compose.assertBoundsKept("top bar, syncing to loaded", topBar) {
             state = homeLogbook()
             compose.mainClock.advanceTimeBy(1000)

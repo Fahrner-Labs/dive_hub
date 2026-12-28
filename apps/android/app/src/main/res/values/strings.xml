@@ -323,6 +323,7 @@
 
     <string name="logbook_title">Logbook</string>
     <string name="logbook_filters">Filters</string>
+    <string name="logbook_filters_disabled">No dives to filter yet</string>
     <string name="logbook_filters_selected">Filters, %1$d selected</string>
     <string name="logbook_show_only">Show only</string>
     <string name="logbook_only_no_recording">No recording</string>
@@ -752,6 +753,8 @@
     <string name="settings_sign_out_title">Sign out?</string>
     <string name="settings_sign_out_body">Signing out removes the session and the local data from this device.</string>
     <string name="settings_sync_now">Sync now</string>
+    <string name="settings_sync_last">Last synced %1$s</string>
+    <string name="settings_sync_never">Not synced yet</string>
     <string name="settings_sync_needs">Needs a connection.</string>
     <string name="settings_syncing">Syncing…</string>
     <string name="settings_section_about">About</string>
