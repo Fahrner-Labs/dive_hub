@@ -353,10 +353,38 @@ fun SettingsRowSkeleton(
 
 /** One bar standing in for a line of [style] text; an invisible line of that style gives it the real line's height. */
 @Composable
-private fun SkeletonTextLine(style: TextStyle, fraction: Float, modifier: Modifier = Modifier) {
+internal fun SkeletonTextLine(
+    style: TextStyle,
+    fraction: Float,
+    modifier: Modifier = Modifier,
+    barHeight: Dp = SkeletonLineBarHeight,
+) {
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
         Text("\u00A0", style = style, modifier = Modifier.alpha(0f).clearAndSetSemantics {})
-        SkeletonBar(Modifier.fillMaxWidth(fraction), height = SkeletonLineBarHeight)
+        SkeletonBar(Modifier.fillMaxWidth(fraction), height = barHeight)
+    }
+}
+
+/**
+ * A paragraph of [style] text as grey bars, one per line (FAH-995): an invisible [sample] of the real text at the real
+ * width says how many lines it wraps to, so the placeholder is as tall as the loaded paragraph at any font scale and
+ * in any language. The last line's bar is short. Decoration only.
+ */
+@Composable
+internal fun SkeletonTextBlock(style: TextStyle, sample: String, modifier: Modifier = Modifier) {
+    var lines by remember { mutableStateOf(1) }
+    Box(modifier.fillMaxWidth()) {
+        Text(
+            sample,
+            style = style,
+            modifier = Modifier.alpha(0f).clearAndSetSemantics {},
+            onTextLayout = { lines = it.lineCount },
+        )
+        Column(Modifier.matchParentSize()) {
+            repeat(lines) { line ->
+                SkeletonTextLine(style, if (line == lines - 1 && lines > 1) 0.4f else 1f)
+            }
+        }
     }
 }
 

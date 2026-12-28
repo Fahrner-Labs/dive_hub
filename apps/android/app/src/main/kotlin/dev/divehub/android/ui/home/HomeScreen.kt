@@ -464,7 +464,11 @@ private fun LoadingBody() {
             .verticalScroll(rememberScrollState())
             .padding(start = HomeGutter, end = HomeGutter, bottom = BodyBottom),
     ) {
-        SummaryCard(figures = summaryFigures(null, locale, imperial), loading = true)
+        SummaryCard(
+            figures = summaryFigures(null, locale, imperial),
+            modifier = Modifier.testTag("home-summary"),
+            loading = true,
+        )
         Spacer(Modifier.height(BodyGap + SectionTop))
         SectionHeading(stringResource(R.string.home_recent))
         Spacer(Modifier.height(HeadingGap))

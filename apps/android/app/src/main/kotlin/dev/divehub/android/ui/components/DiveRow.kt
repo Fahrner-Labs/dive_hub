@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,6 +53,9 @@ private val DiveDepth = DiveHubText.bodyStrong.copy(fontSize = 17.sp, lineHeight
 
 /** The dive-number column from the F1 frame: 2ch at 12 sp, growing with the font scale. */
 private val NumberColumn = 16.dp
+private val SkeletonNumberBar = 12.dp
+private val SkeletonSketchBar = 10.dp
+private val SkeletonFigureWidth = 44.dp
 private val NumberStyle: TextStyle = DiveHubText.meta.copy(lineHeight = 19.sp)
 
 /**
@@ -100,6 +104,56 @@ fun DiveRow(
                 SecondLine(avatars, footer)
             }
             if (!stacked) Figures(depth, depthUnit, duration)
+        }
+    }
+}
+
+/**
+ * The skeleton of a [DiveRow] with a facts line and a profile sketch (FAH-995): the same frame, columns and text lines
+ * as the loaded row, each bar as tall as its line, and the sketch's slot at the sketch's height, so the rows take the
+ * same space and nothing shifts when the dives arrive. Matches a row without participants; with them the loaded
+ * second line is taller. Decoration only.
+ */
+@Composable
+fun SkeletonDiveRow(index: Int) {
+    val stacked = LocalDensity.current.fontScale >= LargeTextFontScale
+    val numberWidth = NumberColumn * LocalDensity.current.fontScale
+    val titleFraction = when (index % 3) {
+        0 -> 0.55f
+        1 -> 0.45f
+        else -> 0.60f
+    }
+    val factsFraction = when (index % 3) {
+        0 -> 0.70f
+        1 -> 0.80f
+        else -> 0.65f
+    }
+    ListRowFrame(showTopDivider = index > 0) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
+            verticalAlignment = Alignment.Top,
+        ) {
+            SkeletonTextLine(NumberStyle, 1f, Modifier.width(numberWidth), barHeight = SkeletonNumberBar)
+            Column(Modifier.weight(1f)) {
+                SkeletonTextLine(DiveTitle, titleFraction)
+                Spacer(Modifier.height(Spacing.s1))
+                SkeletonTextLine(DiveHubText.meta, factsFraction)
+                if (stacked) {
+                    Spacer(Modifier.height(Spacing.s1))
+                    SkeletonTextLine(DiveDepth, 0.5f)
+                }
+                Spacer(Modifier.height(Spacing.s1))
+                Box(Modifier.fillMaxWidth().height(SketchHeight), contentAlignment = Alignment.CenterStart) {
+                    SkeletonBar(Modifier.fillMaxWidth(0.5f), height = SkeletonSketchBar)
+                }
+            }
+            if (!stacked) {
+                Column(Modifier.width(SkeletonFigureWidth)) {
+                    SkeletonTextLine(DiveDepth, 1f)
+                    SkeletonTextLine(DiveHubText.meta, 0.7f)
+                }
+            }
         }
     }
 }

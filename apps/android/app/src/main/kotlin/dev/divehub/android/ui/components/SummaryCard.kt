@@ -166,9 +166,12 @@ private fun SummaryCellContent(cell: SummaryCell, loading: Boolean) {
             Spacer(Modifier.height(FigureLabelGap))
             if (loading) {
                 val density = LocalDensity.current
-                SkeletonBar(
+                // An invisible value line gives the bar the loaded figure's line height (FAH-995).
+                SkeletonTextLine(
+                    SummaryValueStyle,
+                    1f,
                     Modifier.width(with(density) { LoadingValueWidth.toDp() }),
-                    height = with(density) { LoadingValueHeight.toDp() },
+                    barHeight = with(density) { LoadingValueHeight.toDp() },
                 )
             } else {
                 Row {

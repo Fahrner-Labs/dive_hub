@@ -30,6 +30,24 @@ internal fun ComposeContentTestRule.assertBoundsKept(
 }
 
 /**
+ * Like [assertBoundsKept], for a block whose position may move because the loaded page adds a line above it (the sync
+ * line over the Logbook's stats card): width and height must stay, so nothing below it jumps by the block's own size.
+ */
+internal fun ComposeContentTestRule.assertSizeKept(
+    name: String,
+    find: () -> SemanticsNodeInteraction,
+    change: () -> Unit,
+) {
+    waitForIdle()
+    val before = find().getBoundsInRoot()
+    change()
+    waitForIdle()
+    val after = find().getBoundsInRoot()
+    assertEquals("$name width", before.width(), after.width(), ToleranceDp)
+    assertEquals("$name height", before.height(), after.height(), ToleranceDp)
+}
+
+/**
  * Reads the bounds of the first [count] nodes [find] returns, runs [change], then asserts the first [count] nodes
  * [findAfter] returns sit at the same bounds one by one (a list of skeleton icons against the loaded rows' icons).
  */

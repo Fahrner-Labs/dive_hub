@@ -114,6 +114,12 @@ roborazzi {
     outputDir.set(layout.projectDirectory.dir("src/test/screenshots"))
 }
 
+// The ~1,200 Robolectric screenshot tests share one JVM; Gradle's 512 MB default ran out in Roborazzi's image compare
+// once the suite grew past ~1,190 tests (FAH-995; origin/main passed the same suite with 1,170).
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "1g"
+}
+
 tasks.matching { it.name == "preReleaseBuild" }.configureEach {
     doFirst {
         if (missingReleaseSigningEnv.isNotEmpty()) {

@@ -66,6 +66,34 @@ class HomeLayoutShiftTest {
         }
     }
 
+    private fun assertSummaryKept() {
+        state = LogbookUiState(loading = true)
+        compose.mainClock.advanceTimeBy(250)
+        compose.assertBoundsKept("stats card, loading to loaded", { compose.onNodeWithTag("home-summary") }) {
+            state = homeLogbook()
+            compose.mainClock.advanceTimeBy(1000)
+        }
+    }
+
+    @Test
+    fun `the stats card keeps its bounds from loading to loaded at 1x`() {
+        render(1f)
+        assertSummaryKept()
+    }
+
+    @Test
+    fun `the stats card keeps its bounds from loading to loaded at 2x`() {
+        render(2f)
+        assertSummaryKept()
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi")
+    fun `the stats card keeps its bounds from loading to loaded in German at 2x`() {
+        render(2f)
+        assertSummaryKept()
+    }
+
     @Test
     fun `the top bar keeps its bounds across loading, syncing and loaded at 1x`() {
         render(1f)

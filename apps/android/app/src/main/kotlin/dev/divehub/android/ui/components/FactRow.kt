@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +37,8 @@ private val FactLabelMaxShare = 0.6f
 private val FactLabelSlack = 0.5.dp
 private val FactIconSize = 16.dp
 private val FactIconGap = 4.dp
+private val SkeletonValueWidth = 56.dp
+private val SkeletonValueBar = 10.dp
 
 /**
  * A label–value line (components.md row 12, [ListRow]): the label in 14 sp regular and muted, the value in 14 sp
@@ -114,6 +117,22 @@ fun FactRow(
             }
         }
     }
+}
+
+/**
+ * A [FactRow] whose value is a grey bar (FAH-995): the real row with the real [label], so its height, label column and
+ * stacking at large text are the loaded row's. Decoration only.
+ */
+@Composable
+fun SkeletonFactRow(label: String, modifier: Modifier = Modifier, showTopDivider: Boolean = false) {
+    FactRow(
+        label = label,
+        value = "",
+        modifier = modifier,
+        showTopDivider = showTopDivider,
+        // The empty value text keeps the line height; the offset cancels the gap before it so the bar ends at the edge.
+        valueLeading = { SkeletonBar(Modifier.width(SkeletonValueWidth).offset(x = FactIconGap), height = SkeletonValueBar) },
+    )
 }
 
 @Composable
