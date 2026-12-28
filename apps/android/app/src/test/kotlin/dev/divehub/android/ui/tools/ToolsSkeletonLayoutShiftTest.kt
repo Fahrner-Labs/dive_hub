@@ -250,7 +250,7 @@ class ToolsSkeletonLayoutShiftTest {
     }
 
     @Test
-    fun `Add a guest keeps its place when one synced Diver arrives at 1x and 2x`() {
+    fun `Add a guest keeps its place when one synced Diver arrives at 1x`() {
         gasPlanControlsKept(1f, gasPlanLoaded(listOf(ownDiver)))
     }
 
