@@ -23,4 +23,16 @@ interface DiagnosticCapture {
         message: String? = null,
         context: Map<String, String> = emptyMap(),
     )
+
+    /**
+     * Write one entry to the navigation trail: a small ring of its own ([Diagnostics.TRAIL_CAP]) that error entries
+     * never share and that is always part of the export (FAH-1012). With [oncePerProcess] a repeat of the same [code]
+     * in this process is dropped. The default does nothing, for captures that keep no trail.
+     */
+    fun recordTrail(
+        code: String,
+        message: String,
+        context: Map<String, String> = emptyMap(),
+        oncePerProcess: Boolean = false,
+    ) = Unit
 }

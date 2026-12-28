@@ -68,6 +68,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -258,9 +259,11 @@ fun LogbookScreen(
                 title = stringResource(R.string.logbook_title),
                 titleModifier = Modifier.semantics { heading() },
                 actions = {
-                    if (chips.isNotEmpty()) {
-                        FilterAction(selectedCount = state.filters.size, onClick = { filtersOpen = true })
-                    }
+                    FilterAction(
+                        selectedCount = state.filters.size,
+                        enabled = chips.isNotEmpty(),
+                        onClick = { filtersOpen = true },
+                    )
                 },
             )
             Skeleton(
@@ -325,20 +328,24 @@ fun LogbookScreen(
 }
 
 @Composable
-private fun FilterAction(selectedCount: Int, onClick: () -> Unit) {
+private fun FilterAction(selectedCount: Int, enabled: Boolean, onClick: () -> Unit) {
     val label = if (selectedCount > 0) {
         stringResource(R.string.logbook_filters_selected, selectedCount)
     } else {
         stringResource(R.string.logbook_filters)
     }
-    val iconColor = MaterialTheme.colorScheme.onBackground
+    val reason = stringResource(R.string.logbook_filters_disabled)
+    val iconColor = if (enabled) MaterialTheme.colorScheme.onBackground else DiveHubColors.disabledFg
     val badgeBg = DiveHubColors.ink
     val badgeText = MaterialTheme.colorScheme.background
     Box(
         modifier = Modifier
             .size(FilterTarget)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = label },
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                contentDescription = label
+                if (!enabled) stateDescription = reason
+            },
         contentAlignment = Alignment.Center,
     ) {
         DiveHubIcon(

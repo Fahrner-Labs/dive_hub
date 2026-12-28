@@ -269,6 +269,8 @@ internal fun AppNavHost(
             }
         }
     }
+    // The stack restored before any tap, so a wrong one is visible in the export (FAH-1012).
+    LaunchedEffect(Unit) { diagnostics?.recordStartStack(navController.backStackNames()) }
     // The session state decides the top-level destination; Navigation only renders it (ADR 0079). A null destination
     // (loading, or the update gate) leaves the restored back stack alone.
     LaunchedEffect(destination) {
@@ -317,7 +319,12 @@ private fun MainShell(
                     onSelect = { tab ->
                         val before = navController.backStackNames()
                         navController.navigateToTab(tab, onLeaveDive)
-                        barTapLog?.recordBarTap(tab, before, navController.backStackNames())
+                        barTapLog?.recordBarTap(
+                            tab,
+                            before,
+                            navController.backStackNames(),
+                            landedOn = navController.currentDestination?.let(::tabOf),
+                        )
                     },
                     gearDueCount = gearDueCount,
                 )
@@ -334,14 +341,33 @@ private fun NavController.backStackNames(): List<String> = currentBackStack.valu
         ?.takeIf { it.endsWith("Route") && it != "MainRoute" }?.removeSuffix("Route")
 }
 
-/** One entry per bar tap with the stack before and after, so a wrong landing can be read from the export (FAH-989). */
-private fun DiagnosticCapture.recordBarTap(tab: AppTab, before: List<String>, after: List<String>) {
-    record(
-        level = DiagnosticLevel.WARN,
-        code = BAR_TAP_CODE,
-        message = "Bar tap ${tab.name}: ${before.joinToString(" > ")} -> ${after.joinToString(" > ")}",
-        context = mapOf("tab" to tab.name, "before" to before.joinToString(">"), "after" to after.joinToString(">")),
+/** Diagnostics code of the entry holding the back stack restored at app start (FAH-1012). */
+internal const val START_STACK_CODE = "nav.start_stack"
+
+/** Diagnostics code of a bar tap that landed somewhere unexpected, also written to the shared log (FAH-1012). */
+internal const val SUSPICIOUS_LANDING_CODE = "nav.suspicious_landing"
+
+internal fun DiagnosticCapture.recordStartStack(stack: List<String>) {
+    recordTrail(
+        code = START_STACK_CODE,
+        message = "Start stack: ${stack.joinToString(" > ")}",
+        context = mapOf("stack" to stack.joinToString(">")),
+        oncePerProcess = true,
     )
+}
+
+/**
+ * A bar tap goes to the navigation trail's own ring with the stack before and after (FAH-989, FAH-1012), so a routine
+ * tap never evicts an error entry. A tap that lands anywhere but the tab's root, or a Home tap that leaves more than
+ * Home on the stack, also goes to the shared log once.
+ */
+internal fun DiagnosticCapture.recordBarTap(tab: AppTab, before: List<String>, after: List<String>, landedOn: AppTab?) {
+    val message = "Bar tap ${tab.name}: ${before.joinToString(" > ")} -> ${after.joinToString(" > ")}"
+    val context = mapOf("tab" to tab.name, "before" to before.joinToString(">"), "after" to after.joinToString(">"))
+    recordTrail(code = BAR_TAP_CODE, message = message, context = context)
+    if (landedOn != tab || (tab == AppTab.Home && after != listOf("Home"))) {
+        record(DiagnosticLevel.WARN, SUSPICIOUS_LANDING_CODE, message, context)
+    }
 }
 
 /** The bottom bar's place for [destination], or null outside the top-level signed-in screens. */

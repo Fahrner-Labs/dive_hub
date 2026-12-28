@@ -9,6 +9,8 @@ import dev.divehub.shared.ErrorCodes
 import dev.divehub.shared.NoAnswerException
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
@@ -25,6 +27,7 @@ sealed interface ReportProblemResult {
  * The Android side of client diagnostics (ADR 0080 D1/D2): capture into the local buffer, export that buffer, ask
  * whether the instance allows uploads, and upload on an explicit user action. There is no automatic egress.
  */
+@OptIn(ExperimentalAtomicApi::class)
 class Diagnostics(
     private val buffer: DiagnosticsBuffer,
     private val client: ApiClient,
@@ -43,6 +46,30 @@ class Diagnostics(
         context: Map<String, String>,
     ) {
         capture(level, code, message, stack = null, context = context)
+    }
+
+    /** The trail and the codes already written once, swapped as one immutable value so writers never lock. */
+    private data class Trail(val entries: List<DiagnosticEntry> = emptyList(), val once: Set<String> = emptySet())
+
+    private val trail = AtomicReference(Trail())
+
+    override fun recordTrail(code: String, message: String, context: Map<String, String>, oncePerProcess: Boolean) {
+        val entry = DiagnosticEntry(
+            occurredAt = clock().toString(),
+            level = DiagnosticLevel.WARN,
+            code = code,
+            message = DiagnosticHygiene.redact(message),
+            context = DiagnosticHygiene.context(context),
+        )
+        while (true) {
+            val current = trail.load()
+            if (oncePerProcess && code in current.once) return
+            val next = Trail(
+                entries = (current.entries + entry).takeLast(TRAIL_CAP),
+                once = if (oncePerProcess) current.once + code else current.once,
+            )
+            if (trail.compareAndSet(current, next)) return
+        }
     }
 
     /** Record one entry locally. Best effort: a full or broken store must never break the app. */
@@ -71,9 +98,13 @@ class Diagnostics(
     override fun preview(limit: Int): List<DiagnosticEntry> = buffer.newest(limit)
 
     /** Every held entry as NDJSON, oldest first (the *Share local logs* accessor; T4 consumes it). */
-    override fun exportNdjson(): String = buffer.oldest().joinToString("") { entry ->
+    override fun exportNdjson(): String = mergedOldestFirst().joinToString("") { entry ->
         json.encodeToString(entry.toPayload()) + "\n"
     }
+
+    /** Shared ring and trail in one list by time; parsed, because `Instant.toString` drops trailing zeros. */
+    private fun mergedOldestFirst(): List<DiagnosticEntry> =
+        (buffer.oldest() + trail.load().entries).sortedBy { runCatching { Instant.parse(it.occurredAt) }.getOrNull() }
 
     /** Whether the instance's admin has enabled client diagnostics (ADR 0080 D1). Any failure reads as off. */
     override suspend fun instanceEnabled(): Boolean = try {
@@ -125,6 +156,9 @@ class Diagnostics(
     companion object {
         /** The ingest contract's per-upload cap (ADR 0080 D2). */
         const val MAX_UPLOAD: Int = 50
+
+        /** The navigation trail's own cap (FAH-1012), apart from the shared ring's 200. */
+        const val TRAIL_CAP: Int = 20
         const val CLIENT_NAME: String = "android"
 
         const val STATUS_PATH: String = "/api/client-diagnostics/status"

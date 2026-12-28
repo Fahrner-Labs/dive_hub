@@ -195,6 +195,33 @@ class SettingsScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `sync now while syncing in German at 320 dp and 200 percent`() {
+        render(darkTheme = false, syncing = true)
+
+        compose.onNodeWithText("Wird synchronisiert …").assertIsDisplayed()
+        capture("settings_syncing_de_narrow_2x.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `sync now offline in German at 320 dp and 200 percent`() {
+        render(darkTheme = false, connected = false, offline = true)
+
+        compose.onNodeWithText("Benötigt eine Verbindung.").assertIsDisplayed()
+        capture("settings_offline_de_narrow_2x.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `sync now before the first sync in German at 320 dp and 200 percent`() {
+        render(darkTheme = false, connected = false, syncedAt = null)
+
+        compose.onNodeWithText("Benötigt eine Verbindung.").assertIsDisplayed()
+        capture("settings_never_de_narrow_2x.png")
+    }
+
+    @Test
     fun `long instance, name and email wrap in settings`() {
         render(
             darkTheme = false,

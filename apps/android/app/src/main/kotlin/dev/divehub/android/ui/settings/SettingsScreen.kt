@@ -42,9 +42,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -197,31 +199,33 @@ fun SettingsScreen(
                 ) {
                     ConnectionStatus(connected = state.connected, offline = state.offline, syncedAt = state.syncedAt)
                 }
+                val lastSynced = lastSyncedLine(state.syncedAt)
+                val needsConnection = stringResource(R.string.settings_sync_needs)
+                val syncing = stringResource(R.string.settings_syncing)
                 SettingsRow(
                     icon = R.drawable.ic_refresh_cw,
                     title = stringResource(R.string.settings_sync_now),
+                    modifier = Modifier.testTag("settings_sync_now"),
                     onClick = onSyncNow,
                     enabled = !state.syncing && !offlineOrNever,
                     dimmed = offlineOrNever,
-                    disabledReason = if (offlineOrNever) stringResource(R.string.settings_sync_needs) else null,
                     showChevron = false,
                     showTopDivider = true,
                 ) {
-                    if (state.syncing) {
-                        val syncing = stringResource(R.string.settings_syncing)
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(StatusGap),
-                        ) {
-                            KitSpinner(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                contentDescription = syncing,
-                            )
-                            Text(
-                                syncing,
-                                style = DiveHubText.meta,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                    // FAH-998: every state fills the same second line; the row is as tall as the longest of them.
+                    val line: @Composable (String, Boolean) -> Unit = { text, spinner ->
+                        SyncNowLine(text, spinner)
+                    }
+                    Box {
+                        // The never-synced state sizes itself on a sample time, the longest line it could become.
+                        val longest = lastSyncedLine(state.syncedAt ?: SampleSyncTime)
+                        listOf(longest to false, lastSynced to false, needsConnection to false, syncing to true).forEach { (text, spinner) ->
+                            Box(Modifier.alpha(0f).clearAndSetSemantics {}) { line(text, spinner) }
+                        }
+                        when {
+                            state.syncing -> line(syncing, true)
+                            offlineOrNever -> line(needsConnection, false)
+                            else -> line(lastSynced, false)
                         }
                     }
                 }
@@ -372,6 +376,32 @@ private fun SettingsGroup(@StringRes title: Int, content: @Composable ColumnScop
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     SettingsTile(content = content)
+}
+
+private const val SampleSyncTime = "2026-12-28T12:00:00Z"
+
+@Composable
+private fun SyncNowLine(text: String, spinner: Boolean) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(StatusGap),
+    ) {
+        if (spinner) {
+            KitSpinner(color = MaterialTheme.colorScheme.onSurfaceVariant, contentDescription = text)
+        }
+        Text(text, style = DiveHubText.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** The Sync now row's idle second line (FAH-998): when the last sync ended, or that none has. */
+@Composable
+private fun lastSyncedLine(syncedAt: String?): String {
+    if (syncedAt == null) return stringResource(R.string.settings_sync_never)
+    val locale = LocalContext.current.resources.configuration.locales[0] ?: Locale.getDefault()
+    return stringResource(
+        R.string.settings_sync_last,
+        formatSyncTime(syncedAt, locale, stringResource(R.string.sync_date_pattern)),
+    )
 }
 
 /**

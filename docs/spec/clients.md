@@ -73,7 +73,7 @@ keeps clients consistent. Paths in *Web:* are under `apps/web/src`.
 - **Must not send positions anywhere by itself.** "Open in maps" is a plain link the User follows. A map with
   tiles needs its own ADR first (tile source, privacy).
 - **Client diagnostics stay on the device until the User sends them.** Keep a small local error ring buffer
-  (web: localStorage, 50 entries / 64 KiB; Android: 200 entries) at all times, but upload only when the User presses
+  (web: localStorage, 50 entries / 64 KiB; Android: 200 entries, plus a separate in-memory navigation trail of the last 20 bottom-bar taps and the start-up back stack by route name, never ids, which *Share local logs* always includes and which is lost on process death) at all times, but upload only when the User presses
   *Report a problem*, and only when `GET /api/client-diagnostics/status` says `enabled`. `POST
   /api/client-diagnostics` carries `{ client: { name: 'web' | 'android', version }, capturedAt, entries }`, where each
   entry is `{ occurredAt, level: 'error' | 'warn', code?, clientVersion?, message, stack?, context? }` and the buffer

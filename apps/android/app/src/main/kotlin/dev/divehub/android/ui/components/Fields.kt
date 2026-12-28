@@ -47,7 +47,9 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
@@ -163,6 +165,7 @@ fun NumberField(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     loading: Boolean = false,
     skeletonWidth: Dp = DefaultSkeletonWidth,
+    reserveMessage: String? = null,
 ) {
     val unitColor = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else DiveHubColors.disabledFg
     KitField(
@@ -179,6 +182,7 @@ fun NumberField(
         interactionSource = interactionSource,
         loading = loading,
         skeletonWidth = skeletonWidth,
+        reserveMessage = reserveMessage,
         trailing = if (unit.isNotEmpty()) {
             { Text(unit, style = FieldSuffixStyle, color = unitColor) }
         } else {
@@ -554,6 +558,7 @@ private fun KitField(
     minHeight: Dp = FieldMinHeight,
     skeletonWidth: Dp = DefaultSkeletonWidth,
     placeholderAutoSize: Boolean = false,
+    reserveMessage: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val accent = colors.primary
@@ -683,7 +688,22 @@ private fun KitField(
             },
         )
         }
-        if (error != null) {
+        if (reserveMessage != null) {
+            // FAH-997: the message line is always there, as tall as [reserveMessage] set as an error, so showing or
+            // clearing the error moves nothing below the field. The hidden copy only sizes the line.
+            Spacer(Modifier.height(FieldMessageGap))
+            Box {
+                FieldError(
+                    reserveMessage,
+                    modifier = Modifier.alpha(0f).clearAndSetSemantics { },
+                )
+                if (error != null && showErrorText) {
+                    FieldError(error, color = errorColor)
+                } else if (error == null && supporting != null) {
+                    Text(supporting, style = DiveHubText.meta, color = muted)
+                }
+            }
+        } else if (error != null) {
             if (showErrorText) {
                 Spacer(Modifier.height(FieldMessageGap))
                 FieldError(error, color = errorColor)
