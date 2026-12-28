@@ -36,6 +36,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerColors
 import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.HorizontalDivider
+import dev.divehub.android.ui.components.DialogMargin
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -71,6 +75,10 @@ import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -1420,15 +1428,25 @@ private fun DateDialog(
     onSet: (LocalDateTime) -> Unit,
 ) {
     val context = LocalContext.current
+    // Below this width the calendar would shrink under 90 % of its natural size (cells under about 43 dp): the dialog
+    // then opens in the picker's text input instead.
+    val dialogWidth = LocalConfiguration.current.screenWidthDp.dp - DialogMargin * 2
+    val calendarFits = dialogWidth >= DatePickerNaturalWidth * DatePickerMinScale
     val picker = rememberDatePickerState(
         initialSelectedDateMillis = local.toInstant(TimeZone.UTC).toEpochMilliseconds(),
+        initialDisplayMode = if (calendarFits) DisplayMode.Picker else DisplayMode.Input,
     )
+    // The saved picker state keeps its mode across a configuration change, so follow the width while the dialog is open.
+    LaunchedEffect(calendarFits) {
+        picker.displayMode = if (calendarFits) DisplayMode.Picker else DisplayMode.Input
+    }
     val selectedMillis = picker.selectedDateMillis ?: local.toInstant(TimeZone.UTC).toEpochMilliseconds()
     Dialog(
         title = stringResource(R.string.dive_edit_date),
         onDismissRequest = onDismiss,
         dismissText = stringResource(R.string.dive_edit_cancel),
         confirmText = stringResource(R.string.dive_edit_set),
+        fullBleedContent = true,
         onConfirm = {
             picker.selectedDateMillis?.let { millis ->
                 onSet(pickedDate(millis, local))
@@ -1436,20 +1454,58 @@ private fun DateDialog(
             onDismiss()
         },
     ) {
+        // The headline is drawn here, not by the picker: the picker is full bleed (and scaled), so its own headline
+        // would not sit on the dialog's text edge.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(DatePickerHeadlineHeight)
+                .padding(horizontal = Spacing.s5, vertical = Spacing.s2),
+            contentAlignment = Alignment.BottomStart,
+        ) {
+            Text(
+                dateHeadline(selectedMillis, context),
+                style = SheetTitleStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        HorizontalDivider(Modifier.padding(horizontal = Spacing.s5), color = MaterialTheme.colorScheme.outlineVariant)
         DatePicker(
             state = picker,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = if (picker.displayMode == DisplayMode.Picker) {
+                Modifier.fitToWidth(DatePickerNaturalWidth)
+            } else {
+                Modifier.fillMaxWidth()
+            },
             colors = kitDatePickerColors(),
             title = null,
-            headline = {
-                Text(
-                    dateHeadline(selectedMillis, context),
-                    style = SheetTitleStyle,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            },
+            headline = null,
             showModeToggle = false,
         )
+    }
+}
+
+/**
+ * Material's DatePicker lays its calendar out for a fixed 360 dp container (seven 48 dp day cells plus 12 dp at each
+ * side) and does not adapt to less width: in a narrower dialog the last weekday columns are squeezed or cut off. So it
+ * is measured at its natural width, centred, and scaled down evenly to the width the dialog gives it (the full
+ * dialog width: the dialog is [fullBleedContent][dev.divehub.android.ui.components.Dialog]).
+ */
+private val DatePickerNaturalWidth = 360.dp
+private const val DatePickerMinScale = 0.9f
+private val DatePickerHeadlineHeight = 52.dp
+
+private fun Modifier.fitToWidth(naturalWidth: Dp): Modifier = layout { measurable, constraints ->
+    val natural = naturalWidth.roundToPx()
+    val scale = minOf(1f, constraints.maxWidth / natural.toFloat())
+    val placeable = measurable.measure(Constraints.fixedWidth(natural))
+    val scaled = (natural * scale).roundToInt()
+    layout(constraints.maxWidth, (placeable.height * scale).roundToInt()) {
+        placeable.placeWithLayer((constraints.maxWidth - scaled) / 2, 0) {
+            scaleX = scale
+            scaleY = scale
+            transformOrigin = TransformOrigin(0f, 0f)
+        }
     }
 }
 

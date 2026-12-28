@@ -13,7 +13,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import android.content.res.Configuration
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -886,9 +891,88 @@ class DiveEditScreenshotTest {
 
         openDatePicker(label = "Datum")
 
-        compose.onNodeWithText("Datum").assertExists()
+        compose.onAllNodesWithText("Datum").onFirst().assertExists()
         compose.onNodeWithText("Übernehmen").assertExists()
         capture("dive_edit_date_de_narrow_2x.png")
+    }
+
+    @Test
+    fun `the date dialog spaces all seven weekday columns evenly`() {
+        render(state(draft = DiveEditDraft.of(dive())))
+
+        openDatePicker()
+
+        assertEvenWeekdayPitch()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h891dp-xxhdpi")
+    fun `the date dialog keeps even columns on a 360 dp screen`() {
+        render(state(draft = DiveEditDraft.of(dive())))
+
+        openDatePicker()
+
+        assertEvenWeekdayPitch()
+        capture("dive_edit_date_360.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `the date dialog switches to text input when the calendar would shrink too far`() {
+        render(state(draft = DiveEditDraft.of(dive())), fontScale = 2f)
+
+        openDatePicker(label = "Datum")
+
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).assertCountEquals(0)
+        compose.onNode(hasSetTextAction() and hasText("Datum")).assertExists()
+    }
+
+    @Test
+    fun `the date dialog follows the window width when it changes while open`() {
+        var widthDp by mutableStateOf(411)
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                val configuration = Configuration(LocalConfiguration.current).apply { screenWidthDp = widthDp }
+                CompositionLocalProvider(LocalConfiguration provides configuration) {
+                    DiveEditScreen(
+                        state = state(draft = DiveEditDraft.of(dive())),
+                        units = "metric",
+                        onBack = {},
+                        onEdit = {},
+                        onSave = {},
+                        onRetry = {},
+                        onSearchParticipants = {},
+                        onResetParticipantSearch = {},
+                    )
+                }
+            }
+        }
+        val days = SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)
+
+        openDatePicker()
+        compose.onAllNodes(days).assertCountEquals(30)
+
+        widthDp = 320
+        compose.waitForIdle()
+        compose.onAllNodes(days).assertCountEquals(0)
+        compose.onNode(hasSetTextAction() and hasText("Date")).assertExists()
+
+        widthDp = 411
+        compose.waitForIdle()
+        compose.onAllNodes(days).assertCountEquals(30)
+    }
+
+    // April 2026: the second row is a full week, from the 5th (weeks start on Sunday) or the 6th (Monday, German).
+    // Every day cell carries the Selected state, so the list index is the day of the month minus one.
+    private fun assertEvenWeekdayPitch(firstDay: Int = 5) {
+        val days = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected))
+        val centres = (firstDay - 1..firstDay + 5).map { index ->
+            val bounds = days[index].getUnclippedBoundsInRoot()
+            (bounds.left + bounds.right).value / 2f
+        }
+        val pitches = centres.zipWithNext { a, b -> b - a }
+        val spread = pitches.max() - pitches.min()
+        assertTrue("column pitches differ: $pitches", spread < 1f)
     }
 
     @Test

@@ -256,7 +256,7 @@ for offline and failed search, skeleton rows after 150 ms while searching, no-ma
 that apply and close. The **site picker** (A-14c) is a kit `BottomSheet` with a `SearchField`, radio rows starting with
 "No dive site" and the country/water-body meta the store carries, and no-match with "Clear the search". The **date dialog**
 (A-14d) is the kit `Dialog` with the Material `DatePicker` calendar grid themed by kit tokens (no clock dial, no
-`DatePickerDialog` chrome); the **time dialog** has two 96 × 72 dp keyboard fields for hour and minute (each reserving
+`DatePickerDialog` chrome); the calendar uses the dialog's full width (`Dialog(fullBleedContent = true)`, the dialog draws the headline and divider on its text edge) and is scaled evenly from its fixed 360 dp layout when the dialog is narrower; below 90 % of that width (screens under about 352 dp) the dialog opens in the picker's text input instead, and there is no mode toggle (FAH-1000, owner-approved; day cells between 43 and 48 dp on 352 to 388 dp screens are an accepted exception to the 48 dp target); the **time dialog** has two 96 × 72 dp keyboard fields for hour and minute (each reserving
 4 dp around its focus ring so the ring is never clipped), the inline field error (with icon) as the disabled Set's
 reason text, and the 24-hour note when valid. The **leave dialog** (A-14e) is the kit `Dialog` with quiet "Keep
 editing" and danger "Discard"; the kit action row now stacks both full width with centred labels when they do not fit
