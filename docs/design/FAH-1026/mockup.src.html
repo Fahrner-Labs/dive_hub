@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gas plan: picker row while synced Divers load (FAH-1026)</title>
+<!--
+  Source of the FAH-1026 mockup. build.mjs inlines Poppins (double click opens mockup.html).
+  URL: ?screen=gasplan|shift &state= &theme=dark|light &lang=en|de &variant=held|wrap|held-2x &device=android|compact &squint=1 &bare=1
+-->
+<style>
+/*FONTS*/
+/* ===== TOKENS: values of docs/design/FAH-959 (K0 kit sheet, owner-approved). Dark first. ===== */
+:root[data-theme=dark]{
+  --font:Poppins,system-ui,sans-serif;
+  --accent:#5eaee0; --on-accent:#08141d; --info:#aebdc9; --info-bg:#252f38; --warn:#f2b44a; --warn-bg:#3a2b10;
+  --danger:#ff8a97; --danger-bg:#3d151c; --border-strong:#7d8e9c; --bg:#12171b; --card:#1b2229; --text:#eaeff2; --muted:#9aa8b3; --line:#2a333b;
+  --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 28px rgba(0,0,0,.4); --skeleton:#2c363f;
+  --dis-bg:#242c33; --dis-fg:#9aa8b3; --press:rgba(255,255,255,.12); --focus:#5eaee0;
+}
+:root[data-theme=light]{
+  --font:Poppins,system-ui,sans-serif;
+  --accent:#1b6fa8; --on-accent:#fff; --info:#3f5a70; --info-bg:#eaeff3; --warn:#8a5300; --warn-bg:#fff1d6;
+  --danger:#b3122b; --danger-bg:#fdeaed; --border-strong:#6e8497; --bg:#f2f4f6; --card:#fff; --text:#141a1f; --muted:#5d6b76; --line:#e3e8ec;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.07); --skeleton:#e3e8ec;
+  --dis-bg:#e9edf0; --dis-fg:#5d6b76; --press:rgba(0,0,0,.10); --focus:#1f78b4;
+}
+/* ===== Shell (from the template) ===== */
+*{box-sizing:border-box} html,body{margin:0}
+body{font:15px/1.4 var(--font);background:#0000;color:var(--text)}
+html:not(.bare) body{background:#888 linear-gradient(45deg,#8a8a8a 25%,#0000 25% 75%,#8a8a8a 75%) 0 0/24px 24px;min-height:100vh}
+#bar{position:sticky;top:0;z-index:9;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;background:#1d1d1f;color:#f2f2f2;font:13px/1.2 system-ui,sans-serif}
+#bar label{display:flex;gap:4px;align-items:center} #bar select{font:inherit}
+#bar .note{margin-left:auto;background:#ffd54a;color:#222;padding:2px 8px;border-radius:4px;font-weight:600}
+#stage{padding:24px;display:flex;flex-direction:column;align-items:center;gap:8px}
+#frame{background:var(--bg);color:var(--text);container:frame/inline-size;overflow:auto;position:relative;display:flex;flex-direction:column;box-shadow:0 2px 24px #0006;border-radius:12px}
+#frame>*{flex:1 0 auto}
+#caption{font:12px system-ui,sans-serif;color:#111;background:#fffc;padding:2px 8px;border-radius:4px}
+html.bare #bar,html.bare #caption{display:none} html.bare #stage{padding:0}
+html.bare #frame{box-shadow:none;border-radius:0;height:auto!important;min-height:100vh;overflow:visible}
+html.squint #frame{filter:blur(6px)}
+[data-pointer=coarse] :is(button,a,select,input,[role=button],[role=tab],[role=checkbox]):not([data-target-exempt]){min-height:48px;min-width:48px}
+.sk{display:inline-block;height:.9em;border-radius:6px;background:var(--skeleton);vertical-align:middle;animation:sk 1.6s ease-in-out infinite}
+@keyframes sk{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+svg{fill:none;stroke:currentColor;stroke-width:2px;stroke-linecap:round;stroke-linejoin:round}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* ===== SCREEN CSS: Gas plan, 1 dp = 1 px, --s = font scale ===== */
+.host{display:flex;flex-direction:column;min-height:100%;--s:1;font:400 calc(14px*var(--s))/1.4 var(--font)}
+.hrow{min-height:56px;display:flex;align-items:center;padding:0 14px}
+.hrow h1{margin:0;font:500 calc(20px*var(--s))/1.3 var(--font)}
+.body{flex:1;padding:4px 14px 20px;display:flex;flex-direction:column;gap:12px}
+.tile{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:12px}
+.ttl{font:500 calc(16px*var(--s))/1.3 var(--font);margin:0}
+.lead{color:var(--muted);font-size:calc(13px*var(--s));line-height:1.4;margin:0}
+.lbl{font:500 calc(13px*var(--s))/1.3 var(--font);color:var(--muted)}
+.fld{display:flex;flex-direction:column;gap:4px}
+.inp{min-height:56px;border:1px solid var(--border-strong);border-radius:12px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;color:var(--text)}
+.inp small{color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.inset{background:var(--bg);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.omit{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;color:var(--muted);font-size:calc(12px*var(--s))}
+.notice{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;border:1px solid var(--info);background:var(--info-bg);font-size:calc(13px*var(--s))}
+.notice svg{flex:none;width:20px;height:20px;color:var(--info)} .notice b{font-weight:500}
+.notice.danger{border-color:var(--danger);background:var(--danger-bg)} .notice.danger svg{color:var(--danger)}
+.btn{min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;border:1px solid var(--border-strong);background:transparent;color:var(--text);font:500 calc(14px*var(--s))/1 var(--font);width:100%}
+.btn svg{width:18px;height:18px}
+.chip{flex:none;min-height:48px;min-width:48px;display:inline-flex;align-items:center;gap:6px;padding:0 16px;border-radius:999px;border:1px solid var(--border-strong);background:var(--card);color:var(--muted);font:500 calc(14px*var(--s))/1 var(--font);white-space:nowrap}
+.chip.on{border-color:var(--accent);color:var(--accent)} .chip svg{width:16px;height:16px}
+.chip.off{background:var(--dis-bg);color:var(--dis-fg);border-color:transparent}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+/* Picker slot: hint, then one chip row. 'held' = one line, scrolls sideways, 4 dp above and below for the focus ring. */
+.slot{display:flex;flex-direction:column;gap:8px}
+.slot.held .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:4px 0;margin:0;min-height:56px;align-items:center}
+.slot.held .chips.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),#0000);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),#0000)}
+.slot.held .row-quiet{height:56px;display:block;line-height:56px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:calc(13px*var(--s))}
+.sk-chip{flex:none;height:48px;border-radius:999px;background:var(--skeleton);animation:sk 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.sk-chip{animation:none}}
+.ans{display:flex;flex-direction:column;gap:6px}
+.big{font:600 calc(26px*var(--s))/1.2 var(--font);font-variant-numeric:tabular-nums}
+.ruler{position:absolute;left:0;right:0;border-top:1px dashed #e0457b;z-index:5;pointer-events:none}
+.ruler i{position:absolute;right:4px;top:-16px;font:10px system-ui;color:#e0457b;font-style:normal}
+.cmp{display:flex;gap:12px;align-items:flex-start;padding:12px;background:#d8d8d8;color:#111;font:12px system-ui}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="stage"><div id="frame"></div><div id="caption"></div></div>
+<script>
+/* ===== MOCK ===== */
+const MOCK={
+  ticket:'FAH-1026',
+  sampleNote:'Sample data, invented',
+  devices:['android','compact'],
+  themes:['dark','light'], langs:['en','de'], longestLang:'de',
+  states:['default','loading','one','many','none','error'],
+  screenStates:{gasplan:['default','loading','one','many','none','error'],shift:['default']},
+  stateSources:{
+    default:'exists: GasPlanScreen.kt PlanInputsTile (four synced Divers; the row is new)',
+    loading:'new',
+    one:'exists: GasPlanScreen.kt PlanInputsTile (one synced Diver; the row is new)',
+    many:'new',
+    none:'exists: GasPlanScreen.kt (FAH-1004 notice); the held row is new',
+    error:'exists: GasPlanScreen.kt storeError; the held row is new'},
+  kit:{'.chip':{'min-height':'48px'},'.btn':{'min-height':'48px'},'.inp':{'min-height':'56px'}},
+  kitChanges:{},
+  variants:['held','wrap','held-2x'],
+  pairs:[['--text','--card','text'],['--muted','--card','text'],['--accent','--card','text'],['--dis-fg','--dis-bg','text'],
+    ['--text','--info-bg','text'],['--info','--info-bg','non-text'],['--text','--danger-bg','text'],['--danger','--danger-bg','non-text'],
+    ['--border-strong','--card','non-text'],['--muted','--bg','text']],
+  strings:{
+    en:{title:'Gas plan',notice:'Planning aid, not a dive computer.',inTitle:'Plan inputs',lead:'Plan the gas of one or more levels for yourself or a group. The plan follows the Diver who runs out of margin first.',
+        omit:'Mix, gas rule and levels: unchanged',divers:'Divers',diver1:'Diver 1',name:'Name',pick:'From your synced Divers:',logb:n=>n+' (logbook)',
+        noneRow:'No synced Divers yet.',errRow:'Synced Divers could not be read.',
+        guest:'Add a guest',noneT:'No Divers are synced on this device yet.',noneB:'Add a guest with their cylinder and gas use, or sync your logbook.',
+        desc:'Descent rate (m/min)',asc:'Ascent rate (m/min)',settings:'Settings',water:'Water',fresh:'Fresh',salt:'Salt',en:'EN 13319',alt:'Altitude',ppo2:'ppO2 contingency',
+        answer:'Gas needed',errT:'The local logbook could not be read.',errB:'Try again. What you typed is kept.',retry:'Try again',loading:'Loading',
+        cmpT:'Same frame, loading and loaded: the pink line is the top of "Descent rate" in both.'},
+    de:{title:'Gasplanung',notice:'Planungshilfe, kein Tauchcomputer.',inTitle:'Plan-Eingaben',lead:'Plane das Gas für eine oder mehrere Tiefen, allein oder als Gruppe. Der Plan folgt der Person, der zuerst die Reserve ausgeht.',
+        omit:'Mix, Gasregel und Tiefen: unverändert',divers:'Personen',diver1:'Person 1',name:'Name',pick:'Aus deinen synchronisierten Personen:',logb:n=>n+' (Logbuch)',
+        noneRow:'Noch keine synchronisierten Personen.',errRow:'Synchronisierte Personen nicht lesbar.',
+        guest:'Gast hinzufügen',noneT:'Auf diesem Gerät sind noch keine Personen synchronisiert.',noneB:'Füge einen Gast mit Flasche und AMV hinzu oder synchronisiere dein Logbuch.',
+        desc:'Abstiegsrate (m/min)',asc:'Aufstiegsrate (m/min)',settings:'Einstellungen',water:'Wasser',fresh:'Süß',salt:'Salz',en:'EN 13319',alt:'Höhe',ppo2:'ppO2-Reserve',
+        answer:'Benötigtes Gas',errT:'Das lokale Logbuch konnte nicht gelesen werden.',errB:'Versuche es erneut. Deine Eingaben bleiben erhalten.',retry:'Erneut versuchen',loading:'Wird geladen',
+        cmpT:'Gleicher Rahmen, laden und geladen: die rosa Linie ist die Oberkante von "Abstiegsrate" in beiden.'}
+  },
+  screens:{
+    gasplan(v){return gas(v)},
+    shift(v){
+      const a=gas({...v,state:'loading',noCap:1}), b=gas({...v,state:'default',noCap:1});
+      return `<div class="cmp" data-pair="1"><div style="width:${v.w}px">${a}</div><div style="width:${v.w}px">${b}</div></div>`;
+    }
+  }
+};
+const NAMES=['Anna','Marc (logbook)','Sofia Keller (logbook)','Jonas','Mira','Tobias (logbook)','Lena','Paul','Eva (logbook)','Noah','Ida','Karl'];
+const ICON={plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="M20 6 9 17l-5-5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',danger:'<path d="M8.5 3h7L21 8.5v7L15.5 21h-7L3 15.5v-7z"/><path d="M12 8v5M12 16h.01"/>',back:'<path d="m15 18-6-6 6-6"/>'};
+const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+function chipsFor(v,names){
+  return names.map((n,i)=>{const added=i===0; const txt=/\(logbook\)/.test(n)?v.t.logb(n.replace(' (logbook)','')):n;
+    return `<button class="chip ${added?'on':''}" role="checkbox" aria-checked="${added}">${added?ic('check'):''}${txt}</button>`}).join('');
+}
+function slot(v){
+  const t=v.t, held=v.variant!=='wrap', st=v.state;
+  const hint=`<p class="lead">${t.pick}</p>`;
+  let row;
+  if(st==='loading') row=`<div class="chips" aria-hidden="true">${[88,112,96].map(w=>`<span class="sk-chip" style="width:${w*(v.s)}px"></span>`).join('')}</div>`;
+  else if(st==='none') row=held?`<div class="row-quiet">${t.noneRow}</div>`:'';
+  else if(st==='error') row=held?`<div class="row-quiet">${t.errRow}</div>`:'';
+  else { const names=st==='one'?NAMES.slice(0,1):st==='many'?NAMES:NAMES.slice(0,4);
+    row=`<div class="chips ${held&&names.length>3?'more':''}">${chipsFor(v,names)}</div>`; }
+  // 'wrap' (alternative B) has no slot in none and error: that is the shift it shows.
+  if(!held&&(st==='none'||st==='error')) return '';
+  return `<div class="slot ${held?'held':'wrap'}" data-anchor="slot" ${st==='loading'?'aria-busy="true"':''}>${hint}${st==='loading'?`<span class="vh">${t.loading}</span>`:''}${row}</div>`;
+}
+function gas(v){
+  const t=v.t, st=v.state, s=v.variant==='held-2x'?2:1; v={...v,s};
+  const ld=st==='loading';
+  const noticeNone=st==='none'?`<div class="notice" data-anchor="none" role="status">${ic('info')}<div><b>${t.noneT}</b><div>${t.noneB}</div></div></div>`:'';
+  const ans=ld?`<div class="tile" aria-busy="true"><span class="vh">${t.loading}</span><div class="lbl">${t.answer}</div><span class="sk" style="width:9ch;height:1.3em"></span></div>`
+    :st==='error'?`<div class="notice danger" role="alert">${ic('danger')}<div><b>${t.errT}</b><div>${t.errB}</div><div style="margin-top:6px"><b>${t.retry}</b></div></div></div>`
+    :`<div class="tile ans"><div class="lbl">${t.answer}</div><div class="big">168 bar</div><div class="lead">${v.t.title}: sample</div></div>`;
+  return `<div class="host" style="--s:${s}">
+  ${v.noCap?'':''}
+  <div class="hrow"><h1>${t.title}</h1></div>
+  <div class="body">
+    <div class="notice">${ic('info')}<div>${t.notice}</div></div>
+    <div class="tile">
+      <h2 class="ttl">${t.inTitle}</h2><p class="lead">${t.lead}</p>
+      <div class="omit">${t.omit}</div>
+      <div class="lbl">${t.divers}</div>
+      <div class="inset"><div class="lbl">${t.diver1}</div><div class="fld"><span class="lbl">${t.name}</span><div class="inp">Anna</div></div></div>
+      ${slot(v)}
+      <button class="btn" data-anchor="guest">${ic('plus')}${t.guest}</button>
+      ${noticeNone}
+      <div class="two" data-anchor="rates"><div class="fld"><span class="lbl">${t.desc}</span><div class="inp"><small>18</small></div></div>
+        <div class="fld"><span class="lbl">${t.asc}</span><div class="inp"><small>9</small></div></div></div>
+      <div class="lbl">${t.settings}</div>
+      <div class="fld" data-anchor="water"><span class="lbl">${t.water}</span><div class="chips"><button class="chip on" role="checkbox" aria-checked="true">${ic('check')}${t.fresh}</button><button class="chip" role="checkbox" aria-checked="false">${t.salt}</button><button class="chip" role="checkbox" aria-checked="false">${t.en}</button></div></div>
+      <div class="fld" data-anchor="alt"><span class="lbl">${t.alt}</span><div class="inp">0<small>m</small></div></div>
+      <div class="fld"><span class="lbl">${t.ppo2}</span><div class="inp">1.4<small>bar</small></div></div>
+    </div>
+    ${ans}
+  </div></div>`;
+}
+const DEVICES={android:[412,915,'coarse'],compact:[320,720,'coarse']};
+const q=new URLSearchParams(location.search);
+const S={screen:q.get('screen')||'gasplan',device:q.get('device')||MOCK.devices[0],theme:q.get('theme')||MOCK.themes[0],
+  lang:q.get('lang')||MOCK.langs[0],state:q.get('state')||'default',variant:q.get('variant')||MOCK.variants[0],squint:q.get('squint')==='1'};
+if(q.get('bare')==='1')document.documentElement.classList.add('bare');
+function draw(){
+  const de=document.documentElement, f=document.getElementById('frame'), [w,h,pointer]=DEVICES[S.device];
+  de.dataset.theme=S.theme; de.lang=S.lang; de.classList.toggle('squint',S.squint);
+  Object.assign(f.style,{width:(S.screen==='shift'?w*2+36:w)+'px',height:h+'px'}); f.dataset.device=S.device; f.dataset.pointer=pointer;
+  f.innerHTML=MOCK.screens[S.screen]({...S,w,t:MOCK.strings[S.lang]});
+  document.getElementById('caption').textContent=[MOCK.sampleNote,MOCK.ticket,S.screen,S.device,S.theme,S.lang,S.state,S.variant].join(' · ');
+  try{history.replaceState(null,'','?'+new URLSearchParams({...S,squint:S.squint?'1':'0'}))}catch(e){}
+}
+function stateSel(){
+  const src=s=>(MOCK.stateSources||{})[s]||'source missing';
+  return `<label>state <select data-k="state">${(MOCK.screenStates[S.screen]||MOCK.states).map(o=>{const why=src(o), off=why.startsWith('unreachable');
+    return `<option value="${o}" title="${why}" ${off?'disabled':''} ${o===S.state?'selected':''}>${o} (${why.split(':')[0]})</option>`}).join('')}</select></label>`;
+}
+function bar(){
+  const sel=(k,opts)=>`<label>${k} <select data-k="${k}">${opts.map(o=>`<option ${o===S[k]?'selected':''}>${o}</option>`).join('')}</select></label>`;
+  const b=document.getElementById('bar');
+  b.innerHTML=sel('screen',Object.keys(MOCK.screens))+sel('device',MOCK.devices)+sel('theme',MOCK.themes)+sel('lang',MOCK.langs)
+    +stateSel()+sel('variant',MOCK.variants)+`<label><input type="checkbox" data-k="squint" ${S.squint?'checked':''}> squint</label><span class="note">${MOCK.sampleNote}</span>`;
+  b.onchange=e=>{const k=e.target.dataset.k; S[k]=k==='squint'?e.target.checked:e.target.value; draw()};
+}
+window.MOCK=MOCK; window.DEVICES=DEVICES;
+bar(); draw();
+</script>
+</body>
+</html>
