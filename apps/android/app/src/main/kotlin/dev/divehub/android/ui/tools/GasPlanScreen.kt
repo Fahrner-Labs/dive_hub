@@ -29,6 +29,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -56,7 +60,9 @@ import dev.divehub.android.ui.components.noticeIconSize
 import dev.divehub.android.ui.components.NumberField as KitNumberField
 import dev.divehub.android.ui.components.Radius
 import dev.divehub.android.ui.components.Skeleton
-import dev.divehub.android.ui.components.SkeletonBar
+import dev.divehub.android.ui.components.SkeletonFactRow
+import dev.divehub.android.ui.components.SkeletonTextBlock
+import dev.divehub.android.ui.components.SkeletonTextLine
 import dev.divehub.android.ui.components.TextField as KitTextField
 import dev.divehub.android.ui.components.Tile
 import dev.divehub.android.ui.components.TileTitleStyle
@@ -82,11 +88,13 @@ import dev.divehub.shared.tools.depthIn
 import java.util.Locale
 import kotlin.math.floor
 
+/** The answer region of the gas plan; its skeleton and its loaded form share the tag so a test compares their bounds. */
+internal const val GasPlanAnswerTag = "tools-plan-answer"
+
 private val ToolGutter = 14.dp
 private val ToolGap = 14.dp
 private val ToolBottom = 24.dp
 private val GridMinColumn = 130.dp
-private val SkeletonTitleHeight = 20.dp
 private val FactIconSize = 16.dp
 
 private val FieldLabelStyle: TextStyle = DiveHubText.label.copy(fontSize = 13.sp, lineHeight = 17.sp)
@@ -179,7 +187,7 @@ fun GasPlanScreen(
             )
             Skeleton(
                 loading = state.loading,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag(GasPlanAnswerTag),
                 skeleton = { PlanLoadingTile() },
                 content = {
                     Column(verticalArrangement = Arrangement.spacedBy(ToolGap)) {
@@ -299,13 +307,6 @@ private fun PlanInputsTile(
             }
         }
         Text(stringResource(R.string.tools_plan_divers), style = DiveHubText.label)
-        if (state.knownDivers.isEmpty()) {
-            Notice(
-                text = stringResource(R.string.tools_plan_no_divers_body),
-                title = stringResource(R.string.tools_plan_no_divers_title),
-                level = NoticeLevel.Info,
-            )
-        }
         inputs.divers.forEachIndexed { index, diver ->
             PlanDiverBlock(index, diver, state, imperial, onChange, onRemoveDiver)
         }
@@ -340,6 +341,15 @@ private fun PlanInputsTile(
                 modifier = Modifier.fillMaxWidth(),
                 variant = ButtonVariant.Secondary,
                 icon = R.drawable.ic_plus,
+            )
+        }
+        // FAH-1004: the notice waits for the store read (it says there are none) and sits below the controls it
+        // explains, so its arrival moves only what is under "Add a guest".
+        if (!state.loading && state.knownDivers.isEmpty()) {
+            Notice(
+                text = stringResource(R.string.tools_plan_no_divers_body),
+                title = stringResource(R.string.tools_plan_no_divers_title),
+                level = NoticeLevel.Info,
             )
         }
         TwoUp(
@@ -483,26 +493,102 @@ internal fun RemoveButton(onClick: () -> Unit, onClickLabel: String) {
     )
 }
 
+/**
+ * The skeleton of the default plan's answer (FAH-1004): the tiles a plan that fits shows for one level and one Diver,
+ * with the real titles, the real [FactRow]s and static sentences, and a bar in every value slot or sentence, so the
+ * answer region is as tall as the loaded one and nothing below it jumps. A plan with more levels or Divers, or a
+ * notice, is taller; the default plan is what the skeleton matches.
+ */
 @Composable
-private fun PlanLoadingTile() = ToolLoadingTile(stringResource(R.string.tools_plan_result_caption), rows = 5)
-
-@Composable
-internal fun ToolLoadingTile(title: String, rows: Int) {
-    Tile {
-        Text(title, style = TileTitleStyle)
-        SkeletonBar(Modifier.fillMaxWidth(0.36f), height = SkeletonTitleHeight)
-        repeat(rows) { index ->
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SkeletonBar(Modifier.fillMaxWidth(0.46f - index * 0.04f))
-                SkeletonBar(Modifier.fillMaxWidth(0.24f + index * 0.03f))
+private fun PlanLoadingTile() {
+    val diver = stringResource(R.string.tools_plan_diver_n, 1)
+    Column(verticalArrangement = Arrangement.spacedBy(ToolGap)) {
+        Tile {
+            Text(stringResource(R.string.tools_plan_result_caption), style = TileTitleStyle)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+                Spacer(Modifier.size(noticeIconSize()))
+                Box(Modifier.weight(1f)) {
+                    SkeletonTextBlock(DiveHubText.bodyStrong, stringResource(R.string.tools_plan_fits_until, 20))
+                }
+            }
+            Notice(text = "", title = stringResource(R.string.tools_plan_no_ndl), level = NoticeLevel.Info)
+            SkeletonTextBlock(LeadStyle, stringResource(R.string.tools_plan_briefing, diver))
+        }
+        Tile {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { SkeletonTextLine(DiveHubText.label, 0.3f) }
+                Box(Modifier.alpha(0f).clearAndSetSemantics {}) { Badge(stringResource(R.string.tools_plan_controls)) }
+            }
+            listOf(
+                R.string.tools_plan_col_gas,
+                R.string.tools_plan_col_end,
+                R.string.tools_plan_col_rock_bottom,
+                R.string.tools_plan_col_ascend,
+                R.string.tools_plan_col_margin,
+            ).forEachIndexed { index, label -> SkeletonFactRow(stringResource(label), showTopDivider = index > 0) }
+        }
+        Tile {
+            Text(stringResource(R.string.tools_plan_segments_title), style = TileTitleStyle)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+                repeat(PlanSkeletonSegments) {
+                    SkeletonTextBlock(
+                        LeadStyle,
+                        stringResource(
+                            R.string.tools_plan_segment_line,
+                            stringResource(R.string.tools_plan_move, stringResource(R.string.tools_plan_segment_descent), "0 m", "30 m"),
+                            "1.5",
+                            1,
+                        ),
+                    )
+                }
             }
         }
+        Tile {
+            Text(stringResource(R.string.tools_assumptions), style = TileTitleStyle)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+                SkeletonTextBlock(LeadStyle, stringResource(R.string.tools_plan_assumed_air, source("default")))
+                SkeletonTextBlock(
+                    LeadStyle,
+                    LocalContext.current.resources.getQuantityString(
+                        R.plurals.tools_plan_assumed_sac_based, 12, stringResource(R.string.tools_plan_col_diver), "16.0", source("logbook"), 12,
+                    ),
+                )
+                SkeletonTextBlock(
+                    LeadStyle,
+                    stringResource(R.string.tools_assumed_water, stringResource(R.string.water_in_sentence_salt), source("default")),
+                )
+                SkeletonTextBlock(LeadStyle, stringResource(R.string.tools_assumed_no_altitude))
+                SkeletonTextBlock(
+                    LeadStyle,
+                    stringResource(R.string.tools_assumed_rule, stringResource(R.string.tools_rule_rock_bottom), source("default")),
+                )
+                SkeletonTextBlock(
+                    LeadStyle,
+                    stringResource(
+                        R.string.tools_plan_assumed_rates,
+                        "18", stringResource(R.string.tools_plan_unit_rate_metric), source("default"),
+                        "9", stringResource(R.string.tools_plan_unit_rate_metric), source("default"),
+                    ),
+                )
+                LeadNote(stringResource(R.string.tools_plan_assumed_model))
+            }
+        }
+        SkeletonTextBlock(LeadStyle, stringResource(R.string.tools_synced_at, "18 Nov 2026, 09:00"))
+        Tile {
+            Text(stringResource(R.string.tools_rule_title), style = TileTitleStyle)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+                LeadNote(stringResource(R.string.tools_plan_rule_rock_bottom_about))
+                LeadNote(stringResource(R.string.tools_plan_rule_rock_bottom_limits))
+                LeadNote(stringResource(R.string.tools_rule_rock_bottom_always))
+            }
+        }
+        LeadNote(stringResource(R.string.tools_flying))
+        LeadNote(stringResource(R.string.tools_estimate_short))
     }
 }
+
+/** The segments of the default plan: descent, the level, ascent, the safety stop and the final ascent. */
+private const val PlanSkeletonSegments = 5
 
 @Composable
 private fun PlanAnswer(
