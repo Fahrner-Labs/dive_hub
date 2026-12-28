@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -57,6 +58,9 @@ import dev.divehub.android.ui.DiveHubTheme
 import dev.divehub.android.ui.Spacing
 
 private val RowMinHeight = 48.dp
+
+/** A row title breaks at a hyphenation point (a soft hyphen in the string) rather than mid-word at large text. */
+private val RowTitleStyle: TextStyle = DiveHubText.label.copy(hyphens = Hyphens.Auto)
 private val LeadIconSize = 22.dp
 private val ChevronSize = 18.dp
 private val PressInsetX = 6.dp
@@ -234,7 +238,7 @@ fun SettingsRow(
             ) {
                 Text(
                     title,
-                    style = DiveHubText.label,
+                    style = RowTitleStyle,
                     color = titleColor,
                     onTextLayout = { layout ->
                         if (layout.lineCount > 0) {

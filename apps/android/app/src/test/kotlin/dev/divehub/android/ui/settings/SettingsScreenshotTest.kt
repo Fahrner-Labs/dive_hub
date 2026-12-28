@@ -1,13 +1,17 @@
 package dev.divehub.android.ui.settings
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
@@ -26,6 +30,7 @@ import dev.divehub.shared.diagnostics.ReportProblemResult
 import java.util.TimeZone
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -210,6 +215,30 @@ class SettingsScreenshotTest {
 
         compose.onNodeWithText("Benötigt eine Verbindung.").assertIsDisplayed()
         capture("settings_offline_de_narrow_2x.png")
+    }
+
+    /** FAH-1023: a row title that wraps at large German text breaks at a space, a hyphen or a hyphenation point. */
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `german row titles at 320 dp and 200 percent never break mid-word without a hyphen`() {
+        render(darkTheme = false)
+
+        val titles = listOf("Abfrage\u00ADintervall", "Jetzt synchronisieren", "Open-Source-Lizenzen", "Angemeldet als")
+        titles.forEach { title ->
+            val node = compose.onNode(hasText(title, substring = true), useUnmergedTree = true)
+            val layouts = mutableListOf<TextLayoutResult>()
+            node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val layout = layouts.single()
+            val text = layout.layoutInput.text.text
+            for (line in 0 until layout.lineCount - 1) {
+                val last = text[layout.getLineEnd(line) - 1]
+                assertTrue(
+                    "\"$title\" breaks mid-word at line ${line + 1}: " +
+                        (0 until layout.lineCount).map { text.substring(layout.getLineStart(it), layout.getLineEnd(it)) },
+                    last.isWhitespace() || last == '-' || last == '\u00AD',
+                )
+            }
+        }
     }
 
     @Test
