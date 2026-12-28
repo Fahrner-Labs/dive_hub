@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -74,6 +75,7 @@ class ToolsScreenshotTest {
             "An estimate, not advice: the dive computer and your training govern. No model guarantees safety.",
         ).assertIsDisplayed()
         compose.onNodeWithText("The dive").assertIsDisplayed()
+        showAnswer()
         compose.onNodeWithText("The answer").assertIsDisplayed()
         compose.onNodeWithText("Enter the mix’s oxygen to see its limits.").assertIsDisplayed()
         compose.onNodeWithText("Enter a depth and the mix’s oxygen to see the bottom time.").assertIsDisplayed()
@@ -83,6 +85,7 @@ class ToolsScreenshotTest {
     @Test
     fun `the default answer shows the bottom time, the three limits and the mix`() {
         render(state(frameInputs(), personalizedSources()))
+        showAnswer()
         compose.onNodeWithText("The answer").assertIsDisplayed()
         compose.onNodeWithText("Bottom time").assertIsDisplayed()
         compose.onNodeWithText("The three limits").assertExists()
@@ -120,6 +123,7 @@ class ToolsScreenshotTest {
     @Test
     fun `an answer names the limit that binds`() {
         render(state(frameInputs()))
+        showAnswer()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Limited by", substring = true))
         compose.onNodeWithText("Limited by the gas limit.").assertIsDisplayed()
         compose.onNodeWithText("binding").assertIsDisplayed()
@@ -177,6 +181,7 @@ class ToolsScreenshotTest {
     @Test
     fun `a hypoxic mix is a loud danger notice and no bottom time`() {
         render(state(frameInputs(o2 = "17")))
+        showAnswer()
         compose.onNodeWithText("This mix is hypoxic.").assertIsDisplayed()
         compose.onNodeWithText("Under 18\u00A0% oxygen at the surface. Do not breathe it at the surface.").assertIsDisplayed()
         compose.onNodeWithText("No bottom time.").assertDoesNotExist()
@@ -186,6 +191,7 @@ class ToolsScreenshotTest {
     @Test
     fun `ppO2 above the working limit warns and keeps the bottom time`() {
         render(state(frameInputs(depth = "38")))
+        showAnswer()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("ppO₂ at depth is 1.55\u00A0bar, above the working limit."))
         compose.onNodeWithText("ppO₂ at depth is 1.55\u00A0bar, above the working limit.").assertIsDisplayed()
         compose.onNodeWithText(
@@ -203,6 +209,7 @@ class ToolsScreenshotTest {
             recentDiveEndedAt = "2026-11-19T09:00:00Z",
         )
         render(state(frameInputs(), sources))
+        showAnswer()
         compose.onNodeWithText("A dive ended 19 Nov 2026, 09:00, within 48 hours.").assertIsDisplayed()
         compose.onNodeWithText(
             "This limit starts from clean tissues, so the real one is likely shorter.",
@@ -214,6 +221,7 @@ class ToolsScreenshotTest {
     fun `oxygen under 16 is a field error and the answer stays empty`() {
         render(state(frameInputs(o2 = "14")))
         compose.onNodeWithText("Under 16\u00A0% oxygen is not breathable.").assertIsDisplayed()
+        showAnswer()
         compose.onNodeWithText("Enter the mix’s oxygen to see its limits.").assertIsDisplayed()
         compose.onNodeWithText("Enter a depth and the mix’s oxygen to see the bottom time.").assertIsDisplayed()
         compose.onNodeWithText("No bottom time.").assertDoesNotExist()
@@ -221,8 +229,25 @@ class ToolsScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `an oxygen error in German at 320 dp and 200 percent keeps the fields below in place`() {
+        render(state(frameInputs(o2 = "14")))
+        compose.onNodeWithText("Unter 16\u00A0% Sauerstoff ist nicht atembar.").assertIsDisplayed()
+        capture("tools_gas_invalid_narrow_2x_de.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w411dp-h891dp-xxhdpi")
+    fun `an oxygen error in German`() {
+        render(state(frameInputs(o2 = "14")))
+        compose.onNodeWithText("Unter 16\u00A0% Sauerstoff ist nicht atembar.").assertIsDisplayed()
+        capture("tools_gas_invalid_de.png")
+    }
+
+    @Test
     fun `an empty store is said in the answer, not an error`() {
         render(state(frameInputs(), storeEmpty = true))
+        showAnswer()
         compose.onNodeWithText("No dives synced yet").assertIsDisplayed()
         compose.onNodeWithText(
             "No dives are synced on this device yet. The numbers use only what you type; your logbook syncs when you are online.",
@@ -244,9 +269,10 @@ class ToolsScreenshotTest {
     @Test
     fun `a store error is a danger notice with a retry`() {
         render(ToolsUiState(loading = false, storeError = ToolsViewModel.STORE_UNREADABLE, inputs = frameInputs()))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("The local logbook could not be read."))
         compose.onNodeWithText("The local logbook could not be read.").assertIsDisplayed()
         compose.onNodeWithText("Try again. What you typed is kept.").assertIsDisplayed()
-        compose.onNodeWithText("Try again").assertIsDisplayed()
+        compose.onNodeWithText("Try again").assertExists()
         capture("tools_gas_store_error.png")
     }
 
@@ -254,6 +280,7 @@ class ToolsScreenshotTest {
     @Config(qualifiers = "en-rUS-w411dp-h891dp-night-xxhdpi")
     fun `the default answer in dark`() {
         render(state(frameInputs(), personalizedSources()), darkTheme = true)
+        showAnswer()
         compose.onNodeWithText("The answer").assertIsDisplayed()
         capture("tools_gas_dark.png")
     }
@@ -388,6 +415,11 @@ class ToolsScreenshotTest {
                 ToolsScreen(state = state, imperial = false, onBack = {}, onChange = {}, onReload = {})
             }
         }
+    }
+
+    /** Settings sits above the answer (FAH-997), so the answer starts below the fold: scroll it into view. */
+    private fun showAnswer() {
+        compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag(GasAnswerTag))
     }
 
     private fun capture(name: String) {
