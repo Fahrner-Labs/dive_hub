@@ -1,6 +1,7 @@
 package dev.divehub.android.ui.tools
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,9 +14,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +33,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -37,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,6 +71,7 @@ import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.android.ui.components.NumberField as KitNumberField
 import dev.divehub.android.ui.components.Radius
 import dev.divehub.android.ui.components.Skeleton
+import dev.divehub.android.ui.components.SkeletonBar
 import dev.divehub.android.ui.components.SkeletonFactRow
 import dev.divehub.android.ui.components.SkeletonTextBlock
 import dev.divehub.android.ui.components.SkeletonTextLine
@@ -310,27 +323,14 @@ private fun PlanInputsTile(
         inputs.divers.forEachIndexed { index, diver ->
             PlanDiverBlock(index, diver, state, imperial, onChange, onRemoveDiver)
         }
-        if (state.knownDivers.isNotEmpty()) {
-            LeadNote(stringResource(R.string.tools_plan_pick))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
-                verticalArrangement = Arrangement.spacedBy(Spacing.s2),
-            ) {
-                state.knownDivers.forEach { diver ->
-                    val added = inputs.divers.any { it.diverId == diver.id }
-                    FilterChip(
-                        label = if (diver.planningSac?.source == PlanningSacSource.logbook) {
-                            stringResource(R.string.tools_plan_pick_with_logbook, diver.name)
-                        } else {
-                            diver.name
-                        },
-                        selected = added,
-                        enabled = !added,
-                        onClick = { onAddDiver(diver) },
-                    )
-                }
-            }
-        }
+        // FAH-1027: the picker slot is held (hint as real text, a 56 dp row) so the controls under it never move.
+        LeadNote(stringResource(R.string.tools_plan_pick))
+        Skeleton(
+            loading = state.loading,
+            modifier = Modifier.fillMaxWidth(),
+            skeleton = { PickerSkeletonRow() },
+            content = { PickerRow(state, inputs, onAddDiver) },
+        )
         CompositionLocalProvider(
             LocalButtonStartEdge provides true,
             LocalButtonEndEdge provides true,
@@ -1081,3 +1081,87 @@ internal fun rateUnit(imperial: Boolean): String = stringResource(
 
 private fun defaultRateHint(metresPerMinute: Double, imperial: Boolean): String =
     Math.round(depthIn(metresPerMinute, imperial)).toString()
+
+private val PickerRowHeight = 56.dp
+private val PickerChipHeight = 48.dp
+private val PickerFadeWidth = 32.dp
+private val PickerSkeletonChipWidths = listOf(88.dp, 112.dp, 96.dp)
+
+/** Three chip-shaped blocks of the kit chip's height; widths follow the font scale like the chips' labels do. */
+@Composable
+private fun PickerSkeletonRow() {
+    val fontScale = LocalDensity.current.fontScale
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = PickerRowHeight).padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PickerSkeletonChipWidths.forEach { width ->
+            SkeletonBar(Modifier.width(width * fontScale), height = PickerChipHeight, shape = CircleShape)
+        }
+    }
+}
+
+/** The loaded slot: one row of chips that scrolls sideways, or one quiet line when there are none or the read failed. */
+@Composable
+private fun PickerRow(state: GasPlanUiState, inputs: GasPlanInputs, onAddDiver: (ToolDiverSource) -> Unit) {
+    val quiet = when {
+        state.storeError != null -> R.string.tools_plan_pick_error
+        state.knownDivers.isEmpty() -> R.string.tools_plan_pick_none
+        else -> null
+    }
+    if (quiet != null) {
+        Box(Modifier.fillMaxWidth().heightIn(min = PickerRowHeight), contentAlignment = Alignment.CenterStart) {
+            Text(
+                stringResource(quiet),
+                style = LeadStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        return
+    }
+    val scroll = rememberScrollState()
+    val fade = scroll.canScrollForward
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = PickerRowHeight)
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                if (fade) {
+                    val width = PickerFadeWidth.toPx()
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(Color.Black, Color.Transparent),
+                            startX = size.width - width,
+                            endX = size.width,
+                        ),
+                        topLeft = Offset(size.width - width, 0f),
+                        size = Size(width, size.height),
+                        blendMode = BlendMode.DstIn,
+                    )
+                }
+            }
+            .horizontalScroll(scroll)
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        state.knownDivers.forEach { diver ->
+            val added = inputs.divers.any { it.diverId == diver.id }
+            FilterChip(
+                label = if (diver.planningSac?.source == PlanningSacSource.logbook) {
+                    stringResource(R.string.tools_plan_pick_with_logbook, diver.name)
+                } else {
+                    diver.name
+                },
+                selected = added,
+                enabled = !added,
+                onClick = { onAddDiver(diver) },
+            )
+        }
+    }
+}

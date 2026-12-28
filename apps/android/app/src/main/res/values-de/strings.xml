@@ -544,6 +544,8 @@
     <string name="tools_plan_name">Name</string>
     <string name="tools_plan_pick">Aus deinen synchronisierten Personen:</string>
     <string name="tools_plan_pick_with_logbook">%1$s (Logbuch)</string>
+    <string name="tools_plan_pick_none">Noch keine synchronisierten Personen.</string>
+    <string name="tools_plan_pick_error">Synchronisierte Personen nicht lesbar.</string>
     <string name="tools_plan_add_guest">Gast hinzufügen</string>
     <string name="tools_plan_remove_diver">%1$s entfernen</string>
     <string name="tools_plan_sac_logbook">Lass das AMV leer, um mit den letzten Tauchgängen zu planen.</string>
