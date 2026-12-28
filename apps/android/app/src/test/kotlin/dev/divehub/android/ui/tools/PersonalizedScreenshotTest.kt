@@ -213,6 +213,14 @@ class PersonalizedScreenshotTest {
     }
 
     @Test
+    fun `the lead skeleton waits and has the estimate's shape`() {
+        renderLead(LeadEstimateUiState(loading = true))
+        compose.mainClock.advanceTimeBy(250)
+        compose.onNodeWithContentDescription("Loading…").assertExists()
+        capture("lead_loading.png")
+    }
+
+    @Test
     fun `a lead estimate store error offers a retry`() {
         var reloads = 0
         renderLead(
