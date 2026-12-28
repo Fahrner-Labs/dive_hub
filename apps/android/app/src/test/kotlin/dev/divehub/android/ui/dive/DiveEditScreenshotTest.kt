@@ -13,6 +13,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import android.content.res.Configuration
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.hasContentDescription
@@ -921,6 +925,41 @@ class DiveEditScreenshotTest {
 
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).assertCountEquals(0)
         compose.onNode(hasSetTextAction() and hasText("Datum")).assertExists()
+    }
+
+    @Test
+    fun `the date dialog follows the window width when it changes while open`() {
+        var widthDp by mutableStateOf(411)
+        compose.setContent {
+            DiveHubTheme(darkTheme = false) {
+                val configuration = Configuration(LocalConfiguration.current).apply { screenWidthDp = widthDp }
+                CompositionLocalProvider(LocalConfiguration provides configuration) {
+                    DiveEditScreen(
+                        state = state(draft = DiveEditDraft.of(dive())),
+                        units = "metric",
+                        onBack = {},
+                        onEdit = {},
+                        onSave = {},
+                        onRetry = {},
+                        onSearchParticipants = {},
+                        onResetParticipantSearch = {},
+                    )
+                }
+            }
+        }
+        val days = SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)
+
+        openDatePicker()
+        compose.onAllNodes(days).assertCountEquals(30)
+
+        widthDp = 320
+        compose.waitForIdle()
+        compose.onAllNodes(days).assertCountEquals(0)
+        compose.onNode(hasSetTextAction() and hasText("Date")).assertExists()
+
+        widthDp = 411
+        compose.waitForIdle()
+        compose.onAllNodes(days).assertCountEquals(30)
     }
 
     // April 2026: the second row is a full week, from the 5th (weeks start on Sunday) or the 6th (Monday, German).

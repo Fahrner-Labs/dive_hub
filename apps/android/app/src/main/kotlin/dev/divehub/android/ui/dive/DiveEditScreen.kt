@@ -1436,6 +1436,10 @@ private fun DateDialog(
         initialSelectedDateMillis = local.toInstant(TimeZone.UTC).toEpochMilliseconds(),
         initialDisplayMode = if (calendarFits) DisplayMode.Picker else DisplayMode.Input,
     )
+    // The saved picker state keeps its mode across a configuration change, so follow the width while the dialog is open.
+    LaunchedEffect(calendarFits) {
+        picker.displayMode = if (calendarFits) DisplayMode.Picker else DisplayMode.Input
+    }
     val selectedMillis = picker.selectedDateMillis ?: local.toInstant(TimeZone.UTC).toEpochMilliseconds()
     Dialog(
         title = stringResource(R.string.dive_edit_date),
@@ -1468,7 +1472,7 @@ private fun DateDialog(
         HorizontalDivider(Modifier.padding(horizontal = Spacing.s5), color = MaterialTheme.colorScheme.outlineVariant)
         DatePicker(
             state = picker,
-            modifier = if (calendarFits) {
+            modifier = if (picker.displayMode == DisplayMode.Picker) {
                 Modifier.fitToWidth(DatePickerNaturalWidth)
             } else {
                 Modifier.fillMaxWidth()
