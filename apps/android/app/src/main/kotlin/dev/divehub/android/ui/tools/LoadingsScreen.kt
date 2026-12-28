@@ -2,13 +2,15 @@ package dev.divehub.android.ui.tools
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -22,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -41,7 +44,8 @@ import dev.divehub.android.ui.components.EmptyTile
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.android.ui.components.Skeleton
-import dev.divehub.android.ui.components.SkeletonBar
+import dev.divehub.android.ui.components.SkeletonTextBlock
+import dev.divehub.android.ui.components.SkeletonTextLine
 import dev.divehub.android.ui.components.Tile
 import dev.divehub.api.models.ApiDiversIdLoadingsGet200Response
 import java.time.Instant
@@ -64,6 +68,9 @@ private val LOADING_SOURCES = listOf(
         "https://www8.garmin.com/manuals/webhelp/GUID-D6BA1847-E20D-4241-B08C-DF0D8B052B28/EN-US/GUID-8179D8C5-35C9-450E-9E61-49180CD82701.html",
     ),
 )
+
+/** The answer region of Current loadings (FAH-1004); skeleton and loaded form share the tag. */
+internal const val LoadingsAnswerTag = "tools-loadings-answer"
 
 private val LoadingsGutter = 14.dp
 private val LoadingsTopInset = 4.dp
@@ -124,7 +131,7 @@ fun LoadingsScreen(
             Notice(stringResource(R.string.tools_notice), NoticeLevel.Info)
             Skeleton(
                 loading = state.loading,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag(LoadingsAnswerTag),
                 skeleton = { LoadingsSkeletonTile() },
                 content = { LoadingsContent(state, onReload) },
             )
@@ -154,17 +161,75 @@ private fun LoadingsContent(state: LoadingsUiState, onReload: () -> Unit) {
     }
 }
 
+/**
+ * The skeleton of the default answer (FAH-1004): the staleness line, the numbers with their notes, the no-fly warning
+ * and its source link, the basis and the sources, with the real headings and static sentences and a bar for each figure
+ * or sentence that depends on the data. A Diver with no no-fly time or no CNS has a shorter answer; the default one is
+ * what the skeleton matches.
+ */
 @Composable
 private fun LoadingsSkeletonTile() {
-    Tile {
-        repeat(5) { index ->
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val rowWidth = maxWidth
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    SkeletonBar(Modifier.width(rowWidth * ((46 - index * 4) / 100f)))
-                    SkeletonBar(Modifier.width(rowWidth * ((24 + index * 3) / 100f)))
-                }
+    Column(verticalArrangement = Arrangement.spacedBy(ToolsSectionGap)) {
+        SkeletonTextBlock(MaterialTheme.typography.bodySmall, stringResource(R.string.tools_synced_at, "18 Nov 2026, 09:00"))
+        Tile {
+            TileHeading(stringResource(R.string.tools_loadings_numbers))
+            LoadingSection(stringResource(R.string.tools_loadings_n2)) {
+                SkeletonTextBlock(LoadingsValueStyle, stringResource(R.string.tools_loadings_n2_value, "42.3 %", "85"))
+                LeadText(stringResource(R.string.tools_loadings_n2_downsampled))
             }
+            LoadingSection(stringResource(R.string.tools_loadings_cns)) {
+                SkeletonTextBlock(LoadingsValueStyle, stringResource(R.string.tools_loadings_cns_value, "20.0 %", "40.0 %"))
+                SkeletonTextBlock(LeadStyle, stringResource(R.string.tools_loadings_cns_note, 90))
+            }
+            LoadingSection(stringResource(R.string.tools_loadings_otu)) {
+                SkeletonTextLine(LoadingsValueStyle, 0.2f)
+            }
+        }
+        Tile {
+            TileHeading(stringResource(R.string.tools_loadings_no_fly))
+            SkeletonNotice(stringResource(R.string.tools_loadings_no_fly_several, "20 Nov 2026, 07:00", 18))
+            SkeletonLink(NoFlySourceSample)
+        }
+        Tile {
+            TileHeading(stringResource(R.string.tools_loadings_basis_title))
+            Column(verticalArrangement = Arrangement.spacedBy(LoadingsNoteGap)) {
+                SkeletonTextBlock(
+                    LeadStyle,
+                    LocalContext.current.resources.getQuantityString(R.plurals.tools_loadings_basis, 2, 2, 72, "18 Nov 2026, 09:00"),
+                )
+                LeadText(stringResource(R.string.tools_loadings_note))
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(LoadingsGroupGap)) {
+            Text(stringResource(R.string.tools_loadings_sources), style = LeadStyle)
+            LOADING_SOURCES.forEach { source ->
+                SkeletonLink(stringResource(source.title))
+            }
+        }
+    }
+}
+
+/** The title of the no-fly source the default answer carries (DAN's guideline; the server names it). */
+private const val NoFlySourceSample = "DAN 2002: guidelines for flying after diving"
+
+/** A source link as bars: the real link's minimum height, icon slot and wrapping at any font scale. */
+@Composable
+private fun SkeletonLink(sample: String) {
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = LoadingsLinkHeight).padding(end = LoadingsLinkIcon + LoadingsLinkGap),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        SkeletonTextBlock(LinkStyle, sample)
+    }
+}
+
+/** A warning notice as one grey block: the real notice, invisible, gives it the height of the loaded notice's lines. */
+@Composable
+private fun SkeletonNotice(sample: String) {
+    Box {
+        Box(Modifier.alpha(0f).clearAndSetSemantics {}) { Notice(text = sample, level = NoticeLevel.Warning) }
+        Box(Modifier.matchParentSize().padding(vertical = Spacing.s3)) {
+            SkeletonTextLine(DiveHubText.body, 0.8f, Modifier.align(Alignment.Center))
         }
     }
 }

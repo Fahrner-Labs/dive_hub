@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -53,6 +54,8 @@ import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.android.ui.components.NumberField as KitNumberField
 import dev.divehub.android.ui.components.Skeleton
+import dev.divehub.android.ui.components.SkeletonTextBlock
+import dev.divehub.android.ui.components.SkeletonTextLine
 import dev.divehub.android.ui.components.Tile
 import dev.divehub.android.ui.components.TileTitleStyle
 import dev.divehub.android.ui.formatSyncTime
@@ -66,6 +69,9 @@ import dev.divehub.shared.planning.SuitType
 import dev.divehub.shared.planning.SuitUndergarment
 import dev.divehub.shared.tools.MAX_PLAN_CYLINDERS
 import java.util.Locale
+
+/** The answer region of the lead estimate (FAH-1004); skeleton and loaded form share the tag. */
+internal const val LeadAnswerTag = "tools-lead-answer"
 
 private val LeadGutter = 14.dp
 private val LeadGap = 14.dp
@@ -149,8 +155,8 @@ fun LeadEstimateScreen(
             ConditionsTile(state.inputs, onChange, onAddCylinder, onRemoveCylinder)
             Skeleton(
                 loading = state.loading,
-                modifier = Modifier.fillMaxWidth(),
-                skeleton = { ToolLoadingTile(stringResource(R.string.tools_lead_answer), rows = 4) },
+                modifier = Modifier.fillMaxWidth().testTag(LeadAnswerTag),
+                skeleton = { LeadSkeleton() },
                 content = {
                     Column(verticalArrangement = Arrangement.spacedBy(LeadGap)) {
                         LeadAnswer(state, imperial, onOpenDive, onReload)
@@ -386,6 +392,63 @@ private fun LeadAnswer(
         }
     }
 }
+
+/**
+ * The skeleton of the default estimate (FAH-1004): the answer tile with the sync line, the starting point, the range,
+ * the confidence, the note and a one-dive basis, then the adjustments tile with two adjustments and the reserve line,
+ * the real titles and static labels with a bar for each figure and sentence. An answer with another shape (a missing
+ * item, more dives) has another height; the default estimate is what the skeleton matches.
+ */
+@Composable
+private fun LeadSkeleton() {
+    Column(verticalArrangement = Arrangement.spacedBy(LeadGap)) {
+        Tile {
+            Text(stringResource(R.string.tools_lead_answer), style = TileTitleStyle)
+            SkeletonTextBlock(DiveHubText.meta, stringResource(R.string.tools_synced_at, "18 Nov 2026, 09:00"))
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s1)) {
+                Text(
+                    stringResource(R.string.tools_lead_starting_point),
+                    style = PointLabelStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SkeletonTextLine(BigFigureStyle, 0.25f, barHeight = LeadFigureBar)
+                SkeletonTextLine(DiveHubText.label, 0.5f)
+                SkeletonTextLine(Body14Style, 0.4f)
+            }
+            SkeletonTextBlock(LeadStyle, stringResource(R.string.tools_lead_not_certain))
+            SkeletonTextBlock(LeadStyle, stringResource(R.string.tools_lead_basis_dives, 1))
+            Box(Modifier.defaultMinSize(minHeight = LinkTarget), contentAlignment = Alignment.CenterStart) {
+                SkeletonTextLine(DiveHubText.label, 0.4f)
+            }
+            SkeletonTextBlock(LeadStyle, stringResource(R.string.tools_lead_dive_line, "8.0 kg", "8.0 kg", "2.00"))
+        }
+        Tile {
+            Text(stringResource(R.string.tools_lead_adjustments), style = TileTitleStyle)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+                SkeletonTextBlock(
+                    Body14Style,
+                    stringResource(R.string.tools_lead_cylinder_adjustment, "+1.5 kg") + " " +
+                        stringResource(R.string.tools_lead_cylinder_reason),
+                )
+                SkeletonTextBlock(
+                    Body14Style,
+                    stringResource(R.string.tools_lead_water_adjustment, stringResource(R.string.water_in_sentence_salt), "+0.5 kg") +
+                        " " + stringResource(R.string.tools_lead_water_reason),
+                )
+            }
+            SkeletonTextBlock(
+                LeadStyle,
+                stringResource(
+                    R.string.tools_lead_reserve,
+                    "50 bar",
+                    stringResource(R.string.tools_lead_reserve_assumed),
+                ),
+            )
+        }
+    }
+}
+
+private val LeadFigureBar = 20.dp
 
 @Composable
 private fun StartingPoint(answer: ApiDiversIdLeadEstimateGet200Response) {
