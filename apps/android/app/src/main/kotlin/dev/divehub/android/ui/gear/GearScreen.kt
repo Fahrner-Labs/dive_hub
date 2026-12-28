@@ -334,6 +334,7 @@ private fun GearSummary(rows: List<GearRow>) {
                 title = resources.getQuantityString(R.plurals.gear_summary_danger_title, needs.size, needs.size),
                 level = NoticeLevel.Danger,
                 loud = true,
+                noHyphenation = named.map { it.item.name },
             )
         }
         soon.isNotEmpty() -> Notice(
