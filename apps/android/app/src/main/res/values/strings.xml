@@ -553,7 +553,7 @@
     <string name="tools_plan_sac_default">Not enough recent dives: 20&#160;L/min stands unless you type their gas use.</string>
     <string name="tools_plan_sac_no_dives">No recent dives are synced: 20&#160;L/min stands unless you type their gas use.</string>
     <string name="tools_plan_sac_other">Only they see their logbook: type their gas use, or plan with 20&#160;L/min.</string>
-    <string name="tools_plan_gas_use">Gas use (L/min)</string>
+    <string name="tools_plan_gas_use">Gas use (L&#8288;/&#8288;min)</string>
     <string name="tools_plan_sac_guest">A guest is only in this plan. Type their gas use, or plan with 20&#160;L/min.</string>
     <string name="tools_plan_descent_rate">Descent (%1$s)</string>
     <string name="tools_plan_ascent_rate">Ascent (%1$s)</string>
