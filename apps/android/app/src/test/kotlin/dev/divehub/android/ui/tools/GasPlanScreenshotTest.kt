@@ -274,6 +274,24 @@ class GasPlanScreenshotTest {
         capture("gas_plan_fits_narrow_2x_de.png")
     }
 
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `no synced Divers show the German quiet line at 320 dp and 200 percent`() {
+        render(state(levels = listOf(GasPlanToolLevel(18.0, 10.0)), divers = listOf(GasPlanToolDiver("Elena", 12.0, 200.0, sacLpm = 16.0))))
+        compose.onNode(PageScroll).performScrollToNode(hasText("Gast hinzufügen"))
+        compose.onNodeWithText("Noch keine.").assertIsDisplayed()
+        capture("gas_plan_pick_none_narrow_2x_de.png")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `a store error shows the German quiet line at 320 dp and 200 percent`() {
+        render(GasPlanUiState(loading = false, storeError = GasPlanViewModel.STORE_UNREADABLE))
+        compose.onNode(PageScroll).performScrollToNode(hasText("Gast hinzufügen"))
+        compose.onNodeWithText("Nicht verfügbar.").assertIsDisplayed()
+        capture("gas_plan_store_error_narrow_2x_de.png")
+    }
+
     private fun render(state: GasPlanUiState, darkTheme: Boolean = false, onReload: () -> Unit = {}) {
         compose.setContent {
             DiveHubTheme(darkTheme = darkTheme) {
