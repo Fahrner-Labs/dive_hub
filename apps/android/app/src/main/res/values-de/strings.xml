@@ -552,7 +552,7 @@
     <string name="tools_plan_sac_default">Zu wenige letzte Tauchgänge: Es gelten 20&#160;L/min, solange du kein AMV eingibst.</string>
     <string name="tools_plan_sac_no_dives">Es sind keine letzten Tauchgänge synchronisiert: Es gelten 20&#160;L/min, solange du kein AMV eingibst.</string>
     <string name="tools_plan_sac_other">Nur sie sehen ihr Logbuch: Gib ihr AMV ein oder plane mit 20&#160;L/min.</string>
-    <string name="tools_plan_gas_use">Gasverbrauch (L/min)</string>
+    <string name="tools_plan_gas_use">Gasverbrauch (L&#8288;/&#8288;min)</string>
     <string name="tools_plan_sac_guest">Ein Gast ist nur in diesem Plan. Gib das AMV ein oder plane mit 20&#160;L/min.</string>
     <string name="tools_plan_descent_rate">Abstieg (%1$s)</string>
     <string name="tools_plan_ascent_rate">Aufstieg (%1$s)</string>
