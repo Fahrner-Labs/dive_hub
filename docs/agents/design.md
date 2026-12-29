@@ -51,7 +51,8 @@ Read these first; they are the project's design record, and the rest of this pag
 
 - **Web UI:** `pnpm --filter @dive-hub/web review:capture` with `REVIEW_AREAS` set to the affected areas: screenshots,
   axe results, accessibility trees and Tab order of every page, in `apps/web/review-output/`
-  ([development.md](../development.md)).
+  ([development.md](../development.md)). A kit change (`apps/web/src/ui/`, tokens) uses `REVIEW_AREAS=kit`: the fixed
+  `kit-<page>-<variant>.png` set (1280 and 390, light and dark, 320 German), attached once before and once after.
 - **Android UI:** the Roborazzi goldens the implementer attaches (`node scripts/check-android.mjs --review`). Goldens are
   recorded on the JVM; a review never asks for them to be re-recorded, and never takes them from the device.
 - **Real hardware** (fonts, density, dark mode, edge-to-edge, keyboard): device screenshots from the QA Engineer

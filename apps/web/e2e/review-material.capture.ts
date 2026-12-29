@@ -2,7 +2,7 @@
 // accessibility trees and Tab orders of every page and state. Not a test; run it on purpose:
 //   pnpm --filter @dive-hub/web review:capture        (output: apps/web/review-output/, git-ignored)
 //   REVIEW_AREAS=sites,admin pnpm --filter @dive-hub/web review:capture   only those areas (ADR 0023):
-//   dives, divers, account, admin, equipment, sites, tools
+//   dives, divers, account, admin, equipment, sites, tools, kit (the web kit's components, five fixed variants each)
 // It changes the seeded data (adds a Duplicate candidate, a Diver, invitations), so run it alone.
 import AxeBuilder from '@axe-core/playwright';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -24,6 +24,7 @@ const areas = process.env.REVIEW_AREAS?.split(',').map((a) => a.trim()).filter(B
 const want = (area: string) => !areas?.length || areas.includes(area);
 /** Which area a capture belongs to, by its name. */
 const AREA_OF: [RegExp, string][] = [
+  [/^kit-/, 'kit'],
   [/site|centre/, 'sites'], [/divers/, 'divers'], [/account|signin|invitation/, 'account'], [/admin/, 'admin'],
   [/equipment|gear/, 'equipment'], [/tools/, 'tools'],
 ];
@@ -1221,6 +1222,100 @@ test('review material', async ({ page, request, browser }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.setViewportSize({ width: 1280, height: 900 });
     void cylinderItem;
+  }
+
+  // The web kit (FAH-1057): one small fixed set of pages and states that shows every component of docs/design/components.md,
+  // each in five variants, so a kit change can be looked at before and after. Screenshots only, named kit-<page>-<variant>.
+  if (want('kit')) {
+    const VARIANTS = [
+      { id: '1280-light', width: 1280, height: 900, scheme: 'light', language: null },
+      { id: '1280-dark', width: 1280, height: 900, scheme: 'dark', language: null },
+      { id: '390-light', width: 390, height: 844, scheme: 'light', language: null },
+      { id: '390-dark', width: 390, height: 844, scheme: 'dark', language: null },
+      { id: '320-de-light', width: 320, height: 640, scheme: 'light', language: 'de' },
+    ] as const;
+    const buddy = await (await request.post('/api/divers', { data: { name: 'Kit Buddy' }, headers })).json() as { id: string };
+    await setBuddies(request, dive42, [buddy.id]);
+    await connectGarmin(request, 5);
+    const nothing = '00000000-0000-4000-8000-000000000000';
+    for (const v of VARIANTS) {
+      const shot = (name: string, full = true) => capture(page, `kit-${name}-${v.id}`, { aria: false, axe: false, full });
+      const open = async (hash: string) => { await page.goto(`/#${hash}`); await page.locator('h1').first().waitFor(); };
+      await setPreferences(request, { language: v.language });
+      await page.setViewportSize({ width: v.width, height: v.height });
+      await page.emulateMedia({ colorScheme: v.scheme });
+      await page.goto('/'); await page.reload(); await page.locator('h1').first().waitFor();
+      // Chips pressed, rows with avatars; the skeleton while the logbook's request is held (150 ms delay, 400 ms minimum).
+      await open('/?only=no-site,with-findings'); await page.locator('.chip[aria-pressed="true"]').first().waitFor();
+      await shot('logbook-filters');
+      await open('/');
+      let release = () => {};
+      const held = new Promise<void>((resolve) => { release = resolve; });
+      const logbookRequest = /\/api\/dives(\?.*)?$/;
+      await page.route(logbookRequest, async (route) => { await held; await route.continue(); });
+      await page.reload(); await page.locator('.skeleton-bar').first().waitFor({ timeout: 15_000 });
+      await page.screenshot({ path: `${out}kit-logbook-skeleton-${v.id}.png` });
+      release(); await expect(page.locator('.skeleton-bar')).toHaveCount(0); await page.unroute(logbookRequest);
+      // A panel, the profile chart and the profile table opened.
+      await open(`/dives/${dive42}`); await page.getByRole('img').first().waitFor();
+      await page.locator('details.extras > summary').first().click();
+      await shot('dive-profile');
+      // The equipment form in a dialog: text and number fields, select, checkbox, disabled primary button.
+      await open('/equipment');
+      await page.locator('.panel-head button').first().click();
+      await page.getByRole('dialog').waitFor();
+      await shot('equipment-add-dialog', false);
+      await page.keyboard.press('Escape');
+      // A suggestion in the inbox: the attention panel, buttons in every variant.
+      await open('/review'); await page.locator('.panel-attention').first().waitFor();
+      await shot('review-attention');
+      // Admin: switch, checkbox, badge, a disabled primary button (until the checkbox is ticked), the action menu.
+      await open('/settings/admin'); await page.locator('.switch').first().waitFor();
+      await shot('admin');
+      // The invitation form: its button pending while the request is held, then the danger notice when it fails.
+      let fail = () => {}; let reached = false;
+      const failing = new Promise<void>((resolve) => { fail = resolve; });
+      await page.route('**/api/invitations', async (route) => {
+        if (route.request().method() !== 'POST') return route.continue();
+        reached = true; await failing; await route.fulfill({ status: 500, json: { error: 'Could not create the invitation.' } });
+      });
+      const inviteForm = page.locator('form', { has: page.locator('input[type="email"]') });
+      await inviteForm.locator('input[type="email"]').fill('kit@example.com');
+      await inviteForm.locator('button[type="submit"]').click();
+      await expect.poll(() => reached).toBe(true);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      await page.screenshot({ path: `${out}kit-admin-invite-pending-${v.id}.png` });
+      fail(); await page.locator('.notice-danger').first().waitFor();
+      await shot('admin-invite-error');
+      await page.unroute('**/api/invitations');
+      // The user menu: a popover on the desktop, the phone sheet on a phone (action menu), with the avatar.
+      await open('/divers');
+      await page.locator('button[aria-haspopup]').first().click();
+      await shot('user-menu', false);
+      await page.keyboard.press('Escape');
+      // Connected provider: radio group, checkboxes, a notice with a tone, a Select.
+      await open('/settings/connections'); await page.locator('.radio-group, .checkbox').first().waitFor({ timeout: 15_000 });
+      await shot('connections');
+      // A page that isn't there: the empty page.
+      await open(`/dives/${nothing}`);
+      await shot('dive-not-found');
+      // Signed out: the sign-in form with its errors (text and password fields).
+      const fresh = await browser.newContext({
+        baseURL: E2E_BASE_URL, locale: v.language === 'de' ? 'de-DE' : 'en-GB', colorScheme: v.scheme, viewport: { width: v.width, height: v.height },
+        storageState: { cookies: [], origins: [] }, reducedMotion: 'reduce',
+      });
+      const anon = await fresh.newPage();
+      await trackRequests(anon);
+      await anon.goto('/'); await anon.locator('form button[type="submit"]').click();
+      await capture(anon, `kit-signin-errors-${v.id}`, { aria: false, axe: false });
+      await fresh.close();
+    }
+    await clearParticipants(request, dive42);
+    await request.delete(`/api/divers/${buddy.id}`, { headers });
+    await leaveGarmin(request);
+    await setPreferences(request, { language: null });
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.setViewportSize({ width: 1280, height: 900 });
   }
 
   // Signed out, then signed up through the invitation: the empty logbook and Divers belong to the new account.
