@@ -161,6 +161,19 @@ class GasPlanScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `the level and Diver titles read whole on one line next to the remove button at 320 dp`() {
+        render(state(levels = listOf(GasPlanToolLevel(18.0, 10.0)), divers = listOf(GasPlanToolDiver("Elena", 12.0, 200.0, sacLpm = 16.0))))
+        for (title in listOf("Tiefe 1", "Person 1")) {
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(title))
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(title, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            assertEquals("$title breaks", 1, layouts.single().lineCount)
+        }
+    }
+
+    @Test
     fun `the empty descent and ascent fields show the default rates in metric`() {
         render(GasPlanUiState(loading = false))
 

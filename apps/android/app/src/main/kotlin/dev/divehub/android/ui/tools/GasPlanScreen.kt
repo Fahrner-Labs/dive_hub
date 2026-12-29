@@ -267,17 +267,11 @@ private fun PlanInputsTile(
         Text(stringResource(R.string.tools_plan_levels), style = DiveHubText.label)
         inputs.levels.forEachIndexed { index, level ->
             InsetBlock {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.tools_plan_level_n, index + 1),
-                        modifier = Modifier.weight(1f),
-                        style = DiveHubText.label,
-                    )
-                    RemoveButton(
-                        onClick = { onRemoveLevel(index) },
-                        onClickLabel = stringResource(R.string.tools_plan_remove_level, index + 1),
-                    )
-                }
+                RemovableHeader(
+                    title = stringResource(R.string.tools_plan_level_n, index + 1),
+                    onRemove = { onRemoveLevel(index) },
+                    onClickLabel = stringResource(R.string.tools_plan_remove_level, index + 1),
+                )
                 TwoUp(
                     first = {
                         KitNumberField(
@@ -419,17 +413,11 @@ private fun PlanDiverBlock(
     val fallbackName = stringResource(R.string.tools_plan_diver_n, index + 1)
     val name = diver.name.ifBlank { fallbackName }
     InsetBlock {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.tools_plan_diver_n, index + 1),
-                modifier = Modifier.weight(1f),
-                style = DiveHubText.label,
-            )
-            RemoveButton(
-                onClick = { onRemove(index) },
-                onClickLabel = stringResource(R.string.tools_plan_remove_diver, name),
-            )
-        }
+        RemovableHeader(
+            title = stringResource(R.string.tools_plan_diver_n, index + 1),
+            onRemove = { onRemove(index) },
+            onClickLabel = stringResource(R.string.tools_plan_remove_diver, name),
+        )
         KitTextField(
             value = diver.name,
             label = stringResource(R.string.tools_plan_name),
@@ -478,6 +466,21 @@ private fun PlanDiverBlock(
                 onChange { it.copy(divers = it.divers.mapIndexed { i, row -> if (i == index) row.copy(sac = value) else row }) }
             },
         )
+    }
+}
+
+@Composable
+@OptIn(ExperimentalLayoutApi::class)
+internal fun RemovableHeader(title: String, onRemove: () -> Unit, onClickLabel: String) {
+    // A flow row, not a weighted row: the title keeps its whole width and the button drops below it when both do not fit.
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(Spacing.s1),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = DiveHubText.label)
+        RemoveButton(onClick = onRemove, onClickLabel = onClickLabel)
     }
 }
 

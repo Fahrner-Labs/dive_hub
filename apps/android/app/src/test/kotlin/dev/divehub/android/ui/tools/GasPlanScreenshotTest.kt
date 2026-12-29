@@ -292,6 +292,15 @@ class GasPlanScreenshotTest {
         capture("gas_plan_store_error_narrow_2x_de.png")
     }
 
+    @Test
+    @Config(qualifiers = "de-rDE-w320dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `the level and Diver headers keep whole titles above the remove button at 320 dp and 200 percent`() {
+        render(state(levels = listOf(GasPlanToolLevel(18.0, 10.0)), divers = listOf(GasPlanToolDiver("Elena", 12.0, 200.0, sacLpm = 16.0))))
+        compose.onNode(PageScroll).performScrollToNode(hasText("Person 1"))
+        compose.onNodeWithText("Person 1").assertIsDisplayed()
+        capture("gas_plan_headers_narrow_2x_de.png")
+    }
+
     private fun render(state: GasPlanUiState, darkTheme: Boolean = false, onReload: () -> Unit = {}) {
         compose.setContent {
             DiveHubTheme(darkTheme = darkTheme) {

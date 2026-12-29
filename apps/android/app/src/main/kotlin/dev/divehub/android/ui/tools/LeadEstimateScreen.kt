@@ -264,17 +264,11 @@ private fun ConditionsTile(
         Text(stringResource(R.string.tools_lead_cylinders), style = TileTitleStyle)
         inputs.cylinders.forEachIndexed { index, cylinder ->
             InsetBlock {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.tools_lead_cylinder_n, index + 1),
-                        modifier = Modifier.weight(1f),
-                        style = DiveHubText.label,
-                    )
-                    RemoveButton(
-                        onClick = { onRemoveCylinder(index) },
-                        onClickLabel = stringResource(R.string.tools_lead_remove_cylinder, index + 1),
-                    )
-                }
+                RemovableHeader(
+                    title = stringResource(R.string.tools_lead_cylinder_n, index + 1),
+                    onRemove = { onRemoveCylinder(index) },
+                    onClickLabel = stringResource(R.string.tools_lead_remove_cylinder, index + 1),
+                )
                 KitNumberField(
                     value = cylinder.volume,
                     label = stringResource(R.string.tools_lead_volume),
