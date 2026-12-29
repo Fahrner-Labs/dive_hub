@@ -156,7 +156,7 @@ the screen states `dive_profile_scrub.png`, `dive_profile_dark.png`, `dive_profi
 400 ms minimum display into the sheet's loading skeleton, using the `Skeleton` mechanism.
 
 **Web (FAH-1058).** The web holds a shown skeleton 400 ms after its 150 ms delay too: `useSkeletonPhase`
-(`apps/web/src/ui/Skeleton.tsx`) decides it for every page call site, and the page content waits for it.
+(`apps/web/src/ui/Skeleton.tsx`) decides it for every page call site, and the page content waits for it. The 400 ms count starts when the hook shows the bars; a skeleton that mounts later than its hook (a dialog branch) can show for slightly less.
 
 **Implemented in K6c (FAH-759).** `Skeleton` fills row 16 in code with its 150 ms delay, 400 ms minimum display,
 1 600 ms pulse, reduced-motion still bars, hidden "Loading…" label and busy state, captured in `skeleton_light.png`,

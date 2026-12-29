@@ -252,7 +252,7 @@ export function DeleteDivesDialog({ dives, onClose, onDeleted }: {
               {ready && shared?.providers.filter((p) => p.stays > 0).map((p) => (
                 <p key={`stay-${p.provider}`}>{t('deleted.bulkStays', { count: p.stays, provider: providerOf(p.provider).name })}</p>
               ))}
-              {shared?.providers.filter((p) => p.itself > 0).map((p) => (
+              {ready && shared?.providers.filter((p) => p.itself > 0).map((p) => (
                 <p key={`itself-${p.provider}`}>{t('deleted.bulkItself', { count: p.itself, provider: providerOf(p.provider).name })}</p>
               ))}
               {(shared?.unknown ?? 0) > 0 && (
