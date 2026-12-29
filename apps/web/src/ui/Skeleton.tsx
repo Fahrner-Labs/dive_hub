@@ -1,9 +1,10 @@
 // Loading (UI overhaul): flat bars in the shape of what comes, shown only after SHOW_AFTER_MS so a fast load shows
 // nothing, then the content. Screen readers get one "Loading…" and the wrapper is busy; the bars are decoration.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const SHOW_AFTER_MS = 150;
+const MIN_SHOWN_MS = 400;
 
 /** False until `ms` have passed since the first render. */
 export function useDelayed(ms: number): boolean {
@@ -13,6 +14,33 @@ export function useDelayed(ms: number): boolean {
     return () => clearTimeout(timer);
   }, [ms]);
   return passed;
+}
+
+/**
+ * Whether a page shows its skeleton: true while loading, and after the load ends for as long as a shown skeleton
+ * has not yet been up MIN_SHOWN_MS. A load that ends before SHOW_AFTER_MS never shows bars. Every skeleton call
+ * site uses it, so no page swaps bars out after a flash.
+ */
+export function useSkeletonPhase(isLoading: boolean): boolean {
+  const [wasLoading, setWasLoading] = useState(isLoading);
+  const [shown, setShown] = useState(false);
+  const [holding, setHolding] = useState(false);
+  const shownAt = useRef(0);
+  if (wasLoading !== isLoading) {
+    setWasLoading(isLoading);
+    if (isLoading) { setShown(false); setHolding(false); } else if (shown && Date.now() - shownAt.current < MIN_SHOWN_MS) setHolding(true);
+  }
+  useEffect(() => {
+    if (!isLoading || shown) return;
+    const timer = setTimeout(() => { shownAt.current = Date.now(); setShown(true); }, SHOW_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [isLoading, shown]);
+  useEffect(() => {
+    if (!holding) return;
+    const timer = setTimeout(() => { setHolding(false); setShown(false); }, Math.max(0, MIN_SHOWN_MS - (Date.now() - shownAt.current)));
+    return () => clearTimeout(timer);
+  }, [holding]);
+  return isLoading || holding;
 }
 
 export function Skeleton({ children, label }: { children: ReactNode; label?: string }) {

@@ -155,6 +155,9 @@ the screen states `dive_profile_scrub.png`, `dive_profile_dark.png`, `dive_profi
 `bottom_sheet_loading_light.png` and `bottom_sheet_narrow_2x_de_light.png`. FAH-830 moved the 150 ms delay and
 400 ms minimum display into the sheet's loading skeleton, using the `Skeleton` mechanism.
 
+**Web (FAH-1058).** The web holds a shown skeleton 400 ms after its 150 ms delay too: `useSkeletonPhase`
+(`apps/web/src/ui/Skeleton.tsx`) decides it for every page call site, and the page content waits for it.
+
 **Implemented in K6c (FAH-759).** `Skeleton` fills row 16 in code with its 150 ms delay, 400 ms minimum display,
 1 600 ms pulse, reduced-motion still bars, hidden "Loading…" label and busy state, captured in `skeleton_light.png`,
 `skeleton_dark.png` and `skeleton_narrow_2x_de_light.png`; `EmptyState` fills row 17, captured in `empty_state_light.png`,

@@ -3,23 +3,24 @@ import { useTranslation } from 'react-i18next';
 import { api, devicesQuery, diversQuery, keys, unwrap, type DeviceView, type DiverView } from './api.ts';
 import { deviceName } from './lib/devices.ts';
 import { useDisplay, useErrorText } from './lib/display.ts';
-import { Muted, Notice, Panel, RowsSkeleton, Select, Table } from './ui/index.ts';
+import { Muted, Notice, Panel, RowsSkeleton, Select, Table, useSkeletonPhase } from './ui/index.ts';
 
 /** The dive computers the User's recordings came from, and whose Diver each one belongs to (ADR 0016); a section of Settings. */
 export function Devices() {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const devices = useQuery(devicesQuery());
+  const devicesLoading = useSkeletonPhase(devices.isPending);
   const divers = useQuery(diversQuery());
   return (
     <Panel>
       <Muted>{t('divers.devicesIntro')}</Muted>
       {/* Said once here, not under every device's select (UI review A2). */}
       {(divers.data?.length ?? 0) > 1 && (devices.data?.length ?? 0) > 0 && <Muted>{t('divers.assignHint')}</Muted>}
-      {devices.isPending && <RowsSkeleton rows={3} />}
+      {devicesLoading && <RowsSkeleton rows={3} />}
       {devices.error && <Notice tone="danger">{errorText(devices.error)}</Notice>}
-      {devices.data?.length === 0 && <Muted>{t('divers.noDevices')}</Muted>}
-      {devices.data && devices.data.length > 0 && divers.data && (
+      {!devicesLoading && devices.data?.length === 0 && <Muted>{t('divers.noDevices')}</Muted>}
+      {!devicesLoading && devices.data && devices.data.length > 0 && divers.data && (
         <Table cards
           label={t('divers.devices')}
           head={[t('divers.deviceName'), t('divers.serial'), { label: t('divers.recordings'), numeric: true }, t('divers.lastUsed'), t('divers.belongsTo')]}

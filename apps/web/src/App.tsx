@@ -22,7 +22,7 @@ import { startLive } from './lib/live.ts';
 import { useFocusOnNavigate, useTypingMark } from './lib/page.ts';
 import { reviewTab } from './lib/review.ts';
 import { legacyRedirect } from './lib/settings.ts';
-import { ErrorBoundary, LogbookSkeleton, Notice, PageHeader, RowsSkeleton } from './ui/index.ts';
+import { ErrorBoundary, LogbookSkeleton, Notice, PageHeader, RowsSkeleton, useSkeletonPhase } from './ui/index.ts';
 import { PlainShell, Shell } from './ui/Shell.tsx';
 
 // Pages most visits don't need load on demand: the chart library, Settings.
@@ -128,7 +128,8 @@ export function App() {
 
 function Main({ route, me }: { route: string; me: UseQueryResult<Me | null> }) {
   const errorText = useErrorText();
-  if (me.isPending) return <RowsSkeleton rows={3} />;
+  const meLoading = useSkeletonPhase(me.isPending);
+  if (meLoading || me.isPending) return <RowsSkeleton rows={3} />;
   if (me.error) return <Notice tone="danger">{errorText(me.error)}</Notice>;
   return me.data ? <SignedIn route={route} me={me.data} /> : <SignedOut route={route} />;
 }
@@ -176,7 +177,8 @@ function SignedIn({ route, me }: { route: string; me: Me }) {
  */
 function Logbook({ params }: { params: LogbookParams }) {
   const all = useQuery(divesQuery());
-  const returning = (all.data?.total ?? 0) > 0;
+  const allLoading = useSkeletonPhase(all.isPending);
+  const returning = !allLoading && (all.data?.total ?? 0) > 0;
   return (
     <ImportProvider>
       <LogbookHeader params={params} importAction={returning && <ImportFilesButton />} more={<ReviewMore />} />
@@ -184,7 +186,7 @@ function Logbook({ params }: { params: LogbookParams }) {
       <EquipmentDueNotice />
       <ReviewStrip />
       <PushRunStrip />
-      {all.isPending ? <LogbookSkeleton /> : returning ? (
+      {allLoading ? <LogbookSkeleton /> : returning ? (
         <>
           <DiveList params={params} />
           <RecentImports />

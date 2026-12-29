@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api, bodyWeightsQuery, keys, unwrap } from './api.ts';
 import { useDisplay, useErrorText } from './lib/display.ts';
 import { massFromDisplay, massIn } from './lib/units.ts';
-import { Button, Dialog, Form, Muted, Notice, NumberField, RowsSkeleton, TextField } from './ui/index.ts';
+import { Button, Dialog, Form, Muted, Notice, NumberField, RowsSkeleton, TextField, useSkeletonPhase } from './ui/index.ts';
 
 const today = () => new Date().toLocaleDateString('sv-SE');
 
@@ -18,6 +18,7 @@ export function BodyWeightDialog({ diverId, name, onClose }: { diverId: string; 
   const display = useDisplay();
   const queryClient = useQueryClient();
   const weights = useQuery(bodyWeightsQuery(diverId));
+  const weightsLoading = useSkeletonPhase(weights.isPending);
   const [date, setDate] = useState(today);
   const [typed, setTyped] = useState(Number.NaN);
   const refresh = () => queryClient.invalidateQueries({ queryKey: keys.bodyWeights(diverId) });
@@ -41,10 +42,10 @@ export function BodyWeightDialog({ diverId, name, onClose }: { diverId: string; 
     <Dialog title={t('bodyWeight.title', { name })} isOpen onOpenChange={(open) => !open && onClose()}>
       <div className="body-weight">
         <Muted>{t('bodyWeight.privacy')} {t('bodyWeight.intro')}</Muted>
-        {weights.isPending && <RowsSkeleton rows={2} />}
+        {weightsLoading && <RowsSkeleton rows={2} />}
         {weights.error && <Notice tone="danger">{errorText(weights.error)}</Notice>}
-        {weights.data?.length === 0 && <Muted>{t('bodyWeight.none')}</Muted>}
-        {weights.data && weights.data.length > 0 && (
+        {!weightsLoading && weights.data?.length === 0 && <Muted>{t('bodyWeight.none')}</Muted>}
+        {!weightsLoading && weights.data && weights.data.length > 0 && (
           <ul className="body-weight-list">
             {weights.data.map((w) => (
               <li key={w.date}>

@@ -6,7 +6,7 @@ import { announce } from './lib/announce.ts';
 import { deleteChoice, type CopyAt } from './lib/deletion.ts';
 import { useDisplay, useErrorText } from './lib/display.ts';
 import { useJoinNames, useProviderOf, useProviderText, type ProviderRef } from './lib/providers.ts';
-import { Button, Dialog, Notice, RowsSkeleton } from './ui/index.ts';
+import { Button, Dialog, Notice, RowsSkeleton, useSkeletonPhase } from './ui/index.ts';
 
 /** One of the two Dives of a merge, with what tells it from the other. */
 export type MergeSide = Pick<LogbookCheckView['dive'], 'id' | 'version' | 'number' | 'startsAt' | 'utcOffsetSeconds' | 'utcOffsetSource' | 'durationSeconds' | 'maxDepthM' | 'site' | 'recordings'>;
@@ -72,13 +72,14 @@ export function MergePicker({ dive: d, onClose }: { dive: DiveView; onClose: () 
   const errorText = useErrorText();
   const sideText = useSideText();
   const nearby = useQuery(nearbyDivesQuery(d.id));
+  const nearbyLoading = useSkeletonPhase(nearby.isPending);
   const [chosen, setChosen] = useState<MergeCandidateView | null>(null);
   if (chosen) return <MergeDialog dive={sideOf(d)} other={chosen} onClose={onClose} />;
   return (
     <Dialog title={t('merge.pickTitle')} isOpen onOpenChange={(open) => !open && onClose()}>
-      {nearby.isPending && <RowsSkeleton rows={2} />}
+      {nearbyLoading && <RowsSkeleton rows={2} />}
       {nearby.error && <Notice tone="danger">{errorText(nearby.error)}</Notice>}
-      {nearby.data && (nearby.data.length === 0 ? <p>{t('merge.pickNone')}</p> : (
+      {!nearbyLoading && nearby.data && (nearby.data.length === 0 ? <p>{t('merge.pickNone')}</p> : (
         <>
           <p>{t('merge.pickIntro')}</p>
           <ul className="nearby-dives">
@@ -132,7 +133,8 @@ export function MergeDialog({ dive: d, other, onClose, stay, onMerged }: {
   const none = { ask: [], cannot: [], itself: [] };
   const all = other.bothAt.length === 0 ? none : deleteChoice(statuses.data, other.deletesItself) ?? (statuses.error ? none : undefined);
   const inBoth = (list: CopyAt[]) => list.filter((c) => other.bothAt.includes(c.provider));
-  const choice = all && { ask: inBoth(all.ask), cannot: inBoth(all.cannot), itself: inBoth(all.itself) };
+  const resolved = all && { ask: inBoth(all.ask), cannot: inBoth(all.cannot), itself: inBoth(all.itself) };
+  const choice = useSkeletonPhase(!resolved) ? undefined : resolved;
   const moves = other.at.filter((c) => !other.bothAt.includes(c.provider));
   const merge = useMutation({
     mutationFn: async (alsoThere: boolean) => unwrap(await api.POST('/api/dives/{id}/merge', {
