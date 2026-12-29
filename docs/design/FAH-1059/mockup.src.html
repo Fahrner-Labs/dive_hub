@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Web surfaces as tiles (FAH-1059)</title>
+<!--
+  Source of the FAH-1059 mockup. build.mjs inlines Poppins (double click opens mockup.html).
+  URL: ?screen=logbook|dive|settings|form|text &device=phone|tablet|desktop &theme=dark|light &lang=en|de &state= &variant=ok|near|over &squint=1 &bare=1
+  Variant = dive status level (good, warning, danger); it only changes the dive page.
+-->
+<style>
+/*FONTS*/
+/* ===== TOKENS: apps/web/src/design/tokens.css (names and values). New, proposed: --radius-tile, --shadow-tile, --tile-*, --page-padding.
+   Warning tokens come from the Android kit (FAH-959); the web gets them with the palette ticket. Dark first. ===== */
+:root[data-theme=dark]{
+  --font-sans:Poppins,system-ui,sans-serif;
+  --color-bg:#0b0d0f; --color-surface:#131619; --color-surface-sunken:#1a1e22; --color-active:#23292e; --color-text:#e9eef2; --color-text-muted:#a1acb5;
+  --color-border:#22272c; --color-border-strong:#6b7782; --color-primary:#e9eef2; --color-on-primary:#0b0d0f; --color-accent:#62b6e6; --color-on-accent:#0b0d0f;
+  --color-accent-soft:#14303f; --color-danger:#ff7a7a; --color-danger-soft:#3a1620; --color-success:#5cc593; --color-success-soft:#10301f;
+  --color-warning:#f2b44a; --color-warning-soft:#3a2b10; --color-focus:#62b6e6; --color-depth-shallow:#62b6e6; --color-depth-deep:#1b4867;
+  --shadow-tile:inset 0 1px 0 rgb(255 255 255 / .04),0 10px 28px rgb(0 0 0 / .4); --skeleton:#2c363f;
+}
+:root[data-theme=light]{
+  --font-sans:Poppins,system-ui,sans-serif;
+  --color-bg:#eef3f6; --color-surface:#ffffff; --color-surface-sunken:#f4f7f9; --color-active:#e2e9ee; --color-text:#0e1a23; --color-text-muted:#52626f;
+  --color-border:#e1e7ec; --color-border-strong:#6e8497; --color-primary:#0e1a23; --color-on-primary:#ffffff; --color-accent:#0f5e8c; --color-on-accent:#ffffff;
+  --color-accent-soft:#e1eef6; --color-danger:#b3122b; --color-danger-soft:#fbe9ec; --color-success:#2a7150; --color-success-soft:#e5f3ec;
+  --color-warning:#8a5300; --color-warning-soft:#fff1d6; --color-focus:#0f5e8c; --color-depth-shallow:#8fd3e8; --color-depth-deep:#0f5e8c;
+  --shadow-tile:0 1px 2px rgb(16 24 40 / .06),0 8px 24px rgb(16 24 40 / .07); --skeleton:#e3e8ec;
+}
+:root{--radius-tile:20px;--radius-control:8px;--radius-box:10px;--space-1:.25rem;--space-2:.5rem;--space-3:.75rem;--space-4:1rem;--space-5:1.5rem;--space-6:2rem;--space-7:3rem}
+/* ===== Shell (from the template) ===== */
+*{box-sizing:border-box} html,body{margin:0}
+body{font:15px/1.4 var(--font-sans);background:#0000;color:var(--color-text)}
+html:not(.bare) body{background:#888 linear-gradient(45deg,#8a8a8a 25%,#0000 25% 75%,#8a8a8a 75%) 0 0/24px 24px;min-height:100vh}
+#bar{position:sticky;top:0;z-index:9;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;background:#1d1d1f;color:#f2f2f2;font:13px/1.2 system-ui,sans-serif}
+#bar label{display:flex;gap:4px;align-items:center} #bar select{font:inherit}
+#bar .note{margin-left:auto;background:#ffd54a;color:#222;padding:2px 8px;border-radius:4px;font-weight:600}
+#stage{padding:24px;display:flex;flex-direction:column;align-items:center;gap:8px}
+#frame{background:var(--color-bg);color:var(--color-text);container:frame/inline-size;overflow:auto;position:relative;display:flex;flex-direction:column;box-shadow:0 2px 24px #0006;border-radius:12px}
+#frame>*{flex:1 0 auto}
+#caption{font:12px system-ui,sans-serif;color:#111;background:#fffc;padding:2px 8px;border-radius:4px}
+html.bare #bar,html.bare #caption{display:none} html.bare #stage{padding:0}
+html.bare #frame{box-shadow:none;border-radius:0;height:auto!important;min-height:100vh;overflow:visible}
+html.squint #frame{filter:blur(6px)}
+[data-pointer=coarse] :is(button,a,select,input,[role=button],[role=tab],[role=checkbox]):not([data-target-exempt]){min-height:44px;min-width:44px}
+.sk{display:inline-block;height:.9em;border-radius:4px;background:var(--skeleton);vertical-align:middle;animation:sk 1.6s ease-in-out infinite}
+@keyframes sk{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+svg{fill:none;stroke:currentColor;stroke-width:2px;stroke-linecap:round;stroke-linejoin:round}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* ===== SCREEN CSS ===== */
+.app{--page-padding:1rem;--tile-padding:1rem;--tile-gap:.75rem;display:flex;flex-direction:column;min-height:100%;font:400 1rem/1.5 var(--font-sans);position:relative}
+@container frame (min-width:640px){.app{--page-padding:1.5rem;--tile-padding:1.25rem;--tile-gap:1rem}}
+@container frame (min-width:1024px){.app{--page-padding:2rem;--tile-padding:1.5rem;--tile-gap:1rem}}
+/* Shell: the page background is the screen. Top bar, sidebar, bottom bar and page header stay flat on it. */
+.top{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 var(--page-padding)}
+.brand{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--color-text);text-decoration:none}
+.flag{width:18px;height:18px;border-radius:2px;background:linear-gradient(135deg,#c8102e 0 50%,#fff 50%);border:1px solid var(--color-border-strong)}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--color-active);display:inline-flex;align-items:center;justify-content:center;font:500 .8rem var(--font-sans);color:var(--color-text);border:0}
+.side{display:none}
+.main{flex:1;display:grid;grid-template-columns:minmax(0,72rem);justify-content:center;align-content:start;gap:var(--tile-gap);padding:var(--space-3) var(--page-padding) var(--space-7)}
+.bottom{display:flex;background:var(--color-bg);border-top:1px solid var(--color-border);padding:4px 4px 6px;z-index:2}
+.bottom a{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:500 .75rem var(--font-sans);color:var(--color-text-muted);text-decoration:none;border-radius:var(--radius-control);padding:4px 2px}
+.bottom a[aria-current]{color:var(--color-text);background:var(--color-active)}
+.ico{width:20px;height:20px;flex:none}
+@container frame (min-width:1024px){
+  .app{display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:auto 1fr}
+  .top,.bottom{display:none}
+  .side{display:flex;flex-direction:column;gap:2px;padding:12px 8px;grid-row:1/3;position:sticky;top:0;align-self:start;min-height:100%}
+  .side .brand{padding:8px 10px;margin-bottom:16px}
+  .side a{display:flex;align-items:center;gap:10px;min-height:36px;padding:4px 10px;border-radius:var(--radius-control);color:var(--color-text-muted);text-decoration:none;font-size:.875rem}
+  .side a[aria-current]{background:var(--color-active);color:var(--color-text)}
+  .side .foot{margin-top:auto}
+  .main{grid-row:1/3;padding-top:var(--space-6)}
+}
+/* THE TILE: the Panel as built. 20 px radius, soft shadow, on the page. No border, no hairline between tiles. */
+.tile{background:var(--color-surface);border-radius:var(--radius-tile);box-shadow:var(--shadow-tile);padding:var(--tile-padding);min-width:0}
+.tile>:last-child{margin-bottom:0}
+@media (forced-colors:active){.tile{border:1px solid CanvasText;box-shadow:none}}
+.tile.attention{background:var(--color-accent-soft)}
+.tile.narrow{width:100%;max-width:28rem;justify-self:center}
+.tile.reading{width:100%;max-width:42.5rem}
+.tile.flush{padding:0;overflow:clip}
+.tile-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:var(--space-3)}
+.tile-head h2,.tile-head h1{margin:0;font:600 1.25rem/1.25 var(--font-sans)}
+h1{margin:0;font:600 1.75rem/1.25 var(--font-sans);letter-spacing:-.01em}
+.ph{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 16px;padding:var(--space-2) 0 var(--space-1)}
+.crumb{font-size:.875rem;color:var(--color-text-muted);display:flex;align-items:center;gap:6px;text-decoration:none;min-height:32px}
+.meta{color:var(--color-text-muted);font-size:.875rem;margin:4px 0 0}
+.muted{color:var(--color-text-muted)}
+.lbl{font:500 .875rem/1.25 var(--font-sans);color:var(--color-text-muted)}
+.grp{display:flex;flex-direction:column;gap:8px}
+.grp-h{font:500 .875rem/1.25 var(--font-sans);color:var(--color-text-muted);padding:8px 4px 0;margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 16px;border-radius:var(--radius-control);border:1px solid var(--color-border-strong);background:var(--color-surface);color:var(--color-text);font:500 .875rem/1 var(--font-sans)}
+.btn.primary{background:var(--color-primary);color:var(--color-on-primary);border-color:var(--color-primary)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:var(--space-1) 0}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--color-border-strong);background:var(--color-surface);color:var(--color-text);font:500 .875rem/1 var(--font-sans)}
+.chip.on{background:var(--color-accent-soft);border-color:var(--color-accent)} .chip small{color:var(--color-text-muted);font-variant-numeric:tabular-nums}
+.chip svg{width:14px;height:14px}
+.seg{display:inline-flex;border:1px solid var(--color-border-strong);border-radius:var(--radius-control);overflow:hidden;align-self:flex-start}
+.seg button{border:0;background:transparent;color:var(--color-text);font:500 .875rem/1 var(--font-sans);padding:0 16px;min-height:32px}
+.seg button[aria-selected=true]{background:var(--color-primary);color:var(--color-on-primary)}
+/* Rows inside a tile: a hairline between rows (rows are things you tap), padding from the tile. */
+.rows{list-style:none;margin:0;padding:0}
+.rows>li+li{border-top:1px solid var(--color-border)}
+.rows a,.rows .r{display:flex;align-items:center;gap:12px;padding:12px 0;min-height:56px;color:var(--color-text);text-decoration:none}
+.rows .t{flex:1;min-width:0} .rows .t b{display:block;font-weight:500} .rows .t span{display:block;color:var(--color-text-muted);font-size:.875rem;font-variant-numeric:tabular-nums}
+.rows .ico{color:var(--color-text-muted)}
+.lead-ico{width:36px;height:36px;border-radius:10px;background:var(--color-surface-sunken);display:flex;align-items:center;justify-content:center;flex:none}
+.lead-ico .ico{color:var(--color-text)}
+.tile.tight{padding-top:calc(var(--tile-padding) - 12px);padding-bottom:calc(var(--tile-padding) - 12px)}
+.months{display:flex;flex-direction:column;gap:var(--tile-gap)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:14px 16px;text-align:left;vertical-align:top} th:first-child,td:first-child{padding-left:var(--tile-padding)} th:last-child,td:last-child{padding-right:var(--tile-padding)}
+thead th{font:500 .875rem/1.25 var(--font-sans);color:var(--color-text-muted);padding-top:18px;padding-bottom:10px}
+tbody th[scope=rowgroup]{font:600 .875rem/1.25 var(--font-sans);padding-top:18px;padding-bottom:6px;background:var(--color-surface)}
+tbody tr+tr td{border-top:1px solid var(--color-border)}
+tbody tr:has(th[scope=rowgroup]) + tr td{border-top:0}
+td.num,th.num{text-align:right} td a{color:var(--color-text);font-weight:500;text-decoration:none}
+.notice{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:var(--radius-box);border:1px solid;font-size:.9375rem}
+.notice svg{flex:none;width:20px;height:20px;margin-top:2px} .notice b{font-weight:600;display:block}
+.notice.good{background:var(--color-success-soft);border-color:var(--color-success)} .notice.good svg{color:var(--color-success)}
+.notice.warning{background:var(--color-warning-soft);border-color:var(--color-warning)} .notice.warning svg{color:var(--color-warning)}
+.notice.danger{background:var(--color-danger-soft);border-color:var(--color-danger)} .notice.danger svg{color:var(--color-danger)}
+.attn{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.attn .ico{margin-top:4px;color:var(--color-accent)} .attn .tx{flex:1 1 16rem}
+.attn h2{margin:0 0 4px;font:600 1.25rem/1.25 var(--font-sans)} .attn p{margin:0 0 12px}
+.empty h2{margin:0 0 4px;font:600 1.25rem/1.25 var(--font-sans)} .empty p{margin:0 0 16px;color:var(--color-text-muted);max-width:36rem} .empty .acts{display:flex;gap:8px;flex-wrap:wrap}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px;margin:0}
+@container frame (min-width:640px){.figs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.figs dt{font:500 .75rem/1.25 var(--font-sans);color:var(--color-text-muted);letter-spacing:.04em;text-transform:uppercase;margin:0 0 4px}
+.figs dd{margin:0;font:600 1.75rem/1.2 var(--font-sans);font-variant-numeric:tabular-nums} .figs dd small{font:400 .875rem var(--font-sans);color:var(--color-text-muted)}
+.figs .warn dd{color:var(--color-warning)} .figs .bad dd{color:var(--color-danger)}
+.cols{display:grid;grid-template-columns:1fr;gap:var(--tile-gap)}
+@container frame (min-width:640px){.cols{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+.stack{display:flex;flex-direction:column;gap:var(--tile-gap);min-width:0}
+dl.kv{margin:0} dl.kv>div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;min-height:44px;align-items:center} dl.kv>div+div{border-top:1px solid var(--color-border)}
+dl.kv dt{color:var(--color-text-muted)} dl.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.prose p{margin:0 0 12px;max-width:42.5rem}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:var(--space-4)}
+.field label{font:500 .875rem/1.25 var(--font-sans)} .inp{min-height:44px;border:1px solid var(--color-border-strong);border-radius:var(--radius-control);padding:0 12px;display:flex;align-items:center;font-size:1rem;background:var(--color-surface)}
+.field.bad .inp{border-color:var(--color-danger);border-width:2px} .err{color:var(--color-danger);font-size:.875rem;display:flex;gap:6px;align-items:center}
+.err svg{width:16px;height:16px;flex:none}
+.setgrid{display:grid;grid-template-columns:1fr;gap:var(--tile-gap)}
+@container frame (min-width:1024px){.setgrid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+.chart{display:block;width:100%;height:auto}
+.chart text{font:400 11px var(--font-sans);fill:var(--color-text-muted);stroke:none}
+.placeholder-chart{height:196px;border-radius:var(--radius-box);background:var(--color-surface-sunken);display:flex;align-items:center;justify-content:center;color:var(--color-text-muted);text-align:center;padding:16px}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="stage"><div id="frame"></div><div id="caption"></div></div>
+<script>
+/* ===== MOCK ===== */
+const MOCK={
+  ticket:'FAH-1059',
+  sampleNote:'Sample data, invented',
+  devices:['phone','tablet','desktop'],
+  themes:['dark','light'], langs:['en','de'], longestLang:'de',
+  states:['default','loading','empty','little','error','long','partial','success','stale'],
+  screenStates:{logbook:['default','loading','empty','little','error','long'],dive:['default','loading','partial','error','long'],
+    settings:['default','loading','long'],form:['default','error','success'],text:['default']},
+  stateSources:{
+    default:'exists: apps/web/src/DiveList.tsx, DivePage.tsx, SettingsPage.tsx, AccountSettings.tsx (content as today; the tiles are new)',
+    loading:'exists: ui/Skeleton.tsx (static labels, grey values); tile geometry is new',
+    empty:'exists: DiveList.tsx (no dives yet); placed in one tile',
+    little:'exists: DiveList.tsx (one month, one dive)',
+    error:'exists: DiveList.tsx, DivePage.tsx, AccountSettings.tsx (load or field error); the tile placement is new',
+    long:'new',
+    partial:'exists: DivePage.tsx (a dive without recorded profile)',
+    success:'exists: AccountSettings.tsx (saved notice)',
+    stale:'unreachable: the web app needs the server, so offline or stale is the error state'},
+  kit:{'.tile':{'border-radius':'20px'}},
+  kitChanges:{},
+  variants:['ok','near','over'],
+  pairs:[['--color-text','--color-surface','text'],['--color-text-muted','--color-surface','text'],['--color-accent','--color-surface','text'],
+    ['--color-text','--color-accent-soft','text'],['--color-accent','--color-accent-soft','non-text'],['--color-text-muted','--color-bg','text'],
+    ['--color-on-primary','--color-primary','text'],['--color-border-strong','--color-surface','non-text'],
+    ['--color-text','--color-success-soft','text'],['--color-success','--color-success-soft','non-text'],['--color-success','--color-surface','text'],
+    ['--color-text','--color-warning-soft','text'],['--color-warning','--color-warning-soft','non-text'],['--color-warning','--color-surface','text'],
+    ['--color-text','--color-danger-soft','text'],['--color-danger','--color-danger-soft','non-text'],['--color-danger','--color-surface','text'],
+    ['--color-text-muted','--color-surface-sunken','text'],['--color-text','--color-active','text']],
+  strings:{
+    en:{nav:['Home','Logbook','Plan','Places','Gear'],settings:'Settings',
+      logbook:'Logbook',chips:['All','2026','Nitrox'],seg:['Logbook','Divers'],
+      attnT:'Waiting for you',attnB:'2 dives may duplicate dives from Garmin Connect. Decide whether to merge them.',attnBtn:'Review duplicates',
+      cols:['No.','Date','Site','Depth','Time','Gas'],months:['December 2026','November 2026'],
+      emptyT:'No dives yet',emptyB:'Import your dives from a dive computer or provider, or add one by hand. They stay on your server.',import:'Import dives',add:'Add a dive',
+      errT:'The logbook could not be loaded.',errB:'Check your connection and try again. Nothing was changed.',retry:'Try again',loading:'Loading',
+      back:'Logbook',diveT:'Dive 214',edit:'Edit',
+      f:['Max depth','Bottom time','Gas used','Deco'],fdeco:'None',unitM:'m',unitMin:'min',unitL:'L',
+      okT:'Within your limits',okB:'Depth and no-decompression time stay inside the limits you set.',
+      nearT:'Close to your depth limit',nearB:'Max depth 28.6 m of your 30 m limit.',overT:'Depth limit exceeded',overB:'Max depth 31.2 m, above your 30 m limit.',
+      prof:'Depth profile',tbl:'Profile as a table',noProf:'No profile was recorded for this dive.',noProfB:'The values above come from the provider summary.',
+      gas:'Gas and cylinders',cond:'Conditions',gear:'Equipment',notes:'Notes',
+      gasKv:[['Cylinder','12 L steel'],['Mix','EAN32'],['Start','200 bar'],['End','70 bar']],
+      condKv:[['Water','Salt'],['Temperature','24 °C'],['Visibility','25 m'],['Current','Light']],
+      gearL:[['Wetsuit 5 mm','Serviced 2026-09'],['Regulator set','Due in 3 months']],
+      notesP:['Calm morning, 25 m visibility. We drifted along the wall and saw a school of barracuda at 18 m.','Safety stop was long because of the swell; ended with 70 bar.'],
+      stT:'Settings',sg:[['Account',[['user','Profile','Name, diver code'],['globe','Language and units','English, metric'],['key','Sign-in','Password, passkeys']]],
+        ['Logbook',[['plug','Providers','Garmin Connect, 1 connected'],['upload','Import','Files and providers'],['archive','Backups','Last backup yesterday']]],
+        ['App',[['phone','Devices','2 signed in'],['bot','AI access','Off'],['info','Support and legal','Version, privacy']]]],
+      longL:' and settings with a long label',longS:', and a subtitle that needs more than one line',
+      formT:'Change email',fEmail:'New email',fPass:'Current password',save:'Save',saved:'Email changed. Check your inbox to confirm.',bad:'Enter a valid email address, for example anna@example.org.',
+      textT:'Privacy',textP:['Dive Hub stores your logbook on the server you chose. We do not send your dives to anyone else.','You can export or delete everything under Settings, Backups.','Providers you connect, such as Garmin Connect, receive only what the connection needs. You can disconnect a provider at any time; dives already imported stay in your logbook.','Support bundles contain no dive data unless you add it yourself.'],
+      sites:['Blue Hole, Dahab','Lighthouse, Dahab','Shark Reef, Ras Mohammed','Canyon, Dahab'],siteLong:'Ras Um Sid, Jackfish Alley and the northern plateau, Sharm el-Sheikh',
+      dates:['14 Dec','13 Dec','22 Nov','21 Nov'],gases:['EAN32','Air','EAN32','Air'],when:'14 December 2026 · Anna Keller'},
+    de:{nav:['Start','Logbuch','Planen','Orte','Ausrüstung'],settings:'Einstellungen',
+      logbook:'Logbuch',chips:['Alle','2026','Nitrox'],seg:['Logbuch','Personen'],
+      attnT:'Wartet auf dich',attnB:'2 Tauchgänge sind möglicherweise doppelt zu Tauchgängen aus Garmin Connect. Entscheide, ob sie zusammengeführt werden.',attnBtn:'Doppelte prüfen',
+      cols:['Nr.','Datum','Tauchplatz','Tiefe','Zeit','Gas'],months:['Dezember 2026','November 2026'],
+      emptyT:'Noch keine Tauchgänge',emptyB:'Importiere Tauchgänge von einem Tauchcomputer oder Anbieter, oder lege einen von Hand an. Sie bleiben auf deinem Server.',import:'Tauchgänge importieren',add:'Tauchgang hinzufügen',
+      errT:'Das Logbuch konnte nicht geladen werden.',errB:'Prüfe deine Verbindung und versuche es erneut. Es wurde nichts geändert.',retry:'Erneut versuchen',loading:'Wird geladen',
+      back:'Logbuch',diveT:'Tauchgang 214',edit:'Bearbeiten',
+      f:['Maximaltiefe','Grundzeit','Gasverbrauch','Deko'],fdeco:'Keine',unitM:'m',unitMin:'Min.',unitL:'l',
+      okT:'Innerhalb deiner Grenzen',okB:'Tiefe und Nullzeit bleiben innerhalb der Grenzen, die du gesetzt hast.',
+      nearT:'Nahe an deiner Tiefengrenze',nearB:'Maximaltiefe 28,6 m von deiner Grenze von 30 m.',overT:'Tiefengrenze überschritten',overB:'Maximaltiefe 31,2 m, über deiner Grenze von 30 m.',
+      prof:'Tiefenprofil',tbl:'Profil als Tabelle',noProf:'Für diesen Tauchgang wurde kein Profil aufgezeichnet.',noProfB:'Die Werte oben stammen aus der Zusammenfassung des Anbieters.',
+      gas:'Gas und Flaschen',cond:'Bedingungen',gear:'Ausrüstung',notes:'Notizen',
+      gasKv:[['Flasche','12 l Stahl'],['Mix','EAN32'],['Start','200 bar'],['Ende','70 bar']],
+      condKv:[['Wasser','Salzwasser'],['Temperatur','24 °C'],['Sicht','25 m'],['Strömung','Schwach']],
+      gearL:[['Neoprenanzug 5 mm','Gewartet 2026-09'],['Atemregler-Set','Fällig in 3 Monaten']],
+      notesP:['Ruhiger Morgen, 25 m Sicht. Wir sind an der Wand entlanggedriftet und haben in 18 m einen Barrakuda-Schwarm gesehen.','Der Sicherheitsstopp war wegen der Dünung lang; Ende mit 70 bar.'],
+      stT:'Einstellungen',sg:[['Konto',[['user','Profil','Name, Taucher-Code'],['globe','Sprache und Einheiten','Deutsch, metrisch'],['key','Anmeldung','Passwort, Passkeys']]],
+        ['Logbuch',[['plug','Anbieter','Garmin Connect, 1 verbunden'],['upload','Import','Dateien und Anbieter'],['archive','Sicherungen','Letzte Sicherung gestern']]],
+        ['App',[['phone','Geräte','2 angemeldet'],['bot','KI-Zugriff','Aus'],['info','Support und Rechtliches','Version, Datenschutz']]]],
+      longL:' und Einstellungen für lange Beschriftungen',longS:', mehrere Zeilen im Untertitel möglich',
+      formT:'E-Mail-Adresse ändern',fEmail:'Neue E-Mail-Adresse',fPass:'Aktuelles Passwort',save:'Speichern',saved:'E-Mail-Adresse geändert. Bestätige sie über dein Postfach.',bad:'Gib eine gültige E-Mail-Adresse ein, zum Beispiel anna@example.org.',
+      textT:'Datenschutz',textP:['Dive Hub speichert dein Logbuch auf dem Server, den du gewählt hast. Wir senden deine Tauchgänge an niemand anderen.','Alles lässt sich unter Einstellungen, Sicherungen exportieren oder löschen.','Anbieter, die du verbindest, etwa Garmin Connect, erhalten nur, was die Verbindung braucht. Du kannst einen Anbieter jederzeit trennen; bereits importierte Tauchgänge bleiben in deinem Logbuch.','Support-Pakete enthalten keine Tauchdaten, außer du fügst sie selbst hinzu.'],
+      sites:['Blue Hole, Dahab','Lighthouse, Dahab','Shark Reef, Ras Mohammed','Canyon, Dahab'],siteLong:'Ras Um Sid, Jackfish Alley und das nördliche Plateau, Scharm el-Scheich',
+      dates:['14. Dez.','13. Dez.','22. Nov.','21. Nov.'],gases:['EAN32','Luft','EAN32','Luft'],when:'14. Dezember 2026 · Anna Keller'}
+  },
+  screens:{
+    logbook(v){return shell(v,logbook(v))},
+    dive(v){return shell(v,dive(v))},
+    settings(v){return shell(v,settings(v))},
+    form(v){return shell(v,form(v))},
+    text(v){return shell(v,text(v))}
+  }
+};
+const P={user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  key:'<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3"/>',plug:'<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/>',upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+  archive:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/>',phone:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',bot:'<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',chev:'<path d="m9 18 6-6-6-6"/>',back:'<path d="m15 18-6-6 6-6"/>',check:'<path d="M20 6 9 17l-5-5"/>',
+  danger:'<path d="M8.5 3h7L21 8.5v7L15.5 21h-7L3 15.5v-7z"/><path d="M12 8v5M12 16h.01"/>',warn:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',good:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  home:'<path d="M3 11 12 3l9 8M5 10v10h14V10"/>',book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/>',plan:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M9 4v6"/>',
+  pin:'<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',gear:'<path d="M14 7 17 4l3 3-3 3M10 17l-3 3-3-3 3-3M4 4l16 16"/>',
+  cog:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',dup:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/>'};
+const ic=(n,c='ico')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const NAVI=['home','book','plan','pin','gear'];
+function shell(v,body){
+  const t=v.t, cur=v.screen==='settings'||v.screen==='form'?-1:1;
+  const nav=()=>t.nav.map((n,i)=>`<a href="#" ${i===cur?'aria-current="page"':''}>${ic(NAVI[i])}<span>${n}</span></a>`).join('');
+  return `<div class="app">
+    <div class="top"><span class="brand"><span class="flag"></span>Dive Hub</span><button class="avatar" aria-label="Account">AK</button></div>
+    <aside class="side"><span class="brand"><span class="flag"></span>Dive Hub</span>${nav()}<a class="foot" href="#" ${cur===-1?'aria-current="page"':''}>${ic('cog')}<span>${t.settings}</span></a><a href="#"><span class="avatar">AK</span><span>Anna Keller</span></a></aside>
+    <main class="main" ${v.state==='loading'?'aria-busy="true"':''}>${v.state==='loading'?`<span class="vh">${t.loading}</span>`:''}${body}</main>
+    <nav class="bottom" aria-label="Main">${nav()}</nav></div>`;
+}
+const sk=(w,h)=>`<span class="sk" style="width:${w};${h?`height:${h}`:''}"></span>`;
+function diveRows(v,n,long){
+  const t=v.t, rows=[[214,0,32.4,48],[213,1,18.2,52],[212,2,27.8,44],[211,3,21.0,49]].slice(0,n);
+  return rows.map(([no,i,d,m])=>({no,date:t.dates[i],site:long&&i===0?t.siteLong:t.sites[i],d:(v.lang==='de'?d.toFixed(1).replace('.',','):d.toFixed(1))+' '+t.unitM,m:m+' '+t.unitMin,g:t.gases[i],mo:i<2?0:1}));
+}
+function listRow(r){return `<li><a href="#"><div class="t"><b>${r.site}</b><span>#${r.no} · ${r.date} · ${r.d} · ${r.m} · ${r.g}</span></div>${ic('chev')}</a></li>`}
+function skRow(){return `<li><div class="r"><div class="t"><b>${sk('55%','1.1em')}</b><span style="margin-top:6px">${sk('80%')}</span></div></div></li>`}
+function logbook(v){
+  const t=v.t, st=v.state, wide=v.device==='desktop';
+  const head=`<div class="ph"><div><h1>${t.logbook}</h1></div><div class="seg" role="tablist">${t.seg.map((s,i)=>`<button role="tab" aria-selected="${i===0}">${s}</button>`).join('')}</div></div>
+   <div class="chips">${t.chips.map((c,i)=>`<button class="chip ${i===0?'on':''}" aria-pressed="${i===0}">${i===0?ic('check'):''}${c}${st==='loading'?'':`<small>${[214,31,48][i]}</small>`}</button>`).join('')}</div>`;
+  let body;
+  const attn=(st==='default'||st==='long')?`<section class="tile attention"><div class="attn">${ic('dup')}<div class="tx"><h2>${t.attnT}</h2><p>${t.attnB}</p><button class="btn primary">${t.attnBtn}</button></div></div></section>`:'';
+  if(st==='empty') body=`<section class="tile empty"><h2>${t.emptyT}</h2><p>${t.emptyB}</p><div class="acts"><button class="btn primary">${t.import}</button><button class="btn">${t.add}</button></div></section>`;
+  else if(st==='error') body=`<div class="notice danger" role="alert">${ic('danger')}<div><b>${t.errT}</b>${t.errB}<div style="margin-top:10px"><button class="btn">${t.retry}</button></div></div></div>`;
+  else if(st==='loading'){
+    const rows=[0,1,2,3].map(skRow).join('');
+    body=wide?`<section class="tile flush"><table><thead><tr>${t.cols.map((c,i)=>`<th class="${i>=3&&i<5?'num':''}">${c}</th>`).join('')}</tr></thead><tbody>${[0,1,2,3,4].map(()=>`<tr><td>${sk('3ch')}</td><td>${sk('8ch')}</td><td>${sk('22ch')}</td><td class="num">${sk('6ch')}</td><td class="num">${sk('6ch')}</td><td>${sk('6ch')}</td></tr>`).join('')}</tbody></table></section>`
+      :`<div class="months"><div class="grp"><h2 class="grp-h">${sk('9rem')}</h2><section class="tile tight"><ul class="rows">${rows}</ul></section></div></div>`;
+  }else{
+    const n=st==='little'?1:4, rs=diveRows(v,n,st==='long');
+    if(wide){
+      const grp=(m,items)=>items.length?`<tr><th scope="rowgroup" colspan="6">${t.months[m]}</th></tr>`+items.map(r=>`<tr><td class="muted">${r.no}</td><td>${r.date}</td><td><a href="#">${r.site}</a></td><td class="num">${r.d}</td><td class="num">${r.m}</td><td>${r.g}</td></tr>`).join(''):'';
+      body=`<section class="tile flush"><table><thead><tr>${t.cols.map((c,i)=>`<th class="${i>=3&&i<5?'num':''}">${c}</th>`).join('')}</tr></thead><tbody>${grp(0,rs.filter(r=>r.mo===0))}${grp(1,rs.filter(r=>r.mo===1))}</tbody></table></section>`;
+    }else{
+      const grp=(m,items)=>items.length?`<div class="grp"><h2 class="grp-h">${t.months[m]}</h2><section class="tile tight"><ul class="rows">${items.map(listRow).join('')}</ul></section></div>`:'';
+      body=`<div class="months">${grp(0,rs.filter(r=>r.mo===0))}${grp(1,rs.filter(r=>r.mo===1))}</div>`;
+    }
+  }
+  return head+attn+body;
+}
+function chart(v,lvl){
+  const lim=30, max=lvl==='over'?31.2:lvl==='near'?28.6:24.8;
+  const pts=[[0,0],[6,.55],[12,.9],[26,1],[34,.95],[44,.8],[52,.45],[56,.3],[60,.3],[64,0]];
+  const W=v.device==="phone"?326:v.device==="tablet"?720:640,H=200,L=36,B=24,pw=W-L-8,ph=H-B-8, yMax=34;
+  const X=m=>L+m/64*pw, Y=d=>8+d/yMax*ph;
+  const line=pts.map(([m,f])=>[X(m),Y(f*max)]);
+  const d='M'+line.map(p=>p.join(',')).join('L'), area=d+`L${X(64)},${Y(0)}L${X(0)},${Y(0)}Z`;
+  const ref=Y(lim);
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-describedby="ps" style="stroke-width:1">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--color-depth-shallow)" stop-opacity=".85"/><stop offset="1" stop-color="var(--color-depth-deep)" stop-opacity=".95"/></linearGradient></defs>
+    ${[0,10,20,30].map(m=>`<line x1="${L}" x2="${W-8}" y1="${Y(m)}" y2="${Y(m)}" stroke="var(--color-border)"/><text x="${L-6}" y="${Y(m)+4}" text-anchor="end">${m}</text>`).join('')}
+    <path d="${area}" fill="url(#g)" stroke="none"/><path d="${d}" stroke="var(--color-accent)" stroke-width="2"/>
+    <line x1="${L}" x2="${W-8}" y1="${ref}" y2="${ref}" stroke="${lvl==='over'?'var(--color-danger)':'var(--color-text-muted)'}" stroke-dasharray="5 4" stroke-width="1.5"/>
+    ${(v.device==="phone"?[0,32,64]:[0,16,32,48,64]).map(m=>`<text x="${X(m)}" y="${H-6}" text-anchor="middle">${m}</text>`).join('')}</svg>
+    <p id="ps" class="vh">${v.t.prof}: max ${max} m</p>`;
+}
+function dive(v){
+  const t=v.t, st=v.state, lvl=v.variant, ld=st==='loading', de=v.lang==='de';
+  const num=s=>de?s.replace('.',','):s;
+  const max=lvl==='over'?'31.2':lvl==='near'?'28.6':'24.8';
+  if(st==='error') return `<div class="ph"><div><a class="crumb" href="#">${ic('back')}${t.back}</a></div></div><div class="notice danger" role="alert">${ic('danger')}<div><b>${t.errT}</b>${t.errB}<div style="margin-top:10px"><button class="btn">${t.retry}</button></div></div></div>`;
+  const title=ld?sk('14rem','1.6rem'):(st==='long'?t.diveT+' · '+t.siteLong:t.diveT+' · '+t.sites[0]);
+  const meta=ld?sk('12rem'):t.when;
+  const val=(s)=>ld?sk('4ch','1.5rem'):s;
+  const cls=lvl==='near'?'warn':lvl==='over'?'bad':'';
+  const status=ld?'':lvl==='ok'?`<div class="notice good" role="status">${ic('good')}<div><b>${t.okT}</b>${t.okB}</div></div>`:lvl==='near'?`<div class="notice warning" role="status">${ic('warn')}<div><b>${t.nearT}</b>${t.nearB}</div></div>`:`<div class="notice danger" role="alert">${ic('danger')}<div><b>${t.overT}</b>${t.overB}</div></div>`;
+  const summary=`<section class="tile" aria-label="Summary"><dl class="figs"><div class="${cls}"><dt>${t.f[0]}</dt><dd>${val(num(max)+' <small>'+t.unitM+'</small>')}</dd></div>
+    <div><dt>${t.f[1]}</dt><dd>${val('48 <small>'+t.unitMin+'</small>')}</dd></div><div><dt>${t.f[2]}</dt><dd>${val('1,560 <small>'+t.unitL+'</small>')}</dd></div><div><dt>${t.f[3]}</dt><dd>${val(t.fdeco)}</dd></div></dl>
+    ${status?`<div style="margin-top:16px">${status}</div>`:''}</section>`;
+  const prof=`<section class="tile"><div class="tile-head"><h2>${t.prof}</h2>${ld||st==='partial'?'':`<button class="btn">${t.tbl}</button>`}</div>
+    ${ld?`<div class="placeholder-chart" aria-hidden="true">${sk('100%','100%')}</div>`:st==='partial'?`<div class="placeholder-chart"><div><b>${t.noProf}</b><br><span>${t.noProfB}</span></div></div>`:chart(v,lvl)}</section>`;
+  const kv=(rows)=>`<dl class="kv">${rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${ld?sk('7ch'):b}</dd></div>`).join('')}</dl>`;
+  const gas=`<section class="tile"><div class="tile-head"><h2>${t.gas}</h2></div>${kv(t.gasKv)}</section>`;
+  const cond=`<section class="tile"><div class="tile-head"><h2>${t.cond}</h2></div>${kv(t.condKv)}</section>`;
+  const gear=`<section class="tile tight"><div class="tile-head" style="padding-top:12px"><h2>${t.gear}</h2></div><ul class="rows">${t.gearL.map(([a,b])=>`<li><a href="#"><div class="t"><b>${ld?sk('10ch'):a}</b><span>${ld?sk('8ch'):b}</span></div>${ic('chev')}</a></li>`).join('')}</ul></section>`;
+  const notes=`<section class="tile prose"><div class="tile-head"><h2>${t.notes}</h2></div>${ld?`<p>${sk('100%')}</p><p>${sk('85%')}</p>`:t.notesP.map(p=>`<p>${p}</p>`).join('')}</section>`;
+  return `<div class="ph"><div><a class="crumb" href="#">${ic('back')}${t.back}</a><h1 style="margin-top:4px">${title}</h1><p class="meta">${meta}</p></div>${ld?'':`<button class="btn">${t.edit}</button>`}</div>${summary}${prof}
+    <div class="cols"><div class="stack">${gas}${notes}</div><div class="stack">${cond}${gear}</div></div>`;
+}
+function settings(v){
+  const t=v.t, ld=v.state==='loading', long=v.state==='long';
+  const grp=([h,items])=>`<div class="grp"><h2 class="grp-h">${h}</h2><section class="tile tight"><ul class="rows">${items.map(([i,a,b])=>`<li><a href="#"><span class="lead-ico">${ic(i)}</span><div class="t"><b>${long?a+t.longL:a}</b><span>${ld?sk('9ch'):(long?b+t.longS:b)}</span></div>${ic('chev')}</a></li>`).join('')}</ul></section></div>`;
+  const g=t.sg.map(grp);
+  return `<div class="ph"><h1>${t.stT}</h1></div><div class="setgrid">${g.join("")}</div>`;
+}
+function form(v){
+  const t=v.t, st=v.state;
+  const notice=st==='success'?`<div class="notice good" role="status" style="margin-bottom:16px">${ic('good')}<div>${t.saved}</div></div>`:'';
+  return `<div class="ph"><h1>${t.formT}</h1></div><section class="tile narrow">${notice}
+    <div class="field ${st==='error'?'bad':''}"><label>${t.fEmail}</label><div class="inp">${st==='error'?'anna@':'anna@example.org'}</div>${st==='error'?`<div class="err" role="alert">${ic('danger')}${t.bad}</div>`:''}</div>
+    <div class="field"><label>${t.fPass}</label><div class="inp">••••••••••</div></div><button class="btn primary">${t.save}</button></section>`;
+}
+function text(v){const t=v.t;return `<div class="ph"><h1>${t.textT}</h1></div><section class="tile reading prose">${t.textP.map(p=>`<p>${p}</p>`).join('')}</section>`}
+const DEVICES={phone:[390,844,'coarse'],tablet:[820,1180,'coarse'],desktop:[1280,800,'fine']};
+const q=new URLSearchParams(location.search);
+const S={screen:q.get('screen')||'logbook',device:q.get('device')||MOCK.devices[0],theme:q.get('theme')||MOCK.themes[0],
+  lang:q.get('lang')||MOCK.langs[0],state:q.get('state')||'default',variant:q.get('variant')||MOCK.variants[0],squint:q.get('squint')==='1'};
+if(q.get('bare')==='1')document.documentElement.classList.add('bare');
+function draw(){
+  const de=document.documentElement, f=document.getElementById('frame'), [w,h,pointer]=DEVICES[S.device];
+  de.dataset.theme=S.theme; de.lang=S.lang; de.classList.toggle('squint',S.squint);
+  Object.assign(f.style,{width:w+'px',height:h+'px'}); f.dataset.device=S.device; f.dataset.pointer=pointer;
+  f.innerHTML=MOCK.screens[S.screen]({...S,w,t:MOCK.strings[S.lang]});
+  document.getElementById('caption').textContent=[MOCK.sampleNote,MOCK.ticket,S.screen,S.device,S.theme,S.lang,S.state,S.variant].join(' · ');
+  try{history.replaceState(null,'','?'+new URLSearchParams({...S,squint:S.squint?'1':'0'}))}catch(e){}
+}
+function stateSel(){
+  const src=s=>(MOCK.stateSources||{})[s]||'source missing';
+  return `<label>state <select data-k="state">${(MOCK.screenStates[S.screen]||MOCK.states).map(o=>{const why=src(o), off=why.startsWith('unreachable');
+    return `<option value="${o}" title="${why}" ${off?'disabled':''} ${o===S.state?'selected':''}>${o} (${why.split(':')[0]})</option>`}).join('')}</select></label>`;
+}
+function bar(){
+  const sel=(k,opts)=>`<label>${k} <select data-k="${k}">${opts.map(o=>`<option ${o===S[k]?'selected':''}>${o}</option>`).join('')}</select></label>`;
+  const b=document.getElementById('bar');
+  b.innerHTML=sel('screen',Object.keys(MOCK.screens))+sel('device',MOCK.devices)+sel('theme',MOCK.themes)+sel('lang',MOCK.langs)
+    +stateSel()+sel('variant',MOCK.variants)+`<label><input type="checkbox" data-k="squint" ${S.squint?'checked':''}> squint</label><span class="note">${MOCK.sampleNote}</span>`;
+  b.onchange=e=>{const k=e.target.dataset.k; S[k]=k==='squint'?e.target.checked:e.target.value; if(k==='screen'&&!(MOCK.screenStates[S.screen]||[]).includes(S.state))S.state='default'; draw(); bar()};
+}
+window.MOCK=MOCK; window.DEVICES=DEVICES;
+bar(); draw();
+</script>
+</body>
+</html>
