@@ -153,6 +153,9 @@ internal fun buttonNaturalWidth(
 private val ButtonHorizontalPadding = 18.dp
 private val QuietHorizontalPadding = Spacing.s3
 
+/** How far a quiet button's look starts inside its box: ring space plus its horizontal padding. */
+internal val QuietButtonStartInset = ButtonRingSpace + QuietHorizontalPadding
+
 /** The brief's 48 × 48 dp target: a quiet action may look smaller, but its target never does. */
 internal val QuietActionTarget = 48.dp
 
