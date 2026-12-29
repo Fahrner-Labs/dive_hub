@@ -228,7 +228,7 @@ class GasPlanScreenshotTest {
     fun `no synced Divers keep the row with one quiet line and the notice below Add a guest`() {
         render(state(levels = listOf(GasPlanToolLevel(18.0, 10.0)), divers = listOf(GasPlanToolDiver("Elena", 12.0, 200.0, sacLpm = 16.0))))
         compose.onNode(PageScroll).performScrollToNode(hasText("Add a guest"))
-        compose.onNodeWithText("No synced Divers yet.").assertIsDisplayed()
+        compose.onNodeWithText("None yet.").assertIsDisplayed()
         capture("gas_plan_pick_none.png")
     }
 
