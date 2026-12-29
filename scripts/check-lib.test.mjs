@@ -231,6 +231,12 @@ test('ESLint gets the TypeScript files it covers; dependency-cruiser the sources
   assert.deepEqual(targets.deps, ['apps/web/src/SitesPage.tsx', 'apps/server/src/routes.ts']);
 });
 
+test('a rule that has no entry yet may bring its baseline, a known rule may not grow (FAH-797)', () => {
+  const suppressions = (list) => JSON.stringify(Object.fromEntries(list.map(([file, rule, count]) => [file, { [rule]: { count } }])));
+  assert.deepEqual(baselineGrowth([['eslint-suppressions.json', suppressions([['a.ts', 'r', 1]]), suppressions([['a.ts', 'r', 1], ['b.ts', 'new', 2]])]]), []);
+  assert.equal(baselineGrowth([['eslint-suppressions.json', suppressions([['a.ts', 'r', 1]]), suppressions([['a.ts', 'r', 1], ['b.ts', 'r', 1]])]]).length, 1);
+});
+
 test('a baseline may only shrink: more suppressions or known violations than before fail', () => {
   const suppressions = (count) => JSON.stringify({ 'apps/a.ts': { 'sonarjs/cognitive-complexity': { count } } });
   const known = (n) => JSON.stringify(Array.from({ length: n }, () => ({ type: 'module', from: 'a', to: 'b', rule: { name: 'no-cycles' } })));
