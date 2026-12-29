@@ -1234,9 +1234,11 @@ test('review material', async ({ page, request, browser }) => {
       { id: '390-dark', width: 390, height: 844, scheme: 'dark', language: null },
       { id: '320-de-light', width: 320, height: 640, scheme: 'light', language: 'de' },
     ] as const;
+    page.setDefaultTimeout(20_000); // a missing element fails the shot, not the 15 minutes of the test
     const buddy = await (await request.post('/api/divers', { data: { name: 'Kit Buddy' }, headers })).json() as { id: string };
     await setBuddies(request, dive42, [buddy.id]);
     await connectGarmin(request, 5);
+    const ownId = ((await (await request.get('/api/divers')).json()) as { id: string; isOwn: boolean }[]).find((d) => d.isOwn)!.id;
     const nothing = '00000000-0000-4000-8000-000000000000';
     for (const v of VARIANTS) {
       const shot = (name: string, full = true) => capture(page, `kit-${name}-${v.id}`, { aria: false, axe: false, full });
@@ -1288,6 +1290,32 @@ test('review material', async ({ page, request, browser }) => {
       fail(); await page.locator('.notice-danger').first().waitFor();
       await shot('admin-invite-error');
       await page.unroute('**/api/invitations');
+      // The success notice: the same form, the server's answer marked as e-mailed (this instance sends no e-mail).
+      await page.route('**/api/invitations', async (route) => {
+        if (route.request().method() !== 'POST') return route.continue();
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...(await response.json() as object), emailSent: true } });
+      });
+      await inviteForm.locator('input[type="email"]').fill(`kit-${v.id}@example.com`);
+      await inviteForm.locator('button[type="submit"]').click();
+      await page.locator('.notice-success').first().waitFor();
+      await shot('admin-invite-success');
+      await page.unroute('**/api/invitations');
+      // The danger button: the delete confirmation of an equipment item, opened from the row's action menu.
+      const created = await request.post(`/api/divers/${ownId}/equipment`, {
+        data: { category: 'drysuit', name: 'Kit Drysuit', inUseFrom: '2024-01-01', onEveryDive: false, schedules: [] }, headers,
+      });
+      expect(created.status(), await created.text()).toBe(201);
+      const suit = await created.json() as { id: string };
+      await open('/equipment'); await page.reload(); await page.locator('h1').first().waitFor();
+      // Opened from the keyboard: on a short phone the sheet covers the trigger, and a click's release would pick the first action.
+      await page.locator('.equipment-item', { hasText: 'Kit Drysuit' }).locator('button[aria-haspopup]').focus();
+      await page.keyboard.press('Enter');
+      await page.getByRole('menuitem', { name: /^(Delete item|Gegenstand löschen)$/ }).click();
+      await page.getByRole('dialog').locator('.btn-danger').waitFor();
+      await shot('equipment-delete-confirm', false);
+      await page.keyboard.press('Escape');
+      await request.delete(`/api/equipment/${suit.id}`, { headers });
       // The user menu: a popover on the desktop, the phone sheet on a phone (action menu), with the avatar.
       await open('/divers');
       await page.locator('button[aria-haspopup]').first().click();
@@ -1314,6 +1342,7 @@ test('review material', async ({ page, request, browser }) => {
     await request.delete(`/api/divers/${buddy.id}`, { headers });
     await leaveGarmin(request);
     await setPreferences(request, { language: null });
+    page.setDefaultTimeout(0);
     await page.emulateMedia({ colorScheme: 'light' });
     await page.setViewportSize({ width: 1280, height: 900 });
   }
