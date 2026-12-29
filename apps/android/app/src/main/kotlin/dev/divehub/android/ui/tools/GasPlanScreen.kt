@@ -31,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -66,6 +67,7 @@ import dev.divehub.android.ui.components.FactRow
 import dev.divehub.android.ui.components.FilterChip
 import dev.divehub.android.ui.components.LocalButtonEndEdge
 import dev.divehub.android.ui.components.LocalButtonStartEdge
+import dev.divehub.android.ui.components.QuietButtonStartInset
 import dev.divehub.android.ui.components.Notice
 import dev.divehub.android.ui.components.NoticeLevel
 import dev.divehub.android.ui.components.NumberField as KitNumberField
@@ -470,17 +472,33 @@ private fun PlanDiverBlock(
 }
 
 @Composable
-@OptIn(ExperimentalLayoutApi::class)
 internal fun RemovableHeader(title: String, onRemove: () -> Unit, onClickLabel: String) {
-    // A flow row, not a weighted row: the title keeps its whole width and the button drops below it when both do not fit.
-    FlowRow(
+    // The title keeps its whole width and the button drops below it when both do not fit (FAH-1045). Wrapped, the
+    // button's icon starts on the title's start edge and its 48 dp target sits right under the title (FAH-1049);
+    // on one line the title is at the start and the button at the end, both centred vertically.
+    Layout(
+        content = {
+            Text(title, style = DiveHubText.label)
+            RemoveButton(onClick = onRemove, onClickLabel = onClickLabel)
+        },
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalArrangement = Arrangement.spacedBy(Spacing.s1),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(title, style = DiveHubText.label)
-        RemoveButton(onClick = onRemove, onClickLabel = onClickLabel)
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val text = measurables[0].measure(loose)
+        val button = measurables[1].measure(loose)
+        val width = constraints.maxWidth
+        val oneLine = text.width + button.width <= width
+        val inset = QuietButtonStartInset.roundToPx()
+        val height = if (oneLine) maxOf(text.height, button.height) else text.height + button.height
+        layout(width, height) {
+            if (oneLine) {
+                text.placeRelative(0, Alignment.CenterVertically.align(text.height, height))
+                button.placeRelative(width - button.width, Alignment.CenterVertically.align(button.height, height))
+            } else {
+                text.placeRelative(0, 0)
+                button.placeRelative(-inset, text.height)
+            }
+        }
     }
 }
 
