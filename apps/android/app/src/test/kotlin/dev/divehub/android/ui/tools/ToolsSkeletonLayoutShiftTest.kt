@@ -287,7 +287,7 @@ class ToolsSkeletonLayoutShiftTest {
         compose.onNodeWithText("From your synced Divers:").assertExists()
         state = gasPlanLoaded(emptyList())
         compose.mainClock.advanceTimeBy(1000)
-        compose.onNodeWithText("No synced Divers yet.").assertExists()
+        compose.onNodeWithText("None yet.").assertExists()
     }
 
     private fun leadAnswerKept(fontScale: Float) {

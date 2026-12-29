@@ -545,8 +545,8 @@
     <string name="tools_plan_name">Name</string>
     <string name="tools_plan_pick">From your synced Divers:</string>
     <string name="tools_plan_pick_with_logbook">%1$s (logbook)</string>
-    <string name="tools_plan_pick_none">No synced Divers yet.</string>
-    <string name="tools_plan_pick_error">Synced Divers could not be read.</string>
+    <string name="tools_plan_pick_none">None yet.</string>
+    <string name="tools_plan_pick_error">Not available.</string>
     <string name="tools_plan_add_guest">Add a guest</string>
     <string name="tools_plan_remove_diver">Remove %1$s</string>
     <string name="tools_plan_sac_logbook">Leave the gas use empty to plan with their recent dives.</string>
