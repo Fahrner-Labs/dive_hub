@@ -12,7 +12,7 @@ import { focusHeading } from './lib/focus.ts';
 import { loadingNumber, loadingPercent, LOADING_SOURCES, showsLoadings } from './lib/loadings.ts';
 import { usePageTitle } from './lib/page.ts';
 import {
-  ActionMenu, Button, Checkbox, ConfirmDialog, Disclosure, Form, Muted, NotFoundPage, Notice, NumberField, PageHeader, Panel, RowsSkeleton, TextField,
+  ActionMenu, Button, Checkbox, ConfirmDialog, Disclosure, Form, Muted, NotFoundPage, Notice, NumberField, PageHeader, Panel, RowsSkeleton, TextField, useSkeletonPhase,
 } from './ui/index.ts';
 
 /**
@@ -27,7 +27,8 @@ export function DiverPage({ id, open }: { id: string; open?: 'certifications' | 
   const diver = divers.data?.find((d) => d.id === id);
   usePageTitle(diver?.name ?? (divers.data ? t('divers.notFound') : undefined));
   const back = { href: '#/divers', label: t('divers.back') };
-  if (divers.isPending) return <RowsSkeleton rows={4} />;
+  const diversLoading = useSkeletonPhase(divers.isPending);
+  if (diversLoading || divers.isPending) return <RowsSkeleton rows={4} />;
   if (divers.error) return <><PageHeader title={t('divers.title')} back={back} /><Notice tone="danger">{errorText(divers.error)}</Notice></>;
   if (!diver) return <NotFoundPage title={t('divers.notFound')} message={t('divers.notFoundBody')} back={{ href: back.href, label: t('divers.backToDivers') }} />;
   return <DiverDetails diver={diver} all={divers.data} open={open} back={back} />;

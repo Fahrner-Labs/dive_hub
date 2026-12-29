@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { api, diveGearQuery, equipmentOfDiverQuery, keys, unwrap, type DiveView, type EquipmentCategory } from './api.ts';
 import { announce } from './lib/announce.ts';
 import { useErrorText } from './lib/display.ts';
-import { Button, Dialog, Muted, Notice, RowsSkeleton, Select } from './ui/index.ts';
+import { Button, Dialog, Muted, Notice, RowsSkeleton, Select, useSkeletonPhase } from './ui/index.ts';
 
 const sourceKey = (source: 'every_dive' | 'device' | 'cylinder') => `equipment.source.${source}` as const;
 
@@ -53,7 +53,8 @@ export function DiveGear({ dive }: { dive: DiveView }) {
       announce(t('equipment.gearFromLast', { count }));
     },
   });
-  if (gear.isPending) return <><h2 className="subheading">{t('equipment.gearTitle')}</h2><RowsSkeleton rows={2} /></>;
+  const gearLoading = useSkeletonPhase(gear.isPending);
+  if (gearLoading || gear.isPending) return <><h2 className="subheading">{t('equipment.gearTitle')}</h2><RowsSkeleton rows={2} /></>;
   if (gear.error) return <><h2 className="subheading">{t('equipment.gearTitle')}</h2><Notice tone="danger">{errorText(gear.error)}</Notice></>;
   const g = gear.data;
   const candidates = (items.data ?? []).filter((item) => !item.onEveryDive

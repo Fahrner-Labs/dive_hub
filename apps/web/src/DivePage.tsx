@@ -28,7 +28,7 @@ import { SitePicker } from './SitePicker.tsx';
 import { Participants } from './Participants.tsx';
 import { ProviderPanels } from './ProviderPanel.tsx';
 import { DiveCodes } from './DiveCodes.tsx';
-import { ActionMenu, BackLink, Button, ConfirmDialog, Dialog, DiveSkeleton, ErrorBoundary, Icon, Muted, NotFoundPage, Notice, PageHeader, Panel, Select } from './ui/index.ts';
+import { ActionMenu, BackLink, Button, ConfirmDialog, Dialog, DiveSkeleton, ErrorBoundary, Icon, Muted, NotFoundPage, Notice, PageHeader, Panel, Select, useSkeletonPhase } from './ui/index.ts';
 
 /** One Dive (ADR 0015): its values with Overrides marked, notes, Recordings, and its history. */
 export function DivePage({ id, recordingId, list = '' }: { id: string; recordingId?: string | undefined; list?: string }) {
@@ -56,7 +56,8 @@ export function DivePage({ id, recordingId, list = '' }: { id: string; recording
     : v.number !== null ? t('dive.title', { number: v.number }) : t('dive.titleNoNumber');
   usePageTitle(title);
 
-  if (dive.isPending) return <DiveSkeleton />;
+  const diveLoading = useSkeletonPhase(dive.isPending);
+  if (diveLoading || dive.isPending) return <DiveSkeleton />;
   if (notFound) return <NotFoundPage title={title} message={errorText(dive.error)} back={{ href: logbook, label: t('dive.backToLogbook') }} />;
   // Only a first load that failed replaces the page; a failed refetch keeps the Dive already shown (below).
   if (dive.isLoadingError) {

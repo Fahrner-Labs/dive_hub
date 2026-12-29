@@ -17,7 +17,7 @@ import { SiteForm, typedSources } from './SiteForm.tsx';
 import { useProviders, useProviderText } from './lib/providers.ts';
 import { SiteHistory } from './SiteHistory.tsx';
 import { SiteCentres } from './SiteCentres.tsx';
-import { ActionMenu, BackLink, Button, Checkbox, ConfirmDialog, Icon, Muted, NotFoundPage, Notice, PageHeader, Panel, RowsSkeleton, Select, Table, TextField } from './ui/index.ts';
+import { ActionMenu, BackLink, Button, Checkbox, ConfirmDialog, Icon, Muted, NotFoundPage, Notice, PageHeader, Panel, RowsSkeleton, Select, Table, TextField, useSkeletonPhase } from './ui/index.ts';
 
 /** "Egypt · Red Sea": where a site is, in words. */
 function useSitePlace() {
@@ -51,6 +51,7 @@ export function SitesPage({ params }: { params: SitesParams }) {
   usePageTitle(t('sites.title'));
   const [creating, setCreating] = useState(false);
   const sites = useQuery(sitesQuery(params));
+  const sitesLoading = useSkeletonPhase(sites.isPending);
   const any = useQuery(sitesQuery());
   const me = useQuery(meQuery());
   const newButton = useRef<HTMLButtonElement>(null);
@@ -136,12 +137,12 @@ export function SitesPage({ params }: { params: SitesParams }) {
             <Checkbox isSelected={!!params.mine} onChange={(v) => go({ mine: v || undefined })}>{t('sites.onlyMine')}</Checkbox>
           </div>
         )}
-        {sites.isPending && <RowsSkeleton rows={6} />}
+        {sitesLoading && <RowsSkeleton rows={6} />}
         {sites.error && <Notice tone="danger">{errorText(sites.error)}</Notice>}
-        {sites.data?.total === 0 && (
+        {!sitesLoading && sites.data?.total === 0 && (
           <Muted>{params.q && !params.country && !params.mine ? t('sites.noMatch', { q: params.q }) : filtered ? t('sites.noMatchFilters') : t('sites.empty')}</Muted>
         )}
-        {sites.data && sites.data.total > 0 && (
+        {!sitesLoading && sites.data && sites.data.total > 0 && (
           <>
             <Table
               stacked className="reveal"
@@ -203,6 +204,7 @@ export function SitePage({ id }: { id: string }) {
   const place = useSitePlace();
   const queryClient = useQueryClient();
   const site = useQuery(siteQuery(id));
+  const siteLoading = useSkeletonPhase(site.isPending);
   const typed = typedSources(useProviders().data);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -231,7 +233,7 @@ export function SitePage({ id }: { id: string }) {
   });
 
   const back = { href: '#/sites', label: t('sites.back') };
-  if (site.isPending || mergedInto) return <RowsSkeleton rows={4} />;
+  if (siteLoading || site.isPending || mergedInto) return <RowsSkeleton rows={4} />;
   if (notFound) return <NotFoundPage title={t('sites.notFound')} message={errorText(site.error)} back={{ href: '#/sites', label: t('sites.backToSites') }} />;
   if (site.error) return <><BackLink {...back} /><Notice tone="danger">{errorText(site.error)}</Notice></>;
   const s = site.data;
