@@ -337,8 +337,11 @@ form:not(.form-inline):has(.field-required) > .form-legend { display: block; }
 .dialog { padding: var(--space-5); outline: none; }
 .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
 .dialog-title { font-size: var(--text-lg); margin: 0; }
-/* A square target of 32 px (WCAG 2.5.8) at the end of the title row; the quiet button's negative margin would pull it left. */
-.dialog-close { flex: none; width: 2rem; min-width: 2rem; margin-inline: 0; padding: 0; justify-content: center; }
+/* A square at the end of the title row, as big as a small button (40 px; 44 px on a coarse pointer, below). Its centre sits on
+   the centre of the title's first line (a wrapping title keeps it on the top row); the negative block margin takes the
+   overhang out of the row's height. The quiet button's negative inline margin would pull it left. */
+.dialog-close { --dialog-close-size: 2.5rem; flex: none; width: var(--dialog-close-size); min-width: var(--dialog-close-size); height: var(--dialog-close-size);
+  margin-inline: 0; margin-block: calc((var(--text-lg) * var(--leading-tight) - var(--dialog-close-size)) / 2); padding: 0; justify-content: center; }
 
 /* ---------- Chip: a filter that is on or off. Pressed says so with a check mark and the weight, not the colour alone. ---------- */
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); }
@@ -487,4 +490,5 @@ form:not(.form-inline):has(.field-required) > .form-legend { display: block; }
 /* A coarse pointer (a finger): every button and chip has a 44 px target (DESIGN.md, touch targets). */
 @media (pointer: coarse) {
   .btn, .btn-small, .btn-quiet, .chip { min-height: 2.75rem; min-width: 2.75rem; }
+  .dialog-close { --dialog-close-size: 2.75rem; }
 }

@@ -2196,3 +2196,50 @@ test.describe('Control shape @layout', () => {
     });
   });
 });
+
+// The dialog's close button (FAH-1071; the fixture mirrors the .dialog-head markup of apps/web/src/ui/Overlay.tsx): a square, centred on the title's first line, 40 px with a mouse and 44 px on a coarse pointer.
+test.describe('Dialog close button @layout', () => {
+  const measure = async (page: Page, title: string) => {
+    await page.goto('/#/logbook');
+    return page.evaluate((text) => {
+      document.getElementById('kit-dialog')?.remove();
+      const host = document.createElement('div');
+      host.id = 'kit-dialog';
+      host.style.cssText = 'position:fixed;top:0;left:0;width:20rem;background:#fff;z-index:9999';
+      host.innerHTML = `<div class="dialog-head"><h2 class="dialog-title" id="k-title"></h2><button class="btn btn-quiet btn-small dialog-close" id="k-close" aria-label="Close"><span style="width:1rem;height:1rem"></span></button></div>`;
+      host.querySelector('#k-title')!.textContent = text;
+      document.body.append(host);
+      const title = document.getElementById('k-title')!;
+      const range = document.createRange();
+      range.selectNodeContents(title);
+      const firstLine = range.getClientRects()[0];
+      const close = document.getElementById('k-close')!.getBoundingClientRect();
+      const line = parseFloat(getComputedStyle(title).lineHeight);
+      const titleTop = title.getBoundingClientRect().top;
+      return { width: close.width, height: close.height, closeCentre: close.top + close.height / 2, lineCentre: titleTop + line / 2, firstLine: firstLine?.height ?? 0 };
+    }, title);
+  };
+  const short = 'Send dives';
+  const long = 'A very long dialog title that has to wrap onto a second and a third line of the dialog';
+
+  for (const [name, title] of [['short', short], ['wrapping', long]] as const) {
+    test(`with a mouse the button is a 40 px square centred on the ${name} title's first line`, async ({ page }) => {
+      const m = await measure(page, title);
+      expect(m.width).toBeCloseTo(40, 0);
+      expect(m.height).toBeCloseTo(40, 0);
+      expect(Math.abs(m.closeCentre - m.lineCentre)).toBeLessThanOrEqual(1);
+    });
+  }
+
+  test.describe('coarse pointer', () => {
+    test.use({ hasTouch: true, isMobile: true });
+    for (const [name, title] of [['short', short], ['wrapping', long]] as const) {
+      test(`the button is a 44 px square centred on the ${name} title's first line`, async ({ page }) => {
+        const m = await measure(page, title);
+        expect(m.width).toBeCloseTo(44, 0);
+        expect(m.height).toBeCloseTo(44, 0);
+        expect(Math.abs(m.closeCentre - m.lineCentre)).toBeLessThanOrEqual(1);
+      });
+    }
+  });
+});
