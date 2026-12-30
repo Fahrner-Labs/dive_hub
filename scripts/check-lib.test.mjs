@@ -156,8 +156,17 @@ test('a page runs the typecheck, the web tests related to it and its areas with 
   assert.deepEqual([...plan.areas].sort(), ['@layout', '@sites']);
 });
 
+test('the palette files and the contrast script select the parity test, which reads them by path (FAH-1077)', () => {
+  for (const path of ['docs/design/web-contrast.mjs', 'apps/web/src/design/tokens.css', 'apps/android/app/src/main/kotlin/dev/divehub/android/ui/Theme.kt']) {
+    const plan = planFor([path]);
+    assert.notEqual(plan.web, 'none', path);
+    assert.deepEqual([...plan.webTests], ['test/palette-parity.test.ts'], path);
+    assert.ok(plan.notes.some((note) => note.text.includes(path) && note.steps.includes('web')), path);
+  }
+});
+
 test('documentation runs nothing; shared code of an app runs the tests that import it and the @smoke browser tests; an unknown path everything', () => {
-  assert.deepEqual(planFor(['docs/index.md', 'README.md', 'SECURITY.md', 'CONTRIBUTING.md']), { typecheck: false, lint: 'none', scripts: false, server: 'none', web: 'none', android: false, e2e: 'none', areas: new Set(), specs: new Set(), notes: [] });
+  assert.deepEqual(planFor(['docs/index.md', 'README.md', 'SECURITY.md', 'CONTRIBUTING.md']), { typecheck: false, lint: 'none', scripts: false, server: 'none', web: 'none', android: false, e2e: 'none', areas: new Set(), specs: new Set(), webTests: new Set(), notes: [] });
 
   const shared = planFor(['apps/web/src/api.ts']);
   assert.deepEqual([shared.server, shared.web, shared.e2e], ['none', 'changed', 'some']);

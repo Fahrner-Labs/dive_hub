@@ -190,8 +190,11 @@ export function browserGrepInvert({ full, variants, uiQuality = true }) {
   return uiQuality ? without : `${without}|ui-quality\\.spec\\.ts`;
 }
 
+const PALETTE_TEST = 'test/palette-parity.test.ts';
+const PALETTE_FILES = new Set(['docs/design/web-contrast.mjs', 'apps/web/src/design/tokens.css', 'apps/android/app/src/main/kotlin/dev/divehub/android/ui/Theme.kt']);
+
 /** The plan that runs everything (`pnpm check:full`). */
-export const fullPlan = () => ({ typecheck: true, lint: 'all', scripts: true, server: 'all', web: 'all', android: true, e2e: 'all', areas: new Set(), specs: new Set(), notes: [] });
+export const fullPlan = () => ({ typecheck: true, lint: 'all', scripts: true, server: 'all', web: 'all', android: true, e2e: 'all', areas: new Set(), specs: new Set(), webTests: new Set(), notes: [] });
 
 /**
  * Test helpers outside the test files (amendment of 2026-10-24); false when `path` isn't one.
@@ -287,7 +290,7 @@ export function textsRunUi(plan, changed) {
  * Android lane; its shared files still run only the unit tests that import them (ADR 0023, amendment of 2026-12-11).
  */
 export function planFor(changed, { e2eServerLoads: loads, hook = false } = {}) {
-  const plan = { typecheck: false, lint: 'none', scripts: false, server: 'none', web: 'none', android: false, e2e: 'none', areas: new Set(), specs: new Set(), notes: [] };
+  const plan = { typecheck: false, lint: 'none', scripts: false, server: 'none', web: 'none', android: false, e2e: 'none', areas: new Set(), specs: new Set(), webTests: new Set(), notes: [] };
   const more = (key, level) => { if (plan[key] !== 'all') plan[key] = level; };
 
   for (const path of changed) {
@@ -308,6 +311,14 @@ export function planFor(changed, { e2eServerLoads: loads, hook = false } = {}) {
       plan.scripts = true;
       if (path === 'scripts/check-lint.mjs') plan.lint = 'all';
       continue;
+    }
+    // The palette parity test reads these by path, which `vitest related` cannot see (FAH-1077); the contrast script
+    // runs inside it. What the paths select otherwise is kept.
+    if (PALETTE_FILES.has(path)) {
+      more('web', 'changed');
+      plan.webTests.add(PALETTE_TEST);
+      plan.notes.push({ text: `${path} is read by path by ${PALETTE_TEST} (palette parity and contrast), so that test runs`, steps: ['web'] });
+      // No continue: what the path already selects (Android lane, shared web code) stays.
     }
     if (QUIET.test(path)) continue;
     // The planning golden vectors are read by the server's TS kernels and the Android port (FAH-268): both lanes run.
@@ -414,6 +425,7 @@ export function planSteps(changedByStep, context = {}) {
     e2e: plans.e2e.e2e,
     areas: plans.e2e.areas,
     specs: plans.e2e.specs,
+    webTests: plans.web.webTests,
     notes: [...new Set(notes)],
   };
 }
