@@ -2,31 +2,41 @@
 name: Dive Hub
 description: A calm, exact logbook on one white sheet; the depth profile is the one bold element.
 colors:
-  slate-frame: "#eef3f6"
+  slate-frame: "#f2f4f6"
   wet-notes-sheet: "#ffffff"
   sunken-box: "#f4f7f9"
   active-pill: "#e2e9ee"
-  abyss-ink: "#0e1a23"
-  muted-ink: "#52626f"
-  hairline: "#e1e7ec"
+  abyss-ink: "#141a1f"
+  muted-ink: "#5d6b76"
+  hairline: "#e3e8ec"
   control-border: "#6e8497"
-  open-water: "#0f5e8c"
+  open-water: "#1b6fa8"
   open-water-soft: "#e1eef6"
   surface-light: "#8fd3e8"
+  depth-deep: "#0f5e8c"
+  data-teal: "#2a8f86"
+  info: "#3f5a70"
+  info-soft: "#eaeff3"
   danger: "#b3122b"
-  danger-soft: "#fbe9ec"
-  kelp: "#2a7150"
-  kelp-soft: "#e5f3ec"
+  danger-soft: "#fdeaed"
+  danger-loud: "#f9c3cb"
+  kelp: "#1f7a4a"
+  kelp-soft: "#e4f4eb"
+  warning: "#8a5300"
+  warning-soft: "#fff1d6"
+  warning-loud: "#ffd98a"
+  disabled-bg: "#e9edf0"
+  disabled-fg: "#5d6b76"
   dive-flag: "#c8102e"
   ascent-1: "#9a7400"
   ascent-2: "#c2570c"
   ascent-3: "#8a2f0a"
-  night-frame: "#0b0d0f"
-  night-sheet: "#131619"
+  night-frame: "#12171b"
+  night-sheet: "#1b2229"
   night-sunken: "#1a1e22"
-  night-text: "#e9eef2"
-  night-muted: "#a1acb5"
-  night-accent: "#62b6e6"
+  night-text: "#eaeff2"
+  night-muted: "#9aa8b3"
+  night-accent: "#5eaee0"
 typography:
   hero:
     fontFamily: "Poppins, system-ui, -apple-system, 'Segoe UI', sans-serif"
@@ -130,36 +140,45 @@ The red-and-white diver-down flag is the brand mark and nothing else.
 
 ## Colors
 
-A near-neutral cool palette named after the water column and the dive flag. Dark mode (`prefers-color-scheme`, no
-in-app switch) is a near-neutral with a faint cool tint, not navy.
+The palette is the approved kit's: the same values as the Android `LightPalette` and `DarkPalette` (`Theme.kt`), kept
+equal by `apps/web/test/palette-parity.test.ts`. Names map by meaning: web `surface` = Android `card`, `border` =
+`line`, `success` = `good`, `warning` = `warn`. Dark mode (`prefers-color-scheme`, no in-app switch) is a
+near-neutral with a faint cool tint, not navy.
 
 ### Primary
-- **Abyss Ink** (#0e1a23; dark #e9eef2): text and the primary button (`--color-primary`, `--color-text`).
-- **Open Water** (#0f5e8c; dark #62b6e6): the accent (`--color-accent`, `--color-focus`). Links, focus and data only.
-  Soft tint #e1eef6 (dark #14303f) marks something that waits for the User.
+- **Abyss Ink** (#141a1f; dark #eaeff2): text and the primary button (`--color-primary`, `--color-text`).
+- **Open Water** (#1b6fa8; dark #5eaee0): the accent (`--color-accent`; focus `--color-focus` #1f78b4, dark #5eaee0).
+  Links, focus and data only. Soft tint #e1eef6 (dark #14303f) marks something that waits for the User.
 
 ### Secondary
-- **Kelp** (#2a7150; dark #5cc593): success, with its soft tint #e5f3ec.
-- **Danger** (#b3122b; dark #ff7a7a): failure and destructive confirmation, soft tint #fbe9ec.
+- **Kelp** (#1f7a4a; dark #5fc58a): success, with its soft tint #e4f4eb (dark #14301f).
+- **Danger** (#b3122b; dark #ff8a97): failure and destructive confirmation, soft tint #fdeaed (dark #3d151c), loud
+  #f9c3cb (dark #661a26).
+- **Warning** (#8a5300; dark #f2b44a): soft #fff1d6 (dark #3a2b10), loud #ffd98a (dark #5e4207).
+- **Info** (#3f5a70; dark #aebdc9): soft #eaeff3 (dark #252f38). **Data** (#2a8f86; dark #4fbdb2): a data line.
 
 ### Tertiary
 - **Dive Flag** (#c8102e): the brand mark only (`--color-brand-flag`), never a UI accent.
-- **Depth ramp**: Surface Light #8fd3e8 → Open Water #0f5e8c (dark #62b6e6 → #1b4867) fills the profile.
+- **Depth ramp**: Surface Light #8fd3e8 → #0f5e8c (dark #62b6e6 → #1b4867) fills the profile.
 - **Ascent by speed**: #9a7400, #c2570c, #8a2f0a above 4, 9 and 18 m/min (dark #e6c04a, #f29a4a, #ffb9a3). Warm,
   never the danger red ([ADR 0036](docs/decisions/0036-dive-assessment.md)).
 
 ### Neutral
-- **Slate Frame** #eef3f6 (dark #0b0d0f): the page around the sheet.
-- **Wet Notes** #ffffff (dark #131619): the sheet and inputs. **Sunken** #f4f7f9 (dark #1a1e22): one tone step for a box.
-- **Muted Ink** #52626f (dark #a1acb5): secondary text.
-- **Hairline** #e1e7ec (dark #22272c): decorative dividers only. **Control Border** #6e8497 (dark #6b7782): the edge of
-  anything interactive, at least 3:1.
+- **Slate Frame** #f2f4f6 (dark #12171b): the page around the sheet.
+- **Wet Notes** #ffffff (dark #1b2229): the sheet and inputs. **Sunken** #f4f7f9 (dark #1a1e22): one tone step for a box.
+- **Muted Ink** #5d6b76 (dark #9aa8b3): secondary text.
+- **Hairline** #e3e8ec (dark #2a333b): decorative dividers only. **Control Border** #6e8497 (dark #7d8e9c): the edge of
+  anything interactive, at least 3:1. **Active pill** #e2e9ee (dark #23292e): the navigation's current page (web only).
+- **Disabled** fill #e9edf0 (dark #242c33) with muted text #5d6b76 (dark #9aa8b3), 4.5:1: no opacity. A disabled
+  primary button is that fill and text; a secondary is transparent with a muted outline; a quiet button is muted text.
+  The reason shows as text next to it (a later ticket).
+- **Skeleton** #e3e8ec (dark #2c363f), **press** overlay black 10 % (dark white 12 %), **scrim** #0a1016 at 50 %.
 
 ### Named Rules
 **The Accent Means Click Rule.** Water blue is link, focus or data. A state (done, failed, edited) never uses it.
 
 **The One Meaning Rule.** A colour carries one meaning across the product and is never the only signal; every pair
-is measured against WCAG 2.2 AA in both schemes (`apps/web/test/contrast.test.ts`). Status thresholds are named in
+is measured against WCAG 2.2 AA in both schemes (`apps/web/test/contrast.test.ts`, and `docs/design/web-contrast.mjs`, which writes [the report](docs/design/web-contrast.md)). Status thresholds are named in
 the decision that introduces them ([Decisions](#decisions)).
 
 **The Derive, Don't Invent Rule.** A new palette step is derived with Adobe Leonardo from a target contrast, then

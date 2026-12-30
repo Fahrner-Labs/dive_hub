@@ -56,19 +56,20 @@ Defined once in `design/tokens.css`. Components use only the **semantic** tokens
 
 | Palette name | Hex | Role |
 |---|---|---|
-| Slate | `#eef3f6` | the frame around the sheet (light) |
+| Slate | `#f2f4f6` | the frame around the sheet (light) |
 | Wet notes | `#ffffff` | panels, inputs (light) |
-| Abyss | `#0e1a23` | ink: text and the primary button (light) |
-| Open water | `#0f5e8c` | accent: links, focus, data (light) |
+| Abyss | `#141a1f` | ink: text and the primary button (light) |
+| Open water | `#1b6fa8` | accent: links, focus, data (light) |
 | Surface light | `#8fd3e8` | shallow end of the depth ramp |
 | Dive flag | `#c8102e` | brand mark only |
-| Kelp | `#2a7150` | success |
+| Kelp | `#1f7a4a` | success |
 
-> **Superseded:** the working palette and status colours are in [DESIGN.md](../../DESIGN.md) (ADR 0094: an
+> **Superseded:** the pair ratios below are from before FAH-1061; the current ones are in [web-contrast.md](../design/web-contrast.md). The working palette and status colours are in [DESIGN.md](../../DESIGN.md) (ADR 0094: an
 > exceeded user-set limit is danger); the tokens below describe today's code until the web redesign.
 
 Dark mode follows `prefers-color-scheme` and is a near-neutral with a faint cool tint, not navy. Frame
-`#0b0d0f`, sheet `#131619`, text `#e9eef2`, primary `#e9eef2` with `#0b0d0f` on it, accent `#62b6e6`.
+`#12171b`, sheet `#1b2229`, text `#eaeff2`, primary `#eaeff2` with `#12171b` on it, accent `#5eaee0`.
+The values equal the Android palettes (FAH-1061, `palette-parity.test.ts`); disabled controls use `--color-disabled-bg` / `--color-disabled-fg` (4.5:1), not opacity; the pairs are in [web-contrast.md](../design/web-contrast.md).
 New semantic tokens: `--color-active` (the navigation pill), `--color-primary` and `--color-on-primary`.
 `apps/web/test/contrast.test.ts` reads `tokens.css` and checks the pairs below in both schemes.
 
