@@ -75,6 +75,7 @@ rounded:
   control: "12px"
   box: "12px"
   sheet: "16px"
+  tile: "20px"
 spacing:
   s1: "4px"
   s2: "8px"
@@ -103,7 +104,7 @@ components:
     textColor: "{colors.abyss-ink}"
   panel-attention:
     backgroundColor: "{colors.open-water-soft}"
-    rounded: "{rounded.box}"
+    rounded: "{rounded.tile}"
   sheet:
     backgroundColor: "{colors.wet-notes-sheet}"
     rounded: "{rounded.sheet}"
@@ -125,15 +126,15 @@ values it needs for the contrast pairs); the CSS stays the source of truth.
 **Today's North Star: "The Wet-Notes Slate"** *(describes the code as scanned; superseded by the owner's
 [Direction](#direction), which wins)*
 
-A logbook is read, kept and trusted. The app is one white sheet (16 px radius) on a pale cool frame; the logbook and
-the dive page stand on it and everything else is calm. Sections are parts of the sheet divided by hairlines, not
-boxes. The primary button is ink, the accent is water blue and means only "link, focus or data", and the depth
+A logbook is read, kept and trusted. The app is a pale cool page with its sections as white tiles (20 px radius, soft shadow); the logbook and
+the dive page stand on it and everything else is calm. Rows inside a tile are divided by hairlines; a box inside a
+tile is a notice only. The primary button is ink, the accent is water blue and means only "link, focus or data", and the depth
 profile, whose fill darkens from the surface to the deepest point like the water column, is the one bold element.
 The red-and-white diver-down flag is the brand mark and nothing else.
 
 **Key Characteristics:**
 - One typeface (Poppins), six sizes, three weights; numbers end-aligned or tabular, never monospace.
-- Tonal layers instead of shadows; elevation only for what floats (dialogs, menus).
+- Tiles with a soft shadow on a flat page; the overlay shadow only for what floats (dialogs, menus).
 - One comfortable density on every screen (12 px row padding); a screen that needs more rows pages or scrolls.
 - Semantic tokens only: `--color-*`, `--space-*`, `--text-*`, `--radius-*`; `--palette-*` is never used directly.
 - Web and Android are the same identity: the Android token objects mirror the web names.
@@ -207,7 +208,7 @@ Android (Poppins 400/500/600 has no `tnum` there). No monospace, no Bold 700.
 
 ## Layout
 
-Content up to 72 rem on the sheet, centred; single forms 28 rem. 4 px space steps (`--space-1` 4 … `--space-7` 48).
+Content up to 72 rem on the page, centred; single forms 28 rem. 4 px space steps (`--space-1` 4 … `--space-7` 48).
 The shell is a sidebar from 64 rem; below it a top bar and a bottom bar. Settings is a list beside the view from
 90 rem, tabs from 64 rem, its own views on a phone. Tables switch layout by their own width (container query):
 `cards` below 48 rem, `stacked` below 40 rem. The logbook is a list of rows on one grid under month headings, with
@@ -225,23 +226,29 @@ Android's bottom bar has Logbook, Tools and Settings. See [Decisions](#decisions
 
 ## Elevation & Depth
 
-Tonal layering, not shadows. The frame is the lowest tone, the sheet one step up, a box inside the sheet one step
-down (`--color-surface-sunken`). Sections are flat and divided by a hairline with `--space-5` above it.
+One surface model ([ADR 0093](docs/decisions/0093-one-surface-model-tiles.md)): the page (`--color-bg`) is flat, and
+each section is a tile (`Panel`: `--color-surface`, `--radius-tile`, `--shadow-tile`, no border, no hairline between
+tiles). The top bar, sidebar and bottom bar stay flat on the page. Under `forced-colors: active` a tile has a 1 px
+`CanvasText` border instead of the shadow. Page padding, tile padding and the gap between tiles are
+`--page-padding` (16, 24, 32), `--tile-padding` (16, 20, 24) and `--tile-gap` (12, 16, 16) at under 40 rem, from 40 rem
+and from 64 rem.
 
 ### Shadow Vocabulary
+- **Tile** (`--shadow-tile`: `0 1px 2px rgb(16 24 40 / 0.06), 0 8px 24px rgb(16 24 40 / 0.07)`; dark inset 1 px
+  `rgb(255 255 255 / 0.04)` and `0 10px 28px rgb(0 0 0 / 0.4)`): every `Panel`.
 - **Overlay** (`box-shadow: 0 12px 32px rgb(14 26 35 / 0.2)`, dark `rgb(0 0 0 / 0.5)`; scrim `rgb(7 24 39 / 0.45)`): dialogs,
   popovers, bottom sheets. Nothing else floats.
 
 ### Named Rules
-**The Flat-Sheet Rule.** A section is not a card. No outline, no shadow, no padding of its own; the sheet's padding holds it.
+**The Tile Rule.** A section is a tile: no outline, no hover lift, no entrance animation.
 
-**The No-Nesting Rule.** A box inside a box is a new section or a plain row.
+**The No-Nesting Rule.** A tile inside a tile is a new tile or a plain row; the one box allowed inside a tile is a notice.
 
 ## Shapes
 
 Radius by hierarchy: **2 px** small marks, **12 px** controls (buttons, fields, selects), **12 px** boxes inside the sheet
-(notices, attention, `.terms`, panels), **16 px** the sheet and dialogs. Chips, badges and avatars are fully round. No 14 or 20 px
-radii; the pill button is replaced by the 12 px rectangle control radius on web and Android.
+(notices, `.terms`), **16 px** dialogs and overlays, **20 px** tiles (panels, attention). Chips, badges and avatars are fully round. No 14 px
+radius; the pill button is replaced by the 12 px rectangle control radius on web and Android.
 
 ## Components
 
@@ -260,7 +267,7 @@ Built on React Aria Components with our CSS (`apps/web/src/ui/`); the Android co
 - **State:** selected is `accent-soft` with the accent border and a check mark (`aria-pressed`), never colour alone; a chip with count 0 is not offered unless pressed.
 
 ### Panels and boxes
-- **Panel:** a titled section of the sheet; `attention` tints it `accent-soft` for something waiting for the User. A `terms` box (ODbL before an OSM import) uses the same tint and is not a `Notice`.
+- **Panel:** a titled tile; `attention` tints it `accent-soft` for something waiting for the User. A `terms` box (ODbL before an OSM import) uses the same tint and is not a `Notice`.
 
 ### Inputs / Fields
 - **Style:** control border (≥ 3:1), 12 px radius, label above, hint as the field's description, 16 px text. Required fields get a muted `*` and the form says "* required" once; no "(optional)".
@@ -298,7 +305,7 @@ stack to three then "+N". New live arrivals get a 2.4 s `accent-soft` overlay (o
 - **Do** write sentence case, the glossary's words, and errors that say what happened and what to do.
 
 ### Don't:
-- **Don't** use shadows, outlines or nested boxes to separate sections.
+- **Don't** use outlines, a shadow other than the tile and overlay ones, or nested boxes to separate sections.
 - **Don't** use a gradient except the depth ramp, a monospace face for data, all-caps labels, a second typeface, or `title` tooltips.
 - **Don't** use the accent for a state, the dive-flag red as a UI colour, or Material purple and pill buttons on Android.
 - **Don't** hardcode a colour, spacing or text style on Android outside `Theme.kt`, `Spacing.kt` and `Type.kt`.

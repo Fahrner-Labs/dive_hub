@@ -2257,3 +2257,54 @@ test.describe('Notice shape @layout', () => {
     expect(radii).toEqual(['12px', '12px', '12px', '12px']);
   });
 });
+
+// Surfaces as tiles (FAH-1066, ADR 0093, docs/design/components.md row 5): a page section is a 20 px tile with the soft shadow;
+// the shell around it (top bar, sidebar) is flat on the page.
+test.describe('Tiles @layout', () => {
+  test('a page section has a 20 px radius and the tile shadow; the main area and sidebar have neither', async ({ page }) => {
+    await page.goto('/#/logbook');
+    await expect(page.locator('.app-main .panel').first()).toBeVisible();
+    const style = (sel: string) => page.locator(sel).first().evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { radius: s.borderTopLeftRadius, shadow: s.boxShadow, border: s.borderTopWidth };
+    });
+    const tile = await style('.app-main .panel');
+    expect(tile.radius).toBe('20px');
+    expect(tile.shadow).not.toBe('none');
+    expect(tile.border).toBe('0px');
+    const main = await style('.app-main');
+    expect(main.shadow).toBe('none');
+    expect(main.border).toBe('0px');
+    const side = await style('.shell-side');
+    expect(side.radius).toBe('0px');
+    expect(side.shadow).toBe('none');
+  });
+
+  test('no tile sits inside another tile', async ({ page }) => {
+    for (const route of ['logbook', 'settings/display', 'equipment', 'sites', 'tools', 'centres']) {
+      await page.goto(`/#/${route}`);
+      await expect(page.locator('.app-main .panel').first()).toBeVisible();
+      expect(await page.locator('.panel .panel').count(), route).toBe(0);
+    }
+  });
+});
+
+// The tile shadow in the dark scheme and the forced-colors border (brief P6).
+test.describe('Tile in dark and forced colors @layout', () => {
+  test.describe('dark', () => {
+    test.use({ colorScheme: 'dark' });
+    test('the tile shadow is the dark one', async ({ page }) => {
+      await page.goto('/#/logbook');
+      const shadow = await page.locator('.app-main .panel').first().evaluate((el) => getComputedStyle(el).boxShadow);
+      expect(shadow).toContain('inset');
+    });
+  });
+  test.describe('forced colors', () => {
+    test.use({ forcedColors: 'active' });
+    test('a tile has a 1 px border', async ({ page }) => {
+      await page.goto('/#/logbook');
+      const border = await page.locator('.app-main .panel').first().evaluate((el) => getComputedStyle(el).borderTopWidth);
+      expect(border).toBe('1px');
+    });
+  });
+});

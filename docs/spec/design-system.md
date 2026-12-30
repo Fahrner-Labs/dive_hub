@@ -108,7 +108,7 @@ Leonardo is the dev-time aid, never a runtime dependency.
   (the dive page's facts). Weights 400, 500, 600.
 - **Space:** 4 px steps, `--space-1` (4 px) … `--space-7` (48 px).
 - **Radius by hierarchy:** `--radius-sm` 2 px (small marks), `--radius-control` 12 px (controls; `--radius-md`),
-  `--radius-box` 12 px (boxes inside the sheet; `--radius-lg`), `--radius-sheet` 16 px (the sheet); chips, badges
+  `--radius-box` 12 px (notices; `--radius-lg`), `--radius-sheet` 16 px (bottom sheets, dialogs), `--radius-tile` 20 px (tiles); chips, badges
   and avatars are fully round. *(Superseded by [ADR 0093](../decisions/0093-one-surface-model-tiles.md): tiles use a
   large radius; shapes are part of the redesign, see [DESIGN.md](../../DESIGN.md).)*
 - **Shell and durations:** `--shell-sidebar` 14.5 rem, `--shell-topbar` 3.25 rem; `--duration-hover` 120 ms,

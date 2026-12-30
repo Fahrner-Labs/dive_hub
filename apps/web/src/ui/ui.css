@@ -9,8 +9,8 @@
   background: var(--color-surface); border: 2px solid var(--color-focus); border-radius: var(--radius-md); }
 .skip-link:focus { top: var(--space-2); }
 
-/* The shell (UI overhaul): a tinted frame (--color-bg) holding the page as a white sheet. From 64rem the frame is a
-   sidebar beside the sheet, which is inset 8px; below that a top bar over a full-width sheet, and a bottom bar.
+/* The shell (UI overhaul): the page (--color-bg) with its sections as tiles. From 64rem the page has a sidebar beside it;
+   below that a top bar over the full-width page, and a bottom bar.
    One "Main" navigation is the sidebar's list and the bottom bar. */
 .brand { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text); text-decoration: none;
   font-weight: var(--weight-semibold); font-size: var(--text-md); }
@@ -28,13 +28,8 @@
 .shell-user-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .app-main { display: grid; grid-template-columns: minmax(0, var(--width-content)); justify-content: center; align-content: start;
-  gap: var(--space-5); padding: var(--space-5) var(--space-4) var(--space-7); background: var(--color-surface); }
+  gap: var(--tile-gap); padding: var(--page-padding) var(--page-padding) var(--space-7); }
 .app-main:focus { outline: none; }
-/* On the sheet a Panel is a section, not a box: no edge, corners or inset of its own; a hairline and space set it off from the
-   section before it. A tinted one (waiting for the User) stays a box, by one tone step. */
-.app-main .panel { border-radius: 0; padding: 0; }
-.app-main .panel + .panel { border-top: 1px solid var(--color-border); padding-top: var(--space-5); }
-.app-main .panel-attention { border-radius: var(--radius-lg); padding: var(--space-4) var(--space-5); border-top: none; }
 
 @media (hover: hover) {
   .shell-nav a:not([aria-current='page']):hover, .shell-settings:not([aria-current='page']):hover,
@@ -53,10 +48,9 @@
   .shell-settings { margin-top: auto; }
   .shell-user-button.btn-quiet { width: 100%; }
   .shell-user-button .menu-chevron { margin-left: auto; }
-  .app-main { margin: var(--space-2) var(--space-2) var(--space-2) 0; min-height: calc(100dvh - 2 * var(--space-2));
-    padding: var(--space-6) var(--space-6) var(--space-7); border: 1px solid var(--color-border); border-radius: var(--radius-sheet); }
-  /* Signed out there is no sidebar: the brand over the sheet. */
-  .shell-plain .app-main { margin: 0 var(--space-2) var(--space-2); min-height: calc(100dvh - var(--shell-topbar) - var(--space-2)); }
+  .app-main { min-height: 100dvh; padding-bottom: var(--space-7); }
+  /* Signed out there is no sidebar: the brand over the page. */
+  .shell-plain .app-main { min-height: calc(100dvh - var(--shell-topbar)); }
 }
 
 /* The top bar: the brand on the left, the avatar (the user menu) on the right. */
@@ -107,9 +101,10 @@
 }
 
 /* ---------- Panels, notices, text ---------- */
-/* A panel is a section of the sheet (UI overhaul spec, "Surfaces"): no outline, no shadow; a hairline divides it from the section before. */
-.panel { background: var(--color-surface); border-radius: var(--radius-lg); padding: var(--panel-padding); min-width: 0; }
-/* Something that waits for the User (Duplicate candidates) is tinted. */
+/* A panel is a tile (ADR 0093, kit row 5): the surface tone, 20 px radius, the soft shadow, no border. The page is the frame. */
+.panel { background: var(--color-surface); border-radius: var(--radius-tile); padding: var(--tile-padding); box-shadow: var(--shadow-tile); min-width: 0; }
+@media (forced-colors: active) { .panel { border: 1px solid CanvasText; } }
+/* Something that waits for the User (Duplicate candidates) is the same tile, tinted. */
 .panel-attention { background: var(--color-accent-soft); }
 .panel-narrow { width: 100%; max-width: var(--width-form); justify-self: center; }
 .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
@@ -432,10 +427,9 @@ form:not(.form-inline):has(.field-required) > .form-legend { display: block; }
 .menu-chevron { display: inline-flex; color: var(--color-text-muted); }
 .menu-item .icon { color: var(--color-text-muted); }
 
-/* Wherever the bottom bar shows (below 64rem): the sheet is full width, and a long form's Save and Cancel stay in view at
+/* Wherever the bottom bar shows (below 64rem): the page is full width, and a long form's Save and Cancel stay in view at
    its foot, above the bar (UI/UX pass C12); with the keyboard open the bar is gone. */
 @media (max-width: 63.99rem) {
-  .panel { padding: var(--space-5) var(--space-4); }
   .form-actions-sticky { position: sticky; bottom: calc(var(--bar-height) + env(safe-area-inset-bottom, 0px)); z-index: 1;
     padding-block: var(--space-3); background: var(--color-surface); border-top: 1px solid var(--color-border); }
   html[data-typing] .form-actions-sticky { bottom: 0; }

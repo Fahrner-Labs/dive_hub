@@ -82,13 +82,17 @@
   --radius-control: 12px;
   --radius-box: 12px;
   --radius-sheet: 16px;
+  --radius-tile: 20px;
   --radius-md: var(--radius-control);
   --radius-lg: var(--radius-box);
 
-  /* Panels are sections of the sheet, divided by a hairline, not boxes. */
-  --panel-padding: var(--space-6);
+  /* Tiles (ADR 0093): the page, the tile's inset and the gap between tiles grow with the width (phone, tablet from 40rem, desktop from 64rem). */
+  --page-padding: var(--space-4);
+  --tile-padding: var(--space-4);
+  --tile-gap: var(--space-3);
+  --shadow-tile: 0 1px 2px rgb(16 24 40 / 0.06), 0 8px 24px rgb(16 24 40 / 0.07);
 
-  /* Elevation only for things that float above the page (dialogs, popovers) */
+  /* Overlay elevation for things that float above the page (dialogs, popovers) */
   --shadow-overlay: 0 12px 32px rgb(14 26 35 / 0.2);
   --color-scrim: rgb(10 16 22 / 0.5);
 
@@ -151,10 +155,18 @@
     --color-ascent-1: #e6c04a;
     --color-ascent-2: #f29a4a;
     --color-ascent-3: #ffb9a3;
+    --shadow-tile: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 10px 28px rgb(0 0 0 / 0.4);
     --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.5);
     --color-scrim: rgb(0 0 0 / 0.6);
     color-scheme: dark;
   }
+}
+
+@media (min-width: 40rem) {
+  :root { --page-padding: var(--space-5); --tile-padding: 1.25rem; --tile-gap: var(--space-4); }
+}
+@media (min-width: 64rem) {
+  :root { --page-padding: var(--space-6); --tile-padding: var(--space-5); }
 }
 
 @media (prefers-reduced-motion: reduce) {
