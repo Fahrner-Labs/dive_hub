@@ -12,7 +12,7 @@ date: 2026-12-19
 | Source | Family | Evidence |
 |---|---|---|
 | [ADR 0018](../decisions/0018-icons-and-motion.md) (accepted 2026-10-03, owner chose Lucide over Phosphor) | **Lucide** (`lucide-react`, ISC), 24 px grid, **2 px** stroke, always beside text | ADR text |
-| Web app today | Lucide 1.51.0 via `apps/web/src/ui/Icon.tsx` (names by meaning: `back = ChevronLeft`, `tools = Wrench`, `logbook = BookOpen`, `equipment = Backpack`, `site = MapPin`) | code |
+| Web app today | Lucide 1.51.0 via `apps/web/src/ui/Icon.tsx` (names by meaning: `back = ChevronLeft`, `tools = Wrench`, `logbook = Book`, `equipment = Backpack`, `site = MapPin`) | code |
 | [DESIGN.md](../../DESIGN.md) decisions | "Settings icon: gear, **Lucide's cog**, outline, one stroke weight" (fixed) | text |
 | Approved mockup (`mockup.html`, 26 `<symbol>` drawings) | **Outline icons drawn by hand in Lucide's style**: 24 grid, round caps and joins, stroke **1.75** (selected bar item 2.25). Not copied from Lucide: no symbol is path-identical to the installed Lucide icon | *measured*: path comparison in [`icons/compare.mjs`](icons/compare.mjs) (0 of 26 equal) and the CSS `svg{stroke-width:1.75}` |
 | Android app today | **Material filled** vector drawables (`res/drawable/ic_*.xml`: `ic_bottom_bar_logbook` = Material list, `ic_arrow_back` = Material arrow, `ic_filter`, `ic_camera`, `ic_image`, `ic_torch_*`) and `Icons.Filled.*` (Check, Close, Edit, KeyboardArrowDown/Right, ExitToApp: 6 uses) | *measured*: `pathData` and `grep` |
@@ -48,7 +48,7 @@ and `different` meant same meaning, visibly different drawing. The **K2 verdict*
 | Mockup id | Meaning | Lucide (approved drawing) | Android before | Android after (K2) | K2 verdict | Notes |
 |---|---|---|---|---|---|---|
 | home | Home destination | `house` | none | `ic_house.xml` | **exact** | new; mockup vs Lucide close (Lucide adds a door) |
-| book | Logbook destination | `book` | `ic_bottom_bar_logbook` (Material list) | `ic_book.xml` | **exact** | mockup vs Lucide close (Lucide taller, same cover/spine idea); web uses `BookOpen` for logbook: keep web or switch? Align both in the kit ticket |
+| book | Logbook destination | `book` | `ic_bottom_bar_logbook` (Material list) | `ic_book.xml` | **exact** | mockup vs Lucide close (Lucide taller, same cover/spine idea); aligned: web uses `Book` too (FAH-1060) |
 | tools | Plan destination | `wrench` | `ic_bottom_bar_tools` (Material build, filled) | `ic_wrench.xml` | **exact** | mockup vs Lucide different (Lucide wrench is larger, open jaw); the Plan destination has a wrench in web too |
 | gear | Gear destination | `backpack` | none | `ic_backpack.xml` | **exact** | tank → backpack decided (web parity); mockup vs Lucide different (tank ≠ backpack) |
 | settings | Settings (row, avatar menu) | `settings` | `ic_bottom_bar_settings` (Material tune sliders) | `ic_settings.xml` | **exact** | DESIGN.md says "Lucide's cog": satisfied by Lucide; mockup vs Lucide close (same cog, different tooth count) |

@@ -220,9 +220,9 @@ down (`--color-surface-sunken`). Sections are flat and divided by a hairline wit
 
 ## Shapes
 
-Radius by hierarchy: **2 px** small marks, **8 px** controls (buttons, fields, selects), **10 px** boxes inside the sheet
-(notices, attention, `.terms`), **16 px** the sheet and dialogs. Chips, badges and avatars are fully round. No 12, 14
-or 20 px radii; Material's pill button is replaced by the 8 px control radius on Android.
+Radius by hierarchy: **2 px** small marks, **12 px** controls (buttons, fields, selects), **10 px** boxes inside the sheet
+(notices, attention, `.terms`), **16 px** the sheet and dialogs. Chips, badges and avatars are fully round. No 14 or 20 px
+radii; the pill button is replaced by the 12 px rectangle control radius on web and Android.
 
 ## Components
 
@@ -231,13 +231,13 @@ Built on React Aria Components with our CSS (`apps/web/src/ui/`); the Android co
 [design system's Components table](docs/spec/design-system.md#components).
 
 ### Buttons
-- **Shape:** 8 px radius, label type (14 px, 500). Pressed scales to 0.97 over 120 ms.
+- **Shape:** 12 px radius, label type (14 px, 500). Pressed scales to 0.97 over 120 ms.
 - **Primary:** ink on the sheet, inverted in dark; one per form or panel. **Secondary:** sheet tone with a control border.
-  **Quiet:** text-like, for row actions. **Danger:** destructive confirmation only. `size="small"` is 32 px tall (see Decisions).
+  **Quiet:** text-like, for row actions. **Danger:** destructive confirmation only. `size="small"` is 40 px tall like a normal button, with narrower sides and a 13 px label; on `pointer: coarse` every button has a 44 px target (see Decisions).
 - **Busy:** `isPending` keeps focus and dims; never `isDisabled`.
 
 ### Chips
-- **Style:** fully round, 32 px tall, control border, count in muted tabular figures.
+- **Style:** fully round, 40 px tall (44 px target on `pointer: coarse`), control border, count in muted tabular figures.
 - **State:** selected is `accent-soft` with the accent border and a check mark (`aria-pressed`), never colour alone; a chip with count 0 is not offered unless pressed.
 
 ### Panels and boxes
@@ -454,7 +454,7 @@ the pull request of FAH-657.
 | Settings icon: gear | **fixed** | Lucide's cog (ISC licence, attribution kept in the licence list). Outline, one stroke weight. | [lucide.dev](https://lucide.dev), [ADR 0018](docs/decisions/0018-icons-and-motion.md) |
 | Working palette (accent blue for actions, data teal, warning amber, muted category tints, both schemes) | **fixed as the working palette** | Approved as in the mockups (`docs/design/mockup.html`, `:root` and `[data-theme=dark]`). Exact token values and contrast checks (WCAG 2.2 AA) are part of the web redesign. | [docs/design](docs/design/README.md) |
 | Typeface | **open** | Poppins today. Render tests first, not yet run: real `tnum` on the shipped Poppins build, and one dive page plus one table in a narrower UI face, at the same widths (phone 390, tablet 820, desktop 1280). Proposed: run them in the first follow-up after this PR merges. | [ADR 0014](docs/decisions/0014-design-system-and-localization.md) |
-| Touch targets: 44 px (web, `pointer: coarse`), 48 dp (Android) | **fixed** | Confirmed by the owner (2026-12-14). Applied in the mockups and measured on all screens and devices (446 measurements, all pass; [touch-targets.md](docs/design/touch-targets.md)). Today's web chips and small buttons are 32 px, so the web redesign must change them. | [design system, Touch](docs/spec/design-system.md#type-space-shape), [Android rule 5](docs/spec/design-system-android.md#rules-every-android-screen-follows) |
+| Touch targets: 44 px (web, `pointer: coarse`), 48 dp (Android) | **fixed** | Confirmed by the owner (2026-12-14). Applied in the mockups and measured on all screens and devices (446 measurements, all pass; [touch-targets.md](docs/design/touch-targets.md)). Web chips and small buttons are 40 px tall with every pointer (FAH-1060) and get a 44 px target on `pointer: coarse`. | [design system, Touch](docs/spec/design-system.md#type-space-shape), [Android rule 5](docs/spec/design-system-android.md#rules-every-android-screen-follows) |
 | Notice levels and status colours: info, good, warning, danger with icon, text and colour; ARIA `status` and `alert` | **fixed** | Levels, tokens, thresholds and contrast in [Status colours and notices](#status-colours-and-notices). Confirmed by the owner (2026-12-14). An exceeded user-set limit is danger everywhere, also on a logged dive: [ADR 0094](docs/decisions/0094-exceeded-limit-is-danger.md). | [design system, Notice](docs/spec/design-system.md#components), [ADR 0032](docs/decisions/0032-mod-and-no-decompression-limits.md), [ADR 0033](docs/decisions/0033-gas-plans-rules-and-groups.md), [ADR 0036](docs/decisions/0036-dive-assessment.md), [ADR 0094](docs/decisions/0094-exceeded-limit-is-danger.md) |
 | Android stack (Compose) | **fixed** | Not a design question. | [ADR 0073](docs/decisions/0073-android-app-in-monorepo-kotlin-compose.md) |
 
