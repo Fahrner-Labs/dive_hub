@@ -2288,3 +2288,23 @@ test.describe('Tiles @layout', () => {
     }
   });
 });
+
+// The tile shadow in the dark scheme and the forced-colors border (brief P6).
+test.describe('Tile in dark and forced colors @layout', () => {
+  test.describe('dark', () => {
+    test.use({ colorScheme: 'dark' });
+    test('the tile shadow is the dark one', async ({ page }) => {
+      await page.goto('/#/logbook');
+      const shadow = await page.locator('.app-main .panel').first().evaluate((el) => getComputedStyle(el).boxShadow);
+      expect(shadow).toContain('inset');
+    });
+  });
+  test.describe('forced colors', () => {
+    test.use({ forcedColors: 'active' });
+    test('a tile has a 1 px border', async ({ page }) => {
+      await page.goto('/#/logbook');
+      const border = await page.locator('.app-main .panel').first().evaluate((el) => getComputedStyle(el).borderTopWidth);
+      expect(border).toBe('1px');
+    });
+  });
+});
