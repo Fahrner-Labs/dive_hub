@@ -4,7 +4,7 @@
 > `pnpm check` fails when this map is stale. Symbols are ranked by how widely the code references them;
 > each module shows its most-referenced ones (exported symbols rank higher). Search here before walking the tree.
 
-Files: 451 · symbols: 4144 · shown: 246
+Files: 451 · symbols: 4146 · shown: 246
 
 ### server/(root)
 apps/server/src/vocabulary.ts:13 type SiteWaterType
@@ -356,4 +356,4 @@ apps/web/src/ui/Button.tsx:20 fn Button
 apps/web/src/ui/Layout.tsx:99 const Muted
 apps/web/src/ui/Overlay.tsx:13 fn Dialog
 apps/web/src/ui/Layout.tsx:10 fn Panel
-… 57 more symbols in this module
+… 59 more symbols in this module

@@ -11,7 +11,7 @@ import { formValues } from './lib/form.ts';
 import { usePageTitle } from './lib/page.ts';
 import { settingsHref } from './lib/settings.ts';
 import {
-  Badge, Button, Checkbox, Form, Muted, Notice, NumberField, PageHeader, Panel, PasswordField, RowsSkeleton, Table, TextField,
+  Badge, Button, Checkbox, Form, Muted, Notice, NumberField, PageHeader, Panel, PasswordField, RowsSkeleton, Table, TextField, useSkeletonPhase,
 } from './ui/index.ts';
 
 /**
@@ -87,11 +87,12 @@ function Backups() {
   const display = useDisplay();
   const errorText = useErrorText();
   const list = useQuery(backupsQuery());
+  const listLoading = useSkeletonPhase(list.isPending);
   const tone = (run: BackupRunView) => (run.status === 'ready' ? 'success' : run.status === 'failed' ? 'danger' : 'neutral');
   return (
     <Panel title={t('backups.list')}>
       {list.error && <Notice tone="danger">{errorText(list.error)}</Notice>}
-      {list.isPending ? <RowsSkeleton rows={2} /> : !list.data?.length ? <Muted>{t('backups.empty')}</Muted> : (
+      {listLoading ? <RowsSkeleton rows={2} /> : !list.data?.length ? <Muted>{t('backups.empty')}</Muted> : (
         <Table cards label={t('backups.list')} head={[
           t('backups.time'), t('backups.kind'), t('backups.status'), { label: t('backups.size'), numeric: true },
           t('backups.error'), { label: t('common.actions'), hidden: true },
@@ -136,11 +137,12 @@ function Schedule() {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const settings = useQuery(backupSettingsQuery());
+  const settingsLoading = useSkeletonPhase(settings.isPending);
   return (
     <Panel title={t('backups.schedule')}>
       <Muted>{t('backups.scheduleLead')}</Muted>
       {settings.error && <Notice tone="danger">{errorText(settings.error)}</Notice>}
-      {settings.isPending ? <RowsSkeleton rows={3} /> : settings.data && <ScheduleForm initial={settings.data} />}
+      {settingsLoading ? <RowsSkeleton rows={3} /> : settings.data && <ScheduleForm initial={settings.data} />}
     </Panel>
   );
 }

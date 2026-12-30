@@ -15,7 +15,7 @@ import { useDisplay, useErrorText } from './lib/display.ts';
 import { usePageTitle } from './lib/page.ts';
 import {
   ActionMenu, Badge, Button, Checkbox, ConfirmDialog, Dialog, Form, Muted, Notice, NumberField, PageHeader, Panel,
-  RowsSkeleton, Select, Table, TextArea, TextField, type MenuAction,
+  RowsSkeleton, Select, Table, TextArea, TextField, type MenuAction, useSkeletonPhase,
 } from './ui/index.ts';
 
 const CATEGORIES: EquipmentCategory[] = [
@@ -41,18 +41,19 @@ export function EquipmentPage({ itemId }: { itemId?: string | undefined }) {
   const errorText = useErrorText();
   usePageTitle(t('equipment.title'));
   const divers = useQuery(diversQuery());
+  const diversLoading = useSkeletonPhase(divers.isPending);
   // A Device's item carries no serial of its own; the Device's tells two computers of the same model apart.
   const devices = useQuery(devicesQuery());
   const deviceSerials = new Map((devices.data ?? []).map((device) => [device.equipmentItemId, device.serialNumber]));
   return (
     <>
       <PageHeader title={t('equipment.title')} lead={t('equipment.intro')} />
-      {divers.isPending && <RowsSkeleton rows={3} />}
+      {diversLoading && <RowsSkeleton rows={3} />}
       {divers.error && <Notice tone="danger">{errorText(divers.error)}</Notice>}
-      {divers.data?.map((diver) => (
+      {!diversLoading && divers.data?.map((diver) => (
         <DiverEquipment key={diver.id} diver={diver} openItemId={itemId} deviceSerials={deviceSerials} devicesPending={devices.isPending} />
       ))}
-      {divers.data?.length === 0 && <Panel><Muted>{t('equipment.noDivers')}</Muted></Panel>}
+      {!diversLoading && divers.data?.length === 0 && <Panel><Muted>{t('equipment.noDivers')}</Muted></Panel>}
     </>
   );
 }
@@ -64,7 +65,7 @@ function DiverEquipment({ diver, openItemId, deviceSerials, devicesPending }: {
   const errorText = useErrorText();
   const items = useQuery(equipmentOfDiverQuery(diver.id));
   const [creating, setCreating] = useState(false);
-  const pending = items.isPending || devicesPending;
+  const pending = useSkeletonPhase(items.isPending || devicesPending);
   const list = pending ? [] : (items.data ?? []);
   return (
     <Panel
@@ -247,7 +248,8 @@ function ItemHistory({ item }: { item: EquipmentItemView }) {
   const errorText = useErrorText();
   const display = useDisplay();
   const detail = useQuery(equipmentItemQuery(item.id));
-  if (detail.isPending) return <RowsSkeleton rows={2} />;
+  const detailLoading = useSkeletonPhase(detail.isPending);
+  if (detailLoading || detail.isPending) return <RowsSkeleton rows={2} />;
   if (detail.error) return <Notice tone="danger">{errorText(detail.error)}</Notice>;
   const d = detail.data;
   const names = new Map(item.schedules.map((schedule) => [schedule.id, schedule.name]));

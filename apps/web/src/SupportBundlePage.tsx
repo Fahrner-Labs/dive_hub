@@ -7,7 +7,7 @@ import { useDisplay, useErrorText } from './lib/display.ts';
 import { usePageTitle } from './lib/page.ts';
 import { settingsHref } from './lib/settings.ts';
 import { SUPPORT_BUNDLE_DOWNLOAD_HREF } from './lib/support-bundle.ts';
-import { Button, Notice, PageHeader, Panel, RowsSkeleton } from './ui/index.ts';
+import { Button, Notice, PageHeader, Panel, RowsSkeleton, useSkeletonPhase } from './ui/index.ts';
 
 /**
  * Administration's support bundle page (FAH-291): an admin previews what a redacted support archive would contain,
@@ -34,6 +34,7 @@ function CreateBundle() {
   const errorText = useErrorText();
   const [started, setStarted] = useState(false);
   const preview = useQuery({ ...supportBundlePreviewQuery(), enabled: started });
+  const previewLoading = useSkeletonPhase(started && preview.isPending);
   const start = () => {
     setStarted(true);
     if (started) void preview.refetch();
@@ -51,7 +52,7 @@ function CreateBundle() {
           <a className="btn btn-secondary" href={SUPPORT_BUNDLE_DOWNLOAD_HREF}>{t('support.download')}</a>
         )}
       </div>
-      {started && preview.isPending ? <RowsSkeleton rows={4} /> : preview.data && <Summary data={preview.data} />}
+      {previewLoading ? <RowsSkeleton rows={4} /> : preview.data && <Summary data={preview.data} />}
     </Panel>
   );
 }

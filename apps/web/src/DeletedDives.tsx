@@ -12,7 +12,7 @@ import { reviewHref } from './lib/review.ts';
 import { diveTargets, useJoinNames, useProviderOf, useProviders, useProviderText, useProviderTexts, type ProviderRef } from './lib/providers.ts';
 import { ProviderCopyLines } from './DeleteDive.tsx';
 import { WaitingPushState } from './WaitingPush.tsx';
-import { ActionMenu, Button, ConfirmButton, ConfirmDialog, Dialog, LinkButton, Muted, Notice, Panel, RowsSkeleton, type MenuAction } from './ui/index.ts';
+import { ActionMenu, Button, ConfirmButton, ConfirmDialog, Dialog, LinkButton, Muted, Notice, Panel, RowsSkeleton, type MenuAction, useSkeletonPhase } from './ui/index.ts';
 
 /** "Dive 9", or the Dive's time when it has no number. */
 function useDiveName() {
@@ -323,6 +323,7 @@ function RestoreDialog({ dive: d, name, keptName, onClose, onRestored }: {
   const nameOf = useDiveName();
   const deleted = useInfiniteQuery(deletedDivesQuery());
   const preview = useQuery(restorePreviewQuery(d.id));
+  const previewLoading = useSkeletonPhase(preview.isPending);
   const restore = useRestore(d, () => { onClose(); onRestored(); }, name);
   const named = (id: string) => {
     const found = deletedDivesOn(deleted.data).find((g) => g.id === id);
@@ -334,9 +335,9 @@ function RestoreDialog({ dive: d, name, keptName, onClose, onRestored }: {
   const later = comesBack.filter((id) => !ownAppend.has(id));
   return (
     <Dialog title={t('deleted.restoreTitle', { name })} isOpen onOpenChange={(open) => !open && !restore.isPending && onClose()}>
-      {preview.isPending && <RowsSkeleton rows={2} />}
+      {previewLoading && <RowsSkeleton rows={2} />}
       {preview.error && <Notice tone="danger">{errorText(preview.error)}</Notice>}
-      {preview.data && (
+      {!previewLoading && preview.data && (
         <>
           <p>{t('deleted.comesBack', { count: comesBack.length, names: joinNames(comesBack.map(named)) })}</p>
           {later.length > 0 && <p>{t('deleted.alsoOut', { count: later.length, names: joinNames(later.map(named)) })}</p>}

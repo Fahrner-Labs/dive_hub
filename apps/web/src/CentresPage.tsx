@@ -11,7 +11,7 @@ import { usePageTitle } from './lib/page.ts';
 import { NewCentre, TakenNotice } from './NewCentre.tsx';
 import {
   ActionMenu, BackLink, Button, ConfirmDialog, Dialog, Form, Muted, NotFoundPage, Notice, PageHeader, Panel, RowsSkeleton, SEARCH_SHOWN, SearchList, TextField,
-  type SearchListItem,
+  type SearchListItem, useSkeletonPhase,
 } from './ui/index.ts';
 
 /** The Dive centres of the instance (ADR 0043): every User sees, creates and edits them. */
@@ -23,7 +23,8 @@ export function CentresPage() {
   const q = useDebounced(text);
   const centres = useQuery(centresQuery({ q }));
   const [creating, setCreating] = useState(false);
-  const rows = centres.data?.centres ?? [];
+  const centresLoading = useSkeletonPhase(centres.isPending);
+  const rows = centresLoading ? [] : (centres.data?.centres ?? []);
 
   return (
     <>
@@ -38,9 +39,9 @@ export function CentresPage() {
       )}
       <Panel>
         <TextField label={t('centres.search')} name="q" type="search" autoComplete="off" value={text} onChange={setText} />
-        {centres.isPending && <RowsSkeleton rows={6} />}
+        {centresLoading && <RowsSkeleton rows={6} />}
         {centres.error && <Notice tone="danger">{errorText(centres.error)}</Notice>}
-        {centres.data && rows.length === 0 && <Muted>{q ? t('centres.noMatch', { q }) : t('centres.empty')}</Muted>}
+        {!centresLoading && centres.data && rows.length === 0 && <Muted>{q ? t('centres.noMatch', { q }) : t('centres.empty')}</Muted>}
         {rows.length > 0 && (
           <ul className="diver-list centre-list">
             {rows.map((c) => (
@@ -109,7 +110,8 @@ export function CentrePage({ id }: { id: string }) {
   });
 
   const back = { href: '#/centres', label: t('centres.back') };
-  if (centre.isPending) return <RowsSkeleton rows={4} />;
+  const centreLoading = useSkeletonPhase(centre.isPending);
+  if (centreLoading || centre.isPending) return <RowsSkeleton rows={4} />;
   if (notFound) return <NotFoundPage title={t('centres.notFound')} message={errorText(centre.error)} back={{ href: '#/centres', label: t('centres.backToCentres') }} />;
   if (centre.error) return <><BackLink {...back} /><Notice tone="danger">{errorText(centre.error)}</Notice></>;
   const c = centre.data;

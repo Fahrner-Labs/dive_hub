@@ -19,7 +19,7 @@ import { SendToProvider } from './PushRun.tsx';
 import { ProfileSketch } from './ProfileSketch.tsx';
 import { WaitingPushState } from './WaitingPush.tsx';
 import { sketchScale } from './lib/sketch.ts';
-import { Avatar, Button, Checkbox, Disclosure, DiverAvatar, Icon, LogbookSkeleton, Muted, Notice, PageHeader, Panel, Select, TextField, ToggleChip } from './ui/index.ts';
+import { Avatar, Button, Checkbox, Disclosure, DiverAvatar, Icon, LogbookSkeleton, Muted, Notice, PageHeader, Panel, Select, TextField, ToggleChip, useSkeletonPhase } from './ui/index.ts';
 
 const ALL = 'all';
 /** A stack shows this many circles, then "+2". */
@@ -59,6 +59,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
   const display = useDisplay();
   const joinNames = useJoinNames();
   const dives = useQuery(divesQuery(params));
+  const divesLoading = useSkeletonPhase(dives.isPending);
   const divers = useQuery(diversQuery());
   const providers = useProviders();
   const several = (divers.data?.length ?? 0) > 1;
@@ -237,9 +238,9 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
           )}
         </>
       )}
-      {dives.isPending && <LogbookSkeleton />}
+      {divesLoading && <LogbookSkeleton />}
       {dives.error && <Notice tone="danger">{errorText(dives.error)}</Notice>}
-      {dives.data?.total === 0 && (
+      {!divesLoading && dives.data?.total === 0 && (
         <div className="logbook-nothing">
           <Muted>{nothing}</Muted>
           {/* No dead end: with filters applied, all dives are one press away, and focus goes to the search. */}
@@ -256,7 +257,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
           )}
         </div>
       )}
-      {dives.data && dives.data.total > 0 && (
+      {!divesLoading && dives.data && dives.data.total > 0 && (
         <>
           <p className="logbook-range meta">{range}</p>
           {/* While selecting, the bar owns the bottom of the screen; the pill stays out of its way. */}

@@ -8,7 +8,7 @@ import {
 } from './lib/deletion.ts';
 import { useErrorText } from './lib/display.ts';
 import { useJoinNames, useProviderOf, useProviderText, type ProviderRef } from './lib/providers.ts';
-import { Button, Dialog, Notice, RowsSkeleton } from './ui/index.ts';
+import { Button, Dialog, Notice, RowsSkeleton, useSkeletonPhase } from './ui/index.ts';
 
 /** What the dialog says about one copy: delete it there too, or it stays there (in the Provider's words where it has them). */
 function CopySentence({ provider: p, copy, how }: { provider: ProviderRef; copy: CopyAt; how: 'ask' | 'cannot' | 'itself' }) {
@@ -31,7 +31,8 @@ export function DeleteDiveDialog({ dive: d, name, onClose }: { dive: Pick<DiveVi
   const statuses = useQuery(diveProvidersQuery(d.id));
   // Without the state at the Providers the server still knows: a copy then stays there, with the reminder. The single
   // Dive keeps today's behaviour (FAH-563): only the bulk dialog names a Dive whose state could not be read.
-  const choice = deleteChoice(statuses.data) ?? (statuses.error ? { ask: [], cannot: [], itself: [] } : undefined);
+  const resolved = deleteChoice(statuses.data) ?? (statuses.error ? { ask: [], cannot: [], itself: [] } : undefined);
+  const choice = useSkeletonPhase(!resolved) ? undefined : resolved;
   const remove = useMutation({
     mutationFn: async (alsoThere: boolean) => unwrap(await api.DELETE('/api/dives/{id}', {
       params: { path: { id: d.id } }, body: { version: d.version, alsoAt: alsoThere ? choice!.ask.map((c) => c.provider) : [] },
@@ -176,7 +177,7 @@ export function DeleteDivesDialog({ dives, onClose, onDeleted }: {
   });
   const shared = sharedDeleteChoice(prepared.map((p) => p.choice));
   const loading = versions.some((q) => q.isPending) || statuses.some((q) => q.isPending);
-  const ready = !loading && shared !== undefined;
+  const ready = !useSkeletonPhase(loading || shared === undefined);
   const asking = (shared?.ask.length ?? 0) > 0;
   const unknownNames = prepared.filter((p) => p.choice === 'unknown').map((p) => p.name);
   const [running, setRunning] = useState(false);
@@ -245,16 +246,16 @@ export function DeleteDivesDialog({ dives, onClose, onDeleted }: {
             <>
               <p>{t('deleted.bulkBody')}</p>
               {!ready && <RowsSkeleton rows={2} />}
-              {shared?.providers.filter((p) => p.asked > 0).map((p) => (
+              {ready && shared?.providers.filter((p) => p.asked > 0).map((p) => (
                 <p key={`ask-${p.provider}`}>{t('deleted.bulkAlsoAt', { count: p.asked, provider: providerOf(p.provider).name })}</p>
               ))}
-              {shared?.providers.filter((p) => p.stays > 0).map((p) => (
+              {ready && shared?.providers.filter((p) => p.stays > 0).map((p) => (
                 <p key={`stay-${p.provider}`}>{t('deleted.bulkStays', { count: p.stays, provider: providerOf(p.provider).name })}</p>
               ))}
-              {shared?.providers.filter((p) => p.itself > 0).map((p) => (
+              {ready && shared?.providers.filter((p) => p.itself > 0).map((p) => (
                 <p key={`itself-${p.provider}`}>{t('deleted.bulkItself', { count: p.itself, provider: providerOf(p.provider).name })}</p>
               ))}
-              {(shared?.unknown ?? 0) > 0 && (
+              {ready && (shared?.unknown ?? 0) > 0 && (
                 <p>{t('deleted.bulkUnknown', { count: shared!.unknown, names: joinNames(unknownNames) })}</p>
               )}
             </>

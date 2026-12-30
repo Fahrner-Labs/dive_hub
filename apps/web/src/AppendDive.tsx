@@ -7,7 +7,7 @@ import { deleteChoice, type CopyAt } from './lib/deletion.ts';
 import { useDisplay, useErrorText } from './lib/display.ts';
 import { diveTargets, useJoinNames, useProviderOf, useProviders, useProviderText, type ProviderRef } from './lib/providers.ts';
 import { CopySentence } from './MergeDive.tsx';
-import { Button, Dialog, Notice, RowsSkeleton } from './ui/index.ts';
+import { Button, Dialog, Notice, RowsSkeleton, useSkeletonPhase } from './ui/index.ts';
 
 /** One of the Dives of an append, as the dialog names it. */
 export type AppendSide = Pick<ContinuationCandidateView, 'id' | 'version' | 'number' | 'startsAt' | 'utcOffsetSeconds' | 'utcOffsetSource' | 'durationSeconds' | 'maxDepthM' | 'site'>;
@@ -93,7 +93,8 @@ export function AppendDialog({ kept, later, bothAt, onClose, stay, onAppended }:
     const all = deleteChoice(withoutOwn, later[i]!.deletesItself) ?? (s.error ? none : undefined);
     return all && { dive: later[i]!.id, ask: inBoth(all.ask), cannot: inBoth(all.cannot), itself: inBoth(all.itself) };
   });
-  const choice = choices.every((c) => c !== undefined) ? choices.filter((c) => c !== undefined) : undefined;
+  const resolved = choices.every((c) => c !== undefined) ? choices.filter((c) => c !== undefined) : undefined;
+  const choice = useSkeletonPhase(!resolved) ? undefined : resolved;
   const ask = [...new Set(choice?.flatMap((c) => c.ask.map((a) => a.provider)) ?? [])];
   // The kept Dive is at every Provider any of them is at now (a link moves to it where it has none).
   const outdated = [...new Set([...(keptStatuses.data ?? []), ...statuses.flatMap((s) => s.data ?? [])].filter((s) => s.current).map((s) => s.provider))]

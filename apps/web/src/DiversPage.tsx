@@ -10,7 +10,7 @@ import { useErrorText } from './lib/display.ts';
 import { announce } from './lib/announce.ts';
 import { refocusAfterRemoval } from './lib/focus.ts';
 import { usePageTitle } from './lib/page.ts';
-import { ActionMenu, Button, ConfirmDialog, Dialog, DiverAvatar, Form, Muted, Notice, PageHeader, Panel, RowsSkeleton, SearchList, TextField, type MenuAction, type SearchListItem } from './ui/index.ts';
+import { ActionMenu, Button, ConfirmDialog, Dialog, DiverAvatar, Form, Muted, Notice, PageHeader, Panel, RowsSkeleton, SearchList, TextField, type MenuAction, type SearchListItem, useSkeletonPhase } from './ui/index.ts';
 
 /** The Divers whose logbooks the User keeps, and the other divers Users dived with (ADR 0028). Their Devices are in Settings. */
 export function DiversPage({ open }: { open?: string | undefined }) {
@@ -35,6 +35,7 @@ function Divers({ open }: { open: string | undefined }) {
   const errorText = useErrorText();
   const queryClient = useQueryClient();
   const divers = useQuery(diversQuery());
+  const diversLoading = useSkeletonPhase(divers.isPending);
   const target = open ? divers.data?.find((d) => (open === 'own' ? d.isOwn : d.id === open)) : undefined;
   // The list stays behind the skeleton only while the address is on its way to a page; an unknown id shows the list at once.
   const leaving = !!target;
@@ -58,10 +59,10 @@ function Divers({ open }: { open: string | undefined }) {
   return (
     <Panel title={t('divers.logbooks')}>
       <Muted>{t('divers.intro')}</Muted>
-      {(divers.isPending || leaving) && <RowsSkeleton rows={3} />}
+      {(diversLoading || leaving) && <RowsSkeleton rows={3} />}
       {divers.error && <Notice tone="danger">{errorText(divers.error)}</Notice>}
       <ul className="diver-list">
-        {!leaving && divers.data?.map((d) => <DiverRow key={d.id} diver={d} />)}
+        {!leaving && !diversLoading && divers.data?.map((d) => <DiverRow key={d.id} diver={d} />)}
       </ul>
       <Form className="form-inline" onSubmit={submit}>
         <TextField
@@ -134,6 +135,7 @@ function OtherDivers() {
   const queryClient = useQueryClient();
   const [q, setQ] = useState('');
   const others = useQuery(externalDiversQuery(q.trim()));
+  const othersLoading = useSkeletonPhase(others.isPending);
   const list = useRef<HTMLUListElement>(null);
   const [name, setName] = useState('');
   const create = useMutation({
@@ -153,10 +155,10 @@ function OtherDivers() {
     <Panel title={t('divers.others')} actions={<Button icon="code" onPress={() => setScanning(true)}>{t('diverCodes.scan')}</Button>}>
       <Muted>{t('divers.othersIntro')}</Muted>
       <TextField label={t('divers.findOther')} name="q" type="search" autoComplete="off" value={q} onChange={setQ} />
-      {others.isPending && <RowsSkeleton rows={3} />}
+      {othersLoading && <RowsSkeleton rows={3} />}
       {others.error && <Notice tone="danger">{errorText(others.error)}</Notice>}
-      {others.data && rows.length === 0 && <Muted>{q.trim() ? t('divers.noOtherMatch', { q: q.trim() }) : t('divers.noOthers')}</Muted>}
-      {rows.length > 0 && (
+      {!othersLoading && others.data && rows.length === 0 && <Muted>{q.trim() ? t('divers.noOtherMatch', { q: q.trim() }) : t('divers.noOthers')}</Muted>}
+      {!othersLoading && rows.length > 0 && (
         <ul className="diver-list" ref={list}>
           {rows.map((d, index) => <OtherDiverRow key={d.id} diver={d} list={list} index={index} count={rows.length} />)}
         </ul>
