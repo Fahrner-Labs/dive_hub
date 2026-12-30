@@ -31,3 +31,12 @@ test('at most one primary button on the Divers page and in its code dialog state
   await expect(scan.getByRole('button', { name: 'Add as a new diver' })).toBeVisible();
   expect(await loud(scan).count()).toBe(1);
 });
+
+test('at most one primary button on the admin and the connections settings tabs', { tag: ['@admin', '@account'] }, async ({ page }) => {
+  for (const route of ['/settings/admin', '/settings/connections']) {
+    await page.goto(`/#${route}`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.locator('main table, main form').first()).toBeVisible();
+    expect(await loud(page).count(), route).toBeLessThanOrEqual(1);
+  }
+});

@@ -122,7 +122,7 @@ function ProviderConnections({ provider: p, focus }: { provider: ProviderView; f
               <td className="date">{c.lastUsedAt ? display.dateTime(c.lastUsedAt) : t('common.none')}</td>
               <td>
                 <span className="actions">
-                  <Button variant={c.state === 'active' ? 'quiet' : 'primary'} icon="signIn"
+                  <Button variant="quiet" icon="signIn"
                     aria-label={t('common.forItem', { action: pt('signInAgain'), item: label(c) })} onPress={() => setSigningIn(c)}>
                     {pt('signInAgain')}
                   </Button>
@@ -217,14 +217,14 @@ function ConnectForm({ provider: p, divers, several }: { provider: ProviderView;
           <p>{pt('claimQuestion' as 'claimQuestion_one', { diver: held.name, count: held.dives ?? 0 })}</p>
           <p>{pt('claimExplain', { diver: held.name, mine: target?.name ?? '' })}</p>
           <div className="form-actions">
-            <Button variant="secondary" icon="link" isPending={connect.isPending} onPress={() => connect.mutate({ ...sent, claim: true })}>
+            <Button icon="link" isPending={connect.isPending} onPress={() => connect.mutate({ ...sent, claim: true })}>
               {pt('claimConfirm', { diver: held.name })}
             </Button>
             <Button onPress={() => { connect.reset(); setSent(null); }}>{t('common.cancel')}</Button>
           </div>
         </Notice>
       ) : connect.error && <Notice tone="danger">{errorText(connect.error)}</Notice>}
-      <div className="form-actions"><Button type="submit" variant="primary" icon="link" isPending={connect.isPending}>{pt('connectSubmit')}</Button></div>
+      <div className="form-actions"><Button type="submit" icon="link" isPending={connect.isPending}>{pt('connectSubmit')}</Button></div>
     </Form>
   );
 }
