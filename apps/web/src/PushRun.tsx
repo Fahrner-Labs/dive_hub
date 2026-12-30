@@ -53,7 +53,7 @@ export function SendToProvider({ params, filterName }: { params: LogbookParams; 
       <span className="field-label logbook-send-spacer" aria-hidden="true">&nbsp;</span>
       {single ? (
         <Button
-          ref={trigger} variant="secondary" icon="send" isDisabled={single.active} onPress={() => setOpen(single.connection.id)}
+          ref={trigger} variant="secondary" icon="send" isDisabled={single.active} disabledReason={t('disabledReason.runActive')} onPress={() => setOpen(single.connection.id)}
         >
           {label(single)}
         </Button>
@@ -178,7 +178,7 @@ function SendDialog({ connection, provider, params, filterName, ids, onClose }: 
               {confirm}
             </ConfirmButton>
           ) : (
-            <Button variant="primary" isPending={start.isPending} isDisabled={!p || preview.isPlaceholderData || goes.length === 0} onPress={() => start.mutate()}>
+            <Button variant="primary" isPending={start.isPending} isDisabled={!p || preview.isPlaceholderData || goes.length === 0} disabledReason={goes.length === 0 ? t('disabledReason.nothingToSend') : undefined} onPress={() => start.mutate()}>
               {confirm}
             </Button>
           )}

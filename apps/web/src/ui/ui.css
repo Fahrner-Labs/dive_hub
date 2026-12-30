@@ -209,6 +209,7 @@
 form:not(.form-inline):has(.field-required) > .form-legend { display: block; }
 .form-inline .field-required { display: none; }
 .field-label { font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.btn-reason { font-size: var(--text-sm); color: var(--color-text-muted); align-self: center; max-width: 36ch; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .field-description { font-size: var(--text-sm); color: var(--color-text-muted); }
 .field-error { font-size: var(--text-sm); color: var(--color-danger); }
 

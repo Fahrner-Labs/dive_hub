@@ -116,7 +116,7 @@ export function DiveGear({ dive }: { dive: DiveView }) {
       )}
       {(use.error ?? removeUse.error ?? sameAsLast.error) && <Notice tone="danger">{errorText(use.error ?? removeUse.error ?? sameAsLast.error)}</Notice>}
       <div className="form-actions">
-        <Button size="small" icon="add" onPress={() => setAdding(true)} isDisabled={candidates.length === 0}>{t('equipment.putOnItem')}</Button>
+        <Button size="small" icon="add" onPress={() => setAdding(true)} isDisabled={candidates.length === 0} disabledReason={t('disabledReason.noGear')}>{t('equipment.putOnItem')}</Button>
         <Button size="small" icon="undo" isPending={sameAsLast.isPending} onPress={() => sameAsLast.mutate()}>{t('equipment.sameAsLast')}</Button>
       </div>
       {adding && (

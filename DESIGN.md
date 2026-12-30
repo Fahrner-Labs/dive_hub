@@ -172,7 +172,8 @@ near-neutral with a faint cool tint, not navy.
   anything interactive, at least 3:1. **Active pill** #e2e9ee (dark #23292e): the navigation's current page (web only).
 - **Disabled** fill #e9edf0 (dark #242c33) with muted text #5d6b76 (dark #9aa8b3), 4.5:1: no opacity. A disabled
   primary button is that fill and text; a secondary is transparent with a muted outline; a quiet button is muted text.
-  The reason shows as text next to it (a later ticket).
+  Where the reason is not obvious it shows as text next to it (`disabledReason` on `Button` and the text fields: muted,
+  two lines at most, linked with `aria-describedby`, shown only while disabled).
 - **Skeleton** #e3e8ec (dark #2c363f), **press** overlay black 10 % (dark white 12 %), **scrim** #0a1016 at 50 %.
 
 ### Named Rules

@@ -302,7 +302,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
           count={count}
           onCancel={() => changeSelection({ type: 'cancel' })}
           actions={(
-            <Button ref={deleteButton} variant="danger" icon="delete" isDisabled={count === 0} onPress={() => setDeleting(deleteTargets)}>
+            <Button ref={deleteButton} variant="danger" icon="delete" isDisabled={count === 0} disabledReason={t('disabledReason.selectDives')} onPress={() => setDeleting(deleteTargets)}>
               {t('logbook.delete')}
             </Button>
           )}

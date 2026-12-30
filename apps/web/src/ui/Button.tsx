@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import { useId, type ReactNode, type Ref } from 'react';
 import { Button as AriaButton, Link as AriaLink, type ButtonProps as AriaButtonProps } from 'react-aria-components';
 import { Icon, type IconName } from './Icon.tsx';
 
@@ -11,22 +11,30 @@ export interface ButtonProps extends Omit<AriaButtonProps, 'className'> {
   icon?: IconName | undefined;
   /** small: an action inside a row or list item (still 32 px tall). */
   size?: 'small' | undefined;
+  /** Why the button is disabled, as text next to it (at most two lines), where that is not obvious. Shown only while `isDisabled`. */
+  disabledReason?: string | undefined;
 }
 
 /**
  * While its action runs, pass `isPending` (not `isDisabled`): the button keeps focus, ignores presses,
  * and screen readers hear that it's busy. A disabled button would drop keyboard focus to the page.
  */
-export function Button({ variant = 'secondary', size, className, icon, children, ...props }: ButtonProps & { className?: string }) {
+export function Button({ variant = 'secondary', size, className, icon, children, disabledReason, ...props }: ButtonProps & { className?: string }) {
+  const reasonId = useId();
+  const reason = props.isDisabled && disabledReason ? disabledReason : undefined;
+  const describedBy = [props['aria-describedby'], reason && reasonId].filter(Boolean).join(' ') || undefined;
   return (
-    <AriaButton {...props} className={['btn', `btn-${variant}`, size && `btn-${size}`, className].filter(Boolean).join(' ')}>
-      {(state) => (
-        <>
-          {icon && <Icon name={icon} />}
-          {typeof children === 'function' ? children(state) : children}
-        </>
-      )}
-    </AriaButton>
+    <>
+      <AriaButton {...props} {...(describedBy && { 'aria-describedby': describedBy })} className={['btn', `btn-${variant}`, size && `btn-${size}`, className].filter(Boolean).join(' ')}>
+        {(state) => (
+          <>
+            {icon && <Icon name={icon} />}
+            {typeof children === 'function' ? children(state) : children}
+          </>
+        )}
+      </AriaButton>
+      {reason && <span id={reasonId} className="btn-reason">{reason}</span>}
+    </>
   );
 }
 

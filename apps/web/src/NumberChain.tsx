@@ -89,7 +89,7 @@ export function NumberChainDialog({ connectionId, diveId, name, onClose }: { con
               {label}
             </ConfirmButton>
           ) : (
-            <Button variant="primary" isPending={start.isPending} isDisabled={!p || p.send === 0} onPress={() => start.mutate()}>{label}</Button>
+            <Button variant="primary" isPending={start.isPending} isDisabled={!p || p.send === 0} disabledReason={t('disabledReason.nothingToSend')} onPress={() => start.mutate()}>{label}</Button>
           )}
           <Button onPress={onClose}>{t('common.cancel')}</Button>
         </div>

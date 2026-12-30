@@ -1266,6 +1266,21 @@ test('review material', async ({ page, request, browser }) => {
       await page.reload(); await page.locator('.skeleton-bar').first().waitFor({ timeout: 15_000 });
       await page.screenshot({ path: `${out}kit-logbook-skeleton-${v.id}.png` });
       release(); await expect(page.locator('.skeleton-bar')).toHaveCount(0); await page.unroute(logbookRequest);
+      // Disabled next to enabled (FAH-1065): a secondary button and a text field, each with its reason as text, built from the
+      // kit's own classes on the logbook page (a screen that has no such pair of states at once).
+      await open('/');
+      await page.evaluate(() => {
+        const row = document.createElement('section');
+        row.id = 'kit-disabled';
+        row.innerHTML = `<div class="form-actions"><button class="btn btn-secondary">Enabled</button>
+          <button class="btn btn-secondary" data-disabled="true" aria-disabled="true" aria-describedby="kd-r">Disabled</button>
+          <span class="btn-reason" id="kd-r">Nothing to send.</span></div>
+          <div class="field"><label class="field-label" for="kd-a">Enabled field</label><input class="input" id="kd-a" value="Value"></div>
+          <div class="field"><label class="field-label" for="kd-b">Disabled field</label><input class="input" id="kd-b" value="Value" data-disabled="true" disabled aria-describedby="kd-d">
+          <span class="field-description" id="kd-d">Pick a source first.</span></div>`;
+        document.querySelector('main')!.prepend(row);
+      });
+      await shot('disabled');
       // A panel, the profile chart and the profile table opened.
       await open(`/dives/${dive42}`); await page.getByRole('img').first().waitFor();
       await page.locator('details.extras > summary').first().click();
