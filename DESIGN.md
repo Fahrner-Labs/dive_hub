@@ -73,7 +73,7 @@ typography:
 rounded:
   sm: "2px"
   control: "12px"
-  box: "10px"
+  box: "12px"
   sheet: "16px"
 spacing:
   s1: "4px"
@@ -239,8 +239,8 @@ down (`--color-surface-sunken`). Sections are flat and divided by a hairline wit
 
 ## Shapes
 
-Radius by hierarchy: **2 px** small marks, **12 px** controls (buttons, fields, selects), **10 px** boxes inside the sheet
-(notices, attention, `.terms`), **16 px** the sheet and dialogs. Chips, badges and avatars are fully round. No 14 or 20 px
+Radius by hierarchy: **2 px** small marks, **12 px** controls (buttons, fields, selects), **12 px** boxes inside the sheet
+(notices, attention, `.terms`, panels), **16 px** the sheet and dialogs. Chips, badges and avatars are fully round. No 14 or 20 px
 radii; the pill button is replaced by the 12 px rectangle control radius on web and Android.
 
 ## Components
@@ -272,7 +272,7 @@ Built on React Aria Components with our CSS (`apps/web/src/ui/`); the Android co
 - **Android:** bottom bar on the frame tone, flat, labels always visible; top bar flat on the frame.
 
 ### Notice
-- `info`, `success`, `danger` today, announced politely or as an alert. Safety-relevant output has no first-class level yet (see Decisions).
+- Four levels, `info`, `success`, `warning`, `danger`, each with its own icon (`info`, `circle-check`, `triangle-alert`, `octagon-alert`), a 12 px radius and the level's `*-soft` fill; `danger` is an alert, the others are announced politely. No call site uses `warning` yet; the thresholds in Levels say where it applies. No loud variant on the web yet. Safety-relevant output has no first-class level yet (see Decisions).
 - **Text size (Android):** the notice body uses the 16 sp body style on every screen, also inside settings tiles. Frames that draw it smaller (F7: 13 px) are drawn small; build at body size. No compact variant (owner, 2026-12-26, FAH-937).
 
 ### The Depth Profile (signature)

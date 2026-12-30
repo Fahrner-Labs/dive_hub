@@ -2,7 +2,7 @@
 // imports lucide-react, so the set stays small and consistent; names here say what the icon means.
 // Names were checked with the suggest-lucide-icons skill against the installed version.
 import {
-  ArrowDown, ArrowLeftToLine, Backpack, ArrowRightLeft, ArrowUp, Award, Book, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, TriangleAlert,
+  ArrowDown, ArrowLeftToLine, Backpack, ArrowRightLeft, ArrowUp, Award, Book, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, OctagonAlert, TriangleAlert,
   CircleCheck, CircleUser, Clock, CloudDownload, CloudUpload, Copy, EllipsisVertical, Download, ExternalLink, Eye, EyeOff, Image, Info, KeyRound, Link, LogIn, LogOut, MapPin, Merge, Pencil, Plus, QrCode, Scissors, Settings, Shield, ShieldOff,
   Star, Store, Trash, Undo2, Unlink, Upload, User, UserCheck, Users, UserX, Wrench, X, type LucideIcon,
 } from 'lucide-react';
@@ -66,7 +66,7 @@ const ICONS = {
   enable: UserCheck,
   info: Info,
   success: CircleCheck,
-  danger: CircleAlert,
+  danger: OctagonAlert,
   warning: TriangleAlert,
   /** A send or delete that waits for its time (ADR 0056). */
   waiting: Clock,

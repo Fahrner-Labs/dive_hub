@@ -2243,3 +2243,17 @@ test.describe('Dialog close button @layout', () => {
     }
   });
 });
+
+// The kit's notice shape (FAH-1062, docs/design/components.md row 10): a 12 px radius at every level.
+test.describe('Notice shape @layout', () => {
+  test('a notice has a 12 px radius at each of the four levels', async ({ page }) => {
+    await page.goto('/#/logbook');
+    const radii = await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.innerHTML = ['info', 'success', 'warning', 'danger'].map((t) => `<div class="notice notice-${t}">x</div>`).join('');
+      document.body.append(host);
+      return [...host.children].map((el) => getComputedStyle(el).borderTopLeftRadius);
+    });
+    expect(radii).toEqual(['12px', '12px', '12px', '12px']);
+  });
+});

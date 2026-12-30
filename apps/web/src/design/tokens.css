@@ -80,7 +80,7 @@
   /* Radius by hierarchy: small marks, controls, panels */
   --radius-sm: 2px;
   --radius-control: 12px;
-  --radius-box: 10px;
+  --radius-box: 12px;
   --radius-sheet: 16px;
   --radius-md: var(--radius-control);
   --radius-lg: var(--radius-box);

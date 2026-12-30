@@ -148,15 +148,17 @@
 /* Small, secondary text: counts, dates of an entry, hints. */
 .meta { color: var(--color-text-muted); font-size: var(--text-sm); }
 
-.notice { border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); margin: var(--space-3) 0;
+.notice { border-radius: var(--radius-box); padding: var(--space-2) var(--space-3); margin: var(--space-3) 0;
   border-left: 3px solid; font-size: var(--text-sm); }
-.notice-info { background: var(--color-accent-soft); border-color: var(--color-accent); }
+.notice-info { background: var(--color-info-soft); border-color: var(--color-info); }
 .notice-success { background: var(--color-success-soft); border-color: var(--color-success); }
+.notice-warning { background: var(--color-warning-soft); border-color: var(--color-warning); }
 .notice-danger { background: var(--color-danger-soft); border-color: var(--color-danger); }
 .notice { display: flex; gap: var(--space-2); align-items: flex-start; }
 .notice > .icon { margin-top: 0.1em; }
-.notice-info > .icon { color: var(--color-accent); }
+.notice-info > .icon { color: var(--color-info); }
 .notice-success > .icon { color: var(--color-success); }
+.notice-warning > .icon { color: var(--color-warning); }
 .notice-danger > .icon { color: var(--color-danger); }
 .notice-body { flex: 1; min-width: 0; }
 .notice-body > :last-child { margin-bottom: 0; }

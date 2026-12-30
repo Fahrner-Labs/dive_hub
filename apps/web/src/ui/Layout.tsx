@@ -82,7 +82,7 @@ export function Badge({ tone = 'neutral', children }: { tone?: 'neutral' | 'succ
  * A message about what just happened. Errors are alerts, read at once; the rest is read politely
  * through the page's live region (lib/announce.ts) when the notice appears.
  */
-export function Notice({ tone = 'info', children }: { tone?: 'info' | 'success' | 'danger'; children: ReactNode }) {
+export function Notice({ tone = 'info', children }: { tone?: 'info' | 'success' | 'warning' | 'danger'; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (tone !== 'danger' && ref.current) announce(ref.current.innerText);
