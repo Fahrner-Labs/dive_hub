@@ -232,7 +232,7 @@ Built on React Aria Components with our CSS (`apps/web/src/ui/`); the Android co
 
 ### Buttons
 - **Shape:** 12 px radius, label type (14 px, 500). Pressed scales to 0.97 over 120 ms.
-- **Primary:** ink on the sheet, inverted in dark; one per screen; a dialog or sheet is its own screen. **Secondary:** sheet tone with a control border.
+- **Primary:** ink on the sheet, inverted in dark; at most one per screen; a dialog or sheet is its own screen. A screen of peer forms (Connections) may have none: no form is the main action, and none is picked as a favourite. **Secondary:** sheet tone with a control border.
   **Quiet:** text-like, for row actions. **Danger:** destructive confirmation only. `size="small"` is 40 px tall like a normal button, with narrower sides and a 13 px label; on `pointer: coarse` every button has a 44 px target (see Decisions).
 - **Busy:** `isPending` keeps focus and dims; never `isDisabled`.
 
