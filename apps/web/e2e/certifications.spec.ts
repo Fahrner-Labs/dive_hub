@@ -83,6 +83,24 @@ test('the instructor and the centre sit behind "More details", and Save stays in
   await dialog.getByRole('button', { name: 'Cancel' }).click();
 });
 
+test('the sticky Save bar runs to the dialog\'s edges and ends flush with it at the end of the form on a phone', { tag: ['@divers'] }, async ({ page, request }) => {
+  const row = await open(page, request);
+  await page.setViewportSize({ width: 390, height: 500 });
+  await row.getByRole('button', { name: 'Add certification' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'More details' }).click();
+  const bar = dialog.locator('.form-actions');
+  // Scrolled to the end of the overlay (the dialog's entrance has settled), the bar is the dialog's last thing.
+  const edges = async () => {
+    await page.locator('.modal-overlay').evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    const m = (await page.locator('.modal').boundingBox())!;
+    const b = (await bar.boundingBox())!;
+    return { bottom: Math.abs(b.y + b.height - (m.y + m.height)), left: Math.abs(b.x - m.x), right: Math.abs(b.x + b.width - (m.x + m.width)) };
+  };
+  await expect.poll(async () => Math.max(...Object.values(await edges()))).toBeLessThanOrEqual(1);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+});
+
 test('cards are imported from SSI with their pictures, an imported card takes only notes, and a deleted one stays deleted', { tag: ['@divers', '@account'] }, async ({ page, request }) => {
   await connectSsi(request);
   const row = await open(page, request);
