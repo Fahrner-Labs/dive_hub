@@ -1281,6 +1281,7 @@ test('review material', async ({ page, request, browser }) => {
         document.querySelector('main')!.prepend(row);
       });
       await shot('disabled');
+      await page.evaluate(() => document.getElementById('kit-disabled')?.remove()); // the fixture must not show in later sheets
       // A panel, the profile chart and the profile table opened.
       await open(`/dives/${dive42}`); await page.getByRole('img').first().waitFor();
       await page.locator('details.extras > summary').first().click();
