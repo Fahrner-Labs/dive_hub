@@ -1,7 +1,7 @@
 // A disabled control says why, as text (FAH-1065, docs/design/components.md rows 2 and 7).
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { Button, TextField } from '../src/ui/index.ts';
+import { Button, PasswordField, TextField } from '../src/ui/index.ts';
 
 describe('Button disabledReason', () => {
   it('a disabled button shows the reason and links it with aria-describedby', () => {
@@ -30,6 +30,16 @@ describe('TextField disabledReason', () => {
     const input = screen.getByRole('textbox', { name: 'Name' });
     expect(screen.getByText('Pick a source first.').id).toBe(input.getAttribute('aria-describedby'));
     rerender(<TextField label="Name" disabledReason="Pick a source first." />);
+    expect(screen.queryByText('Pick a source first.')).toBeNull();
+  });
+});
+
+describe('PasswordField disabledReason', () => {
+  it('a disabled password field shows the reason as its description; an enabled one does not', () => {
+    const { rerender } = render(<PasswordField label="Key" buttonItem="key" isDisabled disabledReason="Pick a source first." />);
+    const input = document.querySelector('input')!;
+    expect(screen.getByText('Pick a source first.').id).toBe(input.getAttribute('aria-describedby'));
+    rerender(<PasswordField label="Key" buttonItem="key" disabledReason="Pick a source first." />);
     expect(screen.queryByText('Pick a source first.')).toBeNull();
   });
 });

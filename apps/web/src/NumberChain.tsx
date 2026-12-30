@@ -82,7 +82,7 @@ export function NumberChainDialog({ connectionId, diveId, name, onClose }: { con
         <div className="form-actions">
           {removing > 0 ? (
             <ConfirmButton
-              variant="primary" isDisabled={!p || p.send === 0} tone="primary"
+              variant="primary" isDisabled={!p || p.send === 0} disabledReason={p && p.send === 0 ? t('disabledReason.nothingToSend') : undefined} tone="primary"
               title={t('pushRun.verificationTitle', { name })} body={t('pushRun.verificationBody', { count: removing, name })}
               confirmLabel={label} onConfirm={() => start.mutateAsync()}
             >

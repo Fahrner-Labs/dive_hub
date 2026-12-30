@@ -172,6 +172,7 @@ function SendDialog({ connection, provider, params, filterName, ids, onClose }: 
             // Asked once per run (ADR 0052), with the count; the numbers are in the dialog behind it.
             <ConfirmButton
               variant="primary" tone="primary" isDisabled={preview.isPlaceholderData || goes.length === 0}
+              disabledReason={!preview.isPlaceholderData && goes.length === 0 ? t('disabledReason.nothingToSend') : undefined}
               title={t('pushRun.verificationTitle', { name })} body={t('pushRun.verificationBody', { count: p.counts.numberRemovingVerification, name })}
               confirmLabel={confirm} onConfirm={() => start.mutateAsync()}
             >
