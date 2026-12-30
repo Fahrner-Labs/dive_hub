@@ -214,7 +214,7 @@ function ScheduleForm({ initial }: { initial: BackupSettingsView }) {
       {problem && <Notice tone="danger">{t(PROBLEM_TEXT[problem])}</Notice>}
       {save.error && <Notice tone="danger">{errorText(save.error)}</Notice>}
       <div className="form-actions">
-        <Button type="submit" variant="primary" isPending={save.isPending}>{t('backups.save')}</Button>
+        <Button type="submit" isPending={save.isPending}>{t('backups.save')}</Button>
       </div>
     </Form>
   );

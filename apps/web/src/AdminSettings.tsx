@@ -132,7 +132,7 @@ function SiteDataPanel({ provider: p, state: s }: { provider: { id: string; name
           <Checkbox isSelected={confirmed} onChange={setConfirmed}>{pt('siteDataConfirm')}</Checkbox>
           {set.error && <Notice tone="danger">{errorText(set.error)}</Notice>}
           <div className="form-actions">
-            <Button variant="primary" isDisabled={!confirmed} isPending={set.isPending} onPress={() => set.mutate(true)}>{pt('siteDataAllow')}</Button>
+            <Button isDisabled={!confirmed} isPending={set.isPending} onPress={() => set.mutate(true)}>{pt('siteDataAllow')}</Button>
           </div>
         </>
       )}

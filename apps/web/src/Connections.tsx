@@ -217,7 +217,7 @@ function ConnectForm({ provider: p, divers, several }: { provider: ProviderView;
           <p>{pt('claimQuestion' as 'claimQuestion_one', { diver: held.name, count: held.dives ?? 0 })}</p>
           <p>{pt('claimExplain', { diver: held.name, mine: target?.name ?? '' })}</p>
           <div className="form-actions">
-            <Button variant="primary" icon="link" isPending={connect.isPending} onPress={() => connect.mutate({ ...sent, claim: true })}>
+            <Button variant="secondary" icon="link" isPending={connect.isPending} onPress={() => connect.mutate({ ...sent, claim: true })}>
               {pt('claimConfirm', { diver: held.name })}
             </Button>
             <Button onPress={() => { connect.reset(); setSent(null); }}>{t('common.cancel')}</Button>

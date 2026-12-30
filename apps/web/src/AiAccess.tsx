@@ -262,7 +262,7 @@ export function AiAccessSetting() {
             {t('aiAccess.adminSwitchOffOpen')}
           </ConfirmButton>
         ) : (
-          <Button variant="primary" isPending={set.isPending} onPress={() => set.mutate(true)}>{t('aiAccess.adminSwitchOn')}</Button>
+          <Button isPending={set.isPending} onPress={() => set.mutate(true)}>{t('aiAccess.adminSwitchOn')}</Button>
         )}
         {s.accesses > 0 && (
           <ConfirmButton
