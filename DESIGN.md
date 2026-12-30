@@ -62,7 +62,7 @@ typography:
     lineHeight: 1.5
 rounded:
   sm: "2px"
-  control: "8px"
+  control: "12px"
   box: "10px"
   sheet: "16px"
 spacing:
@@ -244,7 +244,7 @@ Built on React Aria Components with our CSS (`apps/web/src/ui/`); the Android co
 - **Panel:** a titled section of the sheet; `attention` tints it `accent-soft` for something waiting for the User. A `terms` box (ODbL before an OSM import) uses the same tint and is not a `Notice`.
 
 ### Inputs / Fields
-- **Style:** control border (≥ 3:1), 8 px radius, label above, hint as the field's description, 16 px text. Required fields get a muted `*` and the form says "* required" once; no "(optional)".
+- **Style:** control border (≥ 3:1), 12 px radius, label above, hint as the field's description, 16 px text. Required fields get a muted `*` and the form says "* required" once; no "(optional)".
 - **Focus:** 2 px outline in `--color-focus`, offset 2 px; always visible.
 - **Error:** text under the field, announced; `role=alert` for submit errors.
 

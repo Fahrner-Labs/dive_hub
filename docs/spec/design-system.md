@@ -106,7 +106,7 @@ Leonardo is the dev-time aid, never a runtime dependency.
   (section heading), `--text-title` 28 (page title; `--text-xl` and `--text-2xl` are the same), `--text-hero` 32
   (the dive page's facts). Weights 400, 500, 600.
 - **Space:** 4 px steps, `--space-1` (4 px) … `--space-7` (48 px).
-- **Radius by hierarchy:** `--radius-sm` 2 px (small marks), `--radius-control` 8 px (controls; `--radius-md`),
+- **Radius by hierarchy:** `--radius-sm` 2 px (small marks), `--radius-control` 12 px (controls; `--radius-md`),
   `--radius-box` 10 px (boxes inside the sheet; `--radius-lg`), `--radius-sheet` 16 px (the sheet); chips, badges
   and avatars are fully round. *(Superseded by [ADR 0093](../decisions/0093-one-surface-model-tiles.md): tiles use a
   large radius; shapes are part of the redesign, see [DESIGN.md](../../DESIGN.md).)*
@@ -143,7 +143,7 @@ Leonardo is the dev-time aid, never a runtime dependency.
   its border. CSS `:hover` rules sit inside `@media (hover: hover)`, so they don't stick on touch screens.
 - **Touch** (mobile-native skill): links and buttons have `touch-action: manipulation` and no tap highlight;
   buttons, tabs and menu items don't select their label on a long press. Inputs stay at 16 px or more (iOS zooms
-  into smaller ones). The browser bar (`theme-color`) has the frame's colour per scheme. Quiet buttons are 32 px tall.
+  into smaller ones). The browser bar (`theme-color`) has the frame's colour per scheme. Quiet buttons are 40 px tall (44 px on a coarse pointer).
   *(Superseded: web chips and small buttons are 32 px today and move to 44 px touch targets; see
   [DESIGN.md](../../DESIGN.md) and [touch targets](../design/touch-targets.md).)*
 - **Layout:** content up to `--width-content` (72 rem) on the sheet, centered. Every page starts with `PageHeader`
@@ -160,7 +160,7 @@ In `apps/web/src/ui/`, built on React Aria Components (behaviour, keyboard, ARIA
 
 | Component | Use |
 |---|---|
-| `Button` | `primary`: the one main action of a form or panel. `secondary`: other actions. `quiet`: inline, text-like (table actions). `danger`: destructive confirmation. `size="small"` (32 px) for an action inside a row (Add to this dive, pager). *(Superseded: [DESIGN.md](../../DESIGN.md) sets 44 px web touch targets; small buttons are 32 px today.)* |
+| `Button` | `primary`: the one main action of a form or panel. `secondary`: other actions. `quiet`: inline, text-like (table actions). `danger`: destructive confirmation. `size="small"` (40 px, 44 px on a coarse pointer) for an action inside a row (Add to this dive, pager). |
 | `TextField` | Label, input, description and error. Validation messages come from our translations. |
 | `PasswordField` | Every password or secret (sign-in, new and current password, a Provider's password or token): a `TextField` with an eye button inside the field that shows the text and hides it again. The button keeps its name, "Show: <label>" (with the account in a sign-in dialog, whose form can show the same field behind it), and says its state with `aria-pressed`; the input keeps its `name` and `autocomplete`, so password managers still fill it; sending or resetting the form hides it. Never `type="password"` on a plain `TextField` (`source-rules.test.ts`). |
 | `Checkbox`, `RadioGroup` | Choices. A radio group saves immediately where that is expected (display settings). |
