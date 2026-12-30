@@ -104,7 +104,7 @@ components:
     textColor: "{colors.abyss-ink}"
   panel-attention:
     backgroundColor: "{colors.open-water-soft}"
-    rounded: "{rounded.box}"
+    rounded: "{rounded.tile}"
   sheet:
     backgroundColor: "{colors.wet-notes-sheet}"
     rounded: "{rounded.sheet}"

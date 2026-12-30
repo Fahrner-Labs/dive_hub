@@ -9,8 +9,8 @@
   background: var(--color-surface); border: 2px solid var(--color-focus); border-radius: var(--radius-md); }
 .skip-link:focus { top: var(--space-2); }
 
-/* The shell (UI overhaul): a tinted frame (--color-bg) holding the page as a white sheet. From 64rem the frame is a
-   sidebar beside the sheet, which is inset 8px; below that a top bar over a full-width sheet, and a bottom bar.
+/* The shell (UI overhaul): the page (--color-bg) with its sections as tiles. From 64rem the page has a sidebar beside it;
+   below that a top bar over the full-width page, and a bottom bar.
    One "Main" navigation is the sidebar's list and the bottom bar. */
 .brand { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text); text-decoration: none;
   font-weight: var(--weight-semibold); font-size: var(--text-md); }
@@ -427,7 +427,7 @@ form:not(.form-inline):has(.field-required) > .form-legend { display: block; }
 .menu-chevron { display: inline-flex; color: var(--color-text-muted); }
 .menu-item .icon { color: var(--color-text-muted); }
 
-/* Wherever the bottom bar shows (below 64rem): the sheet is full width, and a long form's Save and Cancel stay in view at
+/* Wherever the bottom bar shows (below 64rem): the page is full width, and a long form's Save and Cancel stay in view at
    its foot, above the bar (UI/UX pass C12); with the keyboard open the bar is gone. */
 @media (max-width: 63.99rem) {
   .form-actions-sticky { position: sticky; bottom: calc(var(--bar-height) + env(safe-area-inset-bottom, 0px)); z-index: 1;
