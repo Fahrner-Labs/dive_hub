@@ -372,6 +372,11 @@ test('review material', async ({ page, request, browser }) => {
     await page.getByRole('button', { name: 'Copy' }).waitFor(); // the notice's text is also in the live region
     await capture(page, '06-admin');
     await tabOrder(page, '06-admin', 30);
+    // Fresh server: no backup started (a run needs pg_dump), the schedule form is the page's main content.
+    await page.goto('/#/settings/admin/backups'); await page.getByRole('heading', { name: 'Backups', level: 1 }).waitFor();
+    await page.getByRole('checkbox', { name: 'Back up on a schedule' }).waitFor();
+    await capture(page, '06b-admin-backups');
+    await tabOrder(page, '06b-admin-backups', 30);
   }
 
   if (want('dives')) {
@@ -443,6 +448,9 @@ test('review material', async ({ page, request, browser }) => {
     if (want('admin')) {
       await page.goto('/#/settings/admin'); await page.getByRole('heading', { name: 'Benutzer' }).waitFor();
       await capture(page, '11-admin-de-phone', { aria: false });
+      await page.goto('/#/settings/admin/backups'); await page.getByRole('heading', { name: 'Sicherungen', level: 1 }).waitFor();
+      await page.getByRole('checkbox').first().waitFor();
+      await capture(page, '11b-admin-backups-de-phone', { aria: false });
     }
     if (want('account')) {
       await page.goto('/#/settings/ai-access'); await page.getByRole('region', { name: 'Was gelesen wurde' }).waitFor();
