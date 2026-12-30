@@ -1835,7 +1835,7 @@
     "nothingToImport": "Nothing to import.",
     "nothingToSend": "Nothing to send.",
     "runActive": "A send is already running.",
-    "noGear": "Nothing to put on: all your gear is on.",
+    "noGear": "Nothing to put on (no gear left to add).",
     "selectDives": "Select dives first.",
     "logAtLimit": "The 100 newest requests are shown."
   },
