@@ -1,5 +1,7 @@
 // Skeleton (spec "Loading: skeletons"): nothing for the first 150 ms, then flat bars; one hidden "Loading…" for
 // screen readers.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Skeleton, SkeletonLine, useSkeletonPhase } from '../src/ui/Skeleton.tsx';
@@ -72,5 +74,13 @@ describe('useSkeletonPhase', () => {
     rerender(<Page loading={false} />);
     expect(bars(container)).toBe(false);
     expect(screen.getByText('content')).toBeTruthy();
+  });
+});
+
+describe('Skeleton bar colour (FAH-1077)', () => {
+  it('paints the bars with the skeleton token, which equals the Android kit value', () => {
+    const css = readFileSync(join(process.cwd(), 'src/ui/ui.css'), 'utf8');
+    const rule = /^\.skeleton-bar\s*\{([^}]*)\}/m.exec(css)?.[1] ?? '';
+    expect(rule).toMatch(/background:\s*var\(--color-skeleton\)/);
   });
 });

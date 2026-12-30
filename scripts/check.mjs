@@ -296,6 +296,7 @@ function unitTests(app, level) {
   const run = `--filter @dive-hub/${app} exec vitest`;
   if (level === 'all') return pnpm(`${run} run --passWithNoTests`);
   const files = since[app].changed.filter((path) => !QUIET.test(path) && existsSync(path)).map((path) => relative(`apps/${app}`, path).replace(/\\/g, '/'));
+  if (app === 'web') for (const test of plan.webTests) if (!files.includes(test)) files.push(test);
   const related = pnpm(`${run} related --run --passWithNoTests ${files.map((file) => `"${file}"`).join(' ')}`);
   // Windows takes about 8000 characters in one command.
   return related.length < 7000 ? related : pnpm(`${run} run --passWithNoTests`);
