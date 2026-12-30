@@ -2197,7 +2197,7 @@ test.describe('Control shape @layout', () => {
   });
 });
 
-// The dialog's close button (FAH-1071): a square, centred on the title's first line, 40 px with a mouse and 44 px on a coarse pointer.
+// The dialog's close button (FAH-1071; the fixture mirrors the .dialog-head markup of apps/web/src/ui/Overlay.tsx): a square, centred on the title's first line, 40 px with a mouse and 44 px on a coarse pointer.
 test.describe('Dialog close button @layout', () => {
   const measure = async (page: Page, title: string) => {
     await page.goto('/#/logbook');
