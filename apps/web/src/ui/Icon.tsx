@@ -2,13 +2,13 @@
 // imports lucide-react, so the set stays small and consistent; names here say what the icon means.
 // Names were checked with the suggest-lucide-icons skill against the installed version.
 import {
-  ArrowDown, ArrowLeftToLine, Backpack, ArrowRightLeft, ArrowUp, Award, BookOpen, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, TriangleAlert,
-  CircleCheck, CircleUser, Clock, CloudDownload, CloudUpload, Copy, Ellipsis, ExternalLink, Eye, EyeOff, Image, Info, KeyRound, Link, LogIn, LogOut, MapPin, Merge, Pencil, Plus, QrCode, Scissors, Settings, Shield, ShieldOff,
+  ArrowDown, ArrowLeftToLine, Backpack, ArrowRightLeft, ArrowUp, Award, Book, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, TriangleAlert,
+  CircleCheck, CircleUser, Clock, CloudDownload, CloudUpload, Copy, EllipsisVertical, Download, ExternalLink, Eye, EyeOff, Image, Info, KeyRound, Link, LogIn, LogOut, MapPin, Merge, Pencil, Plus, QrCode, Scissors, Settings, Shield, ShieldOff,
   Star, Store, Trash, Undo2, Unlink, Upload, User, UserCheck, Users, UserX, Wrench, X, type LucideIcon,
 } from 'lucide-react';
 
 const ICONS = {
-  logbook: BookOpen,
+  logbook: Book,
   divers: Users,
   /** A Diver's Equipment: gear, its service schedules and records (ADR 0034). */
   equipment: Backpack,
@@ -39,12 +39,12 @@ const ICONS = {
   sortAscending: ArrowUp,
   sortDescending: ArrowDown,
   edit: Pencil,
-  more: Ellipsis,
+  more: EllipsisVertical,
   import: Upload,
   /** Fetching Dive sites from open data (ADR 0021). */
   siteImport: CloudDownload,
   /** Downloading a backup archive to the browser (plan FAH-175). */
-  download: ArrowDown,
+  download: Download,
   copy: Copy,
   copied: Check,
   save: Check,

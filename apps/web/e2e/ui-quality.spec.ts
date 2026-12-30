@@ -2156,3 +2156,43 @@ async function dropFiles(page: Page, files: { name: string; bytes: number[] }[])
     }
   }, files);
 }
+
+// The kit's control shape (FAH-1060, docs/design/components.md rows 1, 2, 7, 11): 12 px rectangle buttons and fields, small
+// buttons and chips 40 px tall on every device, and a 44 px target on a coarse pointer. Real kit classes on the page, measured.
+test.describe('Control shape @layout', () => {
+  const controls = async (page: Page) => {
+    await page.goto('/#/logbook');
+    await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.id = 'kit-controls';
+      host.innerHTML = '<button class="btn btn-primary" id="k-primary">Save</button><input class="input" id="k-input">'
+        + '<button class="btn btn-secondary btn-small" id="k-small">Add</button><button class="btn btn-quiet btn-small" id="k-quiet">Edit</button>'
+        + '<button class="chip" id="k-chip">Chip</button>';
+      document.body.append(host);
+    });
+    const box = async (id: string) => (await page.locator(`#k-${id}`).boundingBox())!;
+    const radius = (id: string) => page.locator(`#k-${id}`).evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
+    return { box, radius };
+  };
+
+  test('buttons and fields are 12 px rectangles; small buttons and chips are 40 px tall with a mouse', async ({ page }) => {
+    const { box, radius } = await controls(page);
+    expect(await radius('primary')).toBe('12px');
+    expect(await radius('input')).toBe('12px');
+    for (const id of ['small', 'quiet', 'chip']) expect((await box(id)).height).toBeGreaterThanOrEqual(40);
+    for (const id of ['small', 'chip']) expect((await box(id)).height).toBeLessThan(41);
+  });
+
+  test.describe('coarse pointer', () => {
+    test.use({ hasTouch: true, isMobile: true });
+    test('every button and chip has a 44 px target', async ({ page }) => {
+      const { box } = await controls(page);
+      expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+      for (const id of ['primary', 'small', 'quiet', 'chip']) {
+        const b = await box(id);
+        expect(b.height, id).toBeGreaterThanOrEqual(44);
+        expect(b.width, id).toBeGreaterThanOrEqual(44);
+      }
+    });
+  });
+});

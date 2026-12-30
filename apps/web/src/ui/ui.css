@@ -175,13 +175,13 @@
 .btn-secondary[data-hovered] { background: var(--color-surface-sunken); }
 .btn-danger { background: var(--color-danger); color: var(--color-on-danger); }
 .btn-danger[data-hovered] { background: color-mix(in srgb, var(--color-danger) 88%, var(--color-text)); }
-/* Quiet buttons look like text but are 32 px tall and slightly wider than their text; the negative
+/* Quiet buttons look like text but are 32 px tall (40 px when small) and slightly wider than their text; the negative
    margin keeps them aligned with the text around them (WCAG 2.5.8 with room to spare). */
 .btn-quiet { background: none; color: var(--color-accent); min-height: 2rem; padding: var(--space-1); margin-inline: calc(-1 * var(--space-1));
   justify-content: flex-start; text-align: left; }
 .btn-quiet[data-hovered] { text-decoration: underline; }
-/* Small: an action inside a row (Add to this dive, pager). Still 32 px tall. */
-.btn-small { min-height: 2rem; padding: var(--space-1) var(--space-3); font-size: var(--text-sm); }
+/* Small: an action inside a row (Add to this dive, pager). Same 40 px height as a button, narrower sides, 13 px label. */
+.btn-small { min-height: 2.5rem; padding: var(--space-1) var(--space-3); font-size: 0.8125rem; }
 /* Pressing gives way a little (emil-design-eng); the duration token drops to 0 with reduced motion.
    Not for quiet buttons: shrinking a line of text reads as jitter; colour and underline are their feedback. */
 .btn:not(.btn-quiet)[data-pressed] { transform: scale(0.97); }
@@ -343,9 +343,9 @@ form:not(.form-inline):has(.field-required) > .form-legend { display: block; }
 /* ---------- Chip: a filter that is on or off. Pressed says so with a check mark and the weight, not the colour alone. ---------- */
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); }
 .chips-label { margin-inline-end: var(--space-1); font-size: var(--text-sm); color: var(--color-text-muted); }
-.chip { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 2rem; padding: var(--space-1) var(--space-3);
-  font: inherit; font-size: var(--text-sm); color: var(--color-text); text-align: left; cursor: pointer;
-  background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 1rem; }
+.chip { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 2.5rem; padding: var(--space-1) var(--space-3);
+  font: inherit; font-size: 0.8125rem; color: var(--color-text); text-align: left; cursor: pointer;
+  background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 1.25rem; }
 .chip[data-hovered] { background: var(--color-surface-sunken); }
 .chip[data-selected] { background: var(--color-accent-soft); border-color: var(--color-accent); font-weight: var(--weight-semibold); }
 .chip[data-focus-visible] { outline: 2px solid var(--color-focus); outline-offset: 2px; }
@@ -482,4 +482,9 @@ form:not(.form-inline):has(.field-required) > .form-legend { display: block; }
   .skeleton-bar { animation: skeleton-pulse var(--duration-pulse) var(--ease-pulse) infinite; }
   /* Where the data replaces a skeleton. */
   .reveal { animation: skeleton-reveal var(--duration-reveal) var(--ease-out); }
+}
+
+/* A coarse pointer (a finger): every button and chip has a 44 px target (DESIGN.md, touch targets). */
+@media (pointer: coarse) {
+  .btn, .btn-small, .btn-quiet, .chip { min-height: 2.75rem; min-width: 2.75rem; }
 }
