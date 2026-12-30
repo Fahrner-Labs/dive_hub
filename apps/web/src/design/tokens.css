@@ -4,35 +4,43 @@
  * Contrast of every text/background pair is checked against WCAG 2.2 AA (see the design-system doc).
  */
 :root {
-  /* Palette: the water column, from the surface to the abyss, and the diver-down flag. */
+  /* Palette: the water column's ends and the diver-down flag (the rest is in the semantic tokens). */
   --palette-surface-light: #8fd3e8;
   --palette-open-water: #0f5e8c;
-  --palette-abyss: #0e1a23;
-  --palette-slate: #eef3f6;
-  --palette-wet-notes: #ffffff;
   --palette-dive-flag: #c8102e;
-  --palette-kelp: #2a7150;
 
-  /* Semantic colors, light ("day dive") */
-  --color-bg: var(--palette-slate);
-  --color-surface: var(--palette-wet-notes);
+  /* Semantic colors, light ("day dive"). The values are the approved kit's, the same as Theme.kt's LightPalette
+     (palette-parity.test.ts); web surface = Android card, border = line, success = good, warning = warn. */
+  --color-bg: #f2f4f6;
+  --color-surface: #ffffff;
   --color-surface-sunken: #f4f7f9;
-  --color-active: #e2e9ee;          /* the current page's pill in the navigation */
-  --color-text: var(--palette-abyss);
-  --color-text-muted: #52626f;
-  --color-border: #e1e7ec;          /* hairline edges, row rules and the line between panels (decorative) */
+  --color-active: #e2e9ee;          /* the current page's pill in the navigation (web only) */
+  --color-text: #141a1f;
+  --color-text-muted: #5d6b76;
+  --color-border: #e3e8ec;          /* hairline edges, row rules and the line between panels (decorative) */
   --color-border-strong: #6e8497;   /* input and control boundaries: ≥ 3:1 on panel, page and tint */
-  --color-primary: var(--palette-abyss);   /* the ink button; the accent means link, focus or data only */
+  --color-primary: #141a1f;         /* the ink button; the accent means link, focus or data only */
   --color-on-primary: #ffffff;
-  --color-accent: var(--palette-open-water);
+  --color-accent: #1b6fa8;
   --color-on-accent: #ffffff;
   --color-accent-soft: #e1eef6;
+  --color-data: #2a8f86;
+  --color-info: #3f5a70;
+  --color-info-soft: #eaeff3;
   --color-danger: #b3122b;
   --color-on-danger: #ffffff;
-  --color-danger-soft: #fbe9ec;
-  --color-success: var(--palette-kelp);
-  --color-success-soft: #e5f3ec;
-  --color-focus: var(--palette-open-water);
+  --color-danger-soft: #fdeaed;
+  --color-danger-loud: #f9c3cb;
+  --color-success: #1f7a4a;
+  --color-success-soft: #e4f4eb;
+  --color-warning: #8a5300;
+  --color-warning-soft: #fff1d6;
+  --color-warning-loud: #ffd98a;
+  --color-disabled-bg: #e9edf0;     /* a disabled control's fill; its text is disabled-fg (muted, 4.5:1) */
+  --color-disabled-fg: #5d6b76;
+  --color-press: rgb(0 0 0 / 0.1);
+  --color-skeleton: #e3e8ec;
+  --color-focus: #1f78b4;
   --color-brand-flag: var(--palette-dive-flag);
   /* Depth ramp for the dive profile fill: shallow to deep */
   --color-depth-shallow: var(--palette-surface-light);
@@ -82,7 +90,7 @@
 
   /* Elevation only for things that float above the page (dialogs, popovers) */
   --shadow-overlay: 0 12px 32px rgb(14 26 35 / 0.2);
-  --color-scrim: rgb(7 24 39 / 0.45);
+  --color-scrim: rgb(10 16 22 / 0.5);
 
   --shell-sidebar: 14.5rem;
   --shell-topbar: 3.25rem;
@@ -108,25 +116,36 @@
 /* Night dive */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-bg: #0b0d0f;
-    --color-surface: #131619;
+    --color-bg: #12171b;
+    --color-surface: #1b2229;
     --color-surface-sunken: #1a1e22;
     --color-active: #23292e;
-    --color-text: #e9eef2;
-    --color-text-muted: #a1acb5;
-    --color-border: #22272c;
-    --color-border-strong: #6b7782;
-    --color-primary: #e9eef2;
-    --color-on-primary: #0b0d0f;
-    --color-accent: #62b6e6;
-    --color-on-accent: #0b0d0f;
+    --color-text: #eaeff2;
+    --color-text-muted: #9aa8b3;
+    --color-border: #2a333b;
+    --color-border-strong: #7d8e9c;
+    --color-primary: #eaeff2;
+    --color-on-primary: #12171b;
+    --color-accent: #5eaee0;
+    --color-on-accent: #08141d;
     --color-accent-soft: #14303f;
-    --color-danger: #ff7a7a;
-    --color-on-danger: #0b0d0f;
-    --color-danger-soft: #3a1620;
-    --color-success: #5cc593;
-    --color-success-soft: #10301f;
-    --color-focus: #62b6e6;
+    --color-data: #4fbdb2;
+    --color-info: #aebdc9;
+    --color-info-soft: #252f38;
+    --color-danger: #ff8a97;
+    --color-on-danger: #3d151c;
+    --color-danger-soft: #3d151c;
+    --color-danger-loud: #661a26;
+    --color-success: #5fc58a;
+    --color-success-soft: #14301f;
+    --color-warning: #f2b44a;
+    --color-warning-soft: #3a2b10;
+    --color-warning-loud: #5e4207;
+    --color-disabled-bg: #242c33;
+    --color-disabled-fg: #9aa8b3;
+    --color-press: rgb(255 255 255 / 0.12);
+    --color-skeleton: #2c363f;
+    --color-focus: #5eaee0;
     --color-depth-shallow: #62b6e6;
     --color-depth-deep: #1b4867;
     --color-ascent-1: #e6c04a;
