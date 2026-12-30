@@ -13,21 +13,29 @@
 /*FONTS*/
 /* ===== TOKENS: apps/web/src/design/tokens.css (names and values). New, proposed: --radius-tile, --shadow-tile, --tile-*, --page-padding.
    Warning tokens come from the Android kit (FAH-959); the web gets them with the palette ticket. Dark first. ===== */
+/* Colours: the Android palette (Theme.kt LightPalette / DarkPalette), mapped by meaning as FAH-1061 lists:
+   web surface = card, border = line, success = good, primary = text (ink), info/warning/data new. FINAL = from Theme.kt.
+   WEB-OWN (kept from the web, not in Theme.kt as Android values): --color-active, --color-surface-sunken, --color-accent-soft,
+   --color-depth-*, --color-ascent-*, brand flag. */
 :root[data-theme=dark]{
   --font-sans:Poppins,system-ui,sans-serif;
-  --color-bg:#0b0d0f; --color-surface:#131619; --color-surface-sunken:#1a1e22; --color-active:#23292e; --color-text:#e9eef2; --color-text-muted:#a1acb5;
-  --color-border:#22272c; --color-border-strong:#6b7782; --color-primary:#e9eef2; --color-on-primary:#0b0d0f; --color-accent:#62b6e6; --color-on-accent:#0b0d0f;
-  --color-accent-soft:#14303f; --color-danger:#ff7a7a; --color-danger-soft:#3a1620; --color-success:#5cc593; --color-success-soft:#10301f;
-  --color-warning:#f2b44a; --color-warning-soft:#3a2b10; --color-focus:#62b6e6; --color-depth-shallow:#62b6e6; --color-depth-deep:#1b4867;
-  --shadow-tile:inset 0 1px 0 rgb(255 255 255 / .04),0 10px 28px rgb(0 0 0 / .4); --skeleton:#2c363f;
+  --color-bg:#12171b; --color-surface:#1b2229; --color-text:#eaeff2; --color-text-muted:#9aa8b3; --color-border:#2a333b; --color-border-strong:#7d8e9c;
+  --color-primary:#eaeff2; --color-on-primary:#12171b; --color-accent:#5eaee0; --color-on-accent:#08141d; --color-focus:#5eaee0;
+  --color-danger:#ff8a97; --color-danger-soft:#3d151c; --color-success:#5fc58a; --color-success-soft:#14301f;
+  --color-warning:#f2b44a; --color-warning-soft:#3a2b10; --color-info:#aebdc9; --color-info-soft:#252f38; --color-data:#4fbdb2; --skeleton:#2c363f;
+  --color-surface-sunken:#1a1e22; --color-active:#23292e; --color-accent-soft:#14303f;
+  --color-depth-shallow:#62b6e6; --color-depth-deep:#1b4867; --color-ascent-1:#e6c04a; --color-ascent-2:#f29a4a; --color-ascent-3:#ffb9a3;
+  --shadow-tile:inset 0 1px 0 rgb(255 255 255 / .04),0 10px 28px rgb(0 0 0 / .4);
 }
 :root[data-theme=light]{
   --font-sans:Poppins,system-ui,sans-serif;
-  --color-bg:#eef3f6; --color-surface:#ffffff; --color-surface-sunken:#f4f7f9; --color-active:#e2e9ee; --color-text:#0e1a23; --color-text-muted:#52626f;
-  --color-border:#e1e7ec; --color-border-strong:#6e8497; --color-primary:#0e1a23; --color-on-primary:#ffffff; --color-accent:#0f5e8c; --color-on-accent:#ffffff;
-  --color-accent-soft:#e1eef6; --color-danger:#b3122b; --color-danger-soft:#fbe9ec; --color-success:#2a7150; --color-success-soft:#e5f3ec;
-  --color-warning:#8a5300; --color-warning-soft:#fff1d6; --color-focus:#0f5e8c; --color-depth-shallow:#8fd3e8; --color-depth-deep:#0f5e8c;
-  --shadow-tile:0 1px 2px rgb(16 24 40 / .06),0 8px 24px rgb(16 24 40 / .07); --skeleton:#e3e8ec;
+  --color-bg:#f2f4f6; --color-surface:#ffffff; --color-text:#141a1f; --color-text-muted:#5d6b76; --color-border:#e3e8ec; --color-border-strong:#6e8497;
+  --color-primary:#141a1f; --color-on-primary:#ffffff; --color-accent:#1b6fa8; --color-on-accent:#ffffff; --color-focus:#1f78b4;
+  --color-danger:#b3122b; --color-danger-soft:#fdeaed; --color-success:#1f7a4a; --color-success-soft:#e4f4eb;
+  --color-warning:#8a5300; --color-warning-soft:#fff1d6; --color-info:#3f5a70; --color-info-soft:#eaeff3; --color-data:#2a8f86; --skeleton:#e3e8ec;
+  --color-surface-sunken:#f4f7f9; --color-active:#e2e9ee; --color-accent-soft:#e1eef6;
+  --color-depth-shallow:#8fd3e8; --color-depth-deep:#0f5e8c; --color-ascent-1:#9a7400; --color-ascent-2:#c2570c; --color-ascent-3:#8a2f0a;
+  --shadow-tile:0 1px 2px rgb(16 24 40 / .06),0 8px 24px rgb(16 24 40 / .07);
 }
 :root{--radius-tile:20px;--radius-control:8px;--radius-box:10px;--space-1:.25rem;--space-2:.5rem;--space-3:.75rem;--space-4:1rem;--space-5:1.5rem;--space-6:2rem;--space-7:3rem}
 /* ===== Shell (from the template) ===== */
@@ -147,6 +155,7 @@ dl.kv dt{color:var(--color-text-muted)} dl.kv dd{margin:0;text-align:right;font-
 @container frame (min-width:1024px){.setgrid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
 .chart{display:block;width:100%;height:auto}
 .chart text{font:400 11px var(--font-sans);fill:var(--color-text-muted);stroke:none}
+.readout{display:flex;align-items:baseline;gap:8px;margin:0 0 8px}.readout .big{font:600 1.75rem/1.2 var(--font-sans);font-variant-numeric:tabular-nums}.readout small{font:400 .875rem var(--font-sans);color:var(--color-text-muted)}
 .placeholder-chart{height:196px;border-radius:var(--radius-box);background:var(--color-surface-sunken);display:flex;align-items:center;justify-content:center;color:var(--color-text-muted);text-align:center;padding:16px}
 /* ===== FAH-1059 rev 2: the app's real content ===== */
 .ph .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -211,7 +220,7 @@ dl.kv dt{color:var(--color-text-muted)} dl.kv dd{margin:0;text-align:right;font-
 .finding svg{flex:none;width:20px;height:20px;margin-top:2px} .finding b{font-weight:600;display:block}
 .finding.warning svg{color:var(--color-warning)} .finding.danger svg{color:var(--color-danger)}
 .fine{font-size:.875rem;color:var(--color-text-muted);margin:8px 0 0}
-.notice.info{background:var(--color-accent-soft);border-color:var(--color-accent)} .notice.info svg{color:var(--color-accent)}
+.notice.info{background:var(--color-info-soft);border-color:var(--color-info)} .notice.info svg{color:var(--color-info)}
 .notice.success{background:var(--color-success-soft);border-color:var(--color-success)} .notice.success svg{color:var(--color-success)}
 .tabs{display:flex;flex-wrap:wrap;gap:0 24px;border-bottom:1px solid var(--color-border)}
 .tabs a{min-height:44px;display:flex;align-items:center;color:var(--color-text-muted);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px;font-size:.9375rem}
@@ -241,7 +250,7 @@ const MOCK={
   themes:['dark','light'], langs:['en','de'], longestLang:'de',
   states:['default','loading','empty','little','error','long','partial','offer','success'],
   screenStates:{logbook:['default','loading','empty','little','error','long'],dive:['default','loading','partial','offer','error','long'],
-    settings:['default'],form:['default','error','success'],text:['default']},
+    settings:['default'],profile:['default'],form:['default','error','success'],text:['default']},
   stateSources:{
     default:'exists: DiveList.tsx, DivePage.tsx, SettingsPage.tsx, SignedOut.tsx, Legal.tsx (content as today; the tiles are new)',
     loading:'exists: ui/Skeleton.tsx (LogbookSkeleton, dive skeleton); tile geometry is new',
@@ -254,7 +263,7 @@ const MOCK={
     success:'exists: SignedOut.tsx (reset requested, Notice info)'},
   kit:{'.tile':{'border-radius':'20px'}},
   kitChanges:{},
-  variants:['ok','near','over'], screenVariants:{dive:['ok','near','over'],logbook:['ok'],settings:['ok'],form:['ok'],text:['ok']},
+  variants:['ok','near','over'], screenVariants:{profile:['ok','near','over'],dive:['ok','near','over'],logbook:['ok'],settings:['ok'],form:['ok'],text:['ok']},
   pairs:[['--color-text','--color-surface','text'],['--color-text-muted','--color-surface','text'],['--color-accent','--color-surface','text'],
     ['--color-text','--color-accent-soft','text'],['--color-accent','--color-accent-soft','non-text'],['--color-text-muted','--color-bg','text'],
     ['--color-on-primary','--color-primary','text'],['--color-border-strong','--color-surface','non-text'],
@@ -325,7 +334,8 @@ const MOCK={
     dive(v){return shell(v,dive(v))},
     settings(v){return shell(v,settings(v))},
     form(v){return form(v)},
-    text(v){return shell(v,text(v))}
+    text(v){return shell(v,text(v))},
+    profile(v){return shell(v,profileScreen(v))}
   }
 };
 const P={user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
@@ -389,18 +399,31 @@ function logbook(v){
   }
   return head+tb+body;
 }
-function chart(v,lvl){
-  const lim=30, max=lvl==='over'?31.2:lvl==='near'?28.6:24.8;
+function chart(v,lvl,style){
+  style=style||v.chart||'web';
+  const lim=30, max=lvl==='over'?31.2:lvl==='near'?28.6:24.8, de=v.lang==='de', f=x=>de?String(x).replace('.',','):String(x);
   const pts=[[0,0],[6,.55],[12,.9],[26,1],[34,.95],[44,.8],[52,.45],[56,.3],[60,.3],[64,0]];
-  const W=v.device==='phone'?326:v.device==='tablet'?692:900,H=200,L=36,B=24,pw=W-L-8,ph=H-B-8, yMax=34;
+  const phone=v.device==='phone', W=phone?326:v.device==='tablet'?692:900, H=440, L=36, R=(style==='app'?8:34), B=24, pw=W-L-R, ph=H-B-8, yMax=34;
   const X=m=>L+m/64*pw, Y=d=>8+d/yMax*ph;
   const line=pts.map(([m,f])=>[X(m),Y(f*max)]);
   const d='M'+line.map(p=>p.join(',')).join('L'), area=d+`L${X(64)},${Y(0)}L${X(0)},${Y(0)}Z`;
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-describedby="ps" style="stroke-width:1">
-    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--color-depth-shallow)" stop-opacity=".85"/><stop offset="1" stop-color="var(--color-depth-deep)" stop-opacity=".95"/></linearGradient></defs>
-    ${[0,10,20,30].map(m=>`<line x1="${L}" x2="${W-8}" y1="${Y(m)}" y2="${Y(m)}" stroke="var(--color-border)"/><text x="${L-6}" y="${Y(m)+4}" text-anchor="end">${m}</text>`).join('')}
-    <path d="${area}" fill="url(#g)" stroke="none"/><path d="${d}" stroke="var(--color-accent)" stroke-width="2"/>
-    ${(v.device==='phone'?[0,32,64]:[0,16,32,48,64]).map(m=>`<text x="${X(m)}" y="${H-6}" text-anchor="middle">${m}</text>`).join('')}</svg><p id="ps" class="vh">${v.t.prof}: max ${max} m</p>`;
+  const web=style==='web', tone=web?'var(--color-accent)':'var(--color-data)';
+  const fill=web?'url(#g)':'var(--color-data)', fo=web?1:.18;
+  const ref=Y(lim), refc=lvl==='over'?'var(--color-danger)':lvl==='near'?'var(--color-warning)':'var(--color-text-muted)';
+  const temp=style!=='app'?'M'+[[0,24.5],[8,24],[16,22],[26,21],[40,22],[52,23],[64,24.5]].map(([m,t])=>X(m)+','+(8+(26-t)/(26-20)*ph*0.35+ph*0.05)).join('L'):'';
+  const asc=style!=='app'?`<path d="M${X(44)},${Y(.8*max)}L${X(52)},${Y(.45*max)}" stroke="var(--color-ascent-2)" stroke-width="4" fill="none"/>`:'';
+  const readout=style==='web'?'':`<div class="readout"><span class="big">${f(max)} <small>${v.t.unitM}</small></span><span class="meta" style="margin:0"> ${v.lang==='de'?'bei':'at'} 26 ${v.t.unitMin}</span></div>`;
+  return readout+`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-describedby="ps" style="stroke-width:1">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--color-depth-shallow)" stop-opacity=".2"/><stop offset="1" stop-color="var(--color-depth-deep)" stop-opacity=".8"/></linearGradient></defs>
+    ${[0,10,20,30].map(m=>`<line x1="${L}" x2="${W-R}" y1="${Y(m)}" y2="${Y(m)}" stroke="var(--color-border)"/><text x="${L-6}" y="${Y(m)+4}" text-anchor="end">${m}</text>`).join('')}
+    <path d="${area}" fill="${fill}" fill-opacity="${fo}" stroke="none"/><path d="${d}" stroke="${tone}" stroke-width="2"/>${asc}
+    ${temp?`<path d="${temp}" stroke="var(--color-text-muted)" stroke-width="1.5" stroke-dasharray="6 4" fill="none"/>${[20,24].map((t,i)=>`<text x="${W-R+6}" y="${[Y(25),Y(10)][i]}" text-anchor="start">${t}°</text>`).join('')}`:''}
+    ${web?'':`<line x1="${L}" x2="${W-R}" y1="${ref}" y2="${ref}" stroke="${refc}" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${L+6}" y="${ref-6}" text-anchor="start" style="paint-order:stroke;stroke:var(--color-surface);stroke-width:4px">${v.lang==='de'?'Grenze':'Limit'} 30 m</text><circle cx="${X(26)}" cy="${Y(max)}" r="5" fill="var(--color-data)" stroke="var(--color-surface)" stroke-width="2"/>`}
+    ${(phone?[0,32,64]:[0,16,32,48,64]).map(m=>`<text x="${X(m)}" y="${H-6}" text-anchor="middle">${m}</text>`).join('')}</svg><p id="ps" class="vh">${v.t.prof}: max ${max} m</p>`;
+}
+function profileScreen(v){
+  const t=v.t, one=(h,s)=>`<section class="tile"><div class="tile-head"><h2>${h}</h2><button class="btn sm">${t.tbl}</button></div>${chart(v,v.variant,s)}</section>`;
+  return `<div class="ph"><h1>${t.prof}</h1></div>`+one('A · '+(v.lang==='de'?'Web heute':'Web today'),'web')+one('B · '+(v.lang==='de'?'App (Android-Kit)':'App (Android kit)'),'app')+one('C · '+(v.lang==='de'?'Mischung':'Mix'),'mix');
 }
 function dive(v){
   const t=v.t, st=v.state, lvl=v.variant, ld=st==='loading', de=v.lang==='de', f=x=>de?x.replace('.',','):x;
@@ -448,7 +471,7 @@ function text(v){const t=v.t;return `<div class="ph"><h1>${t.textT}</h1></div><s
 const DEVICES={phone:[390,844,'coarse'],tablet:[820,1180,'coarse'],desktop:[1280,800,'fine']};
 const q=new URLSearchParams(location.search);
 const S={screen:q.get('screen')||'logbook',device:q.get('device')||MOCK.devices[0],theme:q.get('theme')||MOCK.themes[0],
-  lang:q.get('lang')||MOCK.langs[0],state:q.get('state')||'default',variant:q.get('variant')||MOCK.variants[0],squint:q.get('squint')==='1'};
+  lang:q.get('lang')||MOCK.langs[0],state:q.get('state')||'default',variant:q.get('variant')||MOCK.variants[0],squint:q.get('squint')==='1',chart:q.get('chart')||'web'};
 if(q.get('bare')==='1')document.documentElement.classList.add('bare');
 function draw(){
   const de=document.documentElement, f=document.getElementById('frame'), [w,h,pointer]=DEVICES[S.device];
@@ -467,7 +490,7 @@ function bar(){
   const sel=(k,opts)=>`<label>${k} <select data-k="${k}">${opts.map(o=>`<option ${o===S[k]?'selected':''}>${o}</option>`).join('')}</select></label>`;
   const b=document.getElementById('bar');
   b.innerHTML=sel('screen',Object.keys(MOCK.screens))+sel('device',MOCK.devices)+sel('theme',MOCK.themes)+sel('lang',MOCK.langs)
-    +stateSel()+sel('variant',MOCK.variants)+`<label><input type="checkbox" data-k="squint" ${S.squint?'checked':''}> squint</label><span class="note">${MOCK.sampleNote}</span>`;
+    +stateSel()+sel('variant',MOCK.variants)+sel('chart',['web','app','mix'])+`<label><input type="checkbox" data-k="squint" ${S.squint?'checked':''}> squint</label><span class="note">${MOCK.sampleNote}</span>`;
   b.onchange=e=>{const k=e.target.dataset.k; S[k]=k==='squint'?e.target.checked:e.target.value; if(k==='screen'&&!(MOCK.screenStates[S.screen]||[]).includes(S.state))S.state='default'; draw(); bar()};
 }
 window.MOCK=MOCK; window.DEVICES=DEVICES;
