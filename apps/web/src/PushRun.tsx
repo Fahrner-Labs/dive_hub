@@ -483,9 +483,9 @@ function EndedStrip({ run, name, onDismiss, dismissError }: { run: PushRunView; 
       <div className="push-run-head">
         <p>{summary}{run.status === 'stopped' && run.stopCode && <> {problemText(run.stopCode, { id: provider.id, name })}</>}</p>
         <div className="push-run-actions">
-          {needsSignIn && <LinkButton href={settingsHref('connections')} size="small" variant="primary" icon="signIn">{t('pushRun.signIn', { name })}</LinkButton>}
+          {needsSignIn && <LinkButton href={settingsHref('connections')} size="small" icon="signIn">{t('pushRun.signIn', { name })}</LinkButton>}
           {run.status === 'stopped' && (
-            <Button size="small" variant={needsSignIn ? 'secondary' : 'primary'} isPending={resume.isPending} onPress={() => resume.mutate()}>{t('pushRun.continue')}</Button>
+            <Button size="small" isPending={resume.isPending} onPress={() => resume.mutate()}>{t('pushRun.continue')}</Button>
           )}
           <Button size="small" variant="quiet" onPress={onDismiss}>{t('pushRun.dismiss')}</Button>
         </div>
