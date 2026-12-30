@@ -168,7 +168,7 @@
   min-height: 2.5rem; padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); border: 1px solid transparent;
   transition: background-color var(--duration-hover) var(--ease-out), border-color var(--duration-hover) var(--ease-out), transform var(--duration-fast) var(--ease-out); }
 .btn[data-focus-visible] { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.btn[data-disabled] { opacity: 0.55; cursor: not-allowed; }
+.btn[data-disabled] { cursor: not-allowed; }
 .btn-primary { background: var(--color-primary); color: var(--color-on-primary); }
 .btn-primary[data-hovered] { background: color-mix(in srgb, var(--color-primary) 85%, var(--color-bg)); }
 .btn-secondary { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border-strong); }
@@ -185,6 +185,10 @@
 /* Pressing gives way a little (emil-design-eng); the duration token drops to 0 with reduced motion.
    Not for quiet buttons: shrinking a line of text reads as jitter; colour and underline are their feedback. */
 .btn:not(.btn-quiet)[data-pressed] { transform: scale(0.97); }
+/* Disabled (kit row 2): filled buttons take dis-bg with dis-fg text, secondary keeps a dis-fg outline, quiet only the text; all 4.5:1. */
+.btn-primary[data-disabled], .btn-danger[data-disabled] { background: var(--color-disabled-bg); color: var(--color-disabled-fg); }
+.btn-secondary[data-disabled] { background: transparent; color: var(--color-disabled-fg); border-color: var(--color-disabled-fg); }
+.btn-quiet[data-disabled] { color: var(--color-disabled-fg); }
 /* Busy (isPending): stays focusable, ignores presses; the cursor and a dimmed label say so. */
 .btn[data-pending], .switch[data-pending] { cursor: progress; opacity: 0.7; }
 
@@ -217,7 +221,7 @@ form:not(.form-inline):has(.field-required) > .form-legend { display: block; }
 .input[data-focused], .input:focus { outline: 2px solid var(--color-focus); outline-offset: 0; border-color: var(--color-focus); }
 .input[data-hovered]:not([data-focused]), .select-button[data-hovered] { border-color: var(--color-text-muted); }
 .input[data-invalid] { border-color: var(--color-danger); }
-.input[data-disabled], .field [data-disabled] { opacity: 0.55; cursor: not-allowed; }
+.input[data-disabled], .field [data-disabled] { background: var(--color-disabled-bg); color: var(--color-disabled-fg); cursor: not-allowed; }
 .input[readonly] { background: var(--color-surface-sunken); }
 
 /* A button inside a field, at its end: a password field's eye (backlog 0016). 40 px square, over the input's padding. */
@@ -250,7 +254,10 @@ form:not(.form-inline):has(.field-required) > .form-legend { display: block; }
 .radio[data-selected] .radio-dot { border: 5px solid var(--color-accent); }
 .checkbox[data-focus-visible] .checkbox-box, .radio[data-focus-visible] .radio-dot { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .checkbox[data-hovered] .checkbox-box, .radio[data-hovered]:not([data-selected]) .radio-dot { border-color: var(--color-text-muted); }
-.checkbox[data-disabled], .radio[data-disabled] { opacity: 0.55; cursor: not-allowed; }
+.checkbox[data-disabled], .radio[data-disabled] { color: var(--color-disabled-fg); cursor: not-allowed; }
+.checkbox[data-disabled] .checkbox-box, .radio[data-disabled] .radio-dot { background: var(--color-disabled-bg); border-color: var(--color-disabled-fg); }
+.checkbox[data-disabled][data-selected] .checkbox-box, .checkbox[data-disabled][data-indeterminate] .checkbox-box { background: var(--color-disabled-fg); }
+.radio[data-disabled][data-selected] .radio-dot { border: 5px solid var(--color-disabled-fg); background: var(--color-disabled-bg); }
 /* A switch: the track is a 3:1 boundary like the other controls; the thumb moves, nothing else animates (reduced motion: none). */
 .switch { display: inline-flex; align-items: flex-start; gap: var(--space-2); cursor: pointer; min-height: 2.5rem; padding-block: calc((2.5rem - 1lh) / 2); }
 .switch-track { flex: none; width: 2.25rem; height: 1.25rem; margin-top: calc((1lh - 1.25rem) / 2); border: 1px solid var(--color-border-strong); border-radius: 999px;
@@ -260,7 +267,11 @@ form:not(.form-inline):has(.field-required) > .form-legend { display: block; }
 .switch[data-selected] .switch-thumb { background: var(--color-on-accent); translate: 1rem 0; }
 .switch[data-focus-visible] .switch-track { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .switch[data-hovered]:not([data-selected]) .switch-track { border-color: var(--color-text-muted); }
-.switch[data-disabled] { opacity: 0.55; cursor: not-allowed; }
+.switch[data-disabled] { color: var(--color-disabled-fg); cursor: not-allowed; }
+.switch[data-disabled] .switch-track { background: var(--color-disabled-bg); border-color: var(--color-disabled-fg); }
+.switch[data-disabled] .switch-thumb { background: var(--color-disabled-fg); }
+.switch[data-disabled][data-selected] .switch-track { background: var(--color-disabled-fg); }
+.switch[data-disabled][data-selected] .switch-thumb { background: var(--color-disabled-bg); }
 .radio-group { display: grid; gap: 0; }
 .radio-group .field-label { margin-bottom: var(--space-1); }
 
@@ -299,7 +310,7 @@ form:not(.form-inline):has(.field-required) > .form-legend { display: block; }
   border-bottom: 1px solid var(--color-border); cursor: pointer; outline: none; }
 .search-list-item[data-focused] { background: var(--color-accent-soft); }
 .search-list-item[data-focus-visible] { outline: 2px solid var(--color-focus); outline-offset: -2px; }
-.search-list-item[data-disabled] { opacity: 0.55; cursor: progress; }
+.search-list-item[data-disabled] { color: var(--color-disabled-fg); cursor: progress; }
 .search-list-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); font-weight: var(--weight-medium); }
 .search-list-detail { font-size: var(--text-sm); color: var(--color-text-muted); }
 .search-list .match { background: none; color: inherit; font-weight: var(--weight-semibold); text-decoration: underline; text-underline-offset: 2px; }
