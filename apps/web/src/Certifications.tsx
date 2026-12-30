@@ -318,7 +318,7 @@ function CertificationFormDialog({ diverId, card, suggestions, onClose, onSaved 
         )}
         <TextArea label={t('certifications.notes')} name="notes" maxLength={2000} value={notes} onChange={setNotes} />
         {save.error && <Notice tone="danger">{errorText(save.error)}</Notice>}
-        <div className="form-actions">
+        <div className="form-actions form-actions-sticky">
           <Button type="submit" variant="primary" icon="save" isPending={save.isPending}>{t('certifications.save')}</Button>
           <Button onPress={onClose}>{t('common.cancel')}</Button>
         </div>

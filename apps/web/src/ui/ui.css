@@ -434,6 +434,12 @@ form:not(.form-inline):has(.field-required) > .form-legend { display: block; }
     padding-block: var(--space-3); background: var(--color-surface); border-top: 1px solid var(--color-border); }
   html[data-typing] .form-actions-sticky { bottom: 0; }
 }
+/* A sticky bar's background and hairline run to the edges of what holds it: it bleeds into the tile's padding (--tile-padding) or
+   the dialog's (--space-5) with a negative inline margin, as the row hairlines in a tile do. In a dialog it is sticky at every
+   width and ends flush with the dialog's bottom edge (the overlay scrolls, not the page). */
+.form-actions-sticky { --sticky-bleed: var(--tile-padding); margin-inline: calc(-1 * var(--sticky-bleed)); padding-inline: var(--sticky-bleed); }
+.dialog .form-actions-sticky { --sticky-bleed: var(--space-5); position: sticky; bottom: 0; z-index: 1; margin-bottom: calc(-1 * var(--space-5));
+  padding-block: var(--space-3); background: var(--color-surface); border-top: 1px solid var(--color-border); border-end-start-radius: var(--radius-lg); border-end-end-radius: var(--radius-lg); }
 @media (max-width: 40rem) {
   .copy-field { flex-direction: column; }
   /* On a phone the button wraps under the field anyway; no alignment margin. */

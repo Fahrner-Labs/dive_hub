@@ -268,6 +268,7 @@ Built on React Aria Components with our CSS (`apps/web/src/ui/`); the Android co
 
 ### Panels and boxes
 - **Panel:** a titled tile; `attention` tints it `accent-soft` for something waiting for the User. A `terms` box (ODbL before an OSM import) uses the same tint and is not a `Notice`.
+- **Sticky form bar:** a long form's Save and Cancel stay in view in a sticky bar (`form-actions-sticky`). Its background and hairline bleed to the edges of the tile or dialog that holds it (negative inline margin of the padding) and never paint over a rounded corner; in a dialog it ends flush with the dialog's bottom edge.
 
 ### Inputs / Fields
 - **Style:** control border (≥ 3:1), 12 px radius, label above, hint as the field's description, 16 px text. Required fields get a muted `*` and the form says "* required" once; no "(optional)".
