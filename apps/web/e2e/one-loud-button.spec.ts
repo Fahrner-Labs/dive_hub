@@ -1,6 +1,12 @@
 // One loud button per screen (DESIGN.md Buttons, FAH-1064): at most one primary button is visible at once; a dialog is
 // its own screen. Counted on the heaviest pages: every signed-out state the e2e server shows (the forgotten-password one needs mail), and the dialogs of Buttons and codes on Divers.
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { setPreferences } from './support.ts';
+
+// Another spec in this worker may have left German or imperial units set.
+test.beforeAll(async ({ request }) => {
+  await setPreferences(request, { language: null, units: null });
+});
 
 const loud = (scope: Locator | Page) => scope.locator('.btn-primary:visible');
 
