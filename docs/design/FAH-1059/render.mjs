@@ -34,7 +34,7 @@ const stateFirst = M.devices[0];
 // every other state on the first device, in both themes, in the language with the longest strings.
 const frames = [];
 for (const screen of M.screens) {
-  for (const device of M.devices) for (const theme of M.themes) for (const lang of M.langs) for (const variant of M.variants)
+  for (const device of M.devices) for (const theme of M.themes) for (const lang of M.langs) for (const variant of (M.screenVariants?.[screen] || M.variants))
     frames.push({ screen, device, theme, lang, state: 'default', variant });
   for (const state of (M.screenStates[screen] || M.states).filter(s => s !== 'default' && !unreachable(s))) for (const theme of M.themes)
     frames.push({ screen, device: stateFirst, theme, lang: M.longestLang || M.langs[0], state, variant: M.variants[0] });
@@ -122,7 +122,7 @@ async function sizeTooTall(png) { return png.readUInt32BE(20) > 16000; } // PNG 
 const sheets = [];
 for (const screen of M.screens) {
   const def = frames.filter(f => f.screen === screen && f.state === 'default');
-  const rows = []; for (const lang of M.langs) for (const variant of M.variants)
+  const rows = []; for (const lang of M.langs) for (const variant of (M.screenVariants?.[screen] || M.variants))
     for (const device of M.devices) rows.push(def.filter(f => f.lang === lang && f.variant === variant && f.device === device));
   sheets.push(...await sheet(`${M.ticket}-${screen}-default`, `${M.ticket} · ${screen} · default state`, rows));
   const st = frames.filter(f => f.screen === screen && f.state !== 'default');
