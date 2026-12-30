@@ -473,7 +473,7 @@ function text(v){const t=v.t;return `<div class="ph"><h1>${t.textT}</h1></div><s
 const DEVICES={phone:[390,844,'coarse'],tablet:[820,1180,'coarse'],desktop:[1280,800,'fine']};
 const q=new URLSearchParams(location.search);
 const S={screen:q.get('screen')||'logbook',device:q.get('device')||MOCK.devices[0],theme:q.get('theme')||MOCK.themes[0],
-  lang:q.get('lang')||MOCK.langs[0],state:q.get('state')||'default',variant:q.get('variant')||MOCK.variants[0],squint:q.get('squint')==='1',chart:q.get('chart')||'web'};
+  lang:q.get('lang')||MOCK.langs[0],state:q.get('state')||'default',variant:q.get('variant')||MOCK.variants[0],squint:q.get('squint')==='1',chart:q.get('chart')||'mix'};
 if(q.get('bare')==='1')document.documentElement.classList.add('bare');
 function draw(){
   const de=document.documentElement, f=document.getElementById('frame'), [w,h,pointer]=DEVICES[S.device];
