@@ -1281,6 +1281,12 @@ test('review material', async ({ page, request, browser }) => {
         document.querySelector('main')!.prepend(row);
       });
       await shot('disabled');
+      // The same pair without a reason: what a disabled control looked like before this ticket (the "before" of the pair).
+      await page.evaluate(() => {
+        document.querySelectorAll('#kit-disabled .btn-reason, #kit-disabled .field-description').forEach((e) => e.remove());
+        document.querySelectorAll('#kit-disabled [aria-describedby]').forEach((e) => e.removeAttribute('aria-describedby'));
+      });
+      await shot('disabled-no-reason');
       await page.evaluate(() => document.getElementById('kit-disabled')?.remove()); // the fixture must not show in later sheets
       // A panel, the profile chart and the profile table opened.
       await open(`/dives/${dive42}`); await page.getByRole('img').first().waitFor();
