@@ -315,7 +315,7 @@ function Preview({ provider: p, connection: c, mode, onSettings, onStarted, onCl
       )}
       {start.error && <Notice tone="danger">{errorText(start.error)}</Notice>}
       <div className="form-actions">
-        <Button variant="primary" icon="siteImport" isPending={start.isPending} isDisabled={data.counts.total === 0} onPress={() => start.mutate(data)}>
+        <Button variant="primary" icon="siteImport" isPending={start.isPending} isDisabled={data.counts.total === 0} disabledReason={t('disabledReason.nothingToImport')} onPress={() => start.mutate(data)}>
           {pt('importStart')}
         </Button>
         <Button onPress={onClose}>{t('common.cancel')}</Button>

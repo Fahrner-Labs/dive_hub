@@ -202,7 +202,7 @@ function AccessLog() {
           <div className="form-actions">
             <Muted>{t('aiAccess.logShown', { shown: log.data.entries.length, count: log.data.total })}</Muted>
             {log.data.entries.length < log.data.total && (
-              <Button isPending={log.isFetching} onPress={() => setLimit((n) => Math.min(100, n + LOG_STEP))} isDisabled={limit >= 100}>
+              <Button isPending={log.isFetching} onPress={() => setLimit((n) => Math.min(100, n + LOG_STEP))} isDisabled={limit >= 100} disabledReason={t('disabledReason.logAtLimit')}>
                 {t('aiAccess.logMore')}
               </Button>
             )}

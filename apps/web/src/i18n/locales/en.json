@@ -1831,6 +1831,14 @@
     "offerIntro_other": "These dive sites made here match a source. Their pages offer to use the source’s data:",
     "moreFindings": "…and {{count}} more."
   },
+  "disabledReason": {
+    "nothingToImport": "Nothing to import.",
+    "nothingToSend": "Nothing to send.",
+    "runActive": "A send is already running.",
+    "noGear": "Nothing to put on (no gear left to add).",
+    "selectDives": "Select dives first.",
+    "logAtLimit": "The 100 newest requests are shown."
+  },
   "pushRun": {
     "send": "Send to {{name}}…",
     "sendMenu": "Send to…",

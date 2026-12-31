@@ -10,6 +10,8 @@ export interface TextFieldProps extends Omit<AriaTextFieldProps, 'className' | '
   label: ReactNode;
   description?: ReactNode;
   placeholder?: string;
+  /** Why the field is disabled, as its help text where that is not obvious; shown only while `isDisabled`, in place of the description. */
+  disabledReason?: string | undefined;
 }
 
 /** The error under a field, in our translations, not in the browser's language. */
@@ -32,8 +34,9 @@ function FieldLabel({ label, isRequired }: { label: ReactNode; isRequired: boole
  * A labelled input with its description and error, validated natively on submit. The messages come
  * from our translations, not from the browser's language.
  */
-export function TextField({ label, description, placeholder, ...props }: TextFieldProps) {
+export function TextField({ label, description: ownDescription, disabledReason, placeholder, ...props }: TextFieldProps) {
   const message = useMessage(props);
+  const description = props.isDisabled && disabledReason ? disabledReason : ownDescription;
   return (
     <AriaTextField {...props} className="field">
       <FieldLabel label={label} isRequired={props.isRequired} />
@@ -58,11 +61,12 @@ export interface PasswordFieldProps extends Omit<TextFieldProps, 'type' | 'label
  * same element with its name and autocomplete, so password managers keep filling it; only its type switches.
  * The button keeps its name and says whether the password shows with aria-pressed. Sending the form hides it again.
  */
-export function PasswordField({ label, buttonItem, description, placeholder, ...props }: PasswordFieldProps) {
+export function PasswordField({ label, buttonItem, description: ownDescription, disabledReason, placeholder, ...props }: PasswordFieldProps) {
   const { t } = useTranslation();
   const [shown, setShown] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const message = useMessage({ ...props, type: 'password' });
+  const description = props.isDisabled && disabledReason ? disabledReason : ownDescription;
   useEffect(() => {
     const form = input.current?.form;
     if (!form) return undefined;

@@ -1831,6 +1831,14 @@
     "offerIntro_other": "Diese hier angelegten Tauchplätze passen zu einer Quelle. Ihre Seiten bieten an, die Daten der Quelle zu übernehmen:",
     "moreFindings": "…und {{count}} weitere."
   },
+  "disabledReason": {
+    "nothingToImport": "Es gibt nichts zu importieren.",
+    "nothingToSend": "Es gibt nichts zu senden.",
+    "runActive": "Ein Versand läuft bereits.",
+    "noGear": "Nichts zum Anlegen — keine Ausrüstung mehr übrig.",
+    "selectDives": "Wähle zuerst Tauchgänge aus.",
+    "logAtLimit": "Die 100 neuesten Anfragen sind zu sehen."
+  },
   "pushRun": {
     "send": "An {{name}} senden…",
     "sendMenu": "Senden an…",

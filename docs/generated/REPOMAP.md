@@ -352,7 +352,7 @@ apps/web/src/lib/providers.ts:9 type SyncedField
 
 ### web/ui
 apps/web/src/ui/Layout.tsx:85 fn Notice
-apps/web/src/ui/Button.tsx:20 fn Button
+apps/web/src/ui/Button.tsx:22 fn Button
 apps/web/src/ui/Layout.tsx:99 const Muted
 apps/web/src/ui/Overlay.tsx:13 fn Dialog
 apps/web/src/ui/Layout.tsx:10 fn Panel
