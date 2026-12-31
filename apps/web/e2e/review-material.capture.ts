@@ -140,6 +140,12 @@ test('review material', async ({ page, request, browser }) => {
     await capture(page, '01g-review-buddy-suggestion');
     await page.setViewportSize({ width: 390, height: 844 });
     await capture(page, '01h-review-buddy-suggestion-phone');
+    // A button row followed by another block in a real screen (FAH-1090): the failed decline's notice under the card's row.
+    await page.route('**/api/buddy-suggestions/*/decline', (route) => route.fulfill({ status: 500, json: { error: 'internal', message: 'Declining failed.' } }));
+    await page.getByRole('button', { name: /^Decline/ }).first().click();
+    await page.getByRole('alert').filter({ hasText: 'Something went wrong' }).waitFor();
+    await capture(page, '01i-review-buddy-suggestion-row-gap-phone', { aria: false, full: false });
+    await page.unroute('**/api/buddy-suggestions/*/decline');
     await page.setViewportSize({ width: 1280, height: 900 });
     await clearParticipants(request, dive42);
     await request.delete(`/api/divers/${buddy.id}`, { headers });
@@ -218,7 +224,11 @@ test('review material', async ({ page, request, browser }) => {
       await page.reload(); await page.getByRole('button', { name: 'Edit dive' }).click(); await page.getByRole('textbox', { name: 'Lead 1' }).scrollIntoViewIfNeeded();
       await page.getByTestId('lead-hint').waitFor();
       await capture(page, '03l-dive-lead-hint-form-phone', { aria: false });
-      await page.getByRole('button', { name: 'Cancel' }).click();
+      // The first click after the capture can be lost; without this the form stays open and 'Edit dive' below is never there (FAH-1090).
+      await expect(async () => {
+        if (await page.getByRole('button', { name: 'Edit dive' }).count() === 0) await page.getByRole('button', { name: 'Cancel' }).click({ timeout: 2000 });
+        await expect(page.getByRole('button', { name: 'Edit dive' })).toBeVisible({ timeout: 2000 });
+      }).toPass();
       await page.setViewportSize({ width: 1280, height: 900 });
       await capture(page, '03j-dive-suit-and-lead');
       await page.getByRole('button', { name: 'Edit dive' }).click(); await page.getByRole('textbox', { name: 'Lead 1' }).scrollIntoViewIfNeeded();
@@ -782,6 +792,26 @@ test('review material', async ({ page, request, browser }) => {
       await page.getByRole('dialog').getByRole('button', { name: 'Show the dive' }).click();
       await capture(page, '32b-logbook-send-dialog-dives', { full: false });
       await page.keyboard.press('Escape');
+      // Nothing to send (FAH-1090): the real preview with no Dives in it, so the disabled Send shows its reason in the form-actions row.
+      await page.route('**/api/connections/*/push-runs/preview', async (route) => {
+        const real = await route.fetch();
+        const body = (await real.json()) as { counts: Record<string, number>; dives: unknown[]; send: number; withLeftOut: number };
+        await route.fulfill({ response: real, json: { ...body, dives: [], send: 0, withLeftOut: 0, counts: Object.fromEntries(Object.keys(body.counts).map((k) => [k, 0])) } });
+      });
+      for (const [de, width, height, name] of [[false, 1280, 900, '32c-logbook-send-dialog-nothing'], [true, 390, 844, '32c-logbook-send-dialog-nothing-de-390'], [true, 320, 640, '32c-logbook-send-dialog-nothing-de-320']] as const) {
+        await setPreferences(request, { language: de ? 'de' : 'en' });
+        await page.setViewportSize({ width, height });
+        await page.reload();
+        if (width < 600) await page.getByRole('button', { name: /Filtern und sortieren/ }).click();
+        await page.getByRole('button', { name: de ? 'An SSI senden…' : 'Send to SSI…' }).click();
+        await page.getByRole('dialog').getByText(de ? 'Es gibt nichts zu senden.' : 'Nothing to send.', { exact: true }).scrollIntoViewIfNeeded();
+        await capture(page, name, { full: false });
+        await page.keyboard.press('Escape');
+      }
+      await page.unroute('**/api/connections/*/push-runs/preview');
+      await setPreferences(request, { language: 'en' });
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.reload();
       await expireSsiTokens(request);
       await request.post(`/api/connections/${connectionId}/push-runs`, { headers, data: { dives: { list: { siteId } } } });
       await page.reload(); await page.getByRole('button', { name: 'Continue' }).waitFor();
