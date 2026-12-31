@@ -143,7 +143,7 @@ test('review material', async ({ page, request, browser }) => {
     // A button row followed by another block in a real screen (FAH-1090): the failed decline's notice under the card's row.
     await page.route('**/api/buddy-suggestions/*/decline', (route) => route.fulfill({ status: 500, json: { error: 'internal', message: 'Declining failed.' } }));
     await page.getByRole('button', { name: /^Decline/ }).first().click();
-    await page.getByRole('alert').first().waitFor();
+    await page.getByRole('alert').filter({ hasText: 'Something went wrong' }).waitFor();
     await capture(page, '01i-review-buddy-suggestion-row-gap-phone', { aria: false, full: false });
     await page.unroute('**/api/buddy-suggestions/*/decline');
     await page.setViewportSize({ width: 1280, height: 900 });
