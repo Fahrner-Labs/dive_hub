@@ -126,6 +126,8 @@ function SendDialog({ connection, provider, params, filterName, ids, onClose }: 
   const dives = p?.dives ?? [];
   const goes = dives.filter((d) => !left.has(d.diveId));
   const takenOut = dives.length - goes.length;
+  // The reason is true only once the preview has loaded (not while it loads or reloads) and holds nothing to send.
+  const nothingToSend = !!p && !preview.isPlaceholderData && goes.length === 0 ? t('disabledReason.nothingToSend') : undefined;
   const start = useMutation({
     // Taking one out sends the ticked Dives by id; else the list, as the preview counted it.
     mutationFn: () => startPushRun(connection.id, takenOut > 0 ? { ...request, ids: goes.map((d) => d.diveId) } : request),
@@ -172,14 +174,14 @@ function SendDialog({ connection, provider, params, filterName, ids, onClose }: 
             // Asked once per run (ADR 0052), with the count; the numbers are in the dialog behind it.
             <ConfirmButton
               variant="primary" tone="primary" isDisabled={preview.isPlaceholderData || goes.length === 0}
-              disabledReason={!preview.isPlaceholderData && goes.length === 0 ? t('disabledReason.nothingToSend') : undefined}
+              disabledReason={nothingToSend}
               title={t('pushRun.verificationTitle', { name })} body={t('pushRun.verificationBody', { count: p.counts.numberRemovingVerification, name })}
               confirmLabel={confirm} onConfirm={() => start.mutateAsync()}
             >
               {confirm}
             </ConfirmButton>
           ) : (
-            <Button variant="primary" isPending={start.isPending} isDisabled={!p || preview.isPlaceholderData || goes.length === 0} disabledReason={goes.length === 0 ? t('disabledReason.nothingToSend') : undefined} onPress={() => start.mutate()}>
+            <Button variant="primary" isPending={start.isPending} isDisabled={!p || preview.isPlaceholderData || goes.length === 0} disabledReason={nothingToSend} onPress={() => start.mutate()}>
               {confirm}
             </Button>
           )}
