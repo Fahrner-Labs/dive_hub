@@ -94,6 +94,7 @@ export function DepthPlot({ minutes, depthsM, temperaturesC, syncKey, draw, plot
     const line = token(el, '--color-data', '#2a8f86');
     const fill = withAlpha(line, '2e');
     const font = plotFont(el);
+    // Test seam: the resolved colours, so the browser tests can read them (a canvas has no DOM to query).
     el.dataset.line = line;
     el.dataset.fill = fill;
     el.dataset.reference = muted;
