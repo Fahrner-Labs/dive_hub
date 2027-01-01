@@ -37,6 +37,8 @@
 .dive-facts-tile > .facts .fact-hero dd { font-size: var(--text-hero); line-height: 1.15; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .dive-details-tile .facts.dive-details { margin: 0; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 40rem) { .dive-details-tile .facts.dive-details { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Every block after the first in the tile has the tile's gap above it (FAH-1107). */
+.dive-details-tile .subheading { margin-top: var(--tile-gap); }
 .dive-details-tile .facts.dive-details[hidden] { display: none; }
 .dive-details-tile .facts.dive-details dd { font-size: var(--text-md); font-weight: var(--weight-regular); }
 /* Empty details: one row of chips, each opens its editor. */
@@ -563,7 +565,6 @@ th[aria-sort='ascending'], th[aria-sort='descending'] { color: var(--color-text)
 .compare-differs td { font-weight: var(--weight-semibold); }
 .compare-same, .compare-missing { color: var(--color-text-muted); }
 .compare-corner { padding: 0; }
-.panel-attention .compare-differs { background: var(--color-surface); }
 /* On a phone a comparison with more than one candidate stacks: no column is squeezed until its values break, and each
    value carries its candidate's name (FAH-224). A single candidate keeps the two-column table it needs. */
 @container compare (max-width: 30rem) {

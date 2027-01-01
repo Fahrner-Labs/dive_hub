@@ -1355,8 +1355,19 @@ test('review material', async ({ page, request, browser }) => {
       await page.unroute(stubbedOffers);
       await open(`/dives/${dive42}`); await page.reload(); await page.getByRole('heading', { name: /Assessment|Auswertung/ }).waitFor();
       await shot('dive-assessment-good');
-      await open(`/dives/${await assessedDive(request)}`); await page.getByRole('heading', { name: /Assessment|Auswertung/ }).waitFor();
+      // The fixture's findings are Note-level; the first one is served as a Caution so that tag is shown too (FAH-1107).
+      const cautionDive = await assessedDive(request);
+      const cautionRequest = new RegExp(`/api/dives/${cautionDive}/assessment$`);
+      await page.route(cautionRequest, async (route) => {
+        const body = await (await route.fetch()).json() as { findings: { severity: string; dismissed?: boolean; muted?: boolean }[] };
+        const first = body.findings.find((f) => f.severity === 'note' && !f.dismissed && !f.muted);
+        if (!first) throw new Error('No Note finding to serve as Caution in the warning shot');
+        first.severity = 'caution';
+        return route.fulfill({ json: body });
+      });
+      await open(`/dives/${cautionDive}`); await page.getByRole('heading', { name: /Assessment|Auswertung/ }).waitFor();
       await shot('dive-assessment-caution');
+      await page.unroute(cautionRequest);
       // The equipment form in a dialog: text and number fields, select, checkbox, disabled primary button.
       await open('/equipment');
       await page.locator('.panel-head button').first().click();
