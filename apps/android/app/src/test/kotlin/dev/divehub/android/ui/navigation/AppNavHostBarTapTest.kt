@@ -104,6 +104,28 @@ class AppNavHostBarTapTest {
     }
 
     @Test
+    fun `a tap that restores the tab's own stack with a Dive on top is not suspicious`() {
+        boot()
+        tapBar("Logbook")
+        invoke("open dive") { screens.logbookOpenDive!!.invoke("dive-1") }
+        tapBar("Home")
+        trail.clear()
+        captured.clear()
+        tapBar("Logbook")
+        compose.runOnIdle {
+            assertEquals("Home>Logbook>Dive", trail.single { it.code == BAR_TAP_CODE }.context["after"])
+            assertTrue(captured.isEmpty())
+        }
+    }
+
+    @Test
+    fun `a landing owned by another tab or by no tab is suspicious`() {
+        capture.recordBarTap(AppTab.Logbook, listOf("Home"), listOf("Home", "Dive"), landedOn = null)
+        capture.recordBarTap(AppTab.Logbook, listOf("Home"), listOf("Home", "Gear"), landedOn = AppTab.Gear)
+        assertEquals(listOf(SUSPICIOUS_LANDING_CODE, SUSPICIOUS_LANDING_CODE), captured.map { it.code })
+    }
+
+    @Test
     fun `a correct landing writes nothing to the shared log`() {
         capture.recordBarTap(AppTab.Gear, listOf("Home"), listOf("Home", "Gear"), landedOn = AppTab.Gear)
         assertTrue(captured.isEmpty())

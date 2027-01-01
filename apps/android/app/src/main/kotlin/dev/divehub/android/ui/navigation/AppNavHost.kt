@@ -323,7 +323,8 @@ private fun MainShell(
                             tab,
                             before,
                             navController.backStackNames(),
-                            landedOn = navController.currentDestination?.let(::tabOf),
+                            landedOn = navController.currentBackStack.value.asReversed()
+                                .firstNotNullOfOrNull { tabOf(it.destination) },
                         )
                     },
                     gearDueCount = gearDueCount,
@@ -358,7 +359,8 @@ internal fun DiagnosticCapture.recordStartStack(stack: List<String>) {
 
 /**
  * A bar tap goes to the navigation trail's own ring with the stack before and after (FAH-989, FAH-1012), so a routine
- * tap never evicts an error entry. A tap that lands anywhere but the tab's root, or a Home tap that leaves more than
+ * tap never evicts an error entry. A tap whose restored stack belongs to another tab or to none (the nearest tab destination at or below the top is
+ * [landedOn], so `Home > Logbook > Dive` belongs to Logbook), or a Home tap that leaves more than
  * Home on the stack, also goes to the shared log once.
  */
 internal fun DiagnosticCapture.recordBarTap(tab: AppTab, before: List<String>, after: List<String>, landedOn: AppTab?) {
