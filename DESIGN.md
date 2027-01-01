@@ -132,6 +132,12 @@ tile is a notice only. The primary button is ink, the accent is water blue and m
 profile, whose fill darkens from the surface to the deepest point like the water column, is the one bold element.
 The red-and-white diver-down flag is the brand mark and nothing else.
 
+**The web dive page in tiles (FAH-1097).** Under the flat header: the facts tile (four figures at hero size, the smaller ones
+under them, or the edit form in edit mode), the profile tile (the chart, its recordings and what recorded it; "This dive has
+no recording." when there is none), the details tile under its "Details" heading (hidden in edit mode), then the assessment and
+"About this dive". No tile is inside another. While the dive loads, the title, the facts tile and the profile tile stand at
+their loaded geometry with grey blocks for the values and real text for the labels.
+
 **Key Characteristics:**
 - One typeface (Poppins), six sizes, three weights; numbers end-aligned or tabular, never monospace.
 - Tiles with a soft shadow on a flat page; the overlay shadow only for what floats (dialogs, menus).

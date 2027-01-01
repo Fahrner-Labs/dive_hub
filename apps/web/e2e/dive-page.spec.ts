@@ -2,7 +2,7 @@
 // away), editing it, going back to the recording's values, switching the Primary recording, the history, other
 // languages and units.
 import { expect, test, type Page } from '@playwright/test';
-import { editElsewhere, guardedRoute, openLine, resetDive, setPreferences } from './support.ts';
+import { editElsewhere, expectGoodPage, guardedRoute, openLine, resetDive, setPreferences } from './support.ts';
 
 let diveId: string;
 
@@ -222,3 +222,97 @@ test('two Recordings are tabs', { tag: ['@dives'] }, async ({ page }) => {
   await expect(page.getByRole('tablist', { name: 'Recordings' })).toBeVisible();
   await expect(page.getByRole('tab')).toHaveCount(2);
 });
+
+// The dive page is tiles (FAH-1059 P1, ADR 0093): the facts, the profile and the details, then the assessment and "About this dive".
+const tiles = (page: Page) => ({
+  facts: page.locator('section.dive-facts-tile'),
+  profile: page.locator('section.dive-profile-tile'),
+  details: page.locator('section.dive-details-tile'),
+});
+
+test('a dive with a recording is the facts, the profile and the details as three tiles, then the assessment and About this dive', { tag: ['@dives'] }, async ({ page }) => {
+  await page.goto(`/#/dives/${diveId}`);
+  const { facts, profile, details } = tiles(page);
+  await expect(profile.getByRole('img', { name: 'Depth profile' })).toBeVisible();
+  await expect(facts).toContainText('18.5 m');
+  await expect(details.getByRole('heading', { level: 2, name: 'Details' })).toBeVisible();
+  // In this order, each a tile of its own, none inside another.
+  const order = await page.locator('main section.panel').evaluateAll((all) => all.map((el) => el.className));
+  const at = (name: string) => order.findIndex((c) => c.includes(name));
+  expect(at('dive-facts-tile')).toBeGreaterThanOrEqual(0);
+  expect(at('dive-facts-tile')).toBeLessThan(at('dive-profile-tile'));
+  expect(at('dive-profile-tile')).toBeLessThan(at('dive-details-tile'));
+  expect(at('dive-details-tile')).toBeLessThan(at('dive-lines'));
+  expect(await page.locator('section.panel section.panel').count(), 'a tile inside a tile').toBe(0);
+  await expect(page.locator('section.panel').filter({ has: page.getByRole('heading', { name: 'Assessment', exact: true }) })).toHaveCount(1);
+  await expect(page.locator('section.dive-lines').getByRole('heading', { level: 2, name: 'About this dive' })).toBeVisible();
+});
+
+test('in edit mode the form is in the facts tile and the details are not shown; Save and Cancel bring the three tiles back', { tag: ['@dives'] }, async ({ page }) => {
+  await page.goto(`/#/dives/${diveId}`);
+  const { facts, profile, details } = tiles(page);
+  await page.getByRole('button', { name: 'Edit dive' }).click();
+  await expect(facts.getByRole('textbox', { name: 'Max depth' })).toBeVisible();
+  await expect(details).toHaveCount(0);
+  await expectGoodPage(page, undefined, { axe: true });
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  for (const tile of [facts, profile, details]) await expect(tile).toBeVisible();
+  await expect(facts.getByRole('textbox')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Edit dive' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  for (const tile of [facts, profile, details]) await expect(tile).toBeVisible();
+  await expect(facts.getByRole('textbox')).toHaveCount(0);
+});
+
+test('a dive without a recording says so in the profile tile', { tag: ['@dives'] }, async ({ page }) => {
+  await page.route(`**/api/dives/${diveId}`, guardedRoute(async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const body = await (await route.fetch()).json();
+    return route.fulfill({ json: { ...body, recordings: [], primaryRecordingId: null, fromProvider: null } });
+  }));
+  await page.goto(`/#/dives/${diveId}`);
+  await expect(tiles(page).profile.getByText('This dive has no recording.')).toBeVisible();
+});
+
+test('the dive page is accessible', { tag: ['@dives'] }, async ({ page }) => {
+  await page.goto(`/#/dives/${diveId}`);
+  await expect(tiles(page).profile.getByRole('img', { name: 'Depth profile' })).toBeVisible();
+  await expectGoodPage(page, undefined, { axe: true });
+});
+
+for (const width of [390, 1280]) {
+  test(`the skeleton has the loaded title, facts tile and profile tile geometry at ${width} px`, { tag: ['@dives'] }, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    // The usual dive: one recording, the device's own time zone (so no time zone note under the date).
+    await page.route(`**/api/dives/${diveId}`, guardedRoute(async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      const body = await (await route.fetch()).json();
+      return route.fulfill({ json: { ...body, utcOffsetSource: 'device', site: { id: 'site-1', name: 'Blue Hole' }, waterType: 'salt', position: { latitude: 27.78, longitude: 34.3 }, recordings: body.recordings.slice(0, 1), primaryRecordingId: body.recordings[0].id } });
+    }));
+    await page.route('**/api/divers', guardedRoute(async (route) => {
+      const body = await (await route.fetch()).json();
+      return route.fulfill({ json: body.slice(0, 1) });
+    }));
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(new RegExp(`/api/dives/${diveId}$`), async (route) => { await held; await route.fallback(); });
+    await page.goto(`/#/dives/${diveId}`);
+    await expect(page.locator('.skeleton-title')).toBeVisible();
+    const measure = () => page.evaluate(() => {
+      const box = (selector: string) => {
+        const r = document.querySelector(selector)?.getBoundingClientRect();
+        return r ? { top: r.top + scrollY, height: r.height } : null;
+      };
+      return { title: box('h1, .skeleton-title'), facts: box('.dive-facts-tile'), profile: box('.dive-profile-tile') };
+    });
+    const shape = await measure();
+    release();
+    await expect(tiles(page).profile.getByRole('img', { name: 'Depth profile' }).locator('canvas').first()).toBeVisible();
+    const loaded = await measure();
+    for (const part of ['title', 'facts', 'profile'] as const) {
+      expect(shape[part], `${part} in the skeleton`).not.toBeNull();
+      expect(Math.abs(shape[part]!.top - loaded[part]!.top), `${part} top`).toBeLessThanOrEqual(1);
+      if (part !== 'title') expect(Math.abs(shape[part]!.height - loaded[part]!.height), `${part} height`).toBeLessThanOrEqual(1);
+    }
+  });
+}
