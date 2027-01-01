@@ -54,7 +54,8 @@
    track can shrink below the canvas instead of being pinned open (FAH-55). */
 .profile { width: 100%; max-width: 100%; min-width: 0; min-height: 22.5rem; overflow-x: clip; }
 .profile-figure { min-width: 0; max-width: 100%; }
-/* The dive page's profile is the hero: taller (DepthProfile's HERO_HEIGHT, 440px, and room for the rows under it). */
+/* The space under the axis title is kept on purpose: the tile holds one height before and after the chart draws (states.md rule 3).
+   The dive page's profile is the hero: taller (DepthProfile's HERO_HEIGHT, 440px, and room for the rows under it). */
 .dive-profile-tile .profile:not(.profile-tanks) { min-height: 30rem; }
 /* uPlot's legend is only on the planned profile: the dive page's readout says the values (FAH-1098). */
 .profile .u-legend { color: var(--color-text); font-size: var(--text-sm); }

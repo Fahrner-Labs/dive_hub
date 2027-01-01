@@ -93,6 +93,7 @@ export function DepthPlot({ minutes, depthsM, temperaturesC, syncKey, draw, plot
     const grid = token(el, '--color-border', '#d5dfe6');
     const line = token(el, '--color-data', '#2a8f86');
     const fill = withAlpha(line, '2e');
+    const surface = token(el, '--color-surface', '#ffffff');
     const font = plotFont(el);
     // Test seam: the resolved colours, so the browser tests can read them (a canvas has no DOM to query).
     el.dataset.line = line;
@@ -123,9 +124,14 @@ export function DepthPlot({ minutes, depthsM, temperaturesC, syncKey, draw, plot
         u.ctx.lineTo(u.bbox.left + u.bbox.width, y);
         u.ctx.stroke();
         u.ctx.setLineDash([]);
-        u.ctx.fillStyle = muted;
         u.ctx.font = font;
         u.ctx.textBaseline = 'bottom';
+        // A surface-coloured halo keeps the label readable where the profile runs through it (mockup: paint-order stroke).
+        u.ctx.lineJoin = 'round';
+        u.ctx.lineWidth = 4 * ratio;
+        u.ctx.strokeStyle = surface;
+        u.ctx.strokeText(referenceLabel, u.bbox.left + 6 * ratio, y - 4 * ratio);
+        u.ctx.fillStyle = muted;
         u.ctx.fillText(referenceLabel, u.bbox.left + 6 * ratio, y - 4 * ratio);
       });
     };
@@ -135,7 +141,7 @@ export function DepthPlot({ minutes, depthsM, temperaturesC, syncKey, draw, plot
       const x = u.valToPos(deepestMinute, 'x', true);
       const y = u.valToPos(-depthIn(deepestDepth, units), 'y', true);
       clipped(u, (ratio) => {
-        u.ctx.fillStyle = token(u.root, '--color-surface', '#ffffff');
+        u.ctx.fillStyle = surface;
         u.ctx.beginPath();
         u.ctx.arc(x, y, 7 * ratio, 0, 2 * Math.PI);
         u.ctx.fill();
@@ -158,7 +164,8 @@ export function DepthPlot({ minutes, depthsM, temperaturesC, syncKey, draw, plot
         legend: { show: legend },
         ...(!temperaturesC && { padding: [8, rightSpace, 0, 0] as uPlot.Padding }),
         scales: { x: { time: false }, ...(temperaturesC && { temp: { auto: true } }) },
-        cursor: { sync: { key: syncKey } },
+        // No horizontal cursor line: it would read as a second reference next to the dashed one; the dots mark the point.
+        cursor: { sync: { key: syncKey }, y: false },
         hooks: { draw: [drawReference, ...(draw ? [draw] : []), drawDeepest], ready: [measure], setSize: [measure], setCursor: [(u) => cursor.current?.(u.cursor.idx ?? null)] },
         axes: [
           { ...axis, label: t('dive.minutes'), values: (_u, ticks) => ticks.map((v) => number.format(v)) },
