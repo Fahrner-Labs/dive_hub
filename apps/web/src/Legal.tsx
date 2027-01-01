@@ -37,7 +37,7 @@ export function Legal({ page }: { page: LegalPage }) {
   const { t } = useTranslation();
   usePageTitle(t(`legal.${page}.title`));
   return (
-    <Panel title={t(`legal.${page}.title`)} level={1}>
+    <Panel title={t(`legal.${page}.title`)} level={1} className="panel-reading">
       <p className="muted">{t('legal.draft')}</p>
       <p className="muted">{t(`legal.${page}.updated`)}</p>
       {SECTIONS[page].map((section) => (

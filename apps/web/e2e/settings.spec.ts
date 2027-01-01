@@ -1,6 +1,6 @@
 // Settings (UI overhaul, "The shell"): one area with a view per section, the section's name its h1. The old account and
 // admin addresses lead to their section; on a phone "#/settings" is the list of sections.
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { connectSsi, E2E_BASE_URL, headers, setPreferences } from './support.ts';
 
 test.beforeEach(async ({ request }) => {
@@ -104,4 +104,41 @@ test('someone not an admin is not offered Administration, and its address says o
   } finally {
     await context.close();
   }
+});
+
+// Tiles (ADR 0093, FAH-1096): on a phone and a tablet the list of sections is one tile of rows; the tabs and the list
+// beside the view stay flat.
+const tileOf = (nav: Locator) => nav.locator('xpath=ancestor::*[contains(@class,"panel")][1]');
+for (const width of [390, 820]) {
+  test(`at ${width} the list of sections is one tile of rows with a chevron each`, { tag: ['@account'] }, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/#/settings');
+    const nav = page.getByRole('navigation', { name: 'Settings' });
+    const tile = tileOf(nav);
+    await expect(tile).toHaveCount(1);
+    await expect(tile).toHaveCSS('border-radius', '20px');
+    await expect(tile).not.toHaveCSS('box-shadow', 'none');
+    const rows = nav.getByRole('link');
+    expect(await rows.count()).toBeGreaterThan(3);
+    for (const row of await rows.all()) {
+      await expect(row.locator('svg, .icon').first()).toBeVisible();
+      expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    }
+  });
+}
+
+test('from 64rem the tabs, from 90rem the list beside the view are not in a tile', { tag: ['@account'] }, async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/#/settings/display');
+  await expect(tileOf(page.getByRole('navigation', { name: 'Settings' }))).toHaveCount(0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.locator('.settings-beside')).toBeVisible();
+  await expect(tileOf(page.getByRole('navigation', { name: 'Settings' }))).toHaveCount(0);
+});
+
+test('the privacy page is a tile of at most the reading width', { tag: ['@account'] }, async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/#/privacy');
+  const tile = page.locator('.panel', { has: page.getByRole('heading', { name: 'Privacy Policy', level: 1 }) });
+  expect((await tile.boundingBox())!.width).toBeLessThanOrEqual(680);
 });
