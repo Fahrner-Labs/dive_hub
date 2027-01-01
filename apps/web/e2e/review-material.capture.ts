@@ -6,7 +6,7 @@
 // It changes the seeded data (adds a Duplicate candidate, a Diver, invitations), so run it alone.
 import AxeBuilder from '@axe-core/playwright';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 import {
   cancelWaitingImports, waitingImport,
   E2E_BASE_URL, aiAccessReady, askMcp, assessedDive, diveNumber, clearParticipants, createAiAccess, connectSsi, deletableDive, disconnectSsi, diveWithoutRecording, editElsewhere, externalDiver, falseStart, forgetDivers, keepFalseStart, mergePair, mergeablePair, surfaceBreakPair, tankPodDive,
@@ -1296,6 +1296,20 @@ test('review material', async ({ page, request, browser }) => {
       await page.reload(); await page.locator('.skeleton-bar').first().waitFor({ timeout: 15_000 });
       await page.screenshot({ path: `${out}kit-logbook-skeleton-${v.id}.png` });
       release(); await expect(page.locator('.skeleton-bar')).toHaveCount(0); await page.unroute(logbookRequest);
+      // The Logbook's other states (FAH-1095, brief 3b): no dive matches, a failed list request, one month with one dive.
+      await open('/?q=zzzz-nothing'); await page.locator('.logbook-nothing').waitFor();
+      await shot('logbook-empty');
+      const failList = (route: Route) => (new URL(route.request().url()).searchParams.has('q') ? route.fulfill({ status: 500, json: { error: 'boom' } }) : route.fallback());
+      await page.route(logbookRequest, failList);
+      await open('/?q=zzzz-error'); await page.getByRole('alert').first().waitFor();
+      await shot('logbook-error');
+      await page.unroute(logbookRequest, failList);
+      const real = await (await request.get('/api/dives?limit=1')).json() as { dives: { startsAt: string }[]; months: unknown[]; totals: unknown; counts: unknown };
+      const little = (route: Route) => route.fulfill({ json: { ...real, dives: real.dives.slice(0, 1), months: [{ month: real.dives[0]!.startsAt.slice(0, 7), dives: 1, durationSeconds: 3000 }], total: 1 } });
+      await page.route(logbookRequest, little);
+      await open('/'); await page.locator('.dive-tile').first().waitFor();
+      await shot('logbook-little');
+      await page.unroute(logbookRequest, little);
       // Disabled next to enabled (FAH-1065): a secondary button and a text field, each with its reason as text, built from the
       // kit's own classes on the logbook page (a screen that has no such pair of states at once).
       await open('/');
@@ -1397,6 +1411,14 @@ test('review material', async ({ page, request, browser }) => {
       await anon.goto('/'); await anon.locator('form button[type="submit"]').click();
       await capture(anon, `kit-signin-errors-${v.id}`, { aria: false, axe: false });
       await fresh.close();
+    }
+    await setPreferences(request, { language: null });
+    // A portrait tablet (FAH-1095): the three-column row of the brief's P10 shows only at this width.
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.setViewportSize({ width: 820, height: 1180 });
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto('/#/'); await page.locator('.dive-tile').first().waitFor();
+      await capture(page, `kit-logbook-820-${scheme}`, { aria: false, axe: false, full: true });
     }
     await clearParticipants(request, dive42);
     await request.delete(`/api/divers/${buddy.id}`, { headers });

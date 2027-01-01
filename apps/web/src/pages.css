@@ -226,25 +226,31 @@
   .app-main:has(.logbook-head) { gap: var(--space-3); padding-top: var(--space-3); }
   .logbook-head + .strip { display: block; margin: 0; }
   .logbook-head + .strip > p { display: inline; margin-inline-end: var(--space-2); }
-  .logbook-panel { padding: var(--space-3) var(--space-4); }
 }
 .logbook-range { margin: 0 0 var(--space-2); }
 .logbook-nothing { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
 .logbook-nothing > p { margin: 0; }
 /* Dive rows: one grid for the whole page of rows, so the circles and the two numbers line up down the list like
    columns. The room the list has decides the layout, not the screen. */
-.dive-list { container: dives / inline-size; margin-inline: calc(-1 * var(--space-3)); }
-.dive-grid { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto auto; column-gap: var(--space-4); }
-.dive-group, .dive-rows, .dive-row { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+.dive-list { container: dives / inline-size; }
+/* One month is a tile (ADR 0093) under its heading; the tiles are subgrids of the one grid, so the columns line up
+   across months (brief P7). The container is the list, whose width is the tiles': a container query cannot restyle the
+   grid it sits in, so the thresholds below are the tile's inner width (48 rem, 26 rem, P10) plus its 2 x 1.25 rem padding. */
+.dive-grid { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto auto; column-gap: var(--space-4); row-gap: var(--tile-gap); }
+.dive-group, .dive-tile, .dive-rows, .dive-row { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+.dive-group { row-gap: var(--space-2); }
+.dive-tile { isolation: isolate; padding-block: var(--space-1); }
 .dive-rows { list-style: none; margin: 0; padding: 0; }
+/* The month heading is label type over its tile, not a row of it. */
 .month-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3);
-  padding: var(--space-5) var(--space-3) var(--space-2); border-bottom: 1px solid var(--color-border); }
-.dive-group:first-child .month-head { padding-top: var(--space-2); }
+  padding-inline: var(--space-1); }
 .month-head h2 { margin: 0; font-size: var(--text-md); letter-spacing: 0; }
 .month-head p { margin: 0; }
-.dive-row { align-items: center; padding: var(--space-3); border-bottom: 1px solid var(--color-border); cursor: pointer;
+.dive-row { align-items: center; padding-block: var(--space-3); border-bottom: 1px solid var(--color-border); cursor: pointer; position: relative; }
+.dive-row:last-child { border-bottom: none; }
+/* The row's tint (hover, selected, arrival) is a rounded box that bleeds 8 px into the tile's padding. */
+.dive-row::after { content: ''; position: absolute; inset: 0 -8px; z-index: -1; border-radius: var(--radius-box); pointer-events: none;
   transition: background-color var(--duration-hover) var(--ease-out); }
-.dive-group:last-child .dive-row:last-child { border-bottom: none; }
 .dive-no { min-width: 2ch; text-align: right; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .dive-main { display: grid; gap: 2px; min-width: 0; }
 .dive-title { justify-self: start; font-weight: var(--weight-semibold); overflow-wrap: anywhere; text-decoration: none; }
@@ -268,14 +274,14 @@
 /* Each number is a column of the grid. */
 .dive-figures { display: contents; }
 .dive-figures > .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-@media (hover: hover) { .dive-row:hover { background: color-mix(in srgb, var(--color-accent-soft) 55%, transparent); } }
+@media (hover: hover) { .dive-row:hover::after { background: color-mix(in srgb, var(--color-accent-soft) 55%, transparent); } }
 /* Selection mode (FAH-562): the checkbox takes the number's cell, so the rows keep their columns. A marked row is
    tinted; the checkbox is the control, the rest of the row is its larger click target. */
-.dive-row.is-selected { background: var(--color-accent-soft); }
+.dive-row.is-selected::after { background: var(--color-accent-soft); }
 .dive-row.is-selecting .dive-no { display: flex; align-items: center; justify-content: flex-start; gap: var(--space-2); text-align: start; }
 .dive-select .checkbox { min-height: 0; padding-block: 0; align-items: center; }
 .dive-select .checkbox-box { margin-top: 0; }
-@container dives (max-width: 38rem) {
+@container dives (max-width: 50.5rem) {
   /* On a phone the title keeps the row's width: the two numbers go under the facts, and the circles end that line
      (tried at the end of the title's line: at 320 px they squeezed the title into three lines; tried as a third
      column: its width is every row's, so rows without circles lost it too). The numbers and the circles share one
@@ -292,7 +298,7 @@
   .dive-buddies { grid-area: 2 / 2; align-self: center; justify-self: end; }
   .dive-row:has(.dive-buddies) .dive-figures { margin-inline-end: 6.75rem; }
 }
-@container dives (max-width: 26rem) {
+@container dives (max-width: 28.5rem) {
   /* Too narrow for a column beside the text (a 320 px phone, or larger text): the sketch gets a line of its own. */
   .dive-grid { grid-template-columns: auto minmax(0, 1fr); }
   .sketch { grid-area: 3 / 2; justify-self: start; align-self: start; width: min(100%, 9rem); height: 2.25rem; margin-top: var(--space-1); }
@@ -811,7 +817,7 @@ th[aria-sort='ascending'], th[aria-sort='descending'] { color: var(--color-text)
 .waiting-push-error { display: inline-flex; align-items: center; gap: var(--space-1); flex-basis: 100%; }
 .waiting-push-error .icon { color: var(--color-danger); }
 /* A logbook row on a phone: the words take the line, so they read as one block; Retry and the fix link go below them. */
-@container dives (max-width: 38rem) {
+@container dives (max-width: 50.5rem) {
   .dive-waiting > .waiting-push { flex: 1 1 100%; flex-wrap: wrap; }
   .dive-waiting .waiting-push-text { flex: 1 1 0; min-width: 0; }
   .dive-waiting .waiting-push-retry, .dive-waiting .waiting-push > a { flex-basis: 100%; }
@@ -819,12 +825,13 @@ th[aria-sort='ascending'], th[aria-sort='descending'] { color: var(--color-text)
 .waiting-push-panel { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 
 /* A Dive that arrived through a live hint, a reconnect or the polling fallback (FAH-37): a short tint behind the row. */
-.dive-row { position: relative; scroll-margin-block-start: var(--space-4); }
+.dive-row { scroll-margin-block-start: var(--space-4); }
 .dive-row.is-arrival::before {
   content: '';
   position: absolute;
-  inset: 0;
-  border-radius: var(--radius-sm);
+  inset: 0 -8px;
+  z-index: -1;
+  border-radius: var(--radius-box);
   background: var(--color-accent-soft);
   animation: dive-arrival var(--duration-arrival) ease-out forwards;
   pointer-events: none;
@@ -857,8 +864,8 @@ th[aria-sort='ascending'], th[aria-sort='descending'] { color: var(--color-text)
 }
 .selection-count { margin: 0; font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
 .selection-bar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
-/* Leave room under the panel while the bar is up, so its last rows and pager can be scrolled clear of it. */
-.logbook-panel.is-selecting { padding-bottom: calc(var(--space-5) + 4rem); }
+/* Leave room under the list while the bar is up, so its last rows and pager can be scrolled clear of it. */
+.logbook.is-selecting { padding-bottom: 4rem; }
 @media (min-width: 64rem) {
   /* Past the sidebar and over the sheet only, so the sidebar's account menu stays reachable. */
   .selection-bar { inset-inline: var(--shell-sidebar) var(--space-2); padding-inline: calc(var(--space-6) + 1px); }

@@ -19,7 +19,7 @@ import { SendToProvider } from './PushRun.tsx';
 import { ProfileSketch } from './ProfileSketch.tsx';
 import { WaitingPushState } from './WaitingPush.tsx';
 import { sketchScale } from './lib/sketch.ts';
-import { Avatar, Button, Checkbox, Disclosure, DiverAvatar, Icon, LogbookSkeleton, Muted, Notice, PageHeader, Panel, Select, TextField, ToggleChip, useSkeletonPhase } from './ui/index.ts';
+import { Avatar, Button, Checkbox, Disclosure, DiverAvatar, Icon, LogbookSkeleton, Muted, Notice, PageHeader, Select, TextField, ToggleChip, useSkeletonPhase } from './ui/index.ts';
 
 const ALL = 'all';
 /** A stack shows this many circles, then "+2". */
@@ -35,16 +35,17 @@ const COUNT_OF = {
  * The logbook page's title row (UI overhaul): the title with one line of the logbook's whole figures, the import button
  * for a returning User and More. What filters the list is in the list's toolbar (UI redesign 3.7).
  */
-export function LogbookHeader({ params, importAction, more }: { params: LogbookParams; importAction?: ReactNode; more?: ReactNode }) {
+export function LogbookHeader({ importAction, more }: { importAction?: ReactNode; more?: ReactNode }) {
   const { t } = useTranslation();
   const display = useDisplay();
-  const dives = useQuery(divesQuery(params));
+  // The whole logbook's figures: the unfiltered list, so a failing or slow search leaves the line where it is.
+  const dives = useQuery(divesQuery());
   usePageTitle(t('logbook.title'));
   const totals = dives.data?.totals;
   // Dropping files is for a pointer, and is said where it happens: in the drop overlay and the empty logbook.
   const summary = totals && totals.dives > 0
     && t('logbook.summary', { count: totals.dives, formatted: totals.dives.toLocaleString(display.locale), time: display.duration(totals.durationSeconds), depth: display.depth(totals.deepestM) });
-  return <PageHeader className="logbook-head" title={t('logbook.title')} lead={summary || undefined} actions={<>{importAction}{more}</>} />;
+  return <PageHeader className="logbook-head" title={t('logbook.title')} lead={summary || (dives.isPending ? <span aria-hidden="true">&nbsp;</span> : undefined)} actions={<>{importAction}{more}</>} />;
 }
 
 /**
@@ -214,7 +215,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
     filters,
   ].filter(Boolean).join(' · ');
   return (
-    <Panel className={selecting ? 'logbook-panel is-selecting' : 'logbook-panel'}>
+    <div className={selecting ? 'logbook is-selecting' : 'logbook'}>
       {params.siteId && <SiteFilter params={params} />}
       {/* Nothing to count, search or sort before the first dive (visual refresh 8). */}
       {searchable && (
@@ -274,6 +275,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
             {monthGroups(dives.data.dives, dives.data.months).map((group) => (
               <div className="dive-group" key={group.month ?? 'all'}>
                 {group.month && <MonthHead month={group.month} figures={group.figures} />}
+                <div className="panel dive-tile">
                 <ul className="dive-rows">
                   {group.dives.map((d) => (
                     <DiveRow
@@ -285,6 +287,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
                     />
                   ))}
                 </ul>
+                </div>
               </div>
             ))}
             </div>
@@ -309,7 +312,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
         />
       )}
       {deleting && <DeleteDivesDialog dives={deleting} onClose={closeDelete} onDeleted={dropDeleted} />}
-    </Panel>
+    </div>
   );
 }
 

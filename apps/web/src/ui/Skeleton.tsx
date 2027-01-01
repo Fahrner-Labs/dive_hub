@@ -79,24 +79,31 @@ export function RowsSkeleton({ rows }: { rows: number }) {
   );
 }
 
-/** Eight rows on the dive-row grid (pages.css), with a block the size of the profile sketch. */
+/** Eight rows in one tile on the dive-row grid (pages.css), with a block the size of the profile sketch. */
 export function LogbookSkeleton() {
   return (
     <Skeleton>
       <div className="dive-list">
         <div className="dive-grid">
           <div className="dive-group">
+            <div className="panel dive-tile">
             <div className="dive-rows">
               {Array.from({ length: 8 }, (_, i) => (
                 <div className="dive-row" key={i}>
                   <span className="dive-no"><SkeletonLine width="2ch" /></span>
                   <div className="dive-main">
                     <SkeletonLine width={`${45 + (i % 3) * 10}%`} />
-                    <SkeletonLine width={`${25 + (i % 2) * 10}%`} />
+                    <p className="dive-facts"><SkeletonLine width={`${25 + (i % 2) * 10}%`} /></p>
                   </div>
                   <span className="skeleton-bar sketch" />
+                  <span className="dive-buddies" />
+                  <span className="dive-figures">
+                    <span className="num"><SkeletonLine width="4ch" /></span>
+                    <span className="num"><SkeletonLine width="4ch" /></span>
+                  </span>
                 </div>
               ))}
+            </div>
             </div>
           </div>
         </div>
