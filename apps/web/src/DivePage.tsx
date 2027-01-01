@@ -110,14 +110,20 @@ export function DivePage({ id, recordingId, list = '' }: { id: string; recording
       {!editing && <DiveJointOffers diveId={d.id} />}
       {/* The assessment belongs to the Primary recording's profile and to the panel under it (ADR 0036). */}
       <AssessmentProvider diveId={d.id}>
-        {/* The facts strip, the profile under it and the details under that are one panel: the profile is on the first screen. */}
-        <Panel className="reveal dive-sheet">
+        {/* Three tiles (FAH-1059 P1): the facts, or the edit form in their place; the profile, on the first screen; the details. */}
+        <Panel className="reveal dive-facts-tile">
           {editing
             ? <DiveEditForm key={d.version} dive={d} focus={editing === 'values' ? undefined : editing} onDone={() => setEditing(false)} />
             : <DiveFacts dive={d} />}
-          <Recordings dive={d} initial={recordingId} list={list} />
-          {!editing && <DiveDetails dive={d} onAddNotes={() => setEditing('notes')} onAddCylinders={() => setEditing('cylinders')} onAddWeighting={() => setEditing('weighting')} />}
         </Panel>
+        <Panel className="reveal dive-profile-tile">
+          <Recordings dive={d} initial={recordingId} list={list} />
+        </Panel>
+        {!editing && (
+          <Panel className="reveal dive-details-tile" title={t('dive.details')}>
+            <DiveDetails dive={d} onAddNotes={() => setEditing('notes')} onAddCylinders={() => setEditing('cylinders')} onAddWeighting={() => setEditing('weighting')} />
+          </Panel>
+        )}
         <AssessmentPanel dive={d} diverName={diverName} />
       </AssessmentProvider>
       {/* What is looked at now and then is one line each, until it is opened. */}
