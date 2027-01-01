@@ -186,15 +186,11 @@ function Logbook({ params }: { params: LogbookParams }) {
       <EquipmentDueNotice />
       <ReviewStrip />
       <PushRunStrip />
-      {allLoading ? <DiveList params={params} /> : returning ? (
-        <>
-          <DiveList params={params} />
-          <RecentImports />
-        </>
-      ) : (
-        // The first run is one panel: the import is the only way in, so there is no empty list under it (C23).
-        all.data && <ImportPanel />
-      )}
+      {/* One DiveList for loading and loaded alike, so the toolbar keeps its fold and its typing when the logbook arrives. */}
+      {(allLoading || returning) && <DiveList params={params} />}
+      {returning && <RecentImports />}
+      {/* The first run is one panel: the import is the only way in, so there is no empty list under it (C23). */}
+      {!allLoading && !returning && all.data && <ImportPanel />}
     </ImportProvider>
   );
 }

@@ -151,4 +151,24 @@ test.describe('Logbook tiles @dives', () => {
       }
     });
   }
+  test('the toolbar keeps its state when the logbook finishes loading', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await stubLogbook(page, await template(page));
+    let open = () => {};
+    const gate = new Promise<void>((resolve) => { open = resolve; });
+    await page.route('**/api/dives*', async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname === '/api/dives' && !url.searchParams.get('q')) await gate;
+      await route.fallback();
+    });
+    await page.goto('/#/?q=ok');
+    const fold = page.locator('.logbook-more > .disclosure-head button');
+    await fold.click();
+    await expect(fold).toHaveAttribute('aria-expanded', 'true');
+    open();
+    // The import button shows once the whole logbook is known: the list has gone from its loading branch to its loaded one.
+    await expect(page.getByRole('button', { name: 'Import files' })).toBeVisible();
+    await expect(page.locator('.dive-tile')).toHaveCount(2);
+    await expect(fold).toHaveAttribute('aria-expanded', 'true');
+  });
 });
