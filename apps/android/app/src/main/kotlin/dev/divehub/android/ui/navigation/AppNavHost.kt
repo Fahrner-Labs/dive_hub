@@ -20,6 +20,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.navigation.NavController
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -307,7 +308,7 @@ private fun MainShell(
     val activeTabIndex = backStack.indexOfLast { tabOf(it.destination) != null }
     val settingsIndex = backStack.indexOfFirst { it.destination.hasRoute(SettingsRoute::class) }
     val settingsPushed = settingsIndex >= 0 && settingsIndex > activeTabIndex
-    val selectedTab = backStack.asReversed().firstNotNullOfOrNull { tabOf(it.destination) }
+    val selectedTab = backStack.owningTab()
     val barTapLog = LocalBarTapLog.current
     Scaffold(
         // The screens draw their own insets; the scaffold only makes room for the bar it draws.
@@ -323,7 +324,7 @@ private fun MainShell(
                             tab,
                             before,
                             navController.backStackNames(),
-                            landedOn = navController.currentDestination?.let(::tabOf),
+                            landedOn = navController.currentBackStack.value.owningTab(),
                         )
                     },
                     gearDueCount = gearDueCount,
@@ -334,6 +335,9 @@ private fun MainShell(
         Box(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) { content() }
     }
 }
+
+/** The tab that owns this stack: the nearest tab destination at or below the top. */
+private fun List<NavBackStackEntry>.owningTab(): AppTab? = asReversed().firstNotNullOfOrNull { tabOf(it.destination) }
 
 /** Route names of the back stack, oldest first: the route pattern's class name, never an id or other argument. */
 private fun NavController.backStackNames(): List<String> = currentBackStack.value.mapNotNull { entry ->
@@ -358,8 +362,9 @@ internal fun DiagnosticCapture.recordStartStack(stack: List<String>) {
 
 /**
  * A bar tap goes to the navigation trail's own ring with the stack before and after (FAH-989, FAH-1012), so a routine
- * tap never evicts an error entry. A tap that lands anywhere but the tab's root, or a Home tap that leaves more than
- * Home on the stack, also goes to the shared log once.
+ * tap never evicts an error entry. A tap whose restored stack belongs to another tab or to none also goes to the
+ * shared log once, as does a Home tap that leaves more than Home on the stack. [landedOn] is the tab owning the
+ * stack (the nearest tab destination at or below the top), so `Home > Logbook > Dive` belongs to Logbook.
  */
 internal fun DiagnosticCapture.recordBarTap(tab: AppTab, before: List<String>, after: List<String>, landedOn: AppTab?) {
     val message = "Bar tap ${tab.name}: ${before.joinToString(" > ")} -> ${after.joinToString(" > ")}"
