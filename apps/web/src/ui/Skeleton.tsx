@@ -151,7 +151,7 @@ export function DiveSkeleton() {
           </dl>
         </section>
         <section className="panel dive-profile-tile">
-          <SkeletonBlock height="var(--skeleton-profile-height)" />
+          <SkeletonBlock height="calc(var(--skeleton-profile-height) + var(--profile-readout-line) + var(--space-3))" />
         </section>
       </div>
     </Skeleton>

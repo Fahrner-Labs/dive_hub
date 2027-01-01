@@ -60,7 +60,7 @@ Defined once in `design/tokens.css`. Components use only the **semantic** tokens
 | Wet notes | `#ffffff` | panels, inputs (light) |
 | Abyss | `#141a1f` | ink: text and the primary button (light) |
 | Open water | `#1b6fa8` | accent: links, focus, data (light) |
-| Surface light | `#8fd3e8` | shallow end of the depth ramp |
+| Surface light | `#8fd3e8` | shallow end of the depth ramp (Logbook profile sketch; the dive chart's fill is flat `data`) |
 | Dive flag | `#c8102e` | brand mark only |
 | Kelp | `#1f7a4a` | success |
 

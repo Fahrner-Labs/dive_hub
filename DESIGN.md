@@ -166,7 +166,7 @@ near-neutral with a faint cool tint, not navy.
 
 ### Tertiary
 - **Dive Flag** (#c8102e): the brand mark only (`--color-brand-flag`), never a UI accent.
-- **Depth ramp**: Surface Light #8fd3e8 → #0f5e8c (dark #62b6e6 → #1b4867) fills the profile.
+- **Depth ramp**: Surface Light #8fd3e8 → #0f5e8c (dark #62b6e6 → #1b4867) fills the Logbook's profile sketch (the chart's fill is flat `data`).
 - **Ascent by speed**: #9a7400, #c2570c, #8a2f0a above 4, 9 and 18 m/min (dark #e6c04a, #f29a4a, #ffb9a3). Warm,
   never the danger red ([ADR 0036](docs/decisions/0036-dive-assessment.md)).
 
@@ -291,7 +291,9 @@ Built on React Aria Components with our CSS (`apps/web/src/ui/`); the Android co
 - **Text size (Android):** the notice body uses the 16 sp body style on every screen, also inside settings tiles. Frames that draw it smaller (F7: 13 px) are drawn small; build at body size. No compact variant (owner, 2026-12-26, FAH-937).
 
 ### The Depth Profile (signature)
-The one bold element: an area chart whose fill darkens along the depth ramp, ascent coloured by speed, with a text
+The one bold element: a `data`-tone line over a flat low-opacity `data` fill, a dashed reference line (the average
+depth, labelled), a marker on the deepest point, a big readout above it (the deepest point, or the pointer's moment),
+ascent coloured by speed, with a text
 summary (`aria-describedby`) and "Profile as a table". On Android it is scrubbable with the readout as text. It is
 `aria-hidden` decoration only where a text comparison carries the same values (decision cards).
 
