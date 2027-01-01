@@ -5,13 +5,14 @@ import { join } from 'node:path';
 
 const TOKENS = 'apps/web/src/design/tokens.css';
 
-/** The `font-family` declarations in CSS text whose value is not `var(--font-…)`, as `{ line, value }`. */
+/** The `font-family` and `font` shorthand declarations in CSS text that name a family other than `var(--font-…)`, as `{ line, value, property }`. `font: inherit` (a CSS-wide keyword) is fine. */
 export function fontFamilyLiterals(css) {
   const found = [];
   css.split('\n').forEach((text, index) => {
-    for (const match of text.matchAll(/(?<![\w-])font-family\s*:\s*([^;}]*)/gi)) {
-      const value = match[1].trim();
-      if (!/^var\(\s*--font-/.test(value)) found.push({ line: index + 1, value });
+    for (const match of text.matchAll(/(?<![\w-])(font-family|font)\s*:\s*([^;}]*)/gi)) {
+      const value = match[2].trim();
+      const shorthand = match[1].toLowerCase() === 'font';
+      if (shorthand ? !/var\(\s*--font-/.test(value) && !/^(inherit|initial|unset|revert)$/i.test(value) : !/^var\(\s*--font-/.test(value)) found.push({ line: index + 1, value, property: match[1].toLowerCase() });
     }
   });
   return found;
@@ -27,5 +28,5 @@ const cssFiles = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((ent
 export function webCssProblems(cwd = process.cwd(), paths = cssFiles(join(cwd, 'apps/web/src')).map((path) => path.slice(cwd.length + 1))) {
   return paths.filter((path) => path.replace(/\\/g, '/') !== TOKENS)
     .flatMap((path) => fontFamilyLiterals(readFileSync(join(cwd, path), 'utf8'))
-      .map(({ line, value }) => `${path}:${line}  font-family: ${value}; use var(--font-…) from design/tokens.css`));
+      .map(({ line, value, property }) => `${path}:${line}  ${property}: ${value}; use var(--font-…) from design/tokens.css`));
 }
