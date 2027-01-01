@@ -110,7 +110,7 @@ export function DivePage({ id, recordingId, list = '' }: { id: string; recording
       {!editing && <DiveJointOffers diveId={d.id} />}
       {/* The assessment belongs to the Primary recording's profile and to the panel under it (ADR 0036). */}
       <AssessmentProvider diveId={d.id}>
-        {/* Three tiles (FAH-1059 P1): the facts, or the edit form in their place; the profile, on the first screen; the details. */}
+        {/* Three tiles (FAH-1097): the facts, or the edit form in their place; the profile, on the first screen; the details. */}
         <Panel className="reveal dive-facts-tile">
           {editing
             ? <DiveEditForm key={d.version} dive={d} focus={editing === 'values' ? undefined : editing} onDone={() => setEditing(false)} />

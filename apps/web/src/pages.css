@@ -28,7 +28,7 @@
 .facts:first-child { margin-top: 0; }
 .facts dt { color: var(--color-text-muted); font-size: var(--text-sm); }
 .facts dd { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
-/* The dive page is three tiles: four figures at hero size and the rest of the facts smaller, the profile, the details (FAH-1059 P1). */
+/* The dive page is three tiles: four figures at hero size and the rest of the facts smaller, the profile, the details (FAH-1097). */
 .dive-facts-tile > .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
 @media (min-width: 40rem) { .dive-facts-tile > .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .dive-facts-tile .fact-wide { grid-column: auto; }
