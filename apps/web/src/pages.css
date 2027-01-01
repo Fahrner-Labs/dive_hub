@@ -54,13 +54,20 @@
    track can shrink below the canvas instead of being pinned open (FAH-55). */
 .profile { width: 100%; max-width: 100%; min-width: 0; min-height: 22.5rem; overflow-x: clip; }
 .profile-figure { min-width: 0; max-width: 100%; }
-/* The dive page's profile is the hero: taller (DepthProfile's HERO_HEIGHT, 440px, and the legend). */
+/* The space under the axis title is kept on purpose: the tile holds one height before and after the chart draws (states.md rule 3).
+   The dive page's profile is the hero: taller (DepthProfile's HERO_HEIGHT, 440px, and room for the rows under it). */
 .dive-profile-tile .profile:not(.profile-tanks) { min-height: 30rem; }
+/* uPlot's legend is only on the planned profile: the dive page's readout says the values (FAH-1098). */
 .profile .u-legend { color: var(--color-text); font-size: var(--text-sm); }
 /* The legend names the lines; values appear only while the pointer is on the chart (UI review B6). */
 .profile:not(:hover) .u-legend .u-value,
 .profile:not(:hover) .u-legend .u-series:first-child { display: none; }
 .profile:not(:hover) .u-inline.u-live th::after { content: none; }
+/* The big readout over the chart: the deepest point, or the pointer's moment. Always one line of one height, so it never moves the chart
+   (the skeleton reserves --profile-readout-line and the gap, FAH-1097). */
+:root { --profile-readout-line: calc(var(--text-title) * var(--leading-tight)); }
+.profile-readout { height: var(--profile-readout-line); margin: 0 0 var(--space-3); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: var(--text-title); line-height: var(--leading-tight); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
 .profile-figure .extras { margin: var(--space-3) 0 0; }
 /* Tank pressure: a lower strip under the depth profile, and the same in words (ADR 0045). */
 .profile-tanks { min-height: 12.5rem; margin-top: var(--space-4); }

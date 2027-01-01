@@ -1322,6 +1322,12 @@ test('review material', async ({ page, request, browser }) => {
       await open(`/dives/${dive42}`); await page.getByRole('img').first().waitFor();
       await page.locator('details.extras > summary').first().click();
       await shot('dive-profile');
+      // The pointer on the plot: the readout shows that moment (FAH-1098).
+      const plotBox = (await page.locator('.dive-profile-tile canvas').first().boundingBox())!;
+      await page.mouse.move(plotBox.x + plotBox.width * 0.6, plotBox.y + plotBox.height / 2);
+      await page.waitForTimeout(200);
+      await shot('dive-profile-hover');
+      await page.mouse.move(0, 0);
       // The dive page in its other states (FAH-1097): loading (the request held), no recording, a buddy-dive offer (attention),
       // and the assessment with nothing found (good) and with a caution finding (warning).
       const diveRequest = new RegExp(`/api/dives/${dive42}$`);
