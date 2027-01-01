@@ -149,7 +149,8 @@ Leonardo is the dev-time aid, never a runtime dependency.
   [DESIGN.md](../../DESIGN.md) and [touch targets](../design/touch-targets.md).)*
 - **Layout:** content up to `--width-content` (72 rem) on the sheet, centered. Every page starts with `PageHeader`
   (h1, meta, lead, the page's actions), then its sections (`Panel`), set off by hairlines. Single forms (sign-in,
-  setup) are a narrow centered section (`--width-form`, 28 rem) whose title is the h1. The shell is a sidebar from
+  setup) are a narrow centered section (`--width-form`, 28 rem) whose title is the h1. Long text (the legal pages, dive notes) is limited to
+  `--width-reading` (42.5 rem, 680 px). The shell is a sidebar from
   64 rem; below, a top bar and a bottom bar. *(Superseded: navigation is five destinations (Home, Logbook, Plan,
   Places, Gear), bottom bar on phone and Android, icon rail on tablet, sidebar on desktop; see
   [DESIGN.md](../../DESIGN.md).)*

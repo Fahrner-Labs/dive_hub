@@ -1318,6 +1318,11 @@ test('review material', async ({ page, request, browser }) => {
       });
       await shot('disabled-no-reason');
       await page.evaluate(() => document.getElementById('kit-disabled')?.remove()); // the fixture must not show in later sheets
+      // The Settings list as a tile on a phone (FAH-1096) and the privacy page at reading width.
+      await open('/settings'); await page.getByRole('navigation', { name: 'Settings' }).waitFor();
+      await shot('settings-list');
+      await open('/privacy');
+      await shot('privacy');
       // A panel, the profile chart and the profile table opened.
       await open(`/dives/${dive42}`); await page.getByRole('img').first().waitFor();
       await page.locator('details.extras > summary').first().click();

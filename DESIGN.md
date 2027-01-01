@@ -215,9 +215,10 @@ Android (Poppins 400/500/600 has no `tnum` there). No monospace, no Bold 700.
 
 ## Layout
 
-Content up to 72 rem on the page, centred; single forms 28 rem. 4 px space steps (`--space-1` 4 … `--space-7` 48).
+Content up to 72 rem on the page, centred; single forms 28 rem; long text (the privacy page, a dive's notes) a measure of
+`--width-reading` (42.5 rem, 680 px). 4 px space steps (`--space-1` 4 … `--space-7` 48).
 The shell is a sidebar from 64 rem; below it a top bar and a bottom bar. Settings is a list beside the view from
-90 rem, tabs from 64 rem, its own views on a phone. Tables switch layout by their own width (container query):
+90 rem, tabs from 64 rem (both flat), on a phone its own view: the sections as one tile of rows. Tables switch layout by their own width (container query):
 `cards` below 48 rem, `stacked` below 40 rem. The logbook is a list of rows on one grid under month headings, with
 depth and duration moving to a second line below 38 rem of its own width. Nothing scrolls sideways from 320 to
 1440 px or at 200 % text. Android: 16 dp gutter, 24 dp for dialogs and sheets, 12 dp row padding, screens work at

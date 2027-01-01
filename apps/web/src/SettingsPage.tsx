@@ -10,7 +10,7 @@ import { lazyWithReload } from './lib/lazy-reload.ts';
 import { useRoomy, useWide } from './lib/narrow.ts';
 import { usePageTitle } from './lib/page.ts';
 import { isSettingsSection, SETTINGS_SECTIONS, settingsHref, type SettingsSection } from './lib/settings.ts';
-import { Icon, Notice, PageHeader, RowsSkeleton } from './ui/index.ts';
+import { Icon, Notice, PageHeader, Panel, RowsSkeleton } from './ui/index.ts';
 
 // Administration loads on demand: most people never open it (it was a chunk of its own as a page).
 const AdminSettings = lazyWithReload(() => import('./AdminSettings.tsx').then((m) => ({ default: m.AdminSettings })));
@@ -59,7 +59,7 @@ export function SettingsPage({ section: asked, me, params }: { section: string |
       </ul>
     </nav>
   );
-  if (!shown) return <><PageHeader title={t('settings.title')} />{list}</>;
+  if (!shown) return <><PageHeader title={t('settings.title')} /><Panel>{list}</Panel></>;
   const view = (
     <div className="settings-view">
       <PageHeader title={name(shown)} {...(!wide && { back: { href: '#/settings', label: t('settings.title') } })} />

@@ -106,6 +106,7 @@
 @media (forced-colors: active) { .panel { border: 1px solid CanvasText; } }
 /* Something that waits for the User (Duplicate candidates) is the same tile, tinted. */
 .panel-attention { background: var(--color-accent-soft); }
+.panel-reading { width: 100%; max-width: var(--width-reading); }
 .panel-narrow { width: 100%; max-width: var(--width-form); justify-self: center; }
 .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
 .panel-head > h2, .panel-head > h1 { margin: 0; }

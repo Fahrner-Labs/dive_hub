@@ -2,7 +2,7 @@
 // away), editing it, going back to the recording's values, switching the Primary recording, the history, other
 // languages and units.
 import { expect, test, type Page } from '@playwright/test';
-import { editElsewhere, expectGoodPage, guardedRoute, openLine, resetDive, setPreferences } from './support.ts';
+import { editElsewhere, expectGoodPage, guardedRoute, headers, openLine, resetDive, setPreferences } from './support.ts';
 
 let diveId: string;
 
@@ -316,3 +316,12 @@ for (const width of [390, 1280]) {
     }
   });
 }
+
+test('long notes keep a reading measure of at most 680 px', { tag: ['@dives'] }, async ({ page, request }) => {
+  const dive = await (await request.get(`/api/dives/${diveId}`)).json() as { version: number };
+  await request.patch(`/api/dives/${diveId}`, { data: { version: dive.version, notes: 'Calm water, good visibility and a long drift along the wall. '.repeat(30) }, headers });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/#/dives/${diveId}`);
+  const box = await page.locator('p.notes').boundingBox();
+  expect(box!.width).toBeLessThanOrEqual(680);
+});
