@@ -494,6 +494,9 @@ function baselineEntries(text, renames = new Map()) {
   return entries;
 }
 
+/** The rule of a baseline entry key: ESLint's `file (rule)`, dependency-cruiser's `rule: from → to`. */
+const ruleOf = (key) => key.match(/\(([^()]+)\)$/)?.[1] ?? key.split(':')[0];
+
 /**
  * `[path, before, now]` per baseline (texts, null when absent) → a message for each one with an entry that is new
  * or counts more than before. Comparing sizes alone would let a fixed problem be swapped for a new one. A file moved
@@ -503,7 +506,9 @@ export function baselineGrowth(baselines, renames = new Map()) {
   return baselines.flatMap(([path, before, now]) => {
     if (before === null) return [];
     const was = baselineEntries(before, renames);
-    const grown = [...baselineEntries(now)].filter(([key, count]) => count > (was.get(key) ?? 0)).map(([key]) => key);
+    const known = new Set([...was.keys()].map(ruleOf));
+    // A new ESLint rule (no entry before) brings the baseline of what it finds with it.
+    const grown = [...baselineEntries(now)].filter(([key, count]) => count > (was.get(key) ?? 0) && (path !== 'eslint-suppressions.json' || known.has(ruleOf(key)))).map(([key]) => key);
     return grown.length > 0 ? [`${path} has new entries: ${grown.join(', ')}: fix the new problems instead of adding them to the baseline`] : [];
   });
 }
