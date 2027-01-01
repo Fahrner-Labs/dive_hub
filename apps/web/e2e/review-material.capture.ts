@@ -1361,7 +1361,8 @@ test('review material', async ({ page, request, browser }) => {
       await page.route(cautionRequest, async (route) => {
         const body = await (await route.fetch()).json() as { findings: { severity: string; dismissed?: boolean; muted?: boolean }[] };
         const first = body.findings.find((f) => f.severity === 'note' && !f.dismissed && !f.muted);
-        if (first) first.severity = 'caution';
+        if (!first) throw new Error('No Note finding to serve as Caution in the warning shot');
+        first.severity = 'caution';
         return route.fulfill({ json: body });
       });
       await open(`/dives/${cautionDive}`); await page.getByRole('heading', { name: /Assessment|Auswertung/ }).waitFor();
