@@ -19,7 +19,7 @@ import { SendToProvider } from './PushRun.tsx';
 import { ProfileSketch } from './ProfileSketch.tsx';
 import { WaitingPushState } from './WaitingPush.tsx';
 import { sketchScale } from './lib/sketch.ts';
-import { Avatar, Button, Checkbox, Disclosure, DiverAvatar, Icon, LogbookSkeleton, Muted, Notice, PageHeader, Select, TextField, ToggleChip, useSkeletonPhase } from './ui/index.ts';
+import { Button, Checkbox, Disclosure, DiverAvatar, Icon, LogbookSkeleton, Muted, Notice, PageHeader, Select, TextField, ToggleChip, useSkeletonPhase } from './ui/index.ts';
 
 const ALL = 'all';
 /** A stack shows this many circles, then "+2". */
@@ -163,6 +163,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
 
   const byDate = (params.sort ?? 'startsAt') === 'startsAt';
   const narrow = useNarrow();
+  const [moreOpen, setMoreOpen] = useOpensWhenOn(params.only?.length ?? 0);
   const choices = (
     <>
       {/* Selection mode (FAH-562): in the toolbar; on a phone it folds behind "Filter and sort" with the other choices, so
@@ -231,7 +232,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
           </div>
           {narrow && (
             <Disclosure
-              className="logbook-more" defaultExpanded={(params.only?.length ?? 0) > 0}
+              className="logbook-more" isExpanded={moreOpen} onExpandedChange={setMoreOpen}
               title={params.only?.length ? t('logbook.filterAndSortOn', { count: params.only.length }) : t('logbook.filterAndSort')} summary={active && <span className="meta">{active}</span>}>
               <div className="logbook-toolbar">{choices}</div>
               {showOnly}
@@ -349,6 +350,14 @@ function useFilterNames() {
   };
 }
 
+/** A fold that opens by itself when a filter turns on (also through an address), so what narrows the list is in sight. */
+function useOpensWhenOn(count: number) {
+  const [open, setOpen] = useState(count > 0);
+  const [had, setHad] = useState(count > 0);
+  if ((count > 0) !== had) { setHad(count > 0); if (count > 0) setOpen(true); }
+  return [open, setOpen] as const;
+}
+
 /**
  * "Show only": toggles that narrow the logbook to the dives that lack something, each with how many it would show.
  * The counts don't change when a filter is pressed. A filter that would show nothing isn't offered, unless it is pressed.
@@ -360,10 +369,7 @@ function ShowOnly({ params, counts, folded }: { params: LogbookParams; counts: L
   // Releasing a filter that shows nothing would take its chip away under the focus: it stays until focus leaves it.
   const [kept, setKept] = useState<LogbookFilter | null>(null);
   const pressed = params.only ?? [];
-  // The fold opens by itself when a filter turns on (also through an address), so what narrows the list is never out of sight.
-  const [open, setOpen] = useState(pressed.length > 0);
-  const [had, setHad] = useState(pressed.length > 0);
-  if ((pressed.length > 0) !== had) { setHad(pressed.length > 0); if (pressed.length > 0) setOpen(true); }
+  const [open, setOpen] = useOpensWhenOn(pressed.length);
   const offered = LOGBOOK_FILTERS.filter((f) => counts[COUNT_OF[f]] > 0 || pressed.includes(f) || kept === f);
   if (offered.length === 0) return null;
   const chips = (

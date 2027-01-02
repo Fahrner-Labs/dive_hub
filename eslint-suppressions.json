@@ -172,11 +172,6 @@
       "count": 1
     }
   },
-  "apps/web/src/DiveList.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "apps/web/src/ProviderPanel.tsx": {
     "sonarjs/cognitive-complexity": {
       "count": 2
