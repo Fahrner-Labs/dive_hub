@@ -1320,7 +1320,7 @@ test('review material', async ({ page, request, browser }) => {
       await page.evaluate(() => document.getElementById('kit-disabled')?.remove()); // the fixture must not show in later sheets
       // A panel, the profile chart and the profile table opened.
       await open(`/dives/${dive42}`); await page.getByRole('img').first().waitFor();
-      await page.locator('details.extras > summary').first().click();
+      await page.locator('details.extras:has(table) > summary').first().click();
       await shot('dive-profile');
       // The pointer on the plot: the readout shows that moment (FAH-1098).
       const plotBox = (await page.locator('.dive-profile-tile canvas').first().boundingBox())!;
