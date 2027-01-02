@@ -11,6 +11,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { webCssProblems } from './check-web-gate.mjs';
 import { BASELINES, baselineGrowth, baselineRef, fileAtRef, lintTargets, renamesSince } from './check-lib.mjs';
 
 const ESLINT = 'node_modules/eslint/bin/eslint.js';
@@ -63,6 +64,9 @@ export function lint({ all = false, files = [], cwd = process.cwd() } = {}) {
     const { status, out } = run(cwd, [ESLINT, ...eslintArgs, ...(everything ? ['.'] : targets.eslint)]);
     if (status !== 0) problems.push(out || `ESLint exited with ${status}`);
   }
+
+  const css = webCssProblems(cwd, everything ? undefined : files.filter((path) => /^apps\/web\/src\/.*\.css$/.test(path) && existsSync(`${cwd}/${path}`)));
+  if (css.length > 0) problems.push(`Font-family literals in web CSS (only design/tokens.css may set one):\n${css.map((line) => `  ${line}`).join('\n')}`);
 
   if (everything || targets.deps.length > 0) {
     const before = known(cwd);

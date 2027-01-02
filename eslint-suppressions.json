@@ -162,6 +162,21 @@
       "count": 1
     }
   },
+  "apps/web/src/Assessment.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/web/src/Certifications.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/web/src/DecisionTimeline.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
   "apps/web/src/DiveEditForm.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -172,8 +187,18 @@
       "count": 1
     }
   },
+  "apps/web/src/ProfileSketch.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
   "apps/web/src/ProviderPanel.tsx": {
     "sonarjs/cognitive-complexity": {
+      "count": 2
+    }
+  },
+  "apps/web/src/SignedOut.tsx": {
+    "no-restricted-syntax": {
       "count": 2
     }
   },

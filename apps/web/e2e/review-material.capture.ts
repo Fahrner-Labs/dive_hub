@@ -1363,6 +1363,41 @@ test('review material', async ({ page, request, browser }) => {
       await open(`/dives/${dive42}`); await page.getByRole('img').first().waitFor();
       await page.locator('details.extras > summary').first().click();
       await shot('dive-profile');
+      // The pointer on the plot: the readout shows that moment (FAH-1098).
+      const plotBox = (await page.locator('.dive-profile-tile canvas').first().boundingBox())!;
+      await page.mouse.move(plotBox.x + plotBox.width * 0.6, plotBox.y + plotBox.height / 2);
+      await page.waitForTimeout(200);
+      await shot('dive-profile-hover');
+      await page.mouse.move(0, 0);
+      // The dive page in its other states (FAH-1097): loading (the request held), no recording, a buddy-dive offer (attention),
+      // and the assessment with nothing found (good) and with a caution finding (warning).
+      const diveRequest = new RegExp(`/api/dives/${dive42}$`);
+      let releaseDive = () => {};
+      const heldDive = new Promise<void>((resolve) => { releaseDive = resolve; });
+      await page.route(diveRequest, async (route) => { await heldDive; await route.continue(); });
+      await page.goto(`/#/dives/${dive42}`); await page.reload(); await page.locator('.skeleton-bar').first().waitFor({ timeout: 15_000 });
+      await page.screenshot({ path: `${out}kit-dive-skeleton-${v.id}.png` });
+      releaseDive(); await page.locator('h1').first().waitFor(); await page.unroute(diveRequest);
+      await page.route(diveRequest, async (route) => {
+        const body = await (await route.fetch()).json();
+        return route.fulfill({ json: { ...body, recordings: [], primaryRecordingId: null, fromProvider: null } });
+      });
+      await open(`/dives/${dive42}`); await page.reload(); await page.locator('.dive-recording .empty-state').waitFor();
+      await shot('dive-no-recording');
+      await page.unroute(diveRequest);
+      const stubbedOffers = new RegExp(`/api/dives/${dive42}/joint-offers$`);
+      await page.route(stubbedOffers, (route) => route.fulfill({ json: [{
+        dive: { id: dive42, startsAt: '2026-01-15T09:00:00Z', utcOffsetSeconds: 7200, site: null, durationSeconds: 1800, maxDepthM: 18.5, avgDepthM: 13.7 },
+        source: { diveId: nothing, diver: { id: nothing, name: 'Bianca' }, startsAt: '2026-01-15T09:01:00Z', utcOffsetSeconds: 7200, site: { id: nothing, name: 'Blue Hole' }, durationSeconds: 1800, maxDepthM: 18.5, avgDepthM: 13.7 },
+        fields: ['siteId'],
+      }] }));
+      await open(`/dives/${dive42}`); await page.reload(); await page.locator('.panel-attention').waitFor();
+      await shot('dive-offer');
+      await page.unroute(stubbedOffers);
+      await open(`/dives/${dive42}`); await page.reload(); await page.getByRole('heading', { name: /Assessment|Auswertung/ }).waitFor();
+      await shot('dive-assessment-good');
+      await open(`/dives/${await assessedDive(request)}`); await page.getByRole('heading', { name: /Assessment|Auswertung/ }).waitFor();
+      await shot('dive-assessment-caution');
       // The equipment form in a dialog: text and number fields, select, checkbox, disabled primary button.
       await open('/equipment');
       await page.locator('.panel-head button').first().click();

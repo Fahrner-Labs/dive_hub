@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type uPlot from 'uplot';
 import { samplesQuery } from './api.ts';
@@ -24,8 +25,10 @@ const NO_POINTS = { minutes: [], depthsM: [], temperaturesC: [] };
  * charts, before the profile as a table: what recorded it. A joined Recording's Surface breaks (ADR 0063) are shaded
  * bands, each named with its length in a lane under the profile.
  */
-export function DepthProfile({ recordingId, gases, sacLpm, cylinders, surfaceBreaks, children }: {
-  recordingId: string; gases?: RecordedGas[] | undefined; sacLpm?: number | undefined;
+export function DepthProfile({ recordingId, averageDepthM, gases, sacLpm, cylinders, surfaceBreaks, children }: {
+  recordingId: string;
+  /** The Dive's average depth: the dashed reference line marks it (none without). */
+  averageDepthM?: number | null | undefined; gases?: RecordedGas[] | undefined; sacLpm?: number | undefined;
   /** The Dive's Cylinders tied to this Recording's pressure series. */
   cylinders?: TiedCylinder[] | undefined;
   /** Seconds from the Recording's start. */
@@ -46,6 +49,8 @@ export function DepthProfile({ recordingId, gases, sacLpm, cylinders, surfaceBre
   const highlighted = assessed?.findings.find((f) => f.rule === selected && f.startSeconds !== null);
   const overlay = useRef<{ bands: number[][]; stretch: [number, number] | null; breaks: { startS: number; endS: number }[] }>({ bands: [], stretch: null, breaks: [] });
   const plotRef = useRef<uPlot | null>(null);
+  // The sample under the pointer, while it is on the plot.
+  const [hovered, setHovered] = useState<number | null>(null);
   const [plotBox, setPlotBox] = useState<{ left: number; width: number } | null>(null);
   useEffect(() => {
     overlay.current = {
@@ -127,12 +132,18 @@ export function DepthProfile({ recordingId, gases, sacLpm, cylinders, surfaceBre
     if (tanks.length === 1) return what || t('dive.tank');
     return what ? t('dive.tankNumbered', { n: i + 1, what }) : t('dive.tankNumber', { n: i + 1 });
   });
+  const deepest = summary ? { minute: summary.maxDepthAtSeconds / 60, depthM: summary.maxDepthM } : undefined;
+  const readout = summary ? readoutText(summary, points, hovered, display, t) : '';
   const tankHeads = tanks.length === 1 ? [t('dive.tankPressure')] : tankNames;
   return (
     <div className="profile-figure">
       {/* The picture for sighted users; the summary and the table say the same in text (UI review B6). */}
+      {/* One line at the title size, kept even while empty so the tile keeps its height. Not a live region: it follows the mouse. */}
+      <p className="profile-readout">{readout}</p>
       <DepthPlot
         {...(points ?? NO_POINTS)} syncKey={recordingId} draw={drawAssessment} plotRef={plotRef} onBox={setPlotBox}
+        legend={false} onCursor={setHovered} deepest={deepest}
+        reference={averageDepthM != null ? { depthM: averageDepthM, label: t('dive.profileAverage', { depth: display.depth(averageDepthM) }) } : undefined}
         label={t('dive.profile')} describedBy={summary ? summaryId : undefined} height={HERO_HEIGHT}
       />
       {depth && plotBox && (surfaceBreaks ?? []).length > 0 && (
@@ -203,6 +214,21 @@ export function DepthProfile({ recordingId, gases, sacLpm, cylinders, surfaceBre
       )}
     </div>
   );
+}
+
+/** The big readout: the deepest point at rest, the moment under the pointer (depth, time, temperature) while it is on the plot. */
+function readoutText(
+  summary: ReturnType<typeof summarize>, points: { minutes: number[]; depthsM: number[]; temperaturesC: (number | null)[] } | undefined,
+  hovered: number | null, display: ReturnType<typeof useDisplay>, t: TFunction,
+) {
+  if (hovered === null || !points || points.minutes[hovered] === undefined) {
+    return t('dive.readoutDeepest', { depth: display.depth(summary.maxDepthM), time: display.duration(summary.maxDepthAtSeconds) });
+  }
+  const temperature = points.temperaturesC[hovered];
+  return [
+    t('dive.readoutAt', { depth: display.depth(points.depthsM[hovered]!), time: display.duration(points.minutes[hovered]! * 60) }),
+    ...(temperature == null ? [] : [display.temperature(temperature)]),
+  ].join(' · ');
 }
 
 /**

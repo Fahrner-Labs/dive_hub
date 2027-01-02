@@ -494,16 +494,26 @@ function baselineEntries(text, renames = new Map()) {
   return entries;
 }
 
+/** The rule of a baseline entry key: ESLint's `file (rule)`, dependency-cruiser's `rule: from → to`. */
+const ruleOf = (key) => key.match(/\(([^()]+)\)$/)?.[1] ?? key.split(':')[0];
+
+/**
+ * ESLint rule names that may bring an `eslint-suppressions.json` baseline in the pull request that turns the rule on
+ * (existing violations). Empty by default: the pull request adds the rule's name here, so a reviewer sees it, and
+ * removes it again once merged. Never a way to grow the baseline of a rule that is already in force.
+ */
+export const BASELINE_NEW_RULES = [];
+
 /**
  * `[path, before, now]` per baseline (texts, null when absent) → a message for each one with an entry that is new
  * or counts more than before. Comparing sizes alone would let a fixed problem be swapped for a new one. A file moved
  * since (`renames`, old path → new) keeps its suppressions under the new path.
  */
-export function baselineGrowth(baselines, renames = new Map()) {
+export function baselineGrowth(baselines, renames = new Map(), newRules = BASELINE_NEW_RULES) {
   return baselines.flatMap(([path, before, now]) => {
     if (before === null) return [];
     const was = baselineEntries(before, renames);
-    const grown = [...baselineEntries(now)].filter(([key, count]) => count > (was.get(key) ?? 0)).map(([key]) => key);
+    const grown = [...baselineEntries(now)].filter(([key, count]) => count > (was.get(key) ?? 0) && (path !== 'eslint-suppressions.json' || !newRules.includes(ruleOf(key)))).map(([key]) => key);
     return grown.length > 0 ? [`${path} has new entries: ${grown.join(', ')}: fix the new problems instead of adding them to the baseline`] : [];
   });
 }

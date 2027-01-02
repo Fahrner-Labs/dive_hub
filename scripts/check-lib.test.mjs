@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { FULL_ONLY, SMOKE, VARIANTS, browserGrepInvert, textsRunUi, variantsRun } from './check-lib.mjs';
-import { testsFilter, shellArgs, passedToRecord, browserTestList, baseCandidates, baselineGrowth, baselineSize, baselineRef, fileAtRef, renamesSince, changedSince, chooseBase, clearFailed, clearPassed, checkLockDir, checkLockPath, carryPassed, passedRun, passedSince, recordPassed, reportedTests, stillPassed, countingBase, doctorArea, e2eServerLoads, failedRerunRenews, failedRun, failedTestsFromReport, flakyTestsFromReport, forBrowserTests, greenRun, keptFailures, lintTargets, listedTests, planFor, planSteps, recordFailed, recordGreen, snapshot, REPO_LOCATING_GIT_VARS, withoutRepoEnv, unsetProductionNodeEnv, REPO_MAP_STALE, repoMapBlocks, addSmoke, onlySteps, shardArg, fullPlan } from './check-lib.mjs';
+import { testsFilter, shellArgs, passedToRecord, browserTestList, baseCandidates, baselineGrowth, BASELINE_NEW_RULES, baselineSize, baselineRef, fileAtRef, renamesSince, changedSince, chooseBase, clearFailed, clearPassed, checkLockDir, checkLockPath, carryPassed, passedRun, passedSince, recordPassed, reportedTests, stillPassed, countingBase, doctorArea, e2eServerLoads, failedRerunRenews, failedRun, failedTestsFromReport, flakyTestsFromReport, forBrowserTests, greenRun, keptFailures, lintTargets, listedTests, planFor, planSteps, recordFailed, recordGreen, snapshot, REPO_LOCATING_GIT_VARS, withoutRepoEnv, unsetProductionNodeEnv, REPO_MAP_STALE, repoMapBlocks, addSmoke, onlySteps, shardArg, fullPlan } from './check-lib.mjs';
 
 // The pre-commit hook exports GIT_DIR/GIT_WORK_TREE; inherited by this test process they would make the fixture
 // `git` commands, and the check helpers these tests call, write to the real repository instead of a temp directory.
@@ -238,6 +238,25 @@ test('ESLint gets the TypeScript files it covers; dependency-cruiser the sources
     'apps/web/e2e/sites.spec.ts', 'apps/web/src/pages.css', 'apps/web/src/i18n/locales/en.json', 'scripts/check.mjs', 'docs/index.md', 'packages/api-client/src/index.ts']);
   assert.deepEqual(targets.eslint, ['apps/web/src/SitesPage.tsx', 'apps/server/src/routes.ts', 'apps/server/test/dive-list.test.ts', 'apps/web/e2e/sites.spec.ts', 'packages/api-client/src/index.ts']);
   assert.deepEqual(targets.deps, ['apps/web/src/SitesPage.tsx', 'apps/server/src/routes.ts']);
+});
+
+test('a baseline entry for a rule with none before fails unless the rule is on the allow-list (FAH-1100)', () => {
+  const suppressions = (list) => JSON.stringify(Object.fromEntries(list.map(([file, rule, count]) => [file, { [rule]: { count } }])));
+  const base = suppressions([['a.ts', 'r', 1]]);
+  // A rule that never had an entry.
+  assert.equal(baselineGrowth([['eslint-suppressions.json', base, suppressions([['a.ts', 'r', 1], ['b.ts', 'eqeqeq', 2]])]]).length, 1);
+  // A rule whose entries were all cleared and regrow.
+  assert.equal(baselineGrowth([['eslint-suppressions.json', '{}', suppressions([['b.ts', 'r', 1]])]]).length, 1);
+  // A known rule.
+  assert.equal(baselineGrowth([['eslint-suppressions.json', base, suppressions([['a.ts', 'r', 1], ['b.ts', 'r', 1]])]]).length, 1);
+  // A rule on the allow-list may bring entries; others still fail.
+  const now = suppressions([['a.ts', 'r', 1], ['b.ts', 'eqeqeq', 2]]);
+  assert.deepEqual(baselineGrowth([['eslint-suppressions.json', base, now]], new Map(), ['eqeqeq']), []);
+  assert.equal(baselineGrowth([['eslint-suppressions.json', base, now]], new Map(), ['other']).length, 1);
+  // The list is empty on main (a PR that turns a rule on edits this line too), and dependency-cruiser's baseline is not affected by it.
+  assert.deepEqual(BASELINE_NEW_RULES, []);
+  const known = (n) => JSON.stringify(Array.from({ length: n }, (_, i) => ({ type: 'module', from: `a${i}`, to: 'b', rule: { name: 'eqeqeq' } })));
+  assert.equal(baselineGrowth([['known.json', known(1), known(2)]], new Map(), ['eqeqeq']).length, 1);
 });
 
 test('a baseline may only shrink: more suppressions or known violations than before fail', () => {

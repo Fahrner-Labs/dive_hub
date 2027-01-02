@@ -110,14 +110,20 @@ export function DivePage({ id, recordingId, list = '' }: { id: string; recording
       {!editing && <DiveJointOffers diveId={d.id} />}
       {/* The assessment belongs to the Primary recording's profile and to the panel under it (ADR 0036). */}
       <AssessmentProvider diveId={d.id}>
-        {/* The facts strip, the profile under it and the details under that are one panel: the profile is on the first screen. */}
-        <Panel className="reveal dive-sheet">
+        {/* Three tiles (FAH-1097): the facts, or the edit form in their place; the profile, on the first screen; the details. */}
+        <Panel className="reveal dive-facts-tile">
           {editing
             ? <DiveEditForm key={d.version} dive={d} focus={editing === 'values' ? undefined : editing} onDone={() => setEditing(false)} />
             : <DiveFacts dive={d} />}
-          <Recordings dive={d} initial={recordingId} list={list} />
-          {!editing && <DiveDetails dive={d} onAddNotes={() => setEditing('notes')} onAddCylinders={() => setEditing('cylinders')} onAddWeighting={() => setEditing('weighting')} />}
         </Panel>
+        <Panel className="reveal dive-profile-tile">
+          <Recordings dive={d} initial={recordingId} list={list} />
+        </Panel>
+        {!editing && (
+          <Panel className="reveal dive-details-tile" title={t('dive.details')}>
+            <DiveDetails dive={d} onAddNotes={() => setEditing('notes')} onAddCylinders={() => setEditing('cylinders')} onAddWeighting={() => setEditing('weighting')} />
+          </Panel>
+        )}
         <AssessmentPanel dive={d} diverName={diverName} />
       </AssessmentProvider>
       {/* What is looked at now and then is one line each, until it is opened. */}
@@ -418,7 +424,7 @@ function Recordings({ dive: d, initial, list }: { dive: DiveView; initial: strin
     return (
       <div className="dive-recording">
         <h2 className="visually-hidden">{t('dive.recording')}</h2>
-        <RecordingDetails recording={recording} cylinders={d.cylinders} parts={partsOf(recording).map(partText)} named />
+        <RecordingDetails recording={recording} cylinders={d.cylinders} averageDepthM={d.values.avgDepthM} parts={partsOf(recording).map(partText)} named />
       </div>
     );
   }
@@ -447,7 +453,7 @@ function Recordings({ dive: d, initial, list }: { dive: DiveView; initial: strin
                 />
               </div>
               {makePrimary.error && <Notice tone="danger">{errorText(makePrimary.error)}</Notice>}
-              <RecordingDetails recording={r} cylinders={d.cylinders} parts={partsOf(r).map(partText)} />
+              <RecordingDetails recording={r} cylinders={d.cylinders} averageDepthM={d.values.avgDepthM} parts={partsOf(r).map(partText)} />
             </TabPanel>
           ))}
         </Tabs>
@@ -485,8 +491,10 @@ function NoRecording({ dive: d }: { dive: DiveView }) {
  * One Recording: its profile, and under it one line that says what recorded it (the device when no tab names it, the
  * dive mode, the deco model). Everything else the device says is a step away, as the profile's table is.
  */
-function RecordingDetails({ recording, cylinders, parts = [], named }: {
+function RecordingDetails({ recording, cylinders, averageDepthM, parts = [], named }: {
   recording: DiveView['recordings'][number]; cylinders: DiveView['cylinders'];
+  /** The Dive's average depth, marked in the profile. */
+  averageDepthM: number | null | undefined;
   /** A joined Recording's parts, each said in one line (ADR 0063). */
   parts?: string[]; named?: boolean;
 }) {
@@ -532,7 +540,7 @@ function RecordingDetails({ recording, cylinders, parts = [], named }: {
   );
   return (
     <ErrorBoundary key={recording.id} fallback={<><Notice tone="danger">{t('dive.profileFailed')}</Notice>{about}</>}>
-      <DepthProfile recordingId={recording.id} gases={s.gases} sacLpm={s.sacLpm} cylinders={tied} surfaceBreaks={s.surfaceBreaks}>{about}</DepthProfile>
+      <DepthProfile recordingId={recording.id} averageDepthM={averageDepthM} gases={s.gases} sacLpm={s.sacLpm} cylinders={tied} surfaceBreaks={s.surfaceBreaks}>{about}</DepthProfile>
     </ErrorBoundary>
   );
 }

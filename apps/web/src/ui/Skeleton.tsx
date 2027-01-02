@@ -2,6 +2,7 @@
 // nothing, then the content. Screen readers get one "Loading…" and the wrapper is busy; the bars are decoration.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Icon } from './Icon.tsx';
 
 const SHOW_AFTER_MS = 150;
 const MIN_SHOWN_MS = 400;
@@ -112,14 +113,53 @@ export function LogbookSkeleton() {
   );
 }
 
-/** The dive page: the title, the facts strip and the profile. */
+/**
+ * The dive page at its loaded geometry (states.md rule 3): the way back and the title, then the facts tile and the
+ * profile tile with the real classes. The labels are real text, the values are grey blocks; the tiles below them come
+ * with their content.
+ */
 export function DiveSkeleton() {
+  const { t } = useTranslation();
+  const fact = (label: string, className?: string, note = false, tall = false) => (
+    <div {...(className && { className })}>
+      <dt>{label}</dt>
+      <dd>
+        <span className={tall ? 'skeleton-bar skeleton-value skeleton-position' : 'skeleton-bar skeleton-value'} />
+        {note && <span className="recorded-value"><span className="skeleton-bar skeleton-note" /></span>}
+      </dd>
+    </div>
+  );
   return (
     <Skeleton>
       <div className="skeleton-dive">
-        <SkeletonBlock height="2rem" width="50%" />
-        <span className="skeleton-bar skeleton-block skeleton-dive-facts" />
-        <SkeletonBlock height="30rem" />
+        <div className="dive-head">
+          <p><span className="back-link"><Icon name="back" />{t('dive.back')}</span></p>
+          <div className="page-head">
+            <div className="page-head-text">
+              <div className="skeleton-title"><span className="skeleton-bar" /></div>
+              <p className="title-meta"><span className="skeleton-bar skeleton-meta" /></p>
+            </div>
+            <div className="page-actions">
+              <div className="neighbours"><span className="skeleton-bar skeleton-neighbour" /></div>
+              <span className="skeleton-bar skeleton-action" />
+              <span className="skeleton-bar skeleton-action" />
+            </div>
+          </div>
+        </div>
+        <section className="panel dive-facts-tile">
+          <dl className="facts">
+            {fact(t('dive.maxDepth'), 'fact-hero')}
+            {fact(t('dive.duration'), 'fact-hero')}
+            {fact(t('dive.waterTemperature'), 'fact-hero')}
+            {fact(t('dive.gas'), 'fact-hero')}
+            {fact(t('dive.avgDepth'))}
+            {fact(t('dive.waterType'), undefined, true)}
+            {fact(t('dive.position'), 'fact-wide', false, true)}
+          </dl>
+        </section>
+        <section className="panel dive-profile-tile">
+          <SkeletonBlock height="calc(var(--skeleton-profile-height) + var(--profile-readout-line) + var(--space-3))" />
+        </section>
       </div>
     </Skeleton>
   );

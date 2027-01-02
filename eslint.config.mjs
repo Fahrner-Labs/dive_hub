@@ -21,4 +21,21 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none' }],
     },
   },
+  {
+    // Web design gate (FAH-797): pages use the kit in apps/web/src/ui/, not raw controls, raw svg or font literals.
+    // Fonts come from design/tokens.css; a CSS `font-family` literal is checked by scripts/check-web-gate.mjs.
+    files: ['apps/web/src/**/*.tsx'],
+    ignores: ['apps/web/src/ui/**'],
+    rules: {
+      'no-restricted-syntax': ['error',
+        { selector: "JSXOpeningElement[name.name=/^(button|input|select|textarea|dialog)$/]", message: 'Use the kit component from apps/web/src/ui/ instead of a raw form control.' },
+        { selector: "JSXOpeningElement[name.name='svg']", message: 'Use Icon from apps/web/src/ui/ (or put the data graphic in ui/) instead of a raw <svg>.' },
+        { selector: "JSXOpeningElement[name.name='a']:not(:has(JSXAttribute[name.name='href'], JSXSpreadAttribute))", message: 'An <a> without href is a button: use the kit Button.' },
+        { selector: "JSXOpeningElement[name.name='a']:has(JSXAttribute[name.name='role'][value.value='button'])", message: 'An <a role="button"> is a button: use the kit Button.' },
+        { selector: "Property:matches([key.name='fontFamily'], [key.value=/^(fontFamily|font-family)$/]):not([value.value=/^var\\(--font-/])", message: 'Use a font token (var(--font-…)) from design/tokens.css.' },
+        // The `font` shorthand as a string (a chart library's `font` option holding a variable is not CSS and passes).
+        { selector: "Property:matches([key.name='font'], [key.value='font'])[value.type='Literal']:not([value.value=/var\\(--font-|^inherit$/])", message: 'Use a font token (var(--font-…)) from design/tokens.css.' },
+      ],
+    },
+  },
 );

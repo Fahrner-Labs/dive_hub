@@ -23,13 +23,13 @@ Read these first; they are the project's design record, and the rest of this pag
 ## Design contract
 
 - Screen register (Android): [docs/design/screens.md](../design/screens.md) (draft until the owner approves
-  [ANDROID-PLAN.md](../design/ANDROID-PLAN.md)). The web has none yet.
+  [ANDROID-PLAN.md](../design/ANDROID-PLAN.md)). The web's gate is the lint rule for raw controls, raw svg and font literals.
 - Kit (shared components, names as in code): the Android kit is proposed in [docs/design/components.md](../design/components.md)
   with its [states](../design/states.md); the implemented shared components are `apps/web/src/ui/` (web, exported from
   `ui/index.ts`) and `apps/android/app/src/main/kotlin/dev/divehub/android/ui/components/` (Android). The Android gate
   check that fails on raw platform components and literals in screens is `scripts/check-android.mjs` (the Android lane
   of `pnpm check`), driven by `apps/android/gate/kit-registry.json` and its shrinking baseline
-  `apps/android/gate/baseline.json` (web: `none yet`, planned as W1).
+  `apps/android/gate/baseline.json` (web: the lint rule in `eslint.config.mjs` and `scripts/check-web-gate.mjs`, see [development.md](../development.md)).
 - Mappings from mockup to code: icons in [docs/design/icons.md](../design/icons.md) (proposed); tokens and components in
   the kit tables. A mapping row says what it was compared with; `exact` means equal to the approved mockup, side by side.
 

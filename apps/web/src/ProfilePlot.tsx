@@ -44,12 +44,13 @@ function plotFont(el: Element) {
 }
 
 /**
- * Depth over time (depth axis pointing down), drawn with uPlot. The area under the profile darkens with depth, like the
- * water column (docs/spec/design-system.md). With `temperaturesC` (one per point, or null) the water temperature has an
+ * Depth over time (depth axis pointing down), drawn with uPlot: the line in the data colour over a flat fill of it (style C,
+ * docs/spec/design-system.md). With `temperaturesC` (one per point, or null) the water temperature has an
  * axis of its own on the right; without, `rightSpace` stays free there. `draw` paints over the profile, and `plotRef` lets
- * the caller redraw. The arrays are compared by identity: keep them the same between renders.
+ * the caller redraw. `reference` is a dashed line across the plot at a depth, named at its left end; `deepest` gets a marker;
+ * `onCursor` hears the sample under the pointer (null when it leaves); `legend={false}` hides uPlot's own. The arrays are compared by identity: keep them the same between renders.
  */
-export function DepthPlot({ minutes, depthsM, temperaturesC, syncKey, draw, plotRef, onBox, label, describedBy, rightSpace = RIGHT_AXIS, height = 320 }: {
+export function DepthPlot({ minutes, depthsM, temperaturesC, syncKey, draw, plotRef, onBox, reference, deepest, onCursor, legend = true, label, describedBy, rightSpace = RIGHT_AXIS, height = 320 }: {
   minutes: number[]; depthsM: number[]; temperaturesC?: (number | null)[] | undefined;
   /** The pointer's moment shows in every plot with this key. */
   syncKey: string;
@@ -57,6 +58,10 @@ export function DepthPlot({ minutes, depthsM, temperaturesC, syncKey, draw, plot
   plotRef?: MutableRefObject<uPlot | null> | undefined;
   /** Where the plot area sits in the figure, in CSS pixels. */
   onBox?: ((box: { left: number; width: number }) => void) | undefined;
+  reference?: { depthM: number; label: string } | undefined;
+  deepest?: { minute: number; depthM: number } | undefined;
+  onCursor?: ((index: number | null) => void) | undefined;
+  legend?: boolean;
   label: string; describedBy?: string | undefined; rightSpace?: number | undefined; height?: number;
 }) {
   const { t } = useTranslation();
@@ -66,6 +71,13 @@ export function DepthPlot({ minutes, depthsM, temperaturesC, syncKey, draw, plot
   const { units, locale } = display;
   const depthUnit = display.unit('depth');
   const temperatureUnit = display.unit('temperature');
+  // The chart is built once per data; the callback it calls is the latest one.
+  const cursor = useRef(onCursor);
+  cursor.current = onCursor;
+  const referenceDepth = reference?.depthM;
+  const referenceLabel = reference?.label;
+  const deepestMinute = deepest?.minute;
+  const deepestDepth = deepest?.depthM;
 
   useEffect(() => {
     const el = container.current;
@@ -79,19 +91,65 @@ export function DepthPlot({ minutes, depthsM, temperaturesC, syncKey, draw, plot
     const text = token(el, '--color-text', '#0e1a23');
     const muted = token(el, '--color-text-muted', '#4e6578');
     const grid = token(el, '--color-border', '#d5dfe6');
-    const line = token(el, '--color-accent', '#0f5e8c');
-    const shallow = token(el, '--color-depth-shallow', '#8fd3e8');
-    const deep = token(el, '--color-depth-deep', '#0f5e8c');
+    const line = token(el, '--color-data', '#2a8f86');
+    const fill = withAlpha(line, '2e');
+    const surface = token(el, '--color-surface', '#ffffff');
     const font = plotFont(el);
+    // Test seam: the resolved colours, so the browser tests can read them (a canvas has no DOM to query).
+    el.dataset.line = line;
+    el.dataset.fill = fill;
+    el.dataset.reference = muted;
+    if (referenceLabel === undefined) delete el.dataset.referenceLabel;
+    else el.dataset.referenceLabel = referenceLabel;
 
-    /** Fill from the surface (top of the plot) down to the deepest point, light to dark. */
-    const depthFill = (u: uPlot) => {
-      // uPlot may ask before it has laid out the plot area.
-      if (!Number.isFinite(u.bbox?.top) || !Number.isFinite(u.bbox?.height)) return withAlpha(deep, '55');
-      const gradient = u.ctx.createLinearGradient(0, u.bbox.top, 0, u.bbox.top + u.bbox.height);
-      gradient.addColorStop(0, withAlpha(shallow, '33'));
-      gradient.addColorStop(1, withAlpha(deep, 'cc'));
-      return gradient;
+    const clipped = (u: uPlot, paint: (ratio: number) => void) => {
+      const { left, top, width, height: h } = u.bbox;
+      u.ctx.save();
+      u.ctx.beginPath();
+      u.ctx.rect(left, top, width, h);
+      u.ctx.clip();
+      paint(devicePixelRatio || 1);
+      u.ctx.restore();
+    };
+    /** The dashed reference line across the plot, named at its left end. */
+    const drawReference = (u: uPlot) => {
+      if (referenceDepth === undefined || referenceLabel === undefined) return;
+      clipped(u, (ratio) => {
+        const y = Math.round(u.valToPos(-depthIn(referenceDepth, units), 'y', true));
+        u.ctx.strokeStyle = muted;
+        u.ctx.lineWidth = 1.5 * ratio;
+        u.ctx.setLineDash([5 * ratio, 4 * ratio]);
+        u.ctx.beginPath();
+        u.ctx.moveTo(u.bbox.left, y);
+        u.ctx.lineTo(u.bbox.left + u.bbox.width, y);
+        u.ctx.stroke();
+        u.ctx.setLineDash([]);
+        u.ctx.font = font;
+        u.ctx.textBaseline = 'bottom';
+        // A surface-coloured halo keeps the label readable where the profile runs through it (mockup: paint-order stroke).
+        u.ctx.lineJoin = 'round';
+        u.ctx.lineWidth = 4 * ratio;
+        u.ctx.strokeStyle = surface;
+        u.ctx.strokeText(referenceLabel, u.bbox.left + 6 * ratio, y - 4 * ratio);
+        u.ctx.fillStyle = muted;
+        u.ctx.fillText(referenceLabel, u.bbox.left + 6 * ratio, y - 4 * ratio);
+      });
+    };
+    /** The deepest point: 5 px in the data colour, ringed in the surface colour. */
+    const drawDeepest = (u: uPlot) => {
+      if (deepestMinute === undefined || deepestDepth === undefined) return;
+      const x = u.valToPos(deepestMinute, 'x', true);
+      const y = u.valToPos(-depthIn(deepestDepth, units), 'y', true);
+      clipped(u, (ratio) => {
+        u.ctx.fillStyle = surface;
+        u.ctx.beginPath();
+        u.ctx.arc(x, y, 7 * ratio, 0, 2 * Math.PI);
+        u.ctx.fill();
+        u.ctx.fillStyle = line;
+        u.ctx.beginPath();
+        u.ctx.arc(x, y, 5 * ratio, 0, 2 * Math.PI);
+        u.ctx.fill();
+      });
     };
     const measure = (u: uPlot) => {
       const ratio = devicePixelRatio || 1;
@@ -103,10 +161,12 @@ export function DepthPlot({ minutes, depthsM, temperaturesC, syncKey, draw, plot
       {
         width: el.clientWidth,
         height,
+        legend: { show: legend },
         ...(!temperaturesC && { padding: [8, rightSpace, 0, 0] as uPlot.Padding }),
         scales: { x: { time: false }, ...(temperaturesC && { temp: { auto: true } }) },
-        cursor: { sync: { key: syncKey } },
-        hooks: { ...(draw && { draw: [draw] }), ready: [measure], setSize: [measure] },
+        // No horizontal cursor line: it would read as a second reference next to the dashed one; the dots mark the point.
+        cursor: { sync: { key: syncKey }, y: false },
+        hooks: { draw: [drawReference, ...(draw ? [draw] : []), drawDeepest], ready: [measure], setSize: [measure], setCursor: [(u) => cursor.current?.(u.cursor.idx ?? null)] },
         axes: [
           { ...axis, label: t('dive.minutes'), values: (_u, ticks) => ticks.map((v) => number.format(v)) },
           { ...axis, label: `${t('dive.depth')} (${depthUnit})`, values: (_u, ticks) => ticks.map((v) => number.format(Math.abs(v))) },
@@ -119,7 +179,7 @@ export function DepthPlot({ minutes, depthsM, temperaturesC, syncKey, draw, plot
         series: [
           { label: t('dive.time'), value: (_u, v) => (v == null ? '–' : display.duration(v * 60)) },
           {
-            label: t('dive.depth'), stroke: line, fill: depthFill, width: 2,
+            label: t('dive.depth'), stroke: line, fill, width: 2,
             value: (_u, v) => (v == null ? '–' : `${number.format(Math.abs(v))} ${depthUnit}`),
           },
           ...(temperaturesC ? [{
@@ -140,7 +200,7 @@ export function DepthPlot({ minutes, depthsM, temperaturesC, syncKey, draw, plot
       plot.destroy();
     };
   // display.duration is recreated each render; units and locale capture what it depends on. onBox and plotRef are the caller's own.
-  }, [minutes, depthsM, temperaturesC, syncKey, draw, rightSpace, height, units, locale, depthUnit, temperatureUnit, t, dark]);
+  }, [minutes, depthsM, temperaturesC, syncKey, draw, rightSpace, height, legend, referenceDepth, referenceLabel, deepestMinute, deepestDepth, units, locale, depthUnit, temperatureUnit, t, dark]);
 
   return <div ref={container} className="profile" role="img" aria-label={label} aria-describedby={describedBy} />;
 }
