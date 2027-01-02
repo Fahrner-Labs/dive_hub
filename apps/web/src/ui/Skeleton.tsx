@@ -90,7 +90,7 @@ export function LogbookSkeleton() {
             <div className="dive-rows">
               {Array.from({ length: 8 }, (_, i) => (
                 <div className="dive-row" key={i}>
-                  <span className="dive-no"><SkeletonLine width="2ch" /></span>
+                  <span className="dive-no"><SkeletonLine width="4ch" /></span>
                   <div className="dive-main">
                     <SkeletonLine width={`${45 + (i % 3) * 10}%`} />
                     <p className="dive-facts"><SkeletonLine width={`${25 + (i % 2) * 10}%`} /></p>
@@ -98,8 +98,8 @@ export function LogbookSkeleton() {
                   <span className="skeleton-bar sketch" />
                   <span className="dive-buddies" />
                   <span className="dive-figures">
-                    <span className="num"><SkeletonLine width="4ch" /></span>
-                    <span className="num"><SkeletonLine width="4ch" /></span>
+                    <span className="num"><SkeletonLine width="5.15ch" /></span>
+                    <span className="num"><SkeletonLine width="5.15ch" /></span>
                   </span>
                 </div>
               ))}

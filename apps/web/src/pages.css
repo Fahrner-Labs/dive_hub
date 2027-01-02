@@ -242,10 +242,11 @@
 .dive-tile { isolation: isolate; padding-block: var(--space-1); }
 .dive-rows { list-style: none; margin: 0; padding: 0; }
 /* The month heading is label type over its tile, not a row of it. */
-.month-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3);
+.month-head { grid-column: 1 / -1; display: flex; flex-wrap: nowrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3);
   padding-inline: var(--space-1); }
 .month-head h2 { margin: 0; font-size: var(--text-md); letter-spacing: 0; }
-.month-head p { margin: 0; }
+.month-head h2 { min-width: 0; overflow-wrap: anywhere; }
+.month-head p { margin: 0; flex-shrink: 0; white-space: nowrap; }
 .dive-row { align-items: center; padding-block: var(--space-3); border-bottom: 1px solid var(--color-border); cursor: pointer; position: relative; }
 .dive-row:last-child { border-bottom: none; }
 /* The row's tint (hover, selected, arrival) is a rounded box that bleeds 8 px into the tile's padding. */

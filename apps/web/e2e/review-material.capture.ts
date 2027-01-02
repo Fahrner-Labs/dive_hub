@@ -1287,6 +1287,7 @@ test('review material', async ({ page, request, browser }) => {
       await page.goto('/'); await page.reload(); await page.locator('h1').first().waitFor();
       // Chips pressed, rows with avatars; the skeleton while the logbook's request is held (150 ms delay, 400 ms minimum).
       await open('/?only=no-site,with-findings'); await page.locator('.chip[aria-pressed="true"]').first().waitFor();
+      await page.locator('.dive-tile').first().waitFor(); await expect(page.locator('.skeleton-bar')).toHaveCount(0);
       await shot('logbook-filters');
       await open('/');
       let release = () => {};
@@ -1305,11 +1306,37 @@ test('review material', async ({ page, request, browser }) => {
       await shot('logbook-error');
       await page.unroute(logbookRequest, failList);
       const real = await (await request.get('/api/dives?limit=1')).json() as { dives: { startsAt: string }[]; months: unknown[]; totals: unknown; counts: unknown };
-      const little = (route: Route) => route.fulfill({ json: { ...real, dives: real.dives.slice(0, 1), months: [{ month: real.dives[0]!.startsAt.slice(0, 7), dives: 1, durationSeconds: 3000 }], total: 1 } });
+      // Sorted by something other than date, the server sends no months (lib/logbook.ts monthGroups).
+      const little = (route: Route) => {
+        const byDate = !new URL(route.request().url()).searchParams.has('sort');
+        return route.fulfill({ json: { ...real, dives: real.dives.slice(0, 1), months: byDate ? [{ month: real.dives[0]!.startsAt.slice(0, 7), dives: 1, durationSeconds: 3000 }] : [], total: 1 } });
+      };
       await page.route(logbookRequest, little);
-      await open('/'); await page.locator('.dive-tile').first().waitFor();
+      // A reload, so the held answer is the one the page shows (the page keeps what it fetched before).
+      await open('/'); await page.reload(); await page.locator('.dive-tile').first().waitFor();
+      await expect(page.locator('.dive-row')).toHaveCount(1);
       await shot('logbook-little');
+      // The same one dive sorted by depth: a list with no months is one tile without a heading.
+      await open('/?sort=maxDepth'); await page.reload(); await page.locator('.dive-tile').first().waitFor();
+      await expect(page.locator('.dive-row')).toHaveCount(1); await expect(page.locator('.month-head')).toHaveCount(0);
+      await shot('logbook-little-by-depth');
       await page.unroute(logbookRequest, little);
+      // The row's tint (brief P2): hovered (a pointer width only), just arrived, selected, and selection mode with its bar.
+      await open('/'); await page.reload(); await page.locator('.dive-row').first().waitFor();
+      if (v.width >= 1280) {
+        await page.locator('.dive-row').nth(1).hover();
+        await shot('logbook-row-hover', false);
+      }
+      await page.locator('.dive-row').nth(2).evaluate((row) => row.classList.add('is-arrival')); // the live arrival's tint, held on
+      await shot('logbook-row-arrival', false);
+      await page.locator('.dive-row').nth(2).evaluate((row) => row.classList.remove('is-arrival'));
+      if (v.width < 1280) await page.locator('.logbook-more > .disclosure-head button').click();
+      await page.locator('.logbook-select button').click();
+      await page.locator('.dive-row').nth(1).click(); await page.locator('.dive-row').nth(3).click();
+      await page.locator('.dive-row').nth(1).hover();
+      await shot('logbook-selecting', false);
+      await page.locator('.dive-row').last().scrollIntoViewIfNeeded();
+      await shot('logbook-selecting-end', false);
       // Disabled next to enabled (FAH-1065): a secondary button and a text field, each with its reason as text, built from the
       // kit's own classes on the logbook page (a screen that has no such pair of states at once).
       await open('/');

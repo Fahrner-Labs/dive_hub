@@ -168,22 +168,20 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
     <>
       {/* Selection mode (FAH-562): in the toolbar; on a phone it folds behind "Filter and sort" with the other choices, so
           the first Dive stays on the first screen (C11). "All on this page" takes the button's place while it is on. */}
-      {dives.data && dives.data.total > 0 && (
-        <div className="logbook-select">
-          <span className="field-label logbook-select-spacer" aria-hidden="true">&nbsp;</span>
-          {selecting ? (
-            <Checkbox
-              isSelected={allOnPage}
-              isIndeterminate={someOnPage && !allOnPage}
-              onChange={() => changeSelection({ type: 'allOnPage', ids: pageIds })}
-            >
-              {t('logbook.selectAllOnPage')}
-            </Checkbox>
-          ) : (
-            <Button ref={selectButton} onPress={startSelection}>{t('logbook.select')}</Button>
-          )}
-        </div>
-      )}
+      <div className="logbook-select">
+        <span className="field-label logbook-select-spacer" aria-hidden="true">&nbsp;</span>
+        {selecting ? (
+          <Checkbox
+            isSelected={allOnPage}
+            isIndeterminate={someOnPage && !allOnPage}
+            onChange={() => changeSelection({ type: 'allOnPage', ids: pageIds })}
+          >
+            {t('logbook.selectAllOnPage')}
+          </Checkbox>
+        ) : (
+          <Button ref={selectButton} isDisabled={!(dives.data && dives.data.total > 0)} onPress={startSelection}>{t('logbook.select')}</Button>
+        )}
+      </div>
       {several && (
         <div className="logbook-choice">
           <Select
@@ -208,7 +206,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
       <SendToProvider params={params} filterName={filterName} />
     </>
   );
-  const showOnly = dives.data && <ShowOnly params={params} counts={dives.data.counts} folded={!narrow} />;
+  const showOnly = <ShowOnly params={params} counts={dives.data?.counts} folded={!narrow} />;
   // What the collapsed control says is set: a sort other than the default, one Diver, the filters.
   const active = [
     params.sort && t(`logbook.sort.${sortChoice(params)}`),
@@ -246,7 +244,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
         <div className="logbook-nothing">
           <Muted>{nothing}</Muted>
           {/* No dead end: with filters applied, all dives are one press away, and focus goes to the search. */}
-          {(params.only?.length ?? 0) > 0 && (
+          {((params.only?.length ?? 0) > 0 || params.q) && (
             <Button
               size="small"
               onPress={() => {
@@ -362,7 +360,7 @@ function useOpensWhenOn(count: number) {
  * "Show only": toggles that narrow the logbook to the dives that lack something, each with how many it would show.
  * The counts don't change when a filter is pressed. A filter that would show nothing isn't offered, unless it is pressed.
  */
-function ShowOnly({ params, counts, folded }: { params: LogbookParams; counts: LogbookPage['counts']; folded: boolean }) {
+function ShowOnly({ params, counts, folded }: { params: LogbookParams; counts: LogbookPage['counts'] | undefined; folded: boolean }) {
   const { t } = useTranslation();
   const label = useId();
   const filterName = useFilterNames();
@@ -370,8 +368,13 @@ function ShowOnly({ params, counts, folded }: { params: LogbookParams; counts: L
   const [kept, setKept] = useState<LogbookFilter | null>(null);
   const pressed = params.only ?? [];
   const [open, setOpen] = useOpensWhenOn(pressed.length);
-  const offered = LOGBOOK_FILTERS.filter((f) => counts[COUNT_OF[f]] > 0 || pressed.includes(f) || kept === f);
-  if (offered.length === 0) return null;
+  const offered = counts ? LOGBOOK_FILTERS.filter((f) => counts[COUNT_OF[f]] > 0 || pressed.includes(f) || kept === f) : [];
+  // Filters keeps its place while the list loads, fails or shows nothing (states.md: controls are fixed anchors): dimmed.
+  if (!counts || offered.length === 0) {
+    return folded
+      ? <Disclosure className="logbook-filters" isDisabled title={t('logbook.filters')}><span /></Disclosure>
+      : null;
+  }
   const chips = (
     <div className="chips" role="group" aria-labelledby={label}>
       <span id={label} className="chips-label">{t('logbook.showOnly')}</span>

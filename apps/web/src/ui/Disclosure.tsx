@@ -9,8 +9,8 @@ import { Icon } from './Icon.tsx';
  * what is open; else it starts closed, or open with `defaultExpanded`. It opens with motion only after the User toggled
  * it: one that is open when the page loads stays still (ADR 0018).
  */
-export function Disclosure({ title, summary, level, isExpanded, defaultExpanded, onExpandedChange, className, children }: {
-  title: ReactNode; summary?: ReactNode; level?: 2 | 3; isExpanded?: boolean | undefined; defaultExpanded?: boolean;
+export function Disclosure({ title, summary, level, isExpanded, isDisabled, defaultExpanded, onExpandedChange, className, children }: {
+  isDisabled?: boolean; title: ReactNode; summary?: ReactNode; level?: 2 | 3; isExpanded?: boolean | undefined; defaultExpanded?: boolean;
   onExpandedChange?: (open: boolean) => void; className?: string; children: ReactNode;
 }) {
   const [toggled, setToggled] = useState(false);
@@ -18,7 +18,7 @@ export function Disclosure({ title, summary, level, isExpanded, defaultExpanded,
   return (
     <AriaDisclosure
       className={['disclosure', toggled && 'disclosure-toggled', className].filter(Boolean).join(' ')}
-      {...(isExpanded !== undefined && { isExpanded })} {...(defaultExpanded && { defaultExpanded })}
+      {...(isExpanded !== undefined && { isExpanded })} {...(isDisabled && { isDisabled })} {...(defaultExpanded && { defaultExpanded })}
       onExpandedChange={(open) => { setToggled(true); onExpandedChange?.(open); }}
     >
       <div className="disclosure-head">

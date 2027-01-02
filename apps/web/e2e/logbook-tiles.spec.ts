@@ -109,12 +109,17 @@ test.describe('Logbook tiles @dives', () => {
       await expect(page.locator('.skeleton-bar').first()).toBeVisible();
       const bar = await box(page, '.skeleton .dive-row .sketch');
       const skeletonRow = await box(page, '.skeleton .dive-row');
+      const skeletonTile = await box(page, '.skeleton .dive-tile');
       release();
       await expect(page.locator('.dive-tile')).toHaveCount(2);
       const sketch = await box(page, '.dive-row .sketch');
       const row = await box(page, '.dive-row');
       expect([bar.width, bar.height]).toEqual([sketch.width, sketch.height]);
       expect(skeletonRow.height).toBe(row.height);
+      const tile = await box(page, '.dive-tile');
+      expect([skeletonTile.x, skeletonTile.width]).toEqual([tile.x, tile.width]);
+      // The columns have the loaded widths too: the sketch stands where it will stand (brief P8).
+      expect(Math.abs(bar.x - sketch.x)).toBeLessThanOrEqual(2);
     });
 
     test(`at ${width} the heading and the controls keep their place in every state`, async ({ page }) => {
@@ -147,10 +152,19 @@ test.describe('Logbook tiles @dives', () => {
         const now = await measure();
         expect(now['h1'], name).toEqual(loaded['h1']);
         expect(now['.logbook-search'], name).toEqual(loaded['.logbook-search']);
-        for (const a of anchors) if (now[a] && loaded[a]) expect(now[a], `${name} ${a}`).toEqual(loaded[a]);
+        for (const a of anchors) if (loaded[a]) expect(now[a], `${name} ${a}`).toEqual(loaded[a]);
       }
     });
   }
+  test('a search that matches nothing keeps Select (dimmed) and Filters, and offers Show all', async ({ page }) => {
+    await stubLogbook(page, await template(page));
+    await page.goto('/#/?q=none');
+    await expect(page.locator('.logbook-nothing')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Select', exact: true })).toBeDisabled();
+    await expect(page.locator('.logbook-filters > .disclosure-head button')).toBeVisible();
+    await expect(page.locator('.logbook-nothing').getByRole('button', { name: 'Show all' })).toBeVisible();
+  });
+
   test('the toolbar keeps its state when the logbook finishes loading', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await stubLogbook(page, await template(page));
