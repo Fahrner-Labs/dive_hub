@@ -360,6 +360,10 @@ function ShowOnly({ params, counts, folded }: { params: LogbookParams; counts: L
   // Releasing a filter that shows nothing would take its chip away under the focus: it stays until focus leaves it.
   const [kept, setKept] = useState<LogbookFilter | null>(null);
   const pressed = params.only ?? [];
+  // The fold opens by itself when a filter turns on (also through an address), so what narrows the list is never out of sight.
+  const [open, setOpen] = useState(pressed.length > 0);
+  const [had, setHad] = useState(pressed.length > 0);
+  if ((pressed.length > 0) !== had) { setHad(pressed.length > 0); if (pressed.length > 0) setOpen(true); }
   const offered = LOGBOOK_FILTERS.filter((f) => counts[COUNT_OF[f]] > 0 || pressed.includes(f) || kept === f);
   if (offered.length === 0) return null;
   const chips = (
@@ -381,9 +385,8 @@ function ShowOnly({ params, counts, folded }: { params: LogbookParams; counts: L
       ))}
     </div>
   );
-  // The panel opens by itself while a filter is on, so what narrows the list is never out of sight.
   return folded
-    ? <Disclosure className="logbook-filters" title={pressed.length > 0 ? t('logbook.filtersOn', { count: pressed.length }) : t('logbook.filters')} defaultExpanded={pressed.length > 0}>{chips}</Disclosure>
+    ? <Disclosure className="logbook-filters" title={pressed.length > 0 ? t('logbook.filtersOn', { count: pressed.length }) : t('logbook.filters')} isExpanded={open} onExpandedChange={setOpen}>{chips}</Disclosure>
     : chips;
 }
 
