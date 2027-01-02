@@ -71,3 +71,17 @@ test('the readout shows the deepest point at rest and the pointer\'s moment on t
   await expect(page.locator('.dive-profile-tile .u-legend')).toBeHidden();
   await expect(readout).not.toHaveAttribute('aria-live', /.+/);
 });
+
+// FAH-1063: the figure role of typeface option C. Plex for the profile table's cells and the readout, Poppins elsewhere.
+test('the profile table cells and the readout use the figures face, the rest Poppins', { tag: ['@dives'] }, async ({ page }) => {
+  await page.goto(`/#/dives/${diveId}`);
+  await expect(chart(page).locator('canvas').first()).toBeVisible();
+  const table = page.locator('details.extras').filter({ hasText: 'Profile as a table' });
+  await table.locator('summary').click();
+  const family = (selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).fontFamily);
+  const cell = (tag: 'td' | 'th') => table.locator(tag).first().evaluate((el) => getComputedStyle(el).fontFamily);
+  expect(await cell('td')).toMatch(/^"?IBM Plex Sans"?,/);
+  expect(await family('.profile-readout')).toMatch(/^"?IBM Plex Sans"?,/);
+  expect(await cell('th')).toMatch(/^"?Poppins"?,/);
+  expect(await family('main p')).toMatch(/^"?Poppins"?,/);
+});

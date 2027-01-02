@@ -343,7 +343,7 @@ form:not(.form-inline):has(.field-required) > .form-legend { display: block; }
   display: grid; place-items: center; padding: var(--space-4); overflow-y: auto; overscroll-behavior: contain; }
 .modal { width: 100%; max-width: 32rem; background: var(--color-surface); border-radius: var(--radius-lg);
   box-shadow: var(--shadow-overlay); }
-.dialog { padding: var(--space-5); outline: none; }
+.dialog { --dialog-padding: var(--space-5); padding: var(--dialog-padding); outline: none; }
 .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
 .dialog-title { font-size: var(--text-lg); margin: 0; }
 /* A square at the end of the title row, as big as a small button (40 px; 44 px on a coarse pointer, below). Its centre sits on
@@ -436,10 +436,10 @@ form:not(.form-inline):has(.field-required) > .form-legend { display: block; }
   html[data-typing] .form-actions-sticky { bottom: 0; }
 }
 /* A sticky bar's background and hairline run to the edges of what holds it: it bleeds into the tile's padding (--tile-padding) or
-   the dialog's (--space-5) with a negative inline margin, as the row hairlines in a tile do. In a dialog it is sticky at every
+   the dialog's (--dialog-padding) with a negative inline margin, as the row hairlines in a tile do. In a dialog it is sticky at every
    width and ends flush with the dialog's bottom edge (the overlay scrolls, not the page). */
 .form-actions-sticky { --sticky-bleed: var(--tile-padding); margin-inline: calc(-1 * var(--sticky-bleed)); padding-inline: var(--sticky-bleed); }
-.dialog .form-actions-sticky { --sticky-bleed: var(--space-5); position: sticky; bottom: 0; z-index: 1; margin-bottom: calc(-1 * var(--space-5));
+.dialog .form-actions-sticky { --sticky-bleed: var(--dialog-padding); position: sticky; bottom: 0; z-index: 1; margin-bottom: calc(-1 * var(--dialog-padding));
   padding-block: var(--space-3); background: var(--color-surface); border-top: 1px solid var(--color-border); border-end-start-radius: var(--radius-lg); border-end-end-radius: var(--radius-lg); }
 @media (max-width: 40rem) {
   .copy-field { flex-direction: column; }

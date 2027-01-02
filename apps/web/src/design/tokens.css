@@ -52,6 +52,8 @@
 
   /* Type: Poppins, six sizes 12/14/16/20/28/32 (xl and 2xl are the title size) */
   --font-sans: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* The figure role of typeface option C (FAH-1063): only the profile table's cells and the profile readout. */
+  --font-figures: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
