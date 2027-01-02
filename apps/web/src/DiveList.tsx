@@ -19,7 +19,7 @@ import { SendToProvider } from './PushRun.tsx';
 import { ProfileSketch } from './ProfileSketch.tsx';
 import { WaitingPushState } from './WaitingPush.tsx';
 import { sketchScale } from './lib/sketch.ts';
-import { Avatar, Button, Checkbox, Disclosure, DiverAvatar, Icon, LogbookSkeleton, Muted, Notice, PageHeader, Panel, Select, TextField, ToggleChip, useSkeletonPhase } from './ui/index.ts';
+import { Button, Checkbox, Disclosure, DiverAvatar, Icon, LogbookSkeleton, Muted, Notice, PageHeader, Select, TextField, ToggleChip, useSkeletonPhase } from './ui/index.ts';
 
 const ALL = 'all';
 /** A stack shows this many circles, then "+2". */
@@ -35,16 +35,17 @@ const COUNT_OF = {
  * The logbook page's title row (UI overhaul): the title with one line of the logbook's whole figures, the import button
  * for a returning User and More. What filters the list is in the list's toolbar (UI redesign 3.7).
  */
-export function LogbookHeader({ params, importAction, more }: { params: LogbookParams; importAction?: ReactNode; more?: ReactNode }) {
+export function LogbookHeader({ importAction, more }: { importAction?: ReactNode; more?: ReactNode }) {
   const { t } = useTranslation();
   const display = useDisplay();
-  const dives = useQuery(divesQuery(params));
+  // The whole logbook's figures: the unfiltered list, so a failing or slow search leaves the line where it is.
+  const dives = useQuery(divesQuery());
   usePageTitle(t('logbook.title'));
   const totals = dives.data?.totals;
   // Dropping files is for a pointer, and is said where it happens: in the drop overlay and the empty logbook.
   const summary = totals && totals.dives > 0
     && t('logbook.summary', { count: totals.dives, formatted: totals.dives.toLocaleString(display.locale), time: display.duration(totals.durationSeconds), depth: display.depth(totals.deepestM) });
-  return <PageHeader className="logbook-head" title={t('logbook.title')} lead={summary || undefined} actions={<>{importAction}{more}</>} />;
+  return <PageHeader className="logbook-head" title={t('logbook.title')} lead={summary || (dives.isPending ? <span aria-hidden="true">&nbsp;</span> : undefined)} actions={<>{importAction}{more}</>} />;
 }
 
 /**
@@ -162,26 +163,25 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
 
   const byDate = (params.sort ?? 'startsAt') === 'startsAt';
   const narrow = useNarrow();
+  const [moreOpen, setMoreOpen] = useOpensWhenOn(params.only?.length ?? 0);
   const choices = (
     <>
       {/* Selection mode (FAH-562): in the toolbar; on a phone it folds behind "Filter and sort" with the other choices, so
           the first Dive stays on the first screen (C11). "All on this page" takes the button's place while it is on. */}
-      {dives.data && dives.data.total > 0 && (
-        <div className="logbook-select">
-          <span className="field-label logbook-select-spacer" aria-hidden="true">&nbsp;</span>
-          {selecting ? (
-            <Checkbox
-              isSelected={allOnPage}
-              isIndeterminate={someOnPage && !allOnPage}
-              onChange={() => changeSelection({ type: 'allOnPage', ids: pageIds })}
-            >
-              {t('logbook.selectAllOnPage')}
-            </Checkbox>
-          ) : (
-            <Button ref={selectButton} onPress={startSelection}>{t('logbook.select')}</Button>
-          )}
-        </div>
-      )}
+      <div className="logbook-select">
+        <span className="field-label logbook-select-spacer" aria-hidden="true">&nbsp;</span>
+        {selecting ? (
+          <Checkbox
+            isSelected={allOnPage}
+            isIndeterminate={someOnPage && !allOnPage}
+            onChange={() => changeSelection({ type: 'allOnPage', ids: pageIds })}
+          >
+            {t('logbook.selectAllOnPage')}
+          </Checkbox>
+        ) : (
+          <Button ref={selectButton} isDisabled={!(dives.data && dives.data.total > 0)} onPress={startSelection}>{t('logbook.select')}</Button>
+        )}
+      </div>
       {several && (
         <div className="logbook-choice">
           <Select
@@ -206,7 +206,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
       <SendToProvider params={params} filterName={filterName} />
     </>
   );
-  const showOnly = dives.data && <ShowOnly params={params} counts={dives.data.counts} folded={!narrow} />;
+  const showOnly = <ShowOnly params={params} counts={dives.data?.counts} folded={!narrow} />;
   // What the collapsed control says is set: a sort other than the default, one Diver, the filters.
   const active = [
     params.sort && t(`logbook.sort.${sortChoice(params)}`),
@@ -214,7 +214,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
     filters,
   ].filter(Boolean).join(' · ');
   return (
-    <Panel className={selecting ? 'logbook-panel is-selecting' : 'logbook-panel'}>
+    <div className={selecting ? 'logbook is-selecting' : 'logbook'}>
       {params.siteId && <SiteFilter params={params} />}
       {/* Nothing to count, search or sort before the first dive (visual refresh 8). */}
       {searchable && (
@@ -230,7 +230,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
           </div>
           {narrow && (
             <Disclosure
-              className="logbook-more" defaultExpanded={(params.only?.length ?? 0) > 0}
+              className="logbook-more" isExpanded={moreOpen} onExpandedChange={setMoreOpen}
               title={params.only?.length ? t('logbook.filterAndSortOn', { count: params.only.length }) : t('logbook.filterAndSort')} summary={active && <span className="meta">{active}</span>}>
               <div className="logbook-toolbar">{choices}</div>
               {showOnly}
@@ -244,7 +244,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
         <div className="logbook-nothing">
           <Muted>{nothing}</Muted>
           {/* No dead end: with filters applied, all dives are one press away, and focus goes to the search. */}
-          {(params.only?.length ?? 0) > 0 && (
+          {((params.only?.length ?? 0) > 0 || params.q) && (
             <Button
               size="small"
               onPress={() => {
@@ -274,6 +274,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
             {monthGroups(dives.data.dives, dives.data.months).map((group) => (
               <div className="dive-group" key={group.month ?? 'all'}>
                 {group.month && <MonthHead month={group.month} figures={group.figures} />}
+                <div className="panel dive-tile">
                 <ul className="dive-rows">
                   {group.dives.map((d) => (
                     <DiveRow
@@ -285,6 +286,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
                     />
                   ))}
                 </ul>
+                </div>
               </div>
             ))}
             </div>
@@ -309,7 +311,7 @@ export function DiveList({ params, searchable = true }: { params: LogbookParams;
         />
       )}
       {deleting && <DeleteDivesDialog dives={deleting} onClose={closeDelete} onDeleted={dropDeleted} />}
-    </Panel>
+    </div>
   );
 }
 
@@ -346,19 +348,33 @@ function useFilterNames() {
   };
 }
 
+/** A fold that opens by itself when a filter turns on (also through an address), so what narrows the list is in sight. */
+function useOpensWhenOn(count: number) {
+  const [open, setOpen] = useState(count > 0);
+  const [had, setHad] = useState(count > 0);
+  if ((count > 0) !== had) { setHad(count > 0); if (count > 0) setOpen(true); }
+  return [open, setOpen] as const;
+}
+
 /**
  * "Show only": toggles that narrow the logbook to the dives that lack something, each with how many it would show.
  * The counts don't change when a filter is pressed. A filter that would show nothing isn't offered, unless it is pressed.
  */
-function ShowOnly({ params, counts, folded }: { params: LogbookParams; counts: LogbookPage['counts']; folded: boolean }) {
+function ShowOnly({ params, counts, folded }: { params: LogbookParams; counts: LogbookPage['counts'] | undefined; folded: boolean }) {
   const { t } = useTranslation();
   const label = useId();
   const filterName = useFilterNames();
   // Releasing a filter that shows nothing would take its chip away under the focus: it stays until focus leaves it.
   const [kept, setKept] = useState<LogbookFilter | null>(null);
   const pressed = params.only ?? [];
-  const offered = LOGBOOK_FILTERS.filter((f) => counts[COUNT_OF[f]] > 0 || pressed.includes(f) || kept === f);
-  if (offered.length === 0) return null;
+  const [open, setOpen] = useOpensWhenOn(pressed.length);
+  const offered = counts ? LOGBOOK_FILTERS.filter((f) => counts[COUNT_OF[f]] > 0 || pressed.includes(f) || kept === f) : [];
+  // Filters keeps its place while the list loads, fails or shows nothing (states.md: controls are fixed anchors): dimmed.
+  if (!counts || offered.length === 0) {
+    return folded
+      ? <Disclosure className="logbook-filters" isDisabled title={t('logbook.filters')}><span /></Disclosure>
+      : null;
+  }
   const chips = (
     <div className="chips" role="group" aria-labelledby={label}>
       <span id={label} className="chips-label">{t('logbook.showOnly')}</span>
@@ -378,9 +394,8 @@ function ShowOnly({ params, counts, folded }: { params: LogbookParams; counts: L
       ))}
     </div>
   );
-  // The panel opens by itself while a filter is on, so what narrows the list is never out of sight.
   return folded
-    ? <Disclosure className="logbook-filters" title={pressed.length > 0 ? t('logbook.filtersOn', { count: pressed.length }) : t('logbook.filters')} defaultExpanded={pressed.length > 0}>{chips}</Disclosure>
+    ? <Disclosure className="logbook-filters" title={pressed.length > 0 ? t('logbook.filtersOn', { count: pressed.length }) : t('logbook.filters')} isExpanded={open} onExpandedChange={setOpen}>{chips}</Disclosure>
     : chips;
 }
 

@@ -502,7 +502,10 @@ form:not(.form-inline):has(.field-required) > .form-legend { display: block; }
 .skeleton-action { height: 2.5rem; width: 6rem; }
 .skeleton-meta { height: 1lh; width: 10rem; max-width: 100%; }
 .skeleton .dive-row { cursor: default; }
-.skeleton .dive-no { min-width: 2ch; }
+/* A row's bars take the height of the text line they stand for, so a skeleton row is as high as a loaded one (states.md rule 3). */
+.skeleton .dive-row .skeleton-line { box-sizing: border-box; height: 1lh; margin-block: 0; border-block: 0.25em solid transparent; background-clip: padding-box; }
+.skeleton .dive-figures .skeleton-line { display: inline-block; vertical-align: top; }
+.skeleton .dive-no { min-width: 4ch; }
 @keyframes skeleton-pulse { 50% { opacity: 0.55; } }
 @keyframes skeleton-reveal { from { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
