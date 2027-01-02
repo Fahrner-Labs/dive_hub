@@ -296,7 +296,8 @@
   .dive-main { grid-column: 2; }
   .dive-figures { grid-area: 2 / 2; align-self: center; justify-self: start; display: flex; flex-wrap: wrap; font-size: var(--text-sm); color: var(--color-text-muted); }
   .dive-figures > .num + .num::before { content: '·' / ''; margin: 0 var(--space-2); }
-  .dive-buddies { grid-area: 2 / 2; align-self: center; justify-self: end; }
+  /* The circles are taller than the figures' line: they hang over it, so a row with buddies is as high as one without. */
+  .dive-buddies { grid-area: 2 / 2; align-self: center; justify-self: end; margin-block: -0.4rem; }
   .dive-row:has(.dive-buddies) .dive-figures { margin-inline-end: 6.75rem; }
 }
 @container dives (max-width: 28.5rem) {

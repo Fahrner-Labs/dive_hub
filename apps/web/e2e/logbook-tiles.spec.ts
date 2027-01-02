@@ -101,6 +101,20 @@ test.describe('Logbook tiles @dives', () => {
     });
   }
 
+  for (const width of [820, 390]) {
+    test(`at ${width} the circles of a row's buddies don't make it taller`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const base = await template(page);
+      await stubLogbook(page, { ...base, participants: [{ diverId: 'b1', name: 'Kit Buddy', role: 'buddy' }] });
+      await page.goto('/#/?q=ok');
+      await expect(page.locator('.dive-tile')).toHaveCount(2);
+      const row = page.locator('.dive-row').first();
+      const withCircles = (await row.boundingBox())!.height;
+      await row.locator('.dive-buddies').evaluate((el) => { el.style.display = 'none'; });
+      expect(withCircles).toBe((await row.boundingBox())!.height);
+    });
+  }
+
   for (const width of [390, 1280]) {
     test(`at ${width} a skeleton row is as high as a loaded row, and its sketch has the loaded box`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });

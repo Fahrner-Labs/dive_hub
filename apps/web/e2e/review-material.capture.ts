@@ -1333,7 +1333,7 @@ test('review material', async ({ page, request, browser }) => {
       if (v.width < 1280) await page.locator('.logbook-more > .disclosure-head button').click();
       await page.locator('.logbook-select button').click();
       await page.locator('.dive-row').nth(1).click(); await page.locator('.dive-row').nth(3).click();
-      await page.locator('.dive-row').nth(1).hover();
+      await page.locator('.dive-row').nth(2).hover(); // one row checked (1, 3), another hovered (2): the two tints side by side
       await shot('logbook-selecting', false);
       await page.locator('.dive-row').last().scrollIntoViewIfNeeded();
       await shot('logbook-selecting-end', false);
