@@ -197,7 +197,10 @@ added to `tokens.css` and the test.
 **Display, Body and Label Font:** Poppins (OFL, bundled, never from a CDN) with the system stack as fallback
 ([ADR 0014](docs/decisions/0014-design-system-and-localization.md), fixed).
 
-**Character:** One geometric family does everything; hierarchy comes from size and 600 weight, not from a second face.
+**Figure Font:** IBM Plex Sans 400/500/600 (OFL, bundled), token `--font-figures`, used only by the profile table's cells and
+the profile chart's live readout (typeface option C, FAH-1063). Everything else, table headers included, stays Poppins.
+
+**Character:** One geometric family does everything; hierarchy comes from size and 600 weight, not from a second face. The figure role is the one exception.
 
 ### Hierarchy
 - **Hero** (600, 2rem, 1.25): a Dive's headline facts.
