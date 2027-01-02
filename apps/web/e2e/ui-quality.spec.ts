@@ -2263,7 +2263,7 @@ test.describe('Notice shape @layout', () => {
 test.describe('Tiles @layout', () => {
   test('a page section has a 20 px radius and the tile shadow; the main area and sidebar have neither', async ({ page }) => {
     await page.goto('/#/logbook');
-    await expect(page.locator('.app-main .panel').first()).toBeVisible();
+    await expect(diveRows(page).first()).toBeVisible(); // past the skeleton, which is a tile too
     const style = (sel: string) => page.locator(sel).first().evaluate((el) => {
       const s = getComputedStyle(el);
       return { radius: s.borderTopLeftRadius, shadow: s.boxShadow, border: s.borderTopWidth };

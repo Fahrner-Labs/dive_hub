@@ -22,7 +22,7 @@ import { startLive } from './lib/live.ts';
 import { useFocusOnNavigate, useTypingMark } from './lib/page.ts';
 import { reviewTab } from './lib/review.ts';
 import { legacyRedirect } from './lib/settings.ts';
-import { ErrorBoundary, LogbookSkeleton, Notice, PageHeader, RowsSkeleton, useSkeletonPhase } from './ui/index.ts';
+import { ErrorBoundary, Notice, PageHeader, RowsSkeleton, useSkeletonPhase } from './ui/index.ts';
 import { PlainShell, Shell } from './ui/Shell.tsx';
 
 // Pages most visits don't need load on demand: the chart library, Settings.
@@ -181,20 +181,16 @@ function Logbook({ params }: { params: LogbookParams }) {
   const returning = !allLoading && (all.data?.total ?? 0) > 0;
   return (
     <ImportProvider>
-      <LogbookHeader params={params} importAction={returning && <ImportFilesButton />} more={<ReviewMore />} />
+      <LogbookHeader importAction={returning && <ImportFilesButton />} more={<ReviewMore />} />
       <DeletedNotices />
       <EquipmentDueNotice />
       <ReviewStrip />
       <PushRunStrip />
-      {allLoading ? <LogbookSkeleton /> : returning ? (
-        <>
-          <DiveList params={params} />
-          <RecentImports />
-        </>
-      ) : (
-        // The first run is one panel: the import is the only way in, so there is no empty list under it (C23).
-        all.data && <ImportPanel />
-      )}
+      {/* One DiveList for loading and loaded alike, so the toolbar keeps its fold and its typing when the logbook arrives. */}
+      {(allLoading || returning) && <DiveList params={params} />}
+      {returning && <RecentImports />}
+      {/* The first run is one panel: the import is the only way in, so there is no empty list under it (C23). */}
+      {!allLoading && !returning && all.data && <ImportPanel />}
     </ImportProvider>
   );
 }

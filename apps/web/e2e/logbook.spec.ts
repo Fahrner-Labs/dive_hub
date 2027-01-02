@@ -185,4 +185,13 @@ test.describe('on a phone', () => {
     await expect(page.getByRole('button', { name: 'Filter and sort, 1 on' })).toHaveAttribute('aria-expanded', 'true');
     await expect(page.getByRole('group', { name: 'Show only' }).getByRole('button', { name: /^No dive site/ })).toHaveAttribute('aria-pressed', 'true');
   });
+
+  test('the fold opens when an address turns a filter on, without a reload', { tag: ['@dives'] }, async ({ page, request }) => {
+    await diveWithoutRecording(request);
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: /^Filter and sort/ })).toHaveAttribute('aria-expanded', 'false');
+    await page.goto('/#/?only=no-site');
+    await expect(page.getByRole('button', { name: 'Filter and sort, 1 on' })).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('group', { name: 'Show only' }).getByRole('button', { name: /^No dive site/ })).toBeVisible();
+  });
 });
